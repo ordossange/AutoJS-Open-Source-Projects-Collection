@@ -1,0 +1,132 @@
+{
+  "$name": "Français",
+  "text_current_lowercase": "actuel",
+  "text_plugin_synopsis": "Prise de photos, analyse continue des images et aperçu du viseur via CameraX, avec des images prêtes pour les modules de reconnaissance OCR, codes-barres, YOLO et autres",
+  "h3_languages_with_ascii": "Langues (Languages)",
+  "p_languages_all_supported_for_readme": "Le README.md actuel prend en charge les langues suivantes",
+  "h3_introduction": "Introduction",
+  "h3_features": "Points Forts",
+  "h3_usage": "Utilisation",
+  "h3_compatibility": "Compatibilité",
+  "h3_script_api": "API De Script",
+  "h3_faq": "FAQ",
+  "h3_security": "Permissions Et Sécurité",
+  "h3_plugin_interface": "Interface Du Plugin",
+  "p_plugin_interface": "Les informations suivantes s'adressent aux développeurs de l'hôte AutoJs6 et de plugins; l'hôte utilise ces identifiants pour découvrir le plugin et négocier les capacités",
+  "h3_roadmap": "Feuille De Route",
+  "text_link_roadmap": "Voir ROADMAP.md",
+  "h3_release_history": "Historique Des Versions",
+  "h5_for_more_release_history": "Pour plus d'historique des versions",
+  "h3_build": "Compilation",
+  "p_build_intro": "Cette section s'adresse aux développeurs souhaitant compiler le plugin depuis les sources.",
+  "h3_license": "Licence",
+  "h3_links": "Liens",
+  "text_link_autojs6": "Projet AutoJs6",
+  "p_roadmap": "Les plans, décisions de conception et l'avancement sont consignés sous forme de liste à cocher dans ROADMAP.md. Les éléments non cochés n'ont pas été implémentés.",
+  "p_introduction_what": "3-Prism Camera est le plugin caméra d'AutoJs6. Basé sur Jetpack CameraX, il offre aux scripts la prise de photos, l'analyse continue des images et l'aperçu du viseur. Les images en direct arrivent dans le script sous forme d'objets `ImageWrapper` d'AutoJs6, que le script peut transmettre directement aux modules existants comme `ocr`, `barcode` ou `yolo` pour la lecture de codes en direct, la reconnaissance de texte et la détection d'objets.",
+  "p_introduction_how": "Le plugin détient la caméra et communique avec AutoJs6 par Binder: les images en direct passent par un tampon circulaire en mémoire partagée (des fichiers temporaires sous Android 7.0 - 8.0), les photos arrivent dans AutoJs6 en JPEG pour être décodées ou enregistrées telles quelles, et l'aperçu s'affiche directement dans une `SurfaceView` de l'interface du script, sans faire passer de pixels par Binder. Tant qu'une session est ouverte, le plugin exécute un service de premier plan caméra, si bien que les scripts continuent de recevoir des images en arrière-plan ou écran éteint.",
+  "p_status_note": "La version 1.0.0 est la première publication. Le module de script `camera` nécessite AutoJs6 {{ required_host_version_name }} (version interne {{ required_host_version_code }}) ou ultérieure; le viseur et la page des paramètres du plugin ne dépendent pas d'AutoJs6.",
+  "features": [
+    "Photos: renvoie un `ImageWrapper` redressé selon l'orientation EXIF, ou enregistre le JPEG d'origine (avec EXIF) au chemin choisi; le mode flash, la qualité et la résolution sont réglables.",
+    "Images en direct: images RGBA en 640x480 par défaut (modifiable dans les paramètres) et jusqu'à 1920x1080, redressées selon l'écran par défaut; quand un script prend du retard, les images sont abandonnées et comptées au lieu de s'accumuler.",
+    "Aperçu: confiez à la session une `SurfaceView` d'un script ui ou d'une fenêtre flottante pour afficher le viseur, en parallèle des images en direct et de la prise de photos.",
+    "Commandes: choix de l'objectif, résolution, fréquence d'images cible, lampe, mode flash, zoom, compensation d'exposition et mise au point au toucher, avec lecture des plages et de l'état courant.",
+    "Écran de prise de vue: ouvrir le plugin depuis le lanceur affiche l'écran de prise de vue, avec changement d'objectif, lampe, zoom et mise au point au toucher; les photos prises ici sont seulement affichées, pas enregistrées, et le bouton en haut à droite ouvre les paramètres; `camera.capture({ ui: true })` ouvre le même écran, et le script reçoit la photo quand l'utilisateur appuie sur le déclencheur, ou `null` s'il annule.",
+    "Fonctionne en arrière-plan: un service de premier plan caméra tourne tant qu'une session est ouverte, les images continuent donc d'arriver en arrière-plan ou écran éteint; la caméra est libérée quand le script se termine ou qu'AutoJs6 est arrêté."
+  ],
+  "usage_steps": [
+    "Téléchargez depuis [Releases]({{ repo_url }}/releases) l'APK qui correspond à l'ABI de l'appareil et installez-le: la plupart des téléphones utilisent `arm64-v8a`; en cas de doute, choisissez `universal`, qui convient à tous les appareils mais est plus volumineux.",
+    "Ouvrez le plugin et accordez l'autorisation caméra quand elle est demandée; les scripts peuvent aussi appeler `camera.requestPermission()` pour ouvrir l'écran d'autorisation.",
+    "Pour utiliser le module `camera` dans les scripts, mettez AutoJs6 à jour vers la version interne {{ required_host_version_code }} ({{ required_host_version_name }}) ou ultérieure et activez ce plugin dans le centre de plugins."
+  ],
+  "p_usage_note": "Le plugin prend en charge les appareils sous Android {{ min_android_version }} (API {{ android_min_sdk }}) ou ultérieur. Il existe un APK par ABI et un paquet `universal` pour tous les appareils; les quelques bibliothèques natives fournies avec CameraX et Compose (environ 50 KB par ABI) sont alignées sur des pages mémoire de 16 KB, si bien que les appareils récents à pages de 16 KB l'installent aussi.",
+  "compatibility_points": [
+    "Android 7.0 (API 24) et ultérieur, sans restriction d'ABI: arm64-v8a, armeabi-v7a, x86_64 et x86 ont chacun un paquet, et le paquet `universal` convient à tous les appareils.",
+    "Android 7.0 - 8.0 (API 24 - 26) n'ont pas de mémoire partagée: les images passent à AutoJs6 par des fichiers temporaires et le flux continu a une fréquence plus basse que sur les systèmes récents.",
+    "Le module de script `camera` nécessite AutoJs6 {{ required_host_version_name }} (version interne {{ required_host_version_code }}) ou ultérieure; les versions antérieures n'ont pas ce module, mais le viseur du plugin s'ouvre toujours depuis le lanceur.",
+    "Certains systèmes de constructeurs (par exemple ColorOS) restreignent davantage la caméra pour les applications en arrière-plan; l'annexe F de la feuille de route consigne les résultats par appareil."
+  ],
+  "p_script_api_intro": "Les scripts utilisent ces fonctions via le module global `camera` (aussi disponible sous `$camera`); la référence complète se trouve dans [Documentation AutoJs6 > Camera](https://supermonster003.github.io/AutoJs6-Documentation/#/camera)",
+  "api_points": [
+    "`camera.capture(options)` ouvre, photographie et ferme en une étape; `camera.open(options)` ouvre une session exclusive dont l'objet propose `preview`, `analyze`, `capture`, `torch`, `zoom`, `exposure`, `focusAt`, `state` et `close`.",
+    "Durée de vie des images: l'`img` d'un rappel `analyze` n'est valide que pendant l'exécution du rappel et est recyclée dès son retour; pour l'utiliser ensuite, appelez `img.clone()` puis `recycle()` sur la copie vous-même.",
+    "`camera.list()` liste les objectifs avec leurs résolutions et leurs plages de zoom et d'exposition; `camera.capabilities()` renvoie la version du contrat, la liste des fonctions et l'état de l'autorisation.",
+    "Une session à la fois: un second `open` échoue avec `CAMERA_BUSY` et indique le détenteur; la session se ferme quand le script se termine."
+  ],
+  "faq": [
+    {
+      "q": "Pourquoi la caméra est-elle un plugin plutôt qu'une partie d'AutoJs6?",
+      "a": "La caméra nécessite CameraX et les autorisations de service de premier plan. Sous forme de plugin, les utilisateurs qui n'en ont pas besoin n'en supportent ni la taille ni les autorisations, et le plugin peut être mis à jour indépendamment d'AutoJs6."
+    },
+    {
+      "q": "Les scripts reçoivent-ils des images en arrière-plan?",
+      "a": "Oui, à condition que la session soit ouverte quand AutoJs6 est au premier plan. Tant qu'une session est ouverte, le plugin exécute un service de premier plan caméra et la notification indique que la caméra est utilisée. Quand AutoJs6 est déjà en arrière-plan ou que le téléphone reste sur l'écran de verrouillage (Android 11 ou ultérieur), le système n'autorise pas l'usage de la caméra, et ouvrir la caméra à ce moment signale CAMERA_DISABLED: selon le système, l'ouverture échoue aussitôt, ou la session s'ouvre, signale l'erreur puis se ferme. Une nouvelle ouverture une fois AutoJs6 revenu au premier plan fonctionne normalement, sans redémarrer le plugin. Certains systèmes de constructeurs restreignent davantage la caméra en arrière-plan; consultez la matrice des appareils dans la feuille de route."
+    },
+    {
+      "q": "Le plugin enregistre-t-il les photos dans la galerie?",
+      "a": "Non. Le plugin ne demande aucune autorisation de stockage et n'écrit jamais dans la galerie du système; AutoJs6 n'écrit une photo qu'au `path` transmis par le script."
+    }
+  ],
+  "p_security_intro": "Le plugin réduit autant que possible ses autorisations:",
+  "security_points": [
+    "Points d'entrée protégés: le service de capacités et le point d'activation exigent l'autorisation de plugin d'AutoJs6 (`org.autojs.permission.PLUGIN`), les autres applications ne peuvent donc pas les appeler; le service de premier plan et l'écran de démarrage transparent ne sont pas exportés.",
+    "Caméra: seules les autorisations `CAMERA`, de service de premier plan caméra et, sur Android 13 ou ultérieur, des notifications (pour la notification de caméra en cours d'utilisation) sont demandées; la caméra n'est utilisée que pendant une session ouverte et est libérée dès que la session se ferme, que le script se termine ou qu'AutoJs6 est arrêté.",
+    "Réseau et stockage: l'autorisation réseau ne sert qu'à la recherche de mises à jour des paramètres (lecture du seul index officiel des plugins AutoJs6, recherche automatique au plus une fois toutes les 12 heures et désactivable), et aucune autorisation de stockage n'est demandée; les images et les photos ne circulent qu'entre le plugin et AutoJs6, ne sont jamais envoyées et n'atteignent jamais la galerie du système.",
+    "Usage exclusif: une session à la fois (un script ou l'écran de prise de vue du plugin), et le message d'erreur indique le détenteur."
+  ],
+  "p_license": "Le code du projet est distribué sous [Mozilla Public License 2.0]({{ license_url }}). Les licences des composants tiers figurent dans les mentions tierces.",
+  "text_link_third_party": "Mentions tierces (THIRD_PARTY_NOTICES.md)",
+  "instruction_p_what": "3-Prism Camera est le plugin caméra d'AutoJs6: les scripts peuvent prendre des photos, recevoir des images en direct et afficher l'aperçu du viseur. Les images peuvent être passées directement à des modules de reconnaissance comme `ocr`, `barcode` ou YOLO pour lire des codes, reconnaître du texte ou détecter des objets en temps réel.",
+  "instruction_h3_start": "Prise en main",
+  "instruction_start_steps": [
+    "Ouvrez 3-Prism Camera depuis le lanceur et appuyez sur \"Accorder l'autorisation\" dans le viseur pour permettre au plugin d'utiliser la caméra.",
+    "Appuyez sur \"Prendre une photo\" pour un essai. La photo s'affiche seulement dans \"Aperçu de la photo\" et n'est pas enregistrée.",
+    "Activez ce plugin dans le \"Centre des plugins\" d'AutoJs6.",
+    "Appelez le module `camera` dans un script pour prendre des photos ou recevoir des images, comme dans les exemples ci-dessous."
+  ],
+  "instruction_h3_features": "Fonctionnalités principales",
+  "instruction_features": [
+    "**Viseur**: ouvrir le plugin depuis le lanceur affiche le viseur, où vous pouvez \"Changer de caméra\", allumer ou éteindre la lampe, zoomer avec le curseur ou en pinçant, et appuyer sur l'image pour faire la mise au point.",
+    "**Photos**: les scripts reçoivent une image redressée et peuvent aussi enregistrer le JPEG d'origine dans un chemin; avec `camera.capture({ ui: true })`, c'est l'utilisateur qui prend la photo dans le viseur.",
+    "**Images en direct**: 640x480 par défaut et jusqu'à 1920x1080, redressées selon l'écran; les images qu'un script n'a pas le temps de traiter sont ignorées et comptées au lieu de s'accumuler.",
+    "**Aperçu**: confiez à la session une `SurfaceView` d'une mise en page ui ou d'une fenêtre flottante pour afficher l'image du viseur, en parallèle des images en direct et des photos.",
+    "**Commandes**: les scripts contrôlent la lampe, le mode flash, le zoom, la compensation d'exposition et la mise au point par appui, et lisent la plage et la valeur actuelle de chacun.",
+    "**Une session à la fois**: une seule session utilise la caméra à la fois. Quand un script la détient, le viseur indique lequel, et \"Arrêter ce script\" permet de reprendre la caméra.",
+    "**Images en arrière-plan**: la notification \"Caméra en cours d'utilisation\" s'affiche tant qu'une session est ouverte, et les images continuent d'arriver quand AutoJs6 est en arrière-plan ou l'écran éteint; la caméra est libérée dès que le script se termine.",
+    "**Valeurs par défaut**: dans \"Paramètres\", en haut à droite du viseur, réglez \"Caméra par défaut\", \"Taille d'analyse par défaut\" et \"Fréquence d'analyse par défaut\"; les valeurs passées par un script sont toujours prioritaires.",
+    "**Diagnostic et mises à jour**: la section \"Diagnostic\" des paramètres liste les capacités de chaque caméra et le \"Détenteur actuel\"; \"Rechercher les mises à jour\" cherche les nouvelles versions dans l'index officiel des plugins.",
+    "**Apparence**: \"Langue\", \"Mode nuit\" et \"Couleur du thème\" suivent AutoJs6 par défaut et peuvent aussi être réglés à part; le réglage \"Icône du lanceur\" permet aussi de changer d'icône."
+  ],
+  "instruction_h3_script": "Utilisation dans les scripts",
+  "instruction_p_script": "Dans AutoJs6, les scripts Rhino utilisent la caméra via le module global `camera`. L'exemple ci-dessous prend une photo et enregistre le JPEG sous prism.jpg à la racine du stockage interne:",
+  "instruction_p_script_analyze": "L'exemple ci-dessous reçoit des images en 1280x720 et reconnaît les codes-barres, puis ferme la session dès qu'un code est lu. La reconnaissance des codes-barres nécessite le plugin ML Kit Barcode activé dans le \"Centre des plugins\":",
+  "instruction_script_notes": [
+    "Une image reçue dans le rappel de `analyze` n'est valable que pendant l'exécution du rappel; pour l'utiliser ensuite, appelez `img.clone()` pour obtenir une copie, puis `recycle()` une fois terminé.",
+    "`camera.capture` ne peut pas être appelé sur le thread UI; dans les rappels d'interface des scripts ui, utilisez `camera.captureAsync`.",
+    "Les scripts Node.js utilisent les mêmes méthodes via `require('autojs6:camera')`, qui renvoient des Promise; Node.js et Bun ne peuvent pas afficher d'aperçu.",
+    "L'utilisation complète et les codes d'erreur sont décrits dans [Documentation AutoJs6 > Camera](https://supermonster003.github.io/AutoJs6-Documentation/#/camera)."
+  ],
+  "instruction_h3_requirements": "Prérequis",
+  "instruction_requirements": [
+    "Android {{ min_android_version }} ou version ultérieure. Le viseur et les paramètres n'ont pas besoin d'AutoJs6.",
+    "Le module `camera` nécessite AutoJs6 {{ required_host_version_name }} ou version ultérieure, avec ce plugin activé dans le \"Centre des plugins\".",
+    "L'autorisation caméra appartient au plugin lui-même; celle d'AutoJs6 ne la remplace pas. Accordez-la sur la ligne \"Autorisation Caméra\" des paramètres, ou appelez `camera.requestPermission()` depuis un script.",
+    "L'autorisation des notifications (Android 13 et versions ultérieures) sert à afficher la notification \"Caméra en cours d'utilisation\"; l'accès réseau sert uniquement à rechercher les mises à jour, et les images de la caméra et les photos ne quittent jamais l'appareil."
+  ],
+  "instruction_h3_faq": "Questions fréquentes",
+  "instruction_faq": [
+    {
+      "q": "Raisons pour lesquelles l'ouverture de la caméra signale `CAMERA_DISABLED`",
+      "a": "Sur Android 11 et versions ultérieures, le système n'autorise pas la caméra quand AutoJs6 est en arrière-plan ou que le téléphone est sur l'écran de verrouillage. Ramenez AutoJs6 au premier plan, puis rouvrez la caméra; une session ouverte au premier plan continue de recevoir des images en arrière-plan ou écran éteint."
+    },
+    {
+      "q": "Cas où la caméra est occupée (`CAMERA_BUSY`)",
+      "a": "Une seule session peut utiliser la caméra à la fois, et `details.holder` dans l'erreur indique qui la détient: le chemin d'un script, ou `pluginUi` pour le viseur. Fermez cette session ou le viseur, puis rouvrez la caméra; dans le viseur, vous pouvez aussi appuyer sur \"Arrêter ce script\"."
+    },
+    {
+      "q": "Emplacement d'enregistrement des photos",
+      "a": "Le plugin n'enregistre pas les photos et n'écrit pas dans la galerie du système. AutoJs6 n'écrit le JPEG que si un script passe `path`."
+    }
+  ],
+  "instruction_p_more": "La compatibilité avec les systèmes des fabricants et les autorisations sont détaillées sur la [page du projet]({{ repo_url }})."
+}

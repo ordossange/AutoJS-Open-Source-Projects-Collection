@@ -1,0 +1,157 @@
+{
+  "$name": "English",
+  "text_current_lowercase": "current",
+  "text_plugin_synopsis": "Sends, receives, searches, and watches mail from AutoJs6 scripts over IMAP, POP3, and SMTP",
+  "h3_languages_with_ascii": "Languages",
+  "p_languages_all_supported_for_readme": "The current README.md supports the following languages",
+  "h3_introduction": "Introduction",
+  "p_introduction_what": "3-Stamp Mail gives AutoJs6 scripts a global `mail` object for sending messages, listing and searching mailboxes, reading bodies, downloading attachments, managing flags and folders, and watching a folder for new mail. It is built on [Eclipse Angus Mail]({{ angus_mail_url }}) {{ angus_mail_version }}, the reference implementation of Jakarta Mail, and speaks IMAP, POP3, and SMTP over TLS.",
+  "p_introduction_how": "All mail traffic stays inside the plugin process. AutoJs6 discovers the plugin through its Binder service, hands over the account a script provides (or an alias saved on the plugin's settings page), and receives JSON results and attachment streams; the host itself contains no mail code. Credentials stay in memory for the lifetime of a session unless you choose to save an account in the plugin.",
+  "h3_status": "Status",
+  "p_status": "Email operations, saved accounts, background watches and Google/Microsoft browser sign-in. Requires AutoJs6 {{ required_host_version_name }} build {{ required_host_version_code }} or later. See the [mail API documentation]({{ docs_mail_url }}).",
+  "h3_features": "Features",
+  "p_features_intro": "The plugin provides the following capabilities",
+  "features": [
+    "Send: plain text or HTML, several recipients, attachments and inline images, custom headers, and priority, with the sent copy stored on the server when the provider does not do it itself.",
+    "Receive: list a folder page by page, search on the server (with a client-side fallback for providers that reject non-ASCII searches), read text and HTML bodies, and download attachments straight into the script's working directory.",
+    "Organize: mark messages as read or flagged, move, copy, delete, expunge, and create, rename, or delete folders; POP3 accounts get the read-only subset.",
+    "Watch: receive new-mail events for as long as the script runs, through IMAP IDLE where the server really pushes and by polling (60 s by default, adjustable) where it does not: QQ and Sina accept IDLE but stay silent, 163 and 126 have no IDLE, and POP3 accounts are always polled; the watch survives a lost network and a restarted plugin process.",
+    "Background watches: the Watches page of the settings keeps IMAP IDLE or polling connections to saved accounts in a foreground service while no script runs, records every new message, and wakes the \"On mail arrived\" task of AutoJs6 for the chosen watch, optionally filtered by sender and subject, with the message in `engines.myEngine().execArgv.mail`.",
+    "Providers: presets for Gmail, Outlook.com, Microsoft 365, QQ, 163, 126, iCloud, Yahoo, Sina, and Aliyun fill in hosts, ports, and encryption; any field can be overridden for other servers.",
+    "Authentication: passwords and provider authorization codes, or XOAUTH2 access tokens supplied by the script together with a refresh callback.",
+    "Browser sign-in: a Gmail, Outlook.com or Microsoft 365 account can be added by signing in with the Google or Microsoft account in the system browser from the plugin settings (OAuth 2.0 authorization code with PKCE); the plugin keeps the refresh token encrypted on the device, renews the access token before every session and shows the sign-in state with \"Sign in again\" and \"Revoke\" on the accounts page. Scripts keep connecting by alias and never see a token. Sign in with Google only works for the test users registered for this project at Google; for other Gmail accounts, use an app password or an access token provided by the script.",
+    "Choose adaptive light, adaptive dark, automatic (default) or transparent launcher icons in Settings. Automatic colors and transparency depend on launcher support.",
+    "Consistent language, dark mode, theme color and launcher settings with neutral surfaces, themed controls and confirmation dialogs. Preview preset or HEX/RGB colors before applying; Cancel leaves the saved settings unchanged."
+  ],
+  "h3_usage": "Usage",
+  "usage_steps": [
+    "Install the plugin APK from [Releases]({{ repo_url }}/releases) on a device with AutoJs6 build {{ required_host_version_code }} ({{ required_host_version_name }}) or later.",
+    "Open the AutoJs6 plugin center, confirm that `3-Stamp Mail` is recognized, and enable it.",
+    "Prepare the account: turn on IMAP or POP3 and SMTP in the provider's web settings and obtain an authorization code (QQ, 163, 126, Sina) or an app password (Gmail, iCloud, Yahoo); the login password itself is usually not accepted. Gmail, Outlook.com and Microsoft 365 accounts can instead be signed in with the Google or Microsoft account in the browser from the plugin settings (choose \"Sign in with Google / Microsoft (browser)\" as the authentication), or given an OAuth 2.0 access token obtained elsewhere. Sign in with Google only works for the test users registered for this project at Google.",
+    "Call `mail.connect(...)` in a script, or save the account on the plugin's settings page (its launcher icon, or AutoJs6 developer options > Mail account settings) and connect by alias.",
+    "To run a script on new mail without keeping one running: add a watch on the plugin's Watches page (settings > Watches: account alias, folder, mode, filters), allow the notification when asked, then create a task in AutoJs6 (long-press the script > timed task > run on broadcast > On mail arrived) and pick the watch; the task needs an AutoJs6 build with mail contract version 2.",
+    "Node.js and Workers use mail/autojs6:mail; Bun uses host.mail with the separate mail.control grant. Calls return Promises. Independently signed packaged apps use org.autojs.plugin.mail.permission.RUNTIME and must supply their own inline account credentials. Saved account aliases, account enumeration and background watches stay restricted to the signed AutoJs6 host."
+  ],
+  "h3_providers": "Provider Preparation",
+  "p_providers_intro": "Every provider needs IMAP (or POP3) and SMTP turned on in its web settings first, and an authorization code, app password or access token in place of the login password; the essentials per preset (the value of `provider`)",
+  "provider_steps": [
+    "QQ Mail (`qq`): enable the IMAP/SMTP service in the web account settings and generate an authorization code, which is used as `password`.",
+    "163 / 126 / yeah.net (`163`, `126`; yeah.net uses the `163` preset with its hosts overridden): enable the services on the POP3/SMTP/IMAP page of the web settings and generate an authorization code; POP3 is enabled separately, otherwise POP3 refuses the code that IMAP and SMTP accept. The servers require every IMAP connection to send the `ID` command first (or answer `Unsafe Login`); the plugin does that itself.",
+    "Sina Mail (`sina`): enable the IMAP/SMTP service in the web client settings and use the authorization code. The server keeps no copy of sent mail (the plugin appends one to the sent folder), refuses folder creation over IMAP, and text searches run on the client.",
+    "The browser sign-in on the plugin settings page (\"Sign in with Google (browser)\") only works for the test users registered for this project at Google: the project has not passed Google's review of the mail permission, so Google's sign-in page turns other accounts away. Use one of these instead: Gmail (`gmail`): with 2-Step Verification on, generate an app password in the Google account and use it as `password`, or supply an OAuth 2.0 access token with the `https://mail.google.com/` scope (`accessToken` plus `tokenProvider`); folders live under the `[Gmail]` namespace and new mail is pushed by IDLE. The project verified the real account with a token.",
+    "The simplest path is the browser sign-in on the plugin settings page (\"Sign in with Microsoft (browser)\"), which obtains and renews the token by itself. Otherwise: Outlook.com / Hotmail (`outlook`) and Microsoft 365 (`office365`): Microsoft has disabled basic authentication for personal accounts, so app passwords are refused on IMAP, POP3 and SMTP and the `outlook` preset accepts only an OAuth 2.0 access token (`accessToken` plus `tokenProvider`); work or school accounts (`office365`) take a password or a token, but tenant policy may disable IMAP, POP3 or SMTP AUTH. The token needs the delegated scopes `IMAP.AccessAsUser.All`, `POP.AccessAsUser.All` and `SMTP.Send` of `https://outlook.office.com/` (a personal account was verified with such a token: IMAP, POP3, SMTP and IDLE push); on some newer personal mailboxes Microsoft has SMTP AUTH disabled (`535 5.7.139`) and no user setting turns it on.",
+    "iCloud (`icloud`): generate an app-specific password in the Apple account; there is no POP3 service.",
+    "Yahoo (`yahoo`) and Aliyun personal mail (`aliyun`): generate an app password or authorization code; these two presets follow the public documentation and are unverified because the project has no test account."
+  ],
+  "p_providers_more": "Other servers leave `provider` out and give `host`, `port` and `tls` (`ssl`, `starttls` or `none`) for `imap` (or `pop3`) and `smtp`; any field of a preset can be overridden as well. All options are described in [MailAccountOptions]({{ docs_autojs6_url }}/#/mailAccountOptionsType), and `mail.providers.list()` shows the built-in presets.",
+  "h3_quick_start": "Quick Start",
+  "p_quick_start_intro": "A script that connects by alias, sends a report, reads unread mail with attachments, watches for a verification code and searches asynchronously",
+  "h3_aliases": "Saved Accounts and Aliases",
+  "p_aliases_what": "An alias is an account saved inside the plugin. After the account is entered, tested and saved on the plugin's settings page (its launcher icon, or AutoJs6 developer options > Mail account settings), the password or token is stored encrypted with an Android Keystore key in the plugin's private directory and excluded from backups; scripts then connect with `mail.connect('alias')`, and the credential passes neither through the script nor over Binder.",
+  "p_aliases_how": "The settings page can mark one account as the default; the entries returned by `mail.accounts.list()` carry `default: true` for it, and `mail.accounts.has(alias)` checks whether an alias exists. Create one client per alias when several accounts are used at once; after `mail.setDefault(client)`, forwarded methods such as `mail.fetch(...)` act on the default client.",
+  "h3_compatibility": "Compatibility",
+  "p_compatibility_intro": "The findings below come from the real-account matrix of roadmap phase P6 (2026-09-19 and 09-20: every provider sent itself one message with a Chinese subject, body, display names and file name, then every operation was verified) and from the TLS, charset, lifecycle and performance matrices",
+  "compatibility_points": [
+    "QQ Mail: sending, listing, bodies, attachments, flags, move (`MOVE`) and POP3 all pass; a Chinese search is answered by the server with zero hits instead of an error, so it needs `fallback: 'always'`; the Message-ID of outgoing mail is rewritten by the server; folder creation is refused; watching polls (IDLE never pushes), and new mail becomes visible on the server 15-40 s after delivery.",
+    "163 / 126 / yeah.net: all pass; the server keeps the sent copy; no IDLE, so watching polls; 163 answers text searches for recent mail with zero hits (126 and yeah.net are fine); spaces in the sender display name come back as underscores; POP3 on yeah.net has to be enabled separately in the web settings.",
+    "Sina Mail: passes; the server accepts only ALL, SINCE and flag conditions, so text searches fall back to client-side filtering automatically; no IDLE; folder creation is refused; the sent copy is appended by the plugin.",
+    "Gmail: every row passes with an OAuth 2.0 token, new mail is pushed by IDLE (about 30 s, Gmail's own notification cadence); server searches including Chinese all hit (the plugin does not enable `UTF8=ACCEPT`); custom IMAP keywords are stored (the only one of the six); the POP3 view does not include mail the account sent to itself.",
+    "Outlook.com / Hotmail: with an OAuth 2.0 token every row passes on one personal account (2026-09-21): folder roles from the conventional names, the server keeps the sent copy and rewrites the Message-ID, `MOVE` and folder creation work, POP3 logs in with the two-line `AUTH XOAUTH2`, and IDLE pushes within about 10 s (the fastest of the seven providers); a server search for a Chinese subject hits but can take minutes; app passwords stay refused on IMAP, POP3 and SMTP (`AUTH_MECHANISM_UNSUPPORTED`), and on some newer personal mailboxes Microsoft has SMTP AUTH disabled (`535 5.7.139`); iCloud, Yahoo and Aliyun have no test account and their presets are unverified.",
+    "TLS and charsets: implicit SSL, STARTTLS, plain text, self-signed certificates (with and without `tls.trustAll`), host name mismatches and port mode mismatches are tested one by one on IMAP, POP3 and SMTP, and failures map to distinguishable codes such as `TLS_FAILED` and `TIMEOUT`; subjects, display names, bodies and file names in GB18030, GBK, GB2312, Big5, ISO-2022-JP, EUC-KR and UTF-8 are asserted declared, undeclared and misdeclared.",
+    "Devices and lifecycle: an Android 7.0 (API 24) emulator plus Sony (Android 9) and Redmi (Android 13) phones; connections, bindings and threads are released under eight ways of ending a script (normal exit, `exit()`, `engines.stopAll()`, force-stopping the host or the plugin, in-place upgrade, disabling and uninstalling the plugin); with the screen off (Doze) a watch loses its connection and recovers once the device wakes up, and the settings page can request the battery optimization exemption for uninterrupted watching.",
+    "Performance baseline: listing, searching, downloading, sending and a one-hour IDLE standby against a local 10000-message inbox with a 50 MiB attachment on the JVM, the Redmi and the Sony are recorded in `docs/dev/p6-performance-baseline.md`; message documents are bounded (addresses, headers, the MIME tree and inline bodies have limits), so hostile input cannot blow up a session."
+  ],
+  "h3_faq": "FAQ",
+  "faq_items": [
+    "**How do I troubleshoot `AUTH_FAILED`?** Make sure you use the authorization code or app password rather than the login password, and that the protocol is enabled in the web settings (IMAP and POP3 are enabled separately); call `client.test()` to see the result and error code of the receive endpoint and of SMTP separately. For token accounts `AUTH_FAILED` usually means an expired token; with a `tokenProvider` the plugin refreshes it and retries once. The `code`, `details` and `retryable` fields of the error say whether a retry is worthwhile.",
+    "**163 / 126 answer `Unsafe Login`?** NetEase's IMAP servers refuse connections that have not sent the `ID` command; the plugin sends `ID` right after login on every IMAP connection, so this should not occur. If it still does, re-enable the IMAP service in the web settings and generate a new authorization code.",
+    "**A Chinese search finds nothing?** Servers treat non-ASCII searches differently: Sina rejects them (the plugin falls back to client-side filtering by itself), while QQ and 163 answer zero hits without an error (the default `fallback: 'client'` does not trigger). Use `fallback: 'always'` on those accounts and narrow the window with `since` or `limit`; client-side body filtering fetches every candidate and can be slow on a large mailbox.",
+    "**`mail.connect` succeeded but the first `fetch` fails?** `connect` only opens the plugin session and does not contact the mail server; the first network method logs in (SMTP on the first send). Call `client.test()` to verify an account up front.",
+    "**The watch stops after the screen goes off?** Android's Doze freezes the network of background apps, so the watch loses its connection and new mail is reported a few minutes after the device wakes up (the plugin reconnects as soon as Doze ends). For uninterrupted watching, use the guide button on the settings page to request the battery optimization exemption; a watch only lives while the script runs and closes when the script exits.",
+    "**How do I connect Outlook.com / Hotmail?** Microsoft has disabled basic authentication for personal accounts, so the preset accepts no password. Save the account on the plugin settings page and choose \"Sign in with Microsoft (browser)\" as the authentication: the Microsoft sign-in page opens in the browser, only the authorization code returns to the plugin, and the plugin renews the access token by itself; scripts then connect by alias. A script can still pass an access token obtained elsewhere as `accessToken` and refresh it through `tokenProvider`. If the account page says \"sign in again\", the refresh was refused (the sign-in was revoked or expired): open the account's menu and choose \"Sign in again\".",
+    "**What can a POP3 account do?** Only `INBOX` exists and `uid` is the UIDL string; listing, reading, downloading, deleting and polling watches work, while flags, move, copy, append, expunge and folder management answer `UNSUPPORTED_OPERATION`; searches run on the client with envelope conditions only."
+  ],
+  "h3_security": "Permissions and Security",
+  "p_security_intro": "The plugin follows explicit boundaries:",
+  "security_points": [
+    "The original host Binder entries retain the org.autojs.permission.PLUGIN signature permission. A separate entry protected by the normal org.autojs.plugin.mail.permission.RUNTIME permission accepts inline account credentials from independently signed apps and checks the creating UID on session/watch handles. Saved accounts and background watches remain accessible only through the original host entry.",
+    "The INTERNET permission serves the IMAP, POP3, and SMTP connections to the servers a script names and, for accounts signed in through the browser, HTTPS requests to the token endpoints of Google (`oauth2.googleapis.com`) and Microsoft (`login.microsoftonline.com`) only: to exchange the authorization code, to renew an access token that is about to expire, and to revoke a Google token on request. The plugin makes no other request and collects no data.",
+    "Passwords and tokens travel from the script to the plugin in dedicated Binder fields, never appear in logs, JSON documents, error messages, or crash reports, and stay in memory only for the lifetime of a session. Accounts saved on the settings page are encrypted with an Android Keystore key and excluded from backups. The tokens of a browser sign-in are stored the same way: the refresh token never leaves the device, only the access token is handed to a mail session, and neither AutoJs6 nor a script can read them; \"Revoke sign-in\" discards them at once.",
+    "Connections use TLS by default (SSL or STARTTLS as the provider requires); plain connections and self-signed certificates must be requested explicitly per account.",
+    "The REQUEST_IGNORE_BATTERY_OPTIMIZATIONS permission only backs the guide button on the settings page: it shows whether the system may pause the plugin in the background and, on request, opens the system dialog; the plugin never asks on its own, and no feature depends on the exclusion. The P5 watch matrix measured what the exclusion is for: with the screen off for a while (Doze) Android freezes the network of background apps, a watch loses its connection, its reconnects time out and new mail is reported a few minutes after the device wakes up (about four minutes on Android 9; the plugin reconnects at once when Doze ends); with the exclusion the watch stays connected.",
+    "Four permissions serve the background watches of version 1.1.0 and nothing else. FOREGROUND_SERVICE and FOREGROUND_SERVICE_SPECIAL_USE run the watch service (type `specialUse`, subtype `mail_background_watch`, because a mail watch is an open connection waiting for the server's push rather than a bounded data sync) with one low-priority notification; POST_NOTIFICATIONS is requested on the Watches page only when a watch is enabled, so that the notification can be shown on Android 13 and later; RECEIVE_BOOT_COMPLETED backs the boot switch of that page, which is off by default and enables the receiver only when turned on. The service starts only from the Watches page or from a host subscription, connects only to saved accounts, keeps the secrets inside the plugin process, and the wake-up broadcast to AutoJs6 carries the message envelope (never a body) and reaches only a receiver behind the PLUGIN signature permission."
+  ],
+  "p_security_permission": "Only obtain the plugin from the official [Releases]({{ repo_url }}/releases) page or the AutoJs6 plugin center. Packages from unknown sources may fail host verification or carry risks even when the version number looks identical.",
+  "h3_plugin_interface": "Plugin Interface",
+  "p_plugin_interface": "The following information targets AutoJs6 host and plugin developers; the host uses these identifiers to discover the plugin and negotiate compatibility",
+  "p_contract_service": "`ThreeStampMailPluginService` implements the host mail-api contract `{{ plugin_aidl_interface }}` and answers `{{ plugin_service_action }}` (category `{{ plugin_service_category }}`). `ThreeStampMailPluginInfoService` answers `{{ plugin_info_action }}` with PluginInfo. `WakeActivity` lets the host activate the plugin.",
+  "h3_roadmap": "Roadmap",
+  "p_roadmap": "The plugin's plans and progress are recorded as a checkable list in ROADMAP.md, organized by phase with acceptance criteria and evidence levels. Unchecked items were not implemented.",
+  "text_link_roadmap": "View ROADMAP.md",
+  "h3_release_history": "Release History",
+  "h5_for_more_release_history": "For more release history",
+  "h3_build": "Build and Verification",
+  "p_build_intro": "This section targets developers who want to build the plugin from source; regular users can simply install the prebuilt APK from the Releases page.",
+  "p_build_debug": "Build a debug APK",
+  "p_build_test": "Run JVM unit tests and build the instrumentation test APK",
+  "p_build_release": "Build the release APK",
+  "p_build_digest": "Collect the release artifact and append the version and CRC32 digest to its file name",
+  "p_build_docs_check": "Verify that the multilingual documentation sources and generated artifacts are in sync (also enforced by CI)",
+  "p_build_requirements": "Building requires JDK 21 or later and Android SDK 37; Gradle and plugin versions are managed centrally by `version.properties` and `io.github.supermonster003.autojs6-platform-versions`.",
+  "h3_resource_layout": "Localization and Docs Generation",
+  "p_resource_layout": "The language JSON files under `.readme/` and `.changelog/` are the single source for the README, the plugin-center instructions, and the changelog. Always edit those JSON sources and rerun `py .python/generate_markdown.py`; generated README, `plugin_instruction.md`, and changelog artifacts are never edited by hand. Run `py .python/generate_markdown.py --check` to verify all generated artifacts.",
+  "h3_license": "License",
+  "p_license": "The project code is licensed under the [Mozilla Public License 2.0]({{ license_url }}). Third-party components and their licenses are listed in [Third-Party Notices]({{ third_party_notices_url }}).",
+  "h3_links": "Links",
+  "text_link_autojs6": "AutoJs6 project",
+  "text_link_autojs6_docs": "AutoJs6 documentation",
+  "text_link_mail_docs": "Mail module documentation",
+  "text_link_angus_mail": "Eclipse Angus Mail",
+  "text_link_third_party_notices": "Third-party notices",
+  "p_acknowledgements": "Thanks to [Eclipse Angus Mail]({{ angus_mail_url }}), Jakarta Mail/Activation and GreenMail, and to AutoJs6, OpenCC, 3-Stone AI, MCP Server and Pinyin4j for the implementation and engineering references. [Sources and licenses]({{ references_url }}). This independent project is not endorsed by those developers; names and rights remain with their owners. [Rights concerns and cooperation]({{ rights_url }}).",
+  "instruction_p_what": "3-Stamp Mail gives AutoJs6 scripts a global `mail` object that sends mail, searches and reads messages, downloads attachments, manages flags and folders, and watches for new mail over IMAP, POP3 and SMTP. Accounts can be saved in the plugin, and scripts connect to them by alias.",
+  "instruction_h3_start": "Getting started",
+  "instruction_start_steps": [
+    "Turn on IMAP or POP3 and SMTP in your provider's web settings and get an authorization code (QQ, 163, 126, Sina) or an app password (Gmail, iCloud, Yahoo); the login password itself is usually not accepted.",
+    "Open 3-Stamp Mail from the launcher, tap \"Add account\" on the \"Saved accounts\" page, pick a \"Provider\", fill in the email address, an \"Alias\" and the authorization code, then save.",
+    "Tap the menu button next to the account and choose \"Test connection\" to make sure the servers can be reached.",
+    "Connect to the account in an AutoJs6 script with `mail.connect('alias')`, as shown below."
+  ],
+  "instruction_h3_features": "Main features",
+  "instruction_features": [
+    "**Send and manage mail**: send messages with attachments, search by subject, date and more, read bodies, download attachments, mark messages as read and manage folders.",
+    "**Browser sign-in**: for Gmail, Outlook.com and Microsoft 365 accounts, set \"Authentication\" to \"Sign in with Google (browser)\" or \"Sign in with Microsoft (browser)\", sign in in the browser and save; no authorization code is needed. Sign in with Google only works for the test users registered for this project at Google; for other Gmail accounts, use an app password or an access token provided by the script.",
+    "**Background watches**: in \"Settings\" > \"Background watches\", tap \"Add watch\" and pick an account and a folder, and the plugin keeps it connected while no script is running. Then long-press a script in AutoJs6, choose \"Timed task\", and under \"Broadcast task\" pick \"On mail arrived (mail plugin background watch)\"; the script then runs for every new message.",
+    "**Account safety**: passwords and tokens are stored encrypted in the plugin; scripts connect by alias and never see them."
+  ],
+  "instruction_h3_script": "Using it in scripts",
+  "instruction_p_script": "Use the global `mail` object directly in AutoJs6 scripts; no import is needed. The example connects to a saved account by alias, sends a message, reads unread mail and watches the inbox:",
+  "instruction_script_notes": [
+    "You can also pass the account details directly instead of saving the account, for example `mail.connect({ provider: 'qq', address: 'me@qq.com', password: 'authorization-code' })`. Every network method also has an Async form that returns a Promise.",
+    "Node.js scripts load it with `require('autojs6:mail')`, and Bun scripts use `host.mail`, which needs the separate `mail.control` grant; all calls return Promises.",
+    "A script run by a background watch reads the arrived message from `engines.myEngine().execArgv.mail`."
+  ],
+  "instruction_h3_requirements": "Requirements",
+  "instruction_requirements": [
+    "Android {{ min_android_version }} or later, AutoJs6 {{ required_host_version_name }} or later, and this plugin enabled in \"Plugin center\".",
+    "Running scripts on new mail needs an AutoJs6 version that supports background watches; the \"Background watches\" page says so when yours does not.",
+    "The network permission is only used to connect to the mail servers you set up and, for browser sign-in, to get and renew tokens from Google or Microsoft.",
+    "Independently signed packaged apps can only use account details passed in by the script; saved accounts and background watches are available to AutoJs6 only."
+  ],
+  "instruction_h3_faq": "FAQ",
+  "instruction_faq": [
+    {
+      "q": "Connecting fails with an authentication error",
+      "a": "Most providers do not accept the login password. Make sure IMAP or POP3 and SMTP are turned on in the provider's web settings, use an authorization code or app password instead, and check with \"Test connection\"."
+    },
+    {
+      "q": "Watching stops after the screen turns off",
+      "a": "Android freezes the network of background apps a while after the screen turns off. Request an exemption for the plugin in \"Settings\" > \"Battery optimization\" to stay connected; this step is optional."
+    },
+    {
+      "q": "A script reports that the plugin is missing",
+      "a": "Make sure this plugin is installed and enabled in AutoJs6's \"Plugin center\", then run the script again; there is no need to restart AutoJs6."
+    }
+  ],
+  "instruction_p_more": "See [AutoJs6 docs > Mail]({{ docs_mail_url }}) for all methods and options, and the [project home page]({{ repo_url }}) for provider setup and more."
+}
