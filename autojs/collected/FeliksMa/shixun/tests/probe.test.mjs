@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {analyzeReport,demoReport} from '../lib/probe.mjs';
+test('overlapping pages retain missing markers',()=>{const r=analyzeReport(demoReport());assert.deepEqual(r.found,[1,3,4]);assert.deepEqual(r.missing,[2,5]);assert.equal(r.repeats,1);assert.equal(r.coverage,'unknown')});
+test('does not count other batches or out-of-range markers',()=>{const r=demoReport();r.screens=[{texts:['WXTEST-B02-002 WXTEST-A01-999 WXTEST-A01-000 WXTEST-A01-0010']}];assert.equal(analyzeReport(r).found.length,0)});
+test('complete marker set never certifies complete chat',()=>{const r=demoReport();r.expected=1;r.screens=[{texts:['WXTEST-A01-001']}];assert.equal(analyzeReport(r).missing.length,0);assert.equal(analyzeReport(r).coverage,'unknown')});
+test('rejects malformed and unbounded imports',()=>{for(const r of [null,{}, {...demoReport(),expected:201},{...demoReport(),run:'.*'}, {...demoReport(),screens:[{texts:[{bad:true}]}]}, {...demoReport(),screens:new Array(11).fill({texts:[]})}])assert.throws(()=>analyzeReport(r))});
+test('zero snapshots is missing data',()=>{const r=demoReport();r.screens=[];assert.equal(analyzeReport(r).missing.length,5)});
+test('generated collector is JavaScript even with quoted chat name',()=>{const template=readFileSync(new URL('../public/collector-template.js',import.meta.url),'utf8');const config={chat:'测试"群\\名',run:'A01',expected:10,pages:6};const source=template.replace('/*__CONFIG__*/ {}',JSON.stringify(config));new vm.Script(source);assert.ok(source.includes(JSON.stringify(config)));assert.ok(!source.includes('setText('));});

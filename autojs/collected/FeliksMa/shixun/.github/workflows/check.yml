@@ -1,0 +1,24 @@
+name: Check framework
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: node --test tests/probe.test.mjs tests/collector.test.mjs
+      - run: python -m unittest test_receiver.py -v
+        working-directory: phone-kit
+      - run: python -m unittest discover -s tests -t . -v
+        working-directory: backend
+      - run: python run_demo.py --output runtime/ci-demo
+        working-directory: backend
+      - run: npx tsc --noEmit
+      - run: npm run build
