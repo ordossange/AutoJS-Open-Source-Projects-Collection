@@ -1,0 +1,67 @@
+diff --git a/hermes_cli/cli_tui_mixin.py b/hermes_cli/cli_tui_mixin.py
+index 6c23d478..d1bf0ab9 100644
+--- a/hermes_cli/cli_tui_mixin.py
++++ b/hermes_cli/cli_tui_mixin.py
+@@ -102,6 +102,14 @@ class CLITuiMixin:
+             return 0
+         if position == "top":
+             return 1
++        # display.input_rule_bottom=false removes the rule below the input box
++        # entirely (Termux/mobile users who want every row back).
++        # Lazy import: cli.py internals must never load at module level (cycle).
++        from cli import CLI_CONFIG  # noqa: PLC0415
++        cfg = getattr(self, "config", None) or CLI_CONFIG
++        display_cfg = cfg.get("display", {}) if isinstance(cfg, dict) else {}
++        if not display_cfg.get("input_rule_bottom", True):
++            return 0
+         return 0 if self._use_minimal_tui_chrome(width=width) else 1
+ 
+     def _get_slash_confirm_display_fragments(self):
+diff --git a/hermes_cli/config_defaults.py b/hermes_cli/config_defaults.py
+index a6e32120..bd6de5a4 100644
+--- a/hermes_cli/config_defaults.py
++++ b/hermes_cli/config_defaults.py
+@@ -771,6 +771,10 @@ DEFAULT_CONFIG = {
+         # Interface bare `hermes`/`hermes chat` launches: "cli" (prompt_toolkit REPL) | "tui" (Ink).
+         # Flags win: `--cli` forces the REPL, `--tui` / HERMES_TUI=1 forces the TUI.
+         "interface": "cli",
++        # When true (default), the classic CLI draws a horizontal rule below
++        # the input box. Set false to remove the bottom separator entirely
++        # (handy on Termux/mobile terminals where every row counts).
++        "input_rule_bottom": True,
+         # `hermes --tui` auto-resumes the most recent human-facing session (like `hermes -c`).
+         # HERMES_TUI_RESUME=<id> always wins.
+         "tui_auto_resume_recent": False,
+diff --git a/tests/cli/test_tui_input_rule_bottom.py b/tests/cli/test_tui_input_rule_bottom.py
+new file mode 100644
+index 00000000..84ff9f69
+--- /dev/null
++++ b/tests/cli/test_tui_input_rule_bottom.py
+@@ -0,0 +1,27 @@
++"""`display.input_rule_bottom: false` hides only the rule below the input box.
++
++Termux/mobile users set it to reclaim a row; the top rule must stay put. Gate
++lives in ``hermes_cli/cli_tui_mixin.py::_tui_input_rule_height``.
++"""
++
++from cli import HermesCLI
++
++
++def _cli(config):
++    """HermesCLI with width/chrome stubbed so only the config gate is exercised."""
++    obj = HermesCLI.__new__(HermesCLI)
++    obj.config = config
++    obj._get_tui_terminal_width = lambda *a, **kw: 120
++    obj._use_minimal_tui_chrome = lambda width=None: False
++    return obj
++
++
++def test_bottom_rule_hidden_when_disabled():
++    cli_obj = _cli({"display": {"input_rule_bottom": False}})
++    assert cli_obj._tui_input_rule_height("bottom") == 0
++    assert cli_obj._tui_input_rule_height("top") == 1  # top rule unaffected
++
++
++def test_bottom_rule_shown_by_default():
++    assert _cli({"display": {"input_rule_bottom": True}})._tui_input_rule_height("bottom") == 1
++    assert _cli({"display": {}})._tui_input_rule_height("bottom") == 1  # key absent

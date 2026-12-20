@@ -1,0 +1,44 @@
+{
+  "_howto": "复制下方任务对象修改即可。Cookie 等敏感值一律写 {{变量名}}，再到 GitHub 仓库 Settings → Secrets and variables → Actions → New repository secret 里添加同名变量。抓请求方法：浏览器 F12 → Network → 做一次签到 → 右键该请求 → Copy as cURL，把 URL / 请求头 / 请求体抄过来。",
+  "_fields": {
+    "name": "任务名，显示在结果表格里",
+    "enabled": "false 表示跳过该任务",
+    "method": "GET / POST，默认 GET",
+    "url": "接口地址，支持 {{变量}}",
+    "headers": "请求头，通常至少要有 Cookie",
+    "body": "POST 请求体，GET 忽略",
+    "bodyType": "form 表示表单提交，不填或 json 表示 JSON",
+    "success": "可选。contains 响应需包含的字符串；notContains 响应不能包含的字符串；status 期望状态码",
+    "interval": "可选。该任务跑完后再等几秒跑下一个"
+  },
+  "tasks": [
+    {
+      "name": "Buddy加油站",
+      "enabled": false,
+      "method": "POST",
+      "url": "https://codebuddy.cn/api/xxx/checkin",
+      "headers": {
+        "Cookie": "{{COOKIE_BUDDY}}",
+        "Referer": "https://codebuddy.cn/"
+      },
+      "body": {},
+      "success": {
+        "contains": ["success", "已签到"]
+      },
+      "interval": 3
+    },
+    {
+      "name": "示例：GET 签到",
+      "enabled": false,
+      "method": "GET",
+      "url": "https://example.com/api/signin",
+      "headers": {
+        "Cookie": "{{COOKIE_EXAMPLE}}"
+      },
+      "success": {
+        "status": 200,
+        "notContains": ["未登录", "login"]
+      }
+    }
+  ]
+}

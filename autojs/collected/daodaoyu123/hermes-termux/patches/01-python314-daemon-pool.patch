@@ -1,0 +1,27 @@
+diff --git a/tools/daemon_pool.py b/tools/daemon_pool.py
+index 5682a8f6..cf2d541f 100644
+--- a/tools/daemon_pool.py
++++ b/tools/daemon_pool.py
+@@ -48,9 +48,20 @@ class DaemonThreadPoolExecutor(ThreadPoolExecutor):
+             thread_name = "%s_%d" % (self._thread_name_prefix or self, num_threads)
+             # Carry the active profile into the review thread so MEMORY.md / skill review writes land in the
+             # right profile (#54937).
++            # Python 3.14 restructured ThreadPoolExecutor: __init__ no longer
++            # stores _initializer/_initargs (it stores _create_worker_context),
++            # and _worker now receives a WorkerContext object instead of the
++            # (initializer, initargs) pair. Dispatch on the running interpreter.
++            # Without this, every DaemonThreadPoolExecutor(...) use raises
++            # AttributeError: no attribute '_initializer' on 3.14.
++            create_ctx = getattr(self, "_create_worker_context", None)
++            if create_ctx is not None:  # Python 3.14+
++                worker_args = (weakref.ref(self, weakref_cb), create_ctx(), self._work_queue)
++            else:  # Python 3.11-3.13
++                worker_args = (weakref.ref(self, weakref_cb), self._work_queue,
++                               self._initializer, self._initargs)  # type: ignore[attr-defined]
+             t = threading.Thread(
+-                name=thread_name, target=_worker, daemon=True,
+-                args=(weakref.ref(self, weakref_cb), self._work_queue, self._initializer, self._initargs),
++                name=thread_name, target=_worker, daemon=True, args=worker_args,
+             )
+             t.start()
+             self._threads.add(t)

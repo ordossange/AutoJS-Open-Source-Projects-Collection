@@ -1,0 +1,44 @@
+name: 每日自动签到
+
+on:
+  schedule:
+    # cron 用 UTC 时间，北京时间 = UTC + 8
+    # 北京时间 11:45 -> UTC 03:45
+    - cron: '45 3 * * *'
+    # 想再加一个时间点（北京时间 09:00 = UTC 01:00），把下面这行的 # 去掉
+    # - cron: '0 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-signin
+  cancel-in-progress: false
+
+jobs:
+  signin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 准备 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 执行签到
+        env:
+          # 任务配置里用到的 {{变量}}，都在这里从 Secrets 注入
+          COOKIE_BUDDY: ${{ secrets.COOKIE_BUDDY }}
+          COOKIE_EXAMPLE: ${{ secrets.COOKIE_EXAMPLE }}
+          # 通知渠道（都不填就只看 Actions 日志，失败时 GitHub 会发邮件）
+          BARK_KEY: ${{ secrets.BARK_KEY }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SERVERCHAN_KEY: ${{ secrets.SERVERCHAN_KEY }}
+          RETRY: '2'
+          TIMEOUT_MS: '20000'
+        run: node scripts/signin.mjs | tee -a "$GITHUB_STEP_SUMMARY"
