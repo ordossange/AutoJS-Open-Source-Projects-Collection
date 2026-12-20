@@ -1,0 +1,44 @@
+{
+  "name": "app-aguila",
+  "version": "1.0.0",
+  "description": "Aguila Inventario Pro - PWA de inventario lista para TWA/Google Play",
+  "main": "ai-phrases.js",
+  "scripts": {
+    "build": "tailwindcss -i tailwind-input.css -o tailwind-built.css --minify",
+    "playstore:init": "bubblewrap init --manifest=https://aguilainventario.netlify.app/manifest.json",
+    "playstore:build": "bubblewrap build",
+    "start": "npx serve -l 3000 .",
+    "lint:syntax": "node -e \"const fs=require('fs'),path=require('path'),{execFileSync}=require('child_process');const targets=[['.','.js'],['functions','.js'],['tests','.mjs']];for(const [d,ext] of targets){if(!fs.existsSync(d))continue;for(const e of fs.readdirSync(d,{withFileTypes:true})){if(e.isFile()&&e.name.endsWith(ext))execFileSync(process.execPath,['--check',path.join(d,e.name)],{stdio:'inherit'});}}\"",
+    "test": "npm run lint:syntax && npm run test:register && npm run test:totals && npm run test:averages && npm run test:inventory && npm run test:audit && npm run test:refills && npm run test:promoter",
+    "test:register": "node ./tests/qa-register-login-determinante.mjs",
+    "test:inventory": "node ./tests/qa-expiry-and-warehouse-selector.mjs",
+    "test:totals": "node ./tests/qa-add-product-instant-totals.mjs",
+    "test:averages": "node ./tests/qa-daily-refill-average.mjs",
+    "test:audit": "node ./tests/qa-audit-decimal-cantidad.mjs",
+    "test:refills": "node ./tests/qa-refills-today.mjs",
+    "test:promoter": "node ./tests/qa-promoter-app-improvements.mjs"
+  },
+  "keywords": [
+    "inventario",
+    "pwa",
+    "twa",
+    "google-play"
+  ],
+  "author": "Jose A. G. Betancourt",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.4",
+    "jose": "^5.2.3",
+    "tailwindcss": "^4.1.18"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "@tailwindcss/cli": "^4.2.2",
+    "firebase": "^12.19.0"
+  }
+}

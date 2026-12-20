@@ -1,0 +1,40 @@
+# Сервер разбора расчётных листов (Cloudflare Worker). Как развернуть — README, раздел «Разбор листов нейросетью».
+name = "shifts-ai"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# тот же Web API Key, что в js/cloud-config.js: по нему сервер проверяет, что запрос пришёл от вошедшего пользователя
+FIREBASE_API_KEY = "AIza_REDACTED"
+# что даёт одна подписка (полгода):
+SETUP_LIMIT = "1"   # настройка по 3 листам за 3 разных месяца (одна за всё время)
+TRIAL_DAYS = "30"     # пробный месяц (1,99 €, один раз на аккаунт)
+TRIAL_TUNES = "1"     #   поднастроек в пробном месяце
+QUARTER_DAYS = "91"   # подписка на 3 месяца (4,99 €)
+QUARTER_TUNES = "3"   #   поднастроек за 3 месяца — по одной в месяц
+TRIAL_EXPLAIN = "1"   #   вопросов «почему не совпало» в пробном месяце
+QUARTER_EXPLAIN = "3" #   таких вопросов за 3 месяца
+JOB_LIMIT = "1"     # смен работы за 3 месяца: новая настройка по 1-3 листам, поднастройки начинаются с нуля (в пробном месяце — нет)
+SETUP_TRIES = "3"
+# открытый ключ уведомлений (VAPID); закрытый — секрет VAPID_PRIVATE
+VAPID_PUBLIC = "BE6n5IBRQ9Jq5jmXlCKfyl9wHEeyMXL8nsn7i6ur1gKNQfFi60lXnD-hsBm9wLZ81MSWlaXLHDIeGkoFkHmoq80"   # сколько раз можно ошибиться с листами (не разные месяцы), прежде чем настройка закроется до продления
+
+# хранилище подписок и счётчиков; id появится после `npx wrangler kv namespace create KV`
+[[kv_namespaces]]
+binding = "KV"
+id = "4cb3b08557244910854eb2f1c8d59cfb"
+
+# секреты задаются отдельно и в файл не пишутся:
+#   npx wrangler secret put ANTHROPIC_API_KEY
+#   npx wrangler secret put ADMIN_KEY
+
+# база для напоминаний и общего графика (схема — schema.sql)
+[[d1_databases]]
+binding = "DB"
+database_name = "shifts-db"
+database_id = "3a60f9da-0950-491f-808a-11b220872248"
+
+# раз в 5 минут сервер отправляет подошедшие напоминания
+[triggers]
+crons = ["*/5 * * * *"]

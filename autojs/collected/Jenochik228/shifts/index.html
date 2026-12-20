@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru" data-theme="light" data-mode="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f5f9">
+<meta name="color-scheme" content="light dark">
+<meta name="application-name" content="Смены">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Смены">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Мои смены</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;700&display=swap">
+<script>
+// применяем тему и акцентный цвет до отрисовки, чтобы не было вспышки
+(function(){try{
+  var m=localStorage.getItem('shiftcal.theme')||'auto',r=document.documentElement;
+  var d=m==='oled'?'dark':m==='auto'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):m;
+  r.dataset.mode=m;r.dataset.theme=d;if(m==='oled')r.dataset.oled='1';
+  var A={green:['#0ea371','#34d399'],orange:['#f97316','#fb923c'],pink:['#ec4899','#f472b6'],purple:['#8b5cf6','#a78bfa'],graphite:['#475569','#94a3b8']};
+  var a=A[localStorage.getItem('shiftcal.accent')];
+  if(a){var c=a[d==='dark'?1:0],n=parseInt(c.slice(1),16);r.style.setProperty('--accent',c);r.style.setProperty('--accent-soft','rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+(d==='dark'?.16:.12)+')')}
+}catch(e){}})();
+</script>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/screens.css">
+</head>
+<body>
+<div id="splash" aria-hidden="true"><div class="sp-w"><svg class="sp-cal" viewBox="0 0 120 120"><g class="sp-tilt"><rect x="14" y="22" width="92" height="88" rx="18" fill="#fff"/><path d="M14 40a18 18 0 0 1 18-18h56a18 18 0 0 1 18 18v10H14z" fill="#ff9d3d"/><rect x="34" y="10" width="9" height="22" rx="4.5" fill="#5b6cff"/><rect x="77" y="10" width="9" height="22" rx="4.5" fill="#5b6cff"/><circle cx="30" cy="36" r="3" fill="#fff" opacity=".7"/><circle cx="60" cy="36" r="3" fill="#fff" opacity=".7"/><circle cx="90" cy="36" r="3" fill="#fff" opacity=".7"/><g class="sp-sleep"><path d="M36 74q8 7 16 0M68 74q8 7 16 0" fill="none" stroke="#1d1f3a" stroke-width="4" stroke-linecap="round"/></g><g class="sp-awake"><g class="sp-eyeL"><ellipse cx="44" cy="74" rx="8" ry="10" fill="#1d1f3a"/><circle class="sp-pupil" cx="46" cy="72" r="3.4" fill="#fff"/></g><g class="sp-eyeR"><ellipse cx="76" cy="74" rx="8" ry="10" fill="#1d1f3a"/><circle class="sp-pupil" cx="78" cy="72" r="3.4" fill="#fff"/></g></g><ellipse cx="32" cy="88" rx="6" ry="4" fill="#ff8fb1" opacity=".55"/><ellipse cx="88" cy="88" rx="6" ry="4" fill="#ff8fb1" opacity=".55"/><path class="sp-mouth" d="M44 91 Q60 108 76 91" fill="none" stroke="#1d1f3a" stroke-width="4" stroke-linecap="round"/></g><path class="sp-spark" d="M100 56 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" fill="#ffd36b"/><text class="sp-z" x="92" y="52" fill="#9aa0c8" font-size="16" font-weight="700">z</text></svg><div class="sp-sh"></div><div class="sp-ttl"></div><div class="sp-sub"></div></div></div><script>
+/* текст заставки на языке приложения: сохранённый язык, иначе язык телефона, иначе английский (тот же порядок, что в js/lang.js) */
+(function(){var D={ru:['Мои смены','график без хлопот'],uk:['Мої зміни','графік без клопотів'],sk:['Moje smeny','rozvrh bez starostí'],cs:['Moje směny','rozvrh bez starostí'],hu:['Műszakaim','beosztás gond nélkül'],pl:['Moje zmiany','grafik bez kłopotów'],de:['Meine Schichten','Dienstplan ohne Stress'],en:['My Shifts','your schedule, sorted']},l;
+try{l=localStorage.getItem('shiftcal.lang')}catch(e){}
+if(!D[l]){l=(navigator.language||'en').slice(0,2);if(!D[l])l='en'}
+var t=D[l],s=document.getElementById('splash'),h='',i;
+for(i=0;i<t[0].length;i++)h+='<span style="--i:'+i+'">'+(t[0][i]===' '?'&nbsp;':t[0][i])+'</span>';
+s.querySelector('.sp-ttl').innerHTML=h;s.querySelector('.sp-sub').textContent=t[1];document.title=t[0]})();
+</script>
+<div class="wrap" id="wrapEl">
+  <header>
+    <div class="ttl"><small id="yr"></small><h1 id="title"></h1></div>
+    <div class="nav">
+      <button class="icon" id="prev"></button>
+      <button class="icon" id="next"></button>
+    </div>
+    <span class="accw" id="accW" hidden><button class="icon" id="accBtn"></button><i class="tier" id="accTier" hidden></i></span>
+    <button class="icon" id="menuBtn"><span class="gear"></span></button>
+  </header>
+  <div class="cfmbar" id="cfmBar" hidden></div>
+  <main class="views" id="views">
+    <section class="view" id="vToday"><div class="bar" id="bar"></div><div class="wsum earnbox" id="earnBox" hidden></div><div class="nextbox" id="nextList"></div></section>
+    <section class="view" id="vWeek" hidden><div id="weekBox"></div></section>
+    <section class="view" id="vMonth" hidden>
+      <div class="hs"><div id="sum"></div><button id="todayBtn"></button></div>
+      <div class="calwrap" id="cal">
+        <div id="dow"></div>
+        <div id="vp"><div id="track"></div></div>
+        <div class="lg" id="lg"></div>
+      </div>
+    </section>
+    <section class="view" id="vYear" hidden><div id="yearBox"></div></section>
+  </main>
+  <div class="cmdprev" id="cmdPrev" hidden role="dialog"><b id="cmdTitle"></b><div class="cc" id="cmdChips"></div><div class="ca"><button class="primary" id="cmdOk" type="button"></button><button id="cmdNo" type="button"></button></div></div>
+  <form class="cmd" id="cmd" autocomplete="off"><span class="sp" id="cmdIco"></span><input id="cin" type="text" enterkeyhint="go" maxlength="120"><button type="submit" id="cmdGo" disabled></button></form>
+  <nav class="tabs" id="tabs">
+    <i class="tabind" aria-hidden="true"></i>
+    <button data-v="today"><span class="ti"></span><span></span></button>
+    <button data-v="week"><span class="ti"></span><span></span></button>
+    <button data-v="month"><span class="ti"></span><span></span></button>
+    <button data-v="year"><span class="ti"></span><span></span></button>
+  </nav>
+</div>
+
+
+<dialog id="dayDlg"><div class="dlg" id="dayBody"></div></dialog>
+<dialog id="menuDlg"><div class="dlg" id="menuBody"></div></dialog>
+<dialog id="typeDlg"><div class="dlg" id="typeBody"></div></dialog>
+<dialog id="payDlg"><div class="dlg" id="payBody"></div></dialog>
+<dialog id="roleDlg" data-lock="1"><div class="dlg" id="roleBody"></div></dialog>
+<dialog id="helpDlg"><div class="dlg" id="helpBody"></div></dialog>
+<dialog id="langDlg"><div class="dlg" id="langBody"></div></dialog>
+<dialog id="countryDlg"><div class="dlg" id="countryBody"></div></dialog>
+<dialog id="catSheet" class="sheet"><div class="dlg" id="catBody"></div></dialog>
+<dialog id="emoSheet" class="sheet"><div class="dlg" id="emoBody"></div></dialog>
+<dialog id="sumDlg" class="sheet"><div class="dlg" id="sumBody"></div></dialog>
+<dialog id="fanDlg" class="sheet"><div class="dlg" id="fanBody"></div></dialog>
+<dialog id="frCalDlg" class="sheet"><div class="dlg" id="frCalBody"></div></dialog>
+<dialog id="subDlg" class="sheet"><div class="dlg" id="subBody"></div></dialog>
+<dialog id="lockDlg" data-lock="1"><div class="dlg" id="lockBody"></div></dialog>
+<div id="toast" popover="manual"><span id="tmsg"></span><button id="tundo"></button></div>
+
+<script src="js/i18n.js"></script>
+<script src="js/lang/ru.js"></script>
+<script src="js/lang/uk.js"></script>
+<script src="js/lang/sk.js"></script>
+<script src="js/lang/en.js"></script>
+<script src="js/lang/cs.js"></script>
+<script src="js/lang/pl.js"></script>
+<script src="js/lang/de.js"></script>
+<script src="js/lang/hu.js"></script>
+<script src="js/lang.js"></script>
+<script src="js/core.js"></script>
+<script src="js/calendar.js"></script>
+<script src="js/command.js"></script>
+<script src="js/day.js"></script>
+<script src="js/summary.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/brigade.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/pay.js"></script>
+<script src="js/cloud-config.js"></script>
+<script src="js/account.js"></script>
+<script src="js/ai-auto.js"></script>
+<script src="js/social.js"></script>
+<script src="js/start.js"></script>
+</body>
+</html>

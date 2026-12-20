@@ -1,0 +1,212 @@
+МОИ СМЕНЫ: ШПАРГАЛКА ПО СЕРВЕРУ И ПОДПИСКАМ
+============================================
+
+Все команды выполняются в терминале VS Code из папки server.
+Сначала перейдите в неё:
+
+    cd server
+
+Если команда пишет «выполнение сценариев отключено», значит вы написали
+npx или npm без .cmd. Пишите npx.cmd и npm.cmd, как в этом файле.
+
+Адрес приложения: https://shifts.jenochik-shifts.workers.dev
+Адрес сервера:    https://shifts-ai.jenochik-shifts.workers.dev
+Проект Firebase: shifts-dda19
+
+Что подставлять в команды:
+    ПАРОЛЬ - ваш пароль администратора (ADMIN_KEY)
+    UID    - идентификатор пользователя. Где взять: сайт Firebase,
+             Security -> Authentication -> Users, столбец User UID
+
+
+1. ПОДПИСКИ
+-----------
+
+Тарифы: пробный месяц за 1,99 евро (один раз на аккаунт),
+потом подписка на 3 месяца за 4,99 евро.
+
+Выдать ПРОБНЫЙ МЕСЯЦ (30 дней). Если подписка у человека уже была,
+сервер откажет с ошибкой TRIAL_USED:
+
+    Invoke-RestMethod -Method Post -Uri "https://shifts-ai.jenochik-shifts.workers.dev/admin/grant" -Headers @{"X-Admin-Key"="ПАРОЛЬ"} -ContentType "application/json" -Body '{"uid":"UID","plan":"trial"}'
+
+Выдать или продлить подписку на 3 МЕСЯЦА (91 день).
+При продлении срок прибавляется к остатку:
+
+    Invoke-RestMethod -Method Post -Uri "https://shifts-ai.jenochik-shifts.workers.dev/admin/grant" -Headers @{"X-Admin-Key"="ПАРОЛЬ"} -ContentType "application/json" -Body '{"uid":"UID","plan":"quarter"}'
+
+Выдать особый срок вручную (например, 14 дней в подарок; лимиты как у 3 месяцев):
+
+    Invoke-RestMethod -Method Post -Uri "https://shifts-ai.jenochik-shifts.workers.dev/admin/grant" -Headers @{"X-Admin-Key"="ПАРОЛЬ"} -ContentType "application/json" -Body '{"uid":"UID","days":14}'
+
+Список всех, у кого есть подписка:
+
+    npx.cmd wrangler kv key list --binding KV --remote
+
+До какого числа подписка у пользователя:
+
+    npx.cmd wrangler kv key get "sub:UID" --binding KV --remote
+
+Ответ будет числом, например 1807364632934. Перевести его в дату:
+
+    [DateTimeOffset]::FromUnixTimeMilliseconds(1807364632934).LocalDateTime
+
+Сколько разборов пользователь потратил в этом периоде
+(setup - настройки по 3 листам, tune - поднастройки по 1 листу,
+job - смены работы, fail - настройки, не засчитанные из-за месяцев):
+
+    npx.cmd wrangler kv key get "use:UID" --binding KV --remote
+
+Поставить точную дату окончания (сократить или поправить срок).
+Дата - в формате ГОД-МЕСЯЦ-ДЕНЬ, подписка действует до конца этого дня:
+
+    Invoke-RestMethod -Method Post -Uri "https://shifts-ai.jenochik-shifts.workers.dev/admin/set" -Headers @{"X-Admin-Key"="ПАРОЛЬ"} -ContentType "application/json" -Body '{"uid":"UID","until":"2027-01-31"}'
+
+То же, но заодно сменить тариф (trial - пробный, quarter - 3 месяца):
+
+    Invoke-RestMethod -Method Post -Uri "https://shifts-ai.jenochik-shifts.workers.dev/admin/set" -Headers @{"X-Admin-Key"="ПАРОЛЬ"} -ContentType "application/json" -Body '{"uid":"UID","until":"2027-01-31","plan":"quarter"}'
+
+Отключить подписку (пробный месяц повторно выдаваться не будет):
+
+    Invoke-RestMethod -Method Post -Uri "https://shifts-ai.jenochik-shifts.workers.dev/admin/set" -Headers @{"X-Admin-Key"="ПАРОЛЬ"} -ContentType "application/json" -Body '{"uid":"UID","until":0}'
+
+Во всех командах UID - это только сам идентификатор, например
+uiMu3TCzwXXf5EH6lPomA1zomZx1, без приставок и кавычек вокруг.
+Не удаляйте записи sub:... командой delete: вместе с ними сотрётся отметка
+о пробном месяце, и человек сможет получить его ещё раз.
+При любой смене срока счётчики разборов начинаются с нуля.
+
+
+2. СЕРВЕР
+---------
+
+Смотреть запросы и расход токенов вживую (выход - Ctrl+C).
+Показывает только новые запросы, пришедшие после запуска команды.
+
+    npx.cmd wrangler tail
+
+Выложить САЙТ (приложение) после изменений в коде.
+Собирает сжатую версию и отправляет её на Cloudflare:
+
+    npm.cmd run deploy:site
+
+Выложить СЕРВЕР разбора листов после изменений в папке server:
+
+    npm.cmd run deploy
+
+Проверить сервер перед выкладкой (без интернета и без расходов):
+
+    npm.cmd test
+
+Заменить ключ Anthropic (когда старый истёк или его надо сменить):
+
+    npx.cmd wrangler secret put ANTHROPIC_API_KEY
+
+Сменить пароль администратора:
+
+    npx.cmd wrangler secret put ADMIN_KEY
+
+Если слетел вход в Cloudflare:
+
+    npx.cmd wrangler login
+
+
+3. ЛИМИТЫ РАЗБОРОВ
+------------------
+
+Сколько разборов даёт одна подписка, записано в файле server/wrangler.toml:
+
+    SETUP_LIMIT   = "1"   настройка по 3 листам (одна за всё время)
+    TRIAL_DAYS    = "30"  длина пробного месяца
+    TRIAL_TUNES   = "1"   поднастроек в пробном месяце
+    QUARTER_DAYS  = "91"  длина подписки на 3 месяца
+    QUARTER_TUNES = "3"   поднастроек за 3 месяца
+    JOB_LIMIT     = "1"   смен работы за 3 месяца (в пробном - нет)
+    SETUP_TRIES   = "3"   сколько раз можно ошибиться с листами
+                         (не разные месяцы), прежде чем настройка
+                         закроется до продления
+
+Чтобы изменить: поправьте числа в файле, затем выполните
+
+    npm.cmd run deploy
+
+
+4. САЙТЫ
+--------
+
+Anthropic - баланс, расходы, ключи:
+    https://platform.claude.com
+    Точная сумма за месяц: главная страница, Spend this month.
+
+Firebase - пользователи, их UID, данные аккаунтов:
+    https://console.firebase.google.com
+
+Cloudflare - состояние сервера, число запросов, ошибки:
+    https://dash.cloudflare.com  ->  Workers & Pages  ->  shifts-ai
+
+Google Play Console - Android-приложение:
+    https://play.google.com/console
+
+Собрать Android-приложение (PowerShell, из любой папки):
+    & "$HOME\Desktop\calendar\mobile\build-android.cmd"
+    Готовые файлы - в папке calendar\release:
+      moje-smeny.apk              - поставить на свой телефон напрямую
+      moje-smeny-google-play.aab  - загрузить в Google Play
+    Сборка занимает 5-15 минут. Приложение - папка mobile (Expo), его код
+    отдельный от сайта: после изменений в mobile нужна новая сборка.
+    Перед загрузкой в Google Play увеличьте "versionCode" и "version"
+    в mobile\app.json.
+    Папка android\signing - ключ подписи. Держите копию на флешке или в облаке.
+
+Посмотреть приложение на телефоне без сборки (Expo Go из магазина):
+    cd "$HOME\Desktop\calendar\mobile"
+    npx expo start
+    Отсканируйте QR-код камерой (iPhone) или в Expo Go (Android).
+    Телефон и компьютер должны быть в одной сети Wi-Fi.
+
+Собрать iPhone-приложение (на облачном Mac GitHub, из папки calendar):
+    gh workflow run ios.yml
+    Ход сборки:  gh run list --workflow=ios.yml --limit 1
+    Сначала изменения должны быть на GitHub (git push).
+    С ключами Apple в секретах репозитория сборка сама уходит в TestFlight.
+
+App Store Connect - iPhone-приложение, TestFlight, проверка Apple:
+    https://appstoreconnect.apple.com
+
+
+5. ЕСЛИ ЧТО-ТО СЛОМАЛОСЬ
+------------------------
+
+Разборы перестали работать у всех:
+    1) проверьте баланс в Anthropic - если он кончился, пополните;
+    2) проверьте срок действия ключа в Anthropic (API keys) - если ключ
+       истёк, создайте новый и выполните команду замены ключа из раздела 2;
+    3) запустите npx.cmd wrangler tail и повторите разбор - в терминале
+       будет видна причина.
+
+Приложение пишет «Подписка не активна»:
+    проверьте срок подписки пользователя (раздел 1) и выдайте новую.
+
+Приложение пишет «Разборы на этот период закончились»:
+    пользователь исчерпал лимит. Лимит обнуляется при продлении подписки.
+
+Сервер отвечает ошибкой 1102:
+    не хватает бесплатного тарифа Cloudflare. Нужен платный тариф
+    (5 долларов в месяц) или фото меньшего размера.
+
+
+6. ЧТО ВАЖНО ПОМНИТЬ
+--------------------
+
+- Пароль администратора даёт право раздавать подписки. Не храните его
+  в файлах проекта и не отправляйте в чаты.
+- Ключ Anthropic нигде в проекте не записан: он хранится только
+  в Cloudflare. Посмотреть его нельзя, можно только заменить.
+- Не удаляйте запись use:UID. Вместе со счётчиками сотрётся отметка
+  о первой настройке, и пользователю придётся заново загружать три листа.
+- Автопополнение в Anthropic выключено: больше, чем лежит на балансе,
+  потратить нельзя.
+
+Цены на 9 октября 2026 года (по первому настоящему разбору):
+    настройка по 3 листам - около 0,06 доллара;
+    поднастройка по 1 листу - около 0,01 доллара (оценка, не проверено).
