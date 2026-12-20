@@ -1,0 +1,361 @@
+// 职责：hook 调度
+
+import {
+  getHookKind,
+  getHookTimeout,
+} from './hook-kind.js';
+import { sortHooks as sortHooksByOrder, directionFor } from './order.js';
+import { shouldRunOnce } from './once.js';
+import { handleError } from './errors.js';
+import { emitMetric } from './metrics.js';
+import { createLogger } from './logger.js';
+import { withTimeout, runSeries } from '../runtime/async-hook.js';
+import { emitBridgeEvent } from '../api/events.js';
+import {
+  ELEMENT_ONLY,
+  DEFERRED_PENDING,
+  ON_DEFERRED_SETTLED,
+} from './symbols.js';
+
+/**
+ * 判断函数是否 async 函数。
+ * @param {*} fn 目标
+ * @returns {boolean} 是否 async
+ */
+export function isAsyncFunction(fn) {
+  if (typeof fn !== 'function') return false;
+  if (fn.constructor?.name === 'AsyncFunction') return true;
+  try {
+    return /^\s*async\b/.test(Function.prototype.toString.call(fn));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 判断值是否 thenable。
+ * @param {*} value 值
+ * @returns {boolean} 是否 Promise-like
+ */
+export function isPromise(value) {
+  return (
+    value !== null &&
+    (typeof value === 'object' || typeof value === 'function') &&
+    typeof value.then === 'function'
+  );
+}
+
+/**
+ * 创建调度器。
+ * @param {object} registry hook 注册表
+ * @param {object} [options] 选项
+ * @returns {{ run: Function, runSync: Function, sortHooks: Function, runAsync: Function }} 调度器
+ */
+export function createScheduler(registry, options = {}) {
+  const lc = options.lc ?? null;
+  const instanceOptions = lc?.options ?? options;
+  const logger =
+    options.logger && typeof options.logger.warn === 'function'
+      ? options.logger
+      : createLogger(instanceOptions);
+
+  function now() {
+    return globalThis.performance?.now?.() ?? Date.now();
+  }
+
+  function timeoutFor(type) {
+    return getHookTimeout(type) ?? instanceOptions.hookTimeout ?? 3000;
+  }
+
+  function collect(type, context) {
+    const hooks = registry.get(type).filter((hook) => {
+      const bound = hook.options?._element;
+      if (context?.[ELEMENT_ONLY]) {
+        return bound !== undefined && bound !== null && bound === context.el;
+      }
+      if (bound !== undefined && bound !== null) {
+        return context?.el === bound;
+      }
+      return true;
+    });
+    return sortHooksByOrder(hooks, directionFor(type));
+  }
+
+  function allowOnce(hook, context) {
+    if (!hook.options?.once) return true;
+    const el = context?.el;
+    const key =
+      el !== null && el !== undefined &&
+      (typeof el === 'object' || typeof el === 'function')
+        ? el
+        : hook;
+    return shouldRunOnce(key, hook.id);
+  }
+
+  function report(hook, context, err) {
+    handleError(err, {
+      type: hook.type,
+      hookId: hook.id,
+      element: context?.el,
+      meta: context?.meta,
+      fatal: !!hook.options?.fatal,
+      lc,
+      options: lc ? undefined : instanceOptions,
+    });
+  }
+
+  function metric(hook, start, end, status = 'complete') {
+    emitMetric({
+      type: hook.type,
+      hookId: hook.id,
+      cost: end - start,
+      start,
+      end,
+      status,
+      lc,
+      options: lc ? undefined : instanceOptions,
+    });
+  }
+
+  function createHookContext(context) {
+    const controller = new AbortController();
+    const cleanups = [];
+    let finished = false;
+
+    function runCleanups() {
+      const list = cleanups.splice(0).reverse();
+      for (const fn of list) {
+        try {
+          fn();
+        } catch (err) {
+          handleError(err, { type: 'cleanup', lc });
+        }
+      }
+    }
+
+    function finish(reason) {
+      if (finished) return;
+      finished = true;
+      try {
+        controller.abort(reason);
+      } catch {
+        controller.abort();
+      }
+      runCleanups();
+    }
+
+    function onCleanup(fn) {
+      if (typeof fn !== 'function') return () => {};
+      if (finished) {
+        try {
+          fn();
+        } catch (err) {
+          handleError(err, { type: 'cleanup', lc });
+        }
+        return () => {};
+      }
+      cleanups.push(fn);
+      return () => {
+        const index = cleanups.indexOf(fn);
+        if (index >= 0) cleanups.splice(index, 1);
+      };
+    }
+
+    const hookContext = { ...context, signal: controller.signal, onCleanup };
+    return { controller, hookContext, finish };
+  }
+
+  function runSync(type, context = {}) {
+    const hooks = collect(type, context);
+    const results = [];
+    if (!hooks.length) emitBridgeEvent(lc, type, context);
+    for (const hook of hooks) {
+      if (!allowOnce(hook, context)) continue;
+      if (isAsyncFunction(hook.fn)) {
+        logger.warn(`同步 hook "${type}" 不能是 async 函数，已跳过`, {
+          type,
+          hookId: hook.id,
+        });
+        continue;
+      }
+      const start = now();
+      const { hookContext, finish } = createHookContext(context);
+      let result;
+      let failed = false;
+      try {
+        result = hook.fn(hookContext);
+      } catch (err) {
+        failed = true;
+        finish('error');
+        report(hook, hookContext, err);
+      }
+      const end = now();
+      metric(hook, start, end, failed ? 'error' : 'complete');
+      if (
+        result !== null &&
+        (typeof result === 'object' || typeof result === 'function') &&
+        typeof result.then === 'function'
+      ) {
+        logger.warn(`同步 hook "${type}" 返回了 Promise，结果被忽略`, {
+          type,
+          hookId: hook.id,
+        });
+        try {
+          result.catch?.((err) => report(hook, hookContext, err));
+        } catch {
+        }
+      } else if (!failed) {
+        results.push(result);
+      }
+      if (!failed) finish('complete');
+      emitBridgeEvent(lc, type, context);
+    }
+    return results;
+  }
+
+  function runDeferred(type, context = {}) {
+    const hooks = collect(type, context);
+    const results = [];
+    const tail = [];
+    const timeout = timeoutFor(type);
+
+    if (!hooks.length) {
+      emitBridgeEvent(lc, type, context);
+      return results;
+    }
+
+    for (const hook of hooks) {
+      if (!allowOnce(hook, context)) continue;
+      const start = now();
+      const { hookContext, finish } = createHookContext(context);
+      let result;
+      let failed = false;
+      try {
+        result = hook.fn(hookContext);
+      } catch (err) {
+        failed = true;
+        finish('error');
+        report(hook, hookContext, err);
+      }
+      if (isPromise(result)) {
+        tail.push({ hook, start, promise: result, finish, timedOut: false });
+      } else {
+        if (!failed) finish('complete');
+        const end = now();
+        metric(hook, start, end, failed ? 'error' : 'complete');
+        if (!failed) results.push(result);
+        emitBridgeEvent(lc, type, context);
+      }
+    }
+
+    if (tail.length) {
+      try {
+        context[DEFERRED_PENDING] = tail.length;
+      } catch {
+      }
+      queueMicrotask(() => {
+        Promise.allSettled(
+          tail.map((entry) =>
+            withTimeout(entry.promise, timeout, () => {
+              entry.timedOut = true;
+              entry.finish('timeout');
+              logger.warn(`hook "${type}" 超时（${timeout}ms）`, {
+                type,
+                hookId: entry.hook.id,
+              });
+            }),
+          ),
+        ).then((settled) => {
+          settled.forEach((outcome, index) => {
+            const entry = tail[index];
+            const end = now();
+            const status = entry.timedOut
+              ? 'timeout'
+              : outcome.status === 'rejected'
+                ? 'error'
+                : 'complete';
+            entry.finish(status);
+            if (outcome.status === 'rejected') {
+              report(entry.hook, context, outcome.reason);
+            }
+            metric(entry.hook, entry.start, end, status);
+            emitBridgeEvent(lc, type, context);
+          });
+          if (typeof context[ON_DEFERRED_SETTLED] === 'function') {
+            try {
+              context[ON_DEFERRED_SETTLED]();
+            } catch (err) {
+              handleError(err, { type, lc });
+            }
+          }
+        });
+      });
+    } else {
+      try {
+        context[DEFERRED_PENDING] = 0;
+      } catch {
+      }
+      if (typeof context[ON_DEFERRED_SETTLED] === 'function') {
+        try {
+          context[ON_DEFERRED_SETTLED]();
+        } catch (err) {
+          handleError(err, { type, lc });
+        }
+      }
+    }
+
+    return results;
+  }
+
+  function runAsync(type, context = {}) {
+    const hooks = collect(type, context).filter((hook) => allowOnce(hook, context));
+    const timeout = timeoutFor(type);
+    if (!hooks.length) {
+      emitBridgeEvent(lc, type, context);
+      return Promise.resolve([]);
+    }
+    const runnableHooks = hooks.map((hook) => ({
+      ...hook,
+      options: { ...hook.options, lc },
+    }));
+    return runSeries(runnableHooks, context, async (hook, ctx) => {
+      const start = now();
+      const { hookContext, finish } = createHookContext(ctx);
+      let timedOut = false;
+      try {
+        const value = await withTimeout(hook.fn(hookContext), timeout, () => {
+          timedOut = true;
+          finish('timeout');
+          logger.warn(`hook "${type}" 超时（${timeout}ms）`, {
+            type,
+            hookId: hook.id,
+          });
+        });
+        const end = now();
+        metric(hook, start, end, timedOut ? 'timeout' : 'complete');
+        emitBridgeEvent(lc, type, ctx);
+        if (!timedOut) finish('complete');
+        return value;
+      } catch (err) {
+        const end = now();
+        finish('error');
+        metric(hook, start, end, timedOut ? 'timeout' : 'error');
+        emitBridgeEvent(lc, type, ctx);
+        throw err;
+      }
+    });
+  }
+
+  function run(type, context = {}) {
+    const kind = getHookKind(type);
+    if (kind === 'async') return runAsync(type, context);
+    if (kind === 'deferred') return runDeferred(type, context);
+    return runSync(type, context);
+  }
+
+  function sortHooks(type) {
+    return sortHooksByOrder(registry.get(type), directionFor(type));
+  }
+
+  return { run, runSync, runAsync, sortHooks, collect };
+}

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LiveSelect — vanilla demo</title>
+
+  <!-- 1. The stylesheet (themeable via --liveselect-* custom properties). -->
+  <link rel="stylesheet" href="../dist/liveselect.css">
+
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 560px; margin: 40px auto; padding: 0 16px; color: #0f1821; }
+    h1 { font-size: 1.4rem; } h2 { font-size: 1rem; margin-top: 34px; }
+    .out { margin-top: 8px; font: 0.85rem ui-monospace, monospace; color: #2563eb; }
+    form { margin: 0; }
+    button.go { margin-top: 14px; padding: 9px 16px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; cursor: pointer; }
+    /* Example theme override scoped to one field: */
+    #themed .liveselect { --liveselect-border: #7c3aed; --liveselect-accent: #7c3aed; --liveselect-radius: 14px; }
+
+    /* ---- Custom item template styles (section 4) ---- */
+    .user-row { display: flex; align-items: center; gap: 10px; width: 100%; }
+    .user-avatar { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+      color: #fff; font: 600 0.72rem system-ui, sans-serif; }
+    .user-main { display: flex; flex-direction: column; min-width: 0; }
+    .user-name { font-weight: 600; }
+    .user-email { font-size: 0.78rem; color: #64748b; overflow: hidden; text-overflow: ellipsis; }
+    .user-tier { margin-left: auto; flex: 0 0 auto; font-size: 0.68rem; font-weight: 700; letter-spacing: .03em;
+      text-transform: uppercase; padding: 2px 7px; border-radius: 999px; }
+    .user-tier--pro { background: #ede9fe; color: #6d28d9; }
+    .user-tier--free { background: #e2e8f0; color: #475569; }
+    .user-create { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+    .user-create .plus { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+      background: #2563eb; color: #fff; font-size: 0.9rem; line-height: 1; }
+  </style>
+</head>
+<body>
+  <h1>LiveSelect</h1>
+  <p>One dependency-free control: searchable, keyboard-navigable, <code>[+ Add new]</code>, and a drop-in <code>&lt;select&gt;</code> replacement.</p>
+
+  <!-- ===== 1. Array source + Add-new ===== -->
+  <h2>1 · Array source, with “Add new”</h2>
+  <form id="form1">
+    <div id="picker1"></div>
+    <button class="go" type="submit">Submit form</button>
+  </form>
+  <div class="out" id="out1">value: (none)</div>
+
+  <!-- ===== 2. Custom theme ===== -->
+  <h2>2 · Same control, restyled with CSS variables</h2>
+  <div id="themed"><div id="picker2"></div></div>
+
+  <!-- ===== 3. Enhance an existing <select> ===== -->
+  <h2>3 · Drop-in replacement for a native &lt;select&gt;</h2>
+  <select id="native" name="country">
+    <option value="">Choose a country…</option>
+    <option value="ca">Canada</option>
+    <option value="us">United States</option>
+    <option value="mx">Mexico</option>
+    <option value="gb">United Kingdom</option>
+  </select>
+  <div class="out" id="out3">native select value: (none)</div>
+
+  <!-- ===== 4. Custom item templates (renderOption / renderCreate) ===== -->
+  <h2>4 · Custom item templates (avatar · email · tier badge)</h2>
+  <div id="picker4"></div>
+  <div class="out" id="out4">value: (none)</div>
+
+  <!-- ===== 5. Grouped options ===== -->
+  <h2>5 · Grouped options (optgroup-style headings)</h2>
+  <div id="picker5"></div>
+  <div class="out" id="out5">value: (none)</div>
+
+  <!-- ===== 6. Multiple selection ===== -->
+  <h2>6 · Multiple selection (chips · maxItems · create)</h2>
+  <div id="picker6"></div>
+  <div class="out" id="out6">value: []</div>
+
+  <!-- 2. The script — exposes window.LiveSelect. -->
+  <script src="../dist/liveselect.js"></script>
+  <script>
+    var fruits = [
+      { value: 'apple',  label: 'Apple',  sublabel: 'Pomaceous' },
+      { value: 'banana', label: 'Banana', sublabel: 'Berry, technically' },
+      { value: 'cherry', label: 'Cherry', sublabel: 'Stone fruit' },
+      { value: 'date',   label: 'Date',   sublabel: 'Palm fruit' },
+      { value: 'durian', label: 'Durian', sublabel: 'Out of stock', disabled: true },
+      { value: 'fig',    label: 'Fig' },
+    ];
+
+    // 1 · Array source + create flow, with match highlighting + a disabled row.
+    var dd1 = new LiveSelect('#picker1', {
+      name: 'fruit',
+      label: 'Favourite fruit',
+      placeholder: 'Search fruit…',
+      source: fruits,
+      highlight: true,        // bold the matched substring
+      allowCreate: true,
+      // onCreate can do ANYTHING. Here we just push to the array and return the
+      // new option so it's auto-selected. In a real app you'd POST to a server
+      // or open your own modal, then return the created record.
+      onCreate: function (query) {
+        var opt = { value: query.toLowerCase(), label: query, sublabel: 'Added by you' };
+        fruits.push(opt);
+        return opt; // returning an option auto-selects it
+      },
+      onChange: function (value, option) {
+        document.getElementById('out1').textContent =
+          'value: ' + JSON.stringify(value) + (option ? '  label: ' + option.label : '');
+      },
+    });
+
+    // Listen via the bubbling CustomEvent instead of a callback if you prefer:
+    document.getElementById('form1').addEventListener('liveselect:change', function (e) {
+      console.log('liveselect:change event →', e.detail);
+    });
+    document.getElementById('form1').addEventListener('submit', function (e) {
+      e.preventDefault();
+      // The hidden input means it serializes like a normal form field.
+      var data = new FormData(e.target);
+      alert('Form would submit fruit=' + data.get('fruit'));
+    });
+
+    // 2 · Same data, restyled.
+    new LiveSelect('#picker2', { label: 'Themed picker', source: fruits });
+
+    // 3 · Enhance the native <select> — existing change listeners keep working.
+    var nativeSel = document.getElementById('native');
+    nativeSel.addEventListener('change', function () {
+      document.getElementById('out3').textContent = 'native select value: ' + JSON.stringify(nativeSel.value);
+    });
+    LiveSelect.enhance('#native', { allowCreate: false });
+
+    // 4 · Custom item templates via renderOption / renderCreate.
+    //     Each option carries the full record on `raw`, so the template can use
+    //     fields beyond label/sublabel (here: email, tier, avatar colour).
+    var users = [
+      { value: 'u1', label: 'Ada Lovelace',   email: 'ada@analytical.io',  tier: 'pro',  color: '#7c3aed' },
+      { value: 'u2', label: 'Alan Turing',    email: 'alan@bombe.ac.uk',   tier: 'pro',  color: '#2563eb' },
+      { value: 'u3', label: 'Grace Hopper',   email: 'grace@navy.mil',     tier: 'free', color: '#0d9488' },
+      { value: 'u4', label: 'Katherine Johnson', email: 'kat@nasa.gov',    tier: 'free', color: '#db2777' },
+    ];
+
+    function initials(name) {
+      return name.split(/\s+/).map(function (p) { return p[0]; }).slice(0, 2).join('').toUpperCase();
+    }
+
+    // 6 · Multiple selection — chips, a cap, highlighting, and create.
+    var stack = ['react', 'vue', 'svelte', 'angular', 'solid', 'preact', 'lit', 'qwik'];
+    new LiveSelect('#picker6', {
+      name: 'tags',
+      label: 'Frameworks (pick up to 4)',
+      placeholder: 'Add frameworks…',
+      multiple: true,
+      maxItems: 4,
+      highlight: true,
+      source: stack,
+      allowCreate: true,
+      onCreate: function (q) { stack.push(q); return { value: q, label: q }; },
+      onChange: function (values) {
+        document.getElementById('out6').textContent = 'value: ' + JSON.stringify(values);
+      },
+    });
+
+    // 5 · Grouped options — out-of-order source, stably grouped under headings.
+    new LiveSelect('#picker5', {
+      label: 'Region',
+      placeholder: 'Search regions…',
+      source: [
+        { value: 'ca', label: 'California',   group: 'United States' },
+        { value: 'on', label: 'Ontario',      group: 'Canada' },
+        { value: 'tx', label: 'Texas',        group: 'United States' },
+        { value: 'bc', label: 'British Columbia', group: 'Canada' },
+        { value: 'ny', label: 'New York',     group: 'United States' },
+      ],
+      onChange: function (value, option) {
+        document.getElementById('out5').textContent =
+          'value: ' + JSON.stringify(value) + (option ? '  ·  ' + option.group : '');
+      },
+    });
+
+    new LiveSelect('#picker4', {
+      name: 'assignee',
+      label: 'Assignee',
+      placeholder: 'Search people…',
+      // Pass records as { value, label, raw } so `raw` carries the extra fields.
+      source: users.map(function (u) { return { value: u.value, label: u.label, sublabel: u.email, raw: u }; }),
+
+      // renderOption returns a DOM Node → XSS-safe, no manual escaping needed.
+      renderOption: function (opt, ctx) {
+        var u = opt.raw;
+        var row = document.createElement('div');
+        row.className = 'user-row';
+
+        var avatar = document.createElement('span');
+        avatar.className = 'user-avatar';
+        avatar.style.background = u.color;
+        avatar.textContent = initials(u.label);   // textContent → safe
+
+        var main = document.createElement('span');
+        main.className = 'user-main';
+        var name = document.createElement('span');
+        name.className = 'user-name';
+        name.textContent = u.label;
+        // ctx.query lets a template highlight the match if it wants to.
+        var email = document.createElement('span');
+        email.className = 'user-email';
+        email.textContent = u.email;
+        main.appendChild(name);
+        main.appendChild(email);
+
+        var tier = document.createElement('span');
+        tier.className = 'user-tier user-tier--' + u.tier;
+        tier.textContent = u.tier;
+
+        row.appendChild(avatar);
+        row.appendChild(main);
+        row.appendChild(tier);
+        return row;
+      },
+
+      // renderCreate templates the [+ Add] row. Returning an HTML string here to
+      // show the other contract — ctx.escapeHtml guards the user-typed query.
+      allowCreate: true,
+      renderCreate: function (query, ctx) {
+        return '<span class="user-create"><span class="plus">+</span>Invite “' +
+          ctx.escapeHtml(query) + '” by email</span>';
+      },
+      onCreate: function (query) {
+        var u = { value: 'new-' + query.toLowerCase().replace(/\s+/g, '-'),
+          label: query, email: query.toLowerCase().replace(/\s+/g, '.') + '@invited',
+          tier: 'free', color: '#475569' };
+        users.push(u);
+        return { value: u.value, label: u.label, sublabel: u.email, raw: u };
+      },
+
+      onChange: function (value, option) {
+        document.getElementById('out4').textContent =
+          'value: ' + JSON.stringify(value) + (option ? '  ·  ' + option.raw.email : '');
+      },
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MondialDay · Chaque jour sa journée</title>
+<meta name="description" content="Les journées mondiales, internationales, européennes et nationales (France, Suisse), à consulter et à ajouter à son agenda.">
+<meta name="theme-color" content="#FFFDF8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B1A2C" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MondialDay">
+<meta property="og:title" content="MondialDay · Chaque jour sa journée">
+<meta property="og:description" content="Les journées mondiales, internationales, européennes, France et Suisse : la liste, les 14 prochains jours, et l’ajout à votre agenda.">
+<meta property="og:url" content="https://pascalgir.github.io/MondialDay/">
+<meta property="og:image" content="https://pascalgir.github.io/MondialDay/apercu.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MondialDay, chaque jour sa journée : pastilles de couleur et liste des journées">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{
+  color-scheme: light dark;
+  --fond:#FFFDF8; --surface:#FFFFFF; --texte:#22223B; --doux:#5C5C7A; --trait:#EDE7DA; --trait-fort:#D9CFBA;
+  --m:#C94444; --i:#13786E; --e:#9A6200; --n:#5B4BD5; --accent:#5B4BD5; --sur-accent:#FFFFFF;
+  --m-bg:#FDE4E4; --m-tx:#8E2424; --i-bg:#DDF4F1; --i-tx:#0E5C54; --e-bg:#FCEFD2; --e-tx:#6B4500; --n-bg:#ECE9FD; --n-tx:#3B2F9E;
+  --c1:#E85D5D; --c2:#F2B33D; --c3:#1FA89A; --c4:#6C5CE7;
+  --rayon:14px; --pastille:999px;
+  --police: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --fond:#1B1A2C; --surface:#24233A; --texte:#F2F0FA; --doux:#B9B7CC; --trait:#34324F; --trait-fort:#4A4770;
+    --accent:#A99BFF; --sur-accent:#1B1A2C;
+    --m-bg:#3E2230; --m-tx:#FFC9C9; --i-bg:#173A3C; --i-tx:#9FEDE2; --e-bg:#3D3220; --e-tx:#FFDA8A; --n-bg:#2E2A55; --n-tx:#CFC8FF;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fond);color:var(--texte);font-family:var(--police);font-size:16px;line-height:1.5}
+.page{max-width:760px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left))}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* En-tête */
+.marque{display:flex;align-items:center;gap:10px;margin:0;font-size:1rem;font-weight:700;letter-spacing:.01em}
+.marque small{font-weight:500;color:var(--doux)}
+.points{display:inline-grid;grid-template-columns:repeat(2,9px);gap:3px}
+.points span{width:9px;height:9px;border-radius:50%}
+.p1{background:var(--c1)}.p2{background:var(--c2)}.p3{background:var(--c3)}.p4{background:var(--c4)}
+.hero{position:relative;padding:28px 0 8px}
+.grande-date{position:relative;margin:0 0 14px;font-size:clamp(2.4rem,9.6vw,3.8rem);font-weight:800;line-height:1;letter-spacing:-.025em}
+.grande-date::first-letter{text-transform:uppercase}
+.eclat{position:relative;display:inline-block;width:.62em;height:.8em;margin-left:.12em;vertical-align:top}
+.confetti{position:absolute;border-radius:50%;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){
+  .confetti{animation:pop .6s cubic-bezier(.3,1.6,.5,1) both}
+  @keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+}
+.du-jour{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.du-jour li{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;background:var(--surface);border:1px solid var(--trait);border-radius:var(--rayon)}
+.du-jour .nom-jour{flex:1;font-size:1.12rem;font-weight:650;line-height:1.3}
+.du-jour .barre-type{width:6px;align-self:stretch;border-radius:3px;flex:none}
+.vide-jour{margin:0;color:var(--doux)}
+.lien-liste{display:inline-block;margin-top:12px;font-size:.95rem;color:var(--doux);text-underline-offset:3px}
+
+.prochains{margin-top:26px}
+.prochains h2{margin:0 0 8px;font-size:1.05rem;font-weight:750}
+.prochains ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.prochains li{display:grid;grid-template-columns:6.6rem 1fr;gap:10px;align-items:baseline;padding:4px 0;font-size:.95rem}
+.prochains time{color:var(--doux);white-space:nowrap}
+.tag{display:inline-flex;align-items:center;gap:5px;margin-left:6px;font-size:.78rem;font-weight:650;color:var(--tx);white-space:nowrap}
+.tag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--plein)}
+.tag.t-M{--tx:var(--m-tx)}.tag.t-I{--tx:var(--i-tx)}.tag.t-E{--tx:var(--e-tx)}.tag.t-FR,.tag.t-CH{--tx:var(--n-tx)}
+
+/* Filtres */
+.filtres{margin-top:34px;padding:16px;border:1px dashed var(--trait-fort);border-radius:var(--rayon);display:grid;gap:12px;scroll-margin-top:12px}
+.ligne.entre{justify-content:space-between}
+.plus > summary{list-style:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:650;color:var(--doux);min-height:36px}
+.plus > summary::-webkit-details-marker{display:none}
+.plus > summary .chev{width:28px;height:28px}
+.plus[open] > summary .chev{transform:rotate(180deg)}
+.plus .types{margin-top:8px}
+.compte{font-size:.78rem;font-weight:700;padding:1px 8px;border-radius:var(--pastille);background:var(--n-bg);color:var(--n-tx)}
+mark{background:var(--e-bg);color:var(--texte);border-radius:3px;padding:0 1px}
+.recherche{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--trait-fort);border-radius:var(--pastille);padding:0 14px;min-height:46px}
+.recherche:focus-within{outline:3px solid var(--accent);outline-offset:1px}
+.recherche input{flex:1;border:0;background:none;outline:none;min-width:0;padding:10px 0;font-size:1rem}
+.recherche svg{color:var(--doux)}
+.types{display:flex;flex-wrap:wrap;gap:8px}
+.type{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:6px 14px 6px 10px;border-radius:var(--pastille);border:1.5px solid var(--trait-fort);background:transparent;cursor:pointer;font-size:.95rem;color:var(--doux)}
+.type .pt{width:12px;height:12px;border-radius:50%;border:2px solid currentColor}
+.type[aria-pressed="true"]{color:var(--tx);background:var(--bg);border-color:transparent}
+.type[aria-pressed="true"] .pt{background:var(--plein);border-color:var(--plein)}
+.type.t-M{--bg:var(--m-bg);--tx:var(--m-tx);--plein:var(--m)}
+.type.t-I{--bg:var(--i-bg);--tx:var(--i-tx);--plein:var(--i)}
+.type.t-E{--bg:var(--e-bg);--tx:var(--e-tx);--plein:var(--e)}
+.type.t-FR,.type.t-CH{--bg:var(--n-bg);--tx:var(--n-tx);--plein:var(--n)}
+.ligne{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.inter{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-size:.97rem}
+.inter input{appearance:none;width:44px;height:26px;border-radius:13px;background:var(--trait-fort);position:relative;cursor:pointer;margin:0;flex:none}
+.inter input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.inter input:checked{background:var(--accent)}
+.inter input:checked::after{transform:translateX(18px)}
+select{min-height:38px;border-radius:10px;border:1px solid var(--trait-fort);background:var(--surface);padding:4px 10px}
+.ico{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:var(--doux);cursor:pointer;text-decoration:none}
+.ico:hover{background:var(--trait);color:var(--texte)}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 18px;border-radius:var(--pastille);border:1.5px solid var(--trait-fort);background:var(--surface);cursor:pointer;font-weight:650;text-decoration:none}
+.btn:hover{border-color:var(--doux)}
+.btn.primaire{background:var(--accent);color:var(--sur-accent);border-color:var(--accent)}
+.btn.primaire:hover{filter:brightness(1.08)}
+
+/* Bandeau de récupération (une ligne, détail au toucher) */
+.recup{font-size:.82rem;color:var(--doux)}
+.recup > summary{list-style:none;display:flex;align-items:center;gap:6px;cursor:pointer}
+.recup > summary::-webkit-details-marker{display:none}
+.recup strong{color:var(--texte);font-weight:650}
+.recup svg.i{width:15px;height:15px}
+.recup p{margin:4px 0 0 21px}
+
+/* Liste par année et par mois */
+.an{margin-top:34px}
+.an > h2{margin:0 0 6px;font-size:2rem;font-weight:800;letter-spacing:-.02em}
+.mois{border-top:1px dashed var(--trait-fort)}
+.mois:last-child{border-bottom:1px dashed var(--trait-fort)}
+.mois > summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 4px;cursor:pointer;font-size:1.2rem;font-weight:750}
+.mois > summary::-webkit-details-marker{display:none}
+.mois > summary:hover .chev{background:var(--trait)}
+.mois[open] > summary{position:sticky;top:0;z-index:2;background:var(--fond)}
+.mois .nb{font-size:.9rem;font-weight:500;color:var(--doux)}
+.mois .pts{display:inline-flex;gap:3px;margin-left:auto}
+.mois .pts span{width:8px;height:8px;border-radius:50%;background:var(--plein)}
+.chev{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;color:var(--doux);flex:none;transition:transform .2s}
+.mois[open] .chev{transform:rotate(180deg)}
+.mois.courant > summary::after{content:"ce mois-ci";order:2;font-size:.78rem;font-weight:600;padding:1px 9px;border-radius:var(--pastille);background:var(--e-bg);color:var(--e-tx)}
+.mois .pts{order:3}.mois .chev{order:4}
+.liste{list-style:none;margin:0 0 10px;padding:0}
+.j{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:12px 0;border-top:1px dashed var(--trait-fort)}
+.j:first-child{border-top:0}
+.puce{width:46px;min-height:46px;border-radius:12px;display:grid;place-items:center;align-content:center;color:#fff;background:var(--plein);line-height:1.05;text-align:center;padding:4px 2px}
+.puce b{font-size:1.15rem;font-weight:800}
+.puce small{font-size:.7rem;opacity:.95}
+.t-M{--plein:var(--m)}.t-I{--plein:var(--i)}.t-E{--plein:var(--e)}.t-FR,.t-CH{--plein:var(--n)}
+.nom{margin:0;font-size:1.03rem;font-weight:650;line-height:1.3}
+.ouvrir{all:unset;cursor:pointer;border-radius:4px}
+.ouvrir:hover{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.ouvrir:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.meta{margin:5px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.84rem;color:var(--doux)}
+.pas{display:inline-flex;align-items:center;gap:4px;padding:1px 9px;border-radius:var(--pastille);font-weight:600}
+.pas.t-M{background:var(--m-bg);color:var(--m-tx)}.pas.t-I{background:var(--i-bg);color:var(--i-tx)}.pas.t-E{background:var(--e-bg);color:var(--e-tx)}.pas.t-FR,.pas.t-CH{background:var(--n-bg);color:var(--n-tx)}
+.pas.pop{background:transparent;border:1px solid var(--trait-fort);color:var(--doux);font-weight:500}
+.pas.off{background:transparent;border:1px solid currentColor;color:var(--texte);font-weight:600}
+.pas svg.i{width:13px;height:13px;stroke-width:3}
+.act{display:flex;gap:2px}
+.aujourdhui .puce{box-shadow:0 0 0 2px var(--fond),0 0 0 5px var(--c2)}
+.vide{margin:40px 0;text-align:center;color:var(--doux)}
+.vide p{margin:0 0 12px}
+
+/* Pied */
+footer{margin-top:44px;padding-top:18px;border-top:1px dashed var(--trait-fort);font-size:.88rem;color:var(--doux)}
+footer p{margin:0 0 8px}
+.lien{background:none;border:0;padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* Fenêtres */
+dialog{width:min(560px,calc(100% - 24px));max-height:calc(100% - 40px);border:0;border-radius:20px;padding:0;background:var(--surface);color:var(--texte);box-shadow:0 20px 60px rgba(20,18,40,.35)}
+dialog::backdrop{background:rgba(27,26,44,.55)}
+.fen{padding:22px 22px 24px}
+.fen header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.fen h2{margin:0;font-size:1.3rem;font-weight:800}
+.fen p{margin:0 0 12px}
+.bloc{padding:14px;border:1px solid var(--trait);border-radius:var(--rayon);margin-bottom:12px}
+.bloc h3{margin:0 0 4px;font-size:1.02rem}
+.bloc .actions{margin-top:10px}
+.aide{font-size:.9rem;color:var(--doux)}
+.aide summary{cursor:pointer;color:var(--texte);font-weight:600}
+.aide ul{padding-left:1.2rem;margin:8px 0 0}
+.version{border-top:1px solid var(--trait);padding:10px 0}
+.version summary{cursor:pointer;font-weight:700}
+.version summary span{font-weight:500;color:var(--doux)}
+.version ul{margin:8px 0 0;padding-left:1.2rem}
+.toast{white-space:nowrap;position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--texte);color:var(--fond);padding:10px 18px;border-radius:var(--pastille);font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.vu{opacity:1}
+.haut{position:fixed;left:calc(16px + env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom));z-index:5;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:var(--pastille);border:0;background:var(--texte);color:var(--fond);font-weight:650;cursor:pointer;box-shadow:0 6px 20px rgba(20,18,40,.25)}
+.haut[hidden]{display:none}
+.nouvelle{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:var(--pastille);background:var(--accent);color:var(--sur-accent);font-weight:600;box-shadow:0 6px 20px rgba(20,18,40,.25);white-space:nowrap}
+.nouvelle button{border:0;border-radius:var(--pastille);background:var(--sur-accent);color:var(--accent);font-weight:700;padding:6px 14px;cursor:pointer}
+.nouvelle[hidden]{display:none}
+.detail-date{margin:0 0 10px;font-size:1.05rem;font-weight:650}
+.detail-meta{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px;font-size:.88rem}
+.sous{margin:18px 0 8px;font-size:1.02rem}
+@media (max-width:520px){
+  .j{gap:12px}
+  .prochains li{grid-template-columns:5.6rem 1fr}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <details class="recup" id="recup"></details>
+  <header class="hero">
+    <h1 class="marque"><span class="points" aria-hidden="true"><span class="p1"></span><span class="p2"></span><span class="p3"></span><span class="p4"></span></span><span id="nomSite">MondialDay</span> <small id="titreSite">Chaque jour sa journée</small></h1>
+    <div id="hero"></div>
+  </header>
+
+  <main>
+    <section class="filtres" id="filtres" aria-label="Filtres">
+      <label class="recherche"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">Rechercher</span><input id="q" type="search" placeholder="Rechercher une journée ou un organisme" autocomplete="off"></label>
+      <div class="ligne entre">
+        <label class="inter"><input type="checkbox" id="offic"> Officielles seulement</label>
+        <button class="btn" id="btnTout" type="button">Tout développer</button>
+      </div>
+      <div class="actions">
+        <button class="btn primaire" id="btnAgenda"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M12 13v5m-2.5-2.5h5"/></svg><span id="txtAgenda">Ajouter à mon agenda</span></button>
+      </div>
+      <details class="plus" id="plus"><summary>Plus de filtres <span class="compte" id="compte" hidden></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+        <div class="types" role="group" aria-label="Types de journées" id="types"></div>
+      </details>
+    </section>
+
+    <div id="liste" aria-live="polite"></div>
+  </main>
+
+  <footer>
+    <p>Liste établie d’après les journées proclamées par les Nations Unies et ses agences, les institutions européennes, la France et la Suisse, complétée de journées populaires. Certaines dates, fixées chaque année par leurs organisateurs, peuvent varier : vérifiez auprès de l’organisme. Pour aller plus loin : <a href="https://www.un.org/fr/observances/list-days-weeks" target="_blank" rel="noopener">liste de l’ONU</a> · <a href="https://fr.wikipedia.org/wiki/Journ%C3%A9e_internationale" target="_blank" rel="noopener">Wikipédia</a>.</p>
+    <p><span id="piedNom">MondialDay</span> · version <span id="numVersion"></span> · <button class="lien" id="btnNouv">nouveautés</button></p>
+  </footer>
+</div>
+
+<dialog id="dlgAgenda" aria-labelledby="tAgenda"><div class="fen">
+  <header><h2 id="tAgenda">Ajouter à mon agenda</h2><button class="ico" data-fermer aria-label="Fermer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <div class="bloc">
+    <h3>Télécharger ma sélection</h3>
+    <p class="aide"><span id="resumeExport"></span> Un fichier .ics, à ouvrir dans Google Agenda, Outlook ou Calendrier (Apple) ; chaque journée y revient chaque année.</p>
+    <p><label class="inter"><input type="checkbox" id="rappel"> <span id="txtRappel">Rappel la veille</span></label></p>
+    <div class="actions"><button class="btn primaire" id="btnTelecharger"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4-4 4 4 4-4M5 20h14"/></svg>Télécharger le fichier .ics</button></div>
+  </div>
+  <h3 class="sous">Ou s’abonner : l’agenda se met à jour tout seul</h3>
+  <div id="abos"></div>
+  <details class="aide"><summary>Comment faire selon mon agenda</summary><ul>
+    <li>iPhone, iPad, Mac : touchez « S’abonner », puis confirmez.</li>
+    <li>Google Agenda (sur ordinateur) : « Autres agendas » → « + » → « À partir de l’URL », puis collez l’adresse copiée.</li>
+    <li>Outlook : « Ajouter un calendrier » → « S’abonner à partir du web », puis collez l’adresse copiée.</li>
+  </ul></details>
+</div></dialog>
+
+<dialog id="dlgJour" aria-labelledby="tJour"><div class="fen">
+  <header><h2 id="tJour"></h2><button class="ico" data-fermer aria-label="Fermer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <p class="detail-date" id="jourDate"></p>
+  <p class="detail-meta" id="jourMeta"></p>
+  <p class="aide" id="jourOrg"></p>
+  <div class="actions">
+    <button class="btn primaire" id="jourAgenda"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M12 13v5m-2.5-2.5h5"/></svg>Ajouter à mon agenda</button>
+    <button class="btn" id="jourPartage"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m-4 4 4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>Partager</button>
+    <a class="btn" id="jourPlus" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>En savoir plus</a>
+  </div>
+</div></dialog>
+
+<dialog id="dlgNouv" aria-labelledby="tNouv"><div class="fen">
+  <header><h2 id="tNouv">Nouveautés</h2><button class="ico" data-fermer aria-label="Fermer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <div id="nouv"></div>
+</div></dialog>
+
+<div class="toast" id="toast" role="status"></div>
+<button class="haut" id="haut" type="button" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Rechercher</button>
+<div class="nouvelle" id="nouvelle" role="status" hidden>Nouvelle version disponible <button type="button" id="actualiser">Actualiser</button></div>
+
+<script src="config.js?v=1.3"></script>
+<script src="journees.js?v=1.3"></script>
+<script src="journees-auto.js"></script>
+<script src="nouveautes.js?v=1.3"></script>
+
+<!-- Moteur de dates et d'export .ics (sans accès à la page : réutilisé par outils/generer-ics.js) -->
+<script id="moteur">
+(function (racine) {
+  var JOURS = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+  var TYPES = { M: "Mondiale", I: "Internationale", E: "Européenne", FR: "France", CH: "Suisse" };
+
+  function utc(a, m, j) { return new Date(Date.UTC(a, m - 1, j)); }
+  function ajoute(d, n) { return new Date(d.getTime() + n * 86400000); }
+  function dernierJour(a, m) { return new Date(Date.UTC(a, m, 0)).getUTCDate(); }
+
+  function paques(a) {
+    var b = a % 19, c = Math.floor(a / 100), e = a % 100, f = Math.floor(c / 4), g = c % 4,
+        h = Math.floor((c + 8) / 25), i = Math.floor((c - h + 1) / 3),
+        k = (19 * b + c - f - i + 15) % 30, l = Math.floor(e / 4), n = e % 4,
+        o = (32 + 2 * g + 2 * l - k - n) % 7, p = Math.floor((b + 11 * k + 22 * o) / 451),
+        mois = Math.floor((k + o - 7 * p + 114) / 31), jour = ((k + o - 7 * p + 114) % 31) + 1;
+    return utc(a, mois, jour);
+  }
+
+  function lire(r) {
+    var m;
+    if (r === "MERES_FR") return { k: "meres", dur: 1 };
+    if ((m = /^(\d\d)-(\d\d)(?:\+(\d+))?$/.exec(r))) return { k: "fixe", mo: +m[1], j: +m[2], dur: +(m[3] || 1) };
+    if ((m = /^(\d\d)-FIN$/.exec(r))) return { k: "fin", mo: +m[1], dur: 1 };
+    if ((m = /^(\d\d)-(L|[1-5])(MO|TU|WE|TH|FR|SA|SU)(?:\+(\d+))?$/.exec(r))) return { k: "rang", mo: +m[1], n: m[2], wd: m[3], dur: +(m[4] || 1) };
+    if ((m = /^(\d\d)-(MO|TU|WE|TH|FR|SA|SU)~(\d\d)$/.exec(r))) return { k: "proche", mo: +m[1], wd: m[2], j: +m[3], dur: 1 };
+    throw new Error("Règle inconnue : " + r);
+  }
+
+  function occurrence(r, a) {
+    var x = lire(r), d;
+    if (x.k === "fixe") d = utc(a, x.mo, x.j);
+    else if (x.k === "fin") d = utc(a, x.mo, dernierJour(a, x.mo));
+    else if (x.k === "rang") {
+      var cible = JOURS[x.wd];
+      if (x.n === "L") { var dj = dernierJour(a, x.mo); var w = utc(a, x.mo, dj).getUTCDay(); d = utc(a, x.mo, dj - ((w - cible + 7) % 7)); }
+      else { var w1 = utc(a, x.mo, 1).getUTCDay(); d = utc(a, x.mo, 1 + ((cible - w1 + 7) % 7) + 7 * (+x.n - 1)); }
+    } else if (x.k === "proche") {
+      for (var j = x.j - 3; j <= x.j + 3; j++) if (utc(a, x.mo, j).getUTCDay() === JOURS[x.wd]) d = utc(a, x.mo, j);
+    } else if (x.k === "meres") {
+      var pentecote = ajoute(paques(a), 49), fin = dernierJour(a, 5), wf = utc(a, 5, fin).getUTCDay();
+      d = utc(a, 5, fin - wf);
+      if (d.getTime() === pentecote.getTime()) d = ajoute(d, 7);
+    }
+    return { debut: d, fin: ajoute(d, x.dur - 1), dur: x.dur };
+  }
+
+  function rrule(r) {
+    var x = lire(r);
+    if (x.k === "fixe") return "FREQ=YEARLY;BYMONTH=" + x.mo + ";BYMONTHDAY=" + x.j;
+    if (x.k === "fin") return "FREQ=YEARLY;BYMONTH=" + x.mo + ";BYMONTHDAY=-1";
+    if (x.k === "rang") return "FREQ=YEARLY;BYMONTH=" + x.mo + ";BYDAY=" + (x.n === "L" ? "-1" : x.n) + x.wd;
+    if (x.k === "proche") { var l = []; for (var j = x.j - 3; j <= x.j + 3; j++) l.push(j); return "FREQ=YEARLY;BYMONTH=" + x.mo + ";BYDAY=" + x.wd + ";BYMONTHDAY=" + l.join(","); }
+    return null;
+  }
+
+  function hache(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
+  function idJ(j) { return "md-" + hache(j[0] + "|" + j[1]); }
+  function dIcs(d) { return d.toISOString().slice(0, 10).replace(/-/g, ""); }
+  function echappe(t) { return String(t).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n"); }
+  function plie(ligne) {
+    var sortie = [], cour = "", taille = 0, limite = 75;
+    for (var c of ligne) {
+      var o = new TextEncoder().encode(c).length;
+      if (taille + o > limite) { sortie.push(cour); cour = " "; taille = 1; limite = 75; }
+      cour += c; taille += o;
+    }
+    sortie.push(cour);
+    return sortie.join("\r\n");
+  }
+
+  function evenement(j, debut, dur, uid, rr, o) {
+    var l = ["BEGIN:VEVENT", "UID:" + uid + "@mondialday", "DTSTAMP:" + o.horodatage,
+      "DTSTART;VALUE=DATE:" + dIcs(debut), "DTEND;VALUE=DATE:" + dIcs(ajoute(debut, dur))];
+    if (rr) l.push("RRULE:" + rr);
+    l.push("SUMMARY:" + echappe(j[1]),
+      "DESCRIPTION:" + echappe(TYPES[j[2]] + " · " + (j[3] ? "officielle" : "populaire") + " · " + j[4] + "\nMondialDay : " + o.url),
+      "CATEGORIES:" + echappe(TYPES[j[2]]), "TRANSP:TRANSPARENT");
+    if (o.rappel) {
+      var h = 24 - o.heureRappel;
+      l.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + echappe("Demain : " + j[1]), "TRIGGER:-PT" + h + "H", "END:VALARM");
+    }
+    l.push("END:VEVENT");
+    return l;
+  }
+
+  function ics(liste, o) {
+    var l = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MondialDay//Journees//FR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+      "X-WR-CALNAME:" + echappe(o.nom), "X-WR-CALDESC:" + echappe("Journées mondiales, internationales et nationales — " + o.url),
+      "REFRESH-INTERVAL;VALUE=DURATION:P1D", "X-PUBLISHED-TTL:P1D"];
+    liste.forEach(function (j) {
+      var rr = rrule(j[0]);
+      if (rr) { var oc = occurrence(j[0], o.anneeDepart); l = l.concat(evenement(j, oc.debut, oc.dur, idJ(j), rr, o)); }
+      else for (var a = o.anneeDepart; a < o.anneeDepart + o.anneesCalculees; a++) {
+        var oc2 = occurrence(j[0], a); l = l.concat(evenement(j, oc2.debut, oc2.dur, idJ(j) + "-" + a, null, o));
+      }
+    });
+    l.push("END:VCALENDAR");
+    return l.map(plie).join("\r\n") + "\r\n";
+  }
+
+  // Clé de comparaison d'un nom (sans accents, ni ponctuation, ni majuscules)
+  function cle(nom) { return String(nom).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); }
+
+  // Liste de base + données récupérées automatiquement (journees-auto.js) :
+  // les corrections remplacent la date d'une journée de base, les ajouts viennent en plus.
+  function fusion(base, auto, exclues) {
+    var ex = (exclues || []).map(cle);
+    if (!auto) return base.slice();
+    var corr = auto.corrections || {};
+    var liste = base.map(function (j) { var c = corr[cle(j[1])]; return c ? [c].concat(j.slice(1)) : j; });
+    var vus = {}; liste.forEach(function (j) { vus[cle(j[1])] = 1; });
+    (auto.ajouts || []).forEach(function (j) { if (!vus[cle(j[1])] && ex.indexOf(cle(j[1])) < 0) { vus[cle(j[1])] = 1; liste.push(j); } });
+    return liste;
+  }
+
+  racine.MD = { TYPES: TYPES, occurrence: occurrence, rrule: rrule, ics: ics, utc: utc, ajoute: ajoute, cle: cle, fusion: fusion, lire: lire };
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+
+<script>
+(function () {
+  "use strict";
+  var C = window.CONFIG, MD = window.MD, T = MD.TYPES, AUTO = window.JOURNEES_AUTO || null;
+  var J = MD.fusion(window.JOURNEES, AUTO, C.journeesExclues);
+  var VERSION = C.version;
+  var MOIS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+  var MOIS_C = ["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+  var ORDRE = ["M","I","E","FR","CH"];
+  var LIB_FILTRE = { M: "Mondiales", I: "Internationales", E: "Européennes", FR: "France", CH: "Suisse" };
+  var ICO_CAL = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M12 13v5m-2.5-2.5h5"/></svg>';
+  var ICO_OK = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+  var ICO_CHEV = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  var ICO_MAJ = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>';
+  var $ = function (s) { return document.querySelector(s); };
+  var maj = function (t) { return t.replace(/^./, function (c) { return c.toUpperCase(); }); };
+
+  var maintenant = new Date();
+  var auj = MD.utc(maintenant.getFullYear(), maintenant.getMonth() + 1, maintenant.getDate());
+  var AN0 = auj.getUTCFullYear(), NB_ANS = Math.max(1, C.anneesAffichees || 2);
+  var etat = { q: "", types: { M: 1, I: 1, E: 1, FR: 1, CH: 1 }, offic: false, ouverts: {} };
+
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function norm(t) { return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, " "); }
+  // « 1er » pour le premier jour du mois, comme on l'écrit en français
+  function premier(f) { return { format: function (d) { return f.format(d).replace(/(^|\s)1(\s)/, "$11er$2"); } }; }
+  var fmtLong = premier(new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }));
+  var fmtCourt = premier(new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }));
+  var fmtJour = premier(new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }));
+  function iso(d) { return d.toISOString().slice(0, 10); }
+  function dateIso(t) { var p = String(t).split("-"); return MD.utc(+p[0], +p[1], +p[2]); }
+
+  function occurrences(an) {
+    return J.map(function (j, i) {
+      var o = MD.occurrence(j[0], an);
+      return { i: i, j: j, an: an, debut: o.debut, fin: o.fin, dur: o.dur, recherche: norm(j[1] + " " + j[4] + " " + T[j[2]]) };
+    }).sort(function (a, b) { return a.debut - b.debut || b.j[3] - a.j[3] || a.j[1].localeCompare(b.j[1], "fr"); });
+  }
+  function couvre(o, d) { return d >= o.debut && d <= o.fin; }
+  var CACHE = {};
+  function occ(an) { return CACHE[an] || (CACHE[an] = occurrences(an)); }
+
+  // Ligne allégée : le type, et pour une journée officielle l'organisme qui l'a proclamée
+  function pastilles(j) {
+    return '<span class="pas t-' + j[2] + '">' + esc(T[j[2]]) + '</span>' +
+      (j[3] ? '<span class="pas off" title="Journée officielle">' + ICO_OK + esc(j[4]) + '</span>' : '');
+  }
+  function pastillesCompletes(j) {
+    return '<span class="pas t-' + j[2] + '">' + esc(T[j[2]]) + '</span>' +
+      (j[3] ? '<span class="pas off">' + ICO_OK + 'Officielle</span>' : '<span class="pas pop">Populaire</span>');
+  }
+  // Mots recherchés surlignés (sans tenir compte des accents ni des majuscules)
+  function surligner(t) {
+    var mots = norm(etat.q.trim()).split(/\s+/).filter(Boolean);
+    if (!mots.length) return esc(t);
+    var n = norm(t), zones = [];
+    mots.forEach(function (m) { var k = n.indexOf(m); while (k >= 0) { zones.push([k, k + m.length]); k = n.indexOf(m, k + 1); } });
+    if (!zones.length || n.length !== t.length) return esc(t);
+    zones.sort(function (a, b) { return a[0] - b[0]; });
+    var h = "", pos = 0;
+    zones.forEach(function (z) { if (z[0] < pos) z[0] = pos; if (z[1] <= z[0]) return; h += esc(t.slice(pos, z[0])) + "<mark>" + esc(t.slice(z[0], z[1])) + "</mark>"; pos = z[1]; });
+    return h + esc(t.slice(pos));
+  }
+  function boutonNom(o, html) { return '<button class="ouvrir" data-jour="' + o.i + '|' + o.an + '" aria-haspopup="dialog">' + html + '</button>'; }
+  function boutonAjout(i, nom) { return '<button class="ico" data-ajout="' + i + '" aria-label="Ajouter « ' + esc(nom) + ' » à mon agenda" title="Ajouter à mon agenda">' + ICO_CAL + '</button>'; }
+
+  /* Bandeau : date de la dernière récupération réussie */
+  function rendreRecup() {
+    var d = AUTO && AUTO.derniereRecuperation;
+    var prochaine = MD.utc(auj.getUTCFullYear(), auj.getUTCMonth() + 2, 1);
+    var h = "<summary>" + ICO_MAJ + "<span>Dernière récupération des informations : <strong>" + (d ? esc(fmtJour.format(dateIso(d))) : "aucune pour l’instant") + "</strong></span></summary><p>";
+    h += d ? "Source : " + esc(AUTO.source || "") + ". " : "Liste initiale établie le " + esc(fmtJour.format(dateIso(C.dateListeInitiale))) + ". ";
+    h += "Prochaine mise à jour automatique le " + esc(fmtJour.format(prochaine)) + ".</p>";
+    $("#recup").innerHTML = h;
+  }
+
+  /* En-tête : aujourd'hui et prochains jours */
+  function rendreHero() {
+    var tous = occ(AN0).concat(occ(AN0 + 1));
+    var duJour = tous.filter(function (o) { return couvre(o, auj); });
+    var mots = fmtLong.format(auj).split(" "), dernier = mots.pop();
+    var h = '<p class="grande-date"><span class="sr">Aujourd’hui, </span>' + esc(mots.join(" ")) + ' <span style="white-space:nowrap">' + esc(dernier) + confettis() + '</span></p>';
+    if (duJour.length) {
+      h += '<ul class="du-jour">' + duJour.map(function (o) {
+        return '<li><span class="barre-type t-' + o.j[2] + '" style="background:var(--plein)" aria-hidden="true"></span><div style="flex:1"><div class="nom-jour">' + boutonNom(o, esc(o.j[1])) + '</div><p class="meta">' + pastilles(o.j) + '</p></div>' + boutonAjout(o.i, o.j[1]) + '</li>';
+      }).join("") + '</ul>';
+    } else {
+      var proch = tous.find(function (o) { return o.debut > auj; });
+      h += '<p class="vide-jour">Aucune journée particulière aujourd’hui.' + (proch ? ' La prochaine : ' + esc(proch.j[1]) + ', ' + esc(fmtLong.format(proch.debut)) + '.' : '') + '</p>';
+    }
+    h += '<a class="lien-liste" href="#m-' + AN0 + '-' + (auj.getUTCMonth() + 1) + '" id="versMois">Voir ' + MOIS[auj.getUTCMonth()] + ' dans la liste</a>';
+    var jours = C.joursAVenir || 14, limite = MD.ajoute(auj, jours), vus = {};
+    var suite = tous.filter(function (o) { if (o.debut > auj && o.debut <= limite && !vus[o.i]) { vus[o.i] = 1; return true; } return false; });
+    h += '<section class="prochains" aria-labelledby="tProch"><h2 id="tProch">Les ' + jours + ' prochains jours</h2>';
+    h += suite.length ? '<ol>' + suite.map(function (o) {
+      return '<li><time datetime="' + iso(o.debut) + '">' + esc(fmtCourt.format(o.debut)) + '</time><span>' + boutonNom(o, esc(o.j[1])) + '<span class="tag t-' + o.j[2] + '">' + esc(T[o.j[2]]) + '</span></span></li>';
+    }).join("") + '</ol>' : '<p class="vide-jour">Aucune journée dans cette période.</p>';
+    $("#hero").innerHTML = h + '</section>';
+    $("#versMois").addEventListener("click", function (e) {
+      e.preventDefault();
+      var id = "m-" + AN0 + "-" + (auj.getUTCMonth() + 1);
+      if (!document.getElementById(id)) { reinitialiser(); }
+      etat.ouverts[id] = true;
+      var d = document.getElementById(id);
+      if (d) { d.open = true; d.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); d.querySelector("summary").focus({ preventScroll: true }); }
+    });
+  }
+  function confettis() {
+    var pos = [[0, 10, .2, "c1"], [52, 0, .13, "c2"], [30, 42, .15, "c3"], [70, 55, .1, "c4"], [8, 78, .09, "c2"]];
+    return '<span class="eclat" aria-hidden="true">' + pos.map(function (p, k) {
+      return '<span class="confetti" style="left:' + p[0] + '%;top:' + p[1] + '%;width:' + p[2] + 'em;height:' + p[2] + 'em;background:var(--' + p[3] + ');animation-delay:' + (k * 70) + 'ms"></span>';
+    }).join("") + '</span>';
+  }
+
+  /* Liste filtrée sur l'année en cours et les suivantes */
+  function filtre(o, q) {
+    if (!etat.types[o.j[2]]) return false;
+    if (etat.offic && !o.j[3]) return false;
+    if (q && q.split(/\s+/).some(function (m) { return o.recherche.indexOf(m) < 0; })) return false;
+    return true;
+  }
+  function selectionParAn() {
+    var q = norm(etat.q.trim()), r = [];
+    for (var a = AN0; a < AN0 + NB_ANS; a++) r.push({ an: a, liste: occ(a).filter(function (o) { return filtre(o, q); }) });
+    return r;
+  }
+  function selection() { // journées distinctes (pour l'export)
+    var vus = {}, r = [];
+    selectionParAn().forEach(function (g) { g.liste.forEach(function (o) { if (!vus[o.i]) { vus[o.i] = 1; r.push(o); } }); });
+    return r;
+  }
+  function filtreActif() { return !!etat.q.trim(); }
+
+  function ligne(o) {
+    var j = o.j, jour = o.debut.getUTCDate(), plage = o.dur > 1 ? jour + "–" + o.fin.getUTCDate() : jour;
+    return '<li class="j t-' + j[2] + (couvre(o, auj) ? " aujourdhui" : "") + '"><time class="puce" datetime="' + iso(o.debut) + '"><b>' + plage + '</b><small>' + MOIS_C[o.debut.getUTCMonth()] + '</small></time>' +
+      '<div><h4 class="nom">' + boutonNom(o, surligner(j[1])) + '</h4><span class="sr">' + esc(fmtLong.format(o.debut)) + (o.dur > 1 ? " au " + esc(fmtLong.format(o.fin)) : "") + " " + o.an + '</span><p class="meta">' + pastilles(j) + '</p></div>' +
+      '<div class="act">' + boutonAjout(o.i, j[1]) + '</div></li>';
+  }
+
+  function rendreListe() {
+    var parAn = selectionParAn(), total = selection().length;
+    $("#txtAgenda").textContent = "Ajouter à mon agenda (" + total + ")";
+    var masques = ORDRE.filter(function (t) { return !etat.types[t]; }).length;
+    $("#compte").hidden = !masques; $("#compte").textContent = masques + (masques > 1 ? " types masqués" : " type masqué");
+    if (!total) {
+      $("#liste").innerHTML = '<div class="vide"><p>Aucune journée ne correspond à ces filtres.</p><button class="btn" id="raz">Réinitialiser les filtres</button></div>';
+      $("#raz").addEventListener("click", reinitialiser);
+      majBoutonTout(); return;
+    }
+    var forcer = filtreActif();
+    $("#liste").innerHTML = parAn.filter(function (g) { return g.liste.length; }).map(function (g) {
+      var groupes = {};
+      g.liste.forEach(function (o) { var m = o.debut.getUTCMonth() + 1; (groupes[m] = groupes[m] || []).push(o); });
+      return '<section class="an" aria-labelledby="h-an-' + g.an + '"><h2 id="h-an-' + g.an + '">' + g.an + '</h2>' + Object.keys(groupes).map(function (m) {
+        var l = groupes[m], id = "m-" + g.an + "-" + m;
+        var courant = g.an === AN0 && +m === auj.getUTCMonth() + 1;
+        var types = {}; l.forEach(function (o) { types[o.j[2] === "CH" ? "FR" : o.j[2]] = 1; });
+        var pts = ORDRE.filter(function (t) { return types[t]; }).map(function (t) { return '<span class="t-' + t + '"></span>'; }).join("");
+        var ouvert = forcer || etat.ouverts[id];
+        return '<details class="mois' + (courant ? " courant" : "") + '" id="' + id + '"' + (ouvert ? " open" : "") + '><summary><h3 style="all:inherit;display:contents">' + maj(MOIS[m - 1]) + ' ' + g.an + '</h3><span class="nb">' + l.length + (l.length > 1 ? " journées" : " journée") + '</span><span class="pts" aria-hidden="true">' + pts + '</span><span class="chev">' + ICO_CHEV + '</span></summary>' +
+          '<ul class="liste">' + (ouvert ? l.map(ligne).join("") : "") + '</ul></details>';
+      }).join("") + '</section>';
+    }).join("");
+    majBoutonTout();
+  }
+  // Remplit un mois au moment où on l'ouvre (la page reste légère)
+  document.addEventListener("toggle", function (e) {
+    var d = e.target; if (!d.classList || !d.classList.contains("mois")) return;
+    if (!filtreActif()) etat.ouverts[d.id] = d.open;
+    var ul = d.querySelector(".liste");
+    if (d.open && !ul.children.length) {
+      var p = d.id.split("-"), an = +p[1], m = +p[2], q = norm(etat.q.trim());
+      ul.innerHTML = occ(an).filter(function (o) { return o.debut.getUTCMonth() + 1 === m && filtre(o, q); }).map(ligne).join("");
+    }
+    majBoutonTout();
+  }, true);
+  function majBoutonTout() {
+    var ds = document.querySelectorAll(".mois"), tousOuverts = ds.length && Array.prototype.every.call(ds, function (d) { return d.open; });
+    $("#btnTout").textContent = tousOuverts ? "Tout réduire" : "Tout développer";
+    $("#btnTout").hidden = !ds.length;
+  }
+  $("#btnTout").addEventListener("click", function () {
+    var ds = document.querySelectorAll(".mois"), ouvrir = !Array.prototype.every.call(ds, function (d) { return d.open; });
+    ds.forEach(function (d) { d.open = ouvrir; });
+  });
+
+  /* Filtres */
+  function construireFiltres() {
+    $("#types").innerHTML = ORDRE.map(function (t) {
+      return '<button class="type t-' + t + '" data-type="' + t + '" aria-pressed="true"><span class="pt" aria-hidden="true"></span>' + LIB_FILTRE[t] + '</button>';
+    }).join("");
+    $("#types").addEventListener("click", function (e) {
+      var b = e.target.closest(".type"); if (!b) return;
+      var t = b.dataset.type; etat.types[t] = etat.types[t] ? 0 : 1;
+      b.setAttribute("aria-pressed", etat.types[t] ? "true" : "false"); rendreListe();
+    });
+    $("#q").addEventListener("input", function (e) { etat.q = e.target.value; rendreListe(); });
+    $("#offic").addEventListener("change", function (e) { etat.offic = e.target.checked; rendreListe(); });
+  }
+  function reinitialiser() {
+    etat.q = ""; etat.offic = false; ORDRE.forEach(function (t) { etat.types[t] = 1; });
+    $("#q").value = ""; $("#offic").checked = false;
+    document.querySelectorAll(".type").forEach(function (b) { b.setAttribute("aria-pressed", "true"); });
+    rendreListe();
+  }
+
+  /* Export .ics */
+  function options(rappel, nom) {
+    return { nom: nom, url: C.urlSite, rappel: rappel, heureRappel: C.heureRappel, anneeDepart: C.anneeDepart, anneesCalculees: C.anneesCalculees,
+      horodatage: new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "") };
+  }
+  function telecharger(texte, fichier) {
+    var blob = new Blob([texte], { type: "text/calendar;charset=utf-8" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fichier;
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function nomFichier(t) { return norm(t).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) + ".ics"; }
+  function toast(t) { var e = $("#toast"); e.textContent = t; e.classList.add("vu"); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove("vu"); }, 2400); }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-ajout]"); if (!b) return;
+    var j = J[+b.dataset.ajout];
+    telecharger(MD.ics([j], options(C.rappelParDefaut, j[1])), nomFichier(j[1]));
+    toast("Fichier prêt pour votre agenda");
+  });
+  $("#btnAgenda").addEventListener("click", function () {
+    var n = selection().length;
+    $("#resumeExport").textContent = n + (n > 1 ? " journées" : " journée") + " avec la recherche et les filtres actuels.";
+    $("#dlgAgenda").showModal();
+  });
+  $("#btnTelecharger").addEventListener("click", function () {
+    var sel = selection().map(function (o) { return o.j; });
+    var nom = C.nomSite + (etat.offic ? " · officielles" : "");
+    telecharger(MD.ics(sel, options($("#rappel").checked, nom)), "mondialday-selection.ics");
+    $("#dlgAgenda").close(); toast("Fichier .ics téléchargé");
+  });
+
+  /* Abonnement */
+  function construireAbos() {
+    var base = C.urlSite.replace(/\/?$/, "/");
+    var nbOff = J.filter(function (j) { return j[3]; }).length;
+    var abos = [["calendrier.ics", "Toutes les journées", J.length], ["officielles.ics", "Seulement les officielles", nbOff]];
+    $("#abos").innerHTML = abos.map(function (a) {
+      var https = base + a[0], webcal = https.replace(/^https?:/, "webcal:");
+      return '<div class="bloc"><h3>' + a[1] + '</h3><p class="aide">' + a[2] + ' journées, répétées chaque année.</p><div class="actions"><a class="btn" href="' + webcal + '">S’abonner</a><button class="btn" data-copie="' + https + '">Copier l’adresse</button></div></div>';
+    }).join("");
+    $("#abos").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-copie]"); if (!b) return;
+      var url = b.dataset.copie;
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { toast("Adresse copiée"); }, function () { window.prompt("Adresse du calendrier :", url); });
+    });
+  }
+
+  /* Fiche d'une journée : détail, agenda, partage */
+  function slug(t) { return norm(t).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+  var jourOuvert = null;
+  function ouvrirJour(i, an) {
+    var j = J[i]; if (!j) return;
+    var o = MD.occurrence(j[0], an); jourOuvert = { j: j, i: i, debut: o.debut, fin: o.fin, dur: o.dur };
+    $("#tJour").textContent = j[1];
+    $("#jourDate").textContent = maj(fmtLong.format(o.debut)) + (o.dur > 1 ? " au " + fmtLong.format(o.fin) : "") + " " + an;
+    $("#jourMeta").innerHTML = pastillesCompletes(j);
+    $("#jourOrg").textContent = (j[3] ? "Proclamée par : " : "À l’initiative de : ") + j[4];
+    $("#jourPlus").href = "https://fr.wikipedia.org/w/index.php?search=" + encodeURIComponent(j[1]);
+    $("#dlgJour").showModal();
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-jour]"); if (!b) return;
+    var p = b.dataset.jour.split("|"); ouvrirJour(+p[0], +p[1]);
+  });
+  $("#jourAgenda").addEventListener("click", function () {
+    var j = jourOuvert.j; telecharger(MD.ics([j], options(C.rappelParDefaut, j[1])), nomFichier(j[1])); toast("Fichier prêt pour votre agenda");
+  });
+  $("#jourPartage").addEventListener("click", function () {
+    var j = jourOuvert.j, url = C.urlSite.replace(/\/?$/, "/") + "#j-" + slug(j[1]);
+    var texte = j[1] + " : " + fmtLong.format(jourOuvert.debut) + (jourOuvert.dur > 1 ? " au " + fmtLong.format(jourOuvert.fin) : "") + ".";
+    if (navigator.share) { navigator.share({ title: j[1], text: texte, url: url }).catch(function () {}); return; }
+    (navigator.clipboard ? navigator.clipboard.writeText(texte + " " + url) : Promise.reject()).then(function () { toast("Texte et lien copiés"); }, function () { window.prompt("À partager :", texte + " " + url); });
+  });
+  // Lien partagé « …#j-nom-de-la-journee » : ouvre directement sa fiche
+  function ouvrirDepuisAdresse() {
+    var m = /^#j-(.+)$/.exec(location.hash); if (!m) return;
+    var k = J.findIndex(function (j) { return slug(j[1]) === m[1]; }); if (k < 0) return;
+    var an = MD.occurrence(J[k][0], AN0).fin < auj ? AN0 + 1 : AN0;
+    ouvrirJour(k, an);
+  }
+
+  /* Retour rapide à la recherche quand les filtres ne sont plus visibles */
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (e) { $("#haut").hidden = e[0].isIntersecting || e[0].boundingClientRect.top > 0; }).observe($("#filtres"));
+  }
+  $("#haut").addEventListener("click", function () {
+    $("#filtres").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    $("#q").focus({ preventScroll: true });
+  });
+
+  /* Nouveautés */
+  function construireNouv() {
+    $("#nouv").innerHTML = (window.NOUVEAUTES || []).map(function (v, k) {
+      return '<details class="version"' + (k === 0 ? " open" : "") + '><summary>Version ' + esc(v.version) + ' <span>· ' + esc(v.type) + ' · ' + esc(new Date(v.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })) + '</span></summary><ul>' +
+        v.points.map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") + "</ul></details>";
+    }).join("");
+  }
+  $("#btnNouv").addEventListener("click", function () { $("#dlgNouv").showModal(); });
+
+  document.querySelectorAll("dialog").forEach(function (d) {
+    d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("[data-fermer]")) d.close(); });
+  });
+
+  /* Démarrage */
+  $("#nomSite").textContent = C.nomSite; $("#piedNom").textContent = C.nomSite; $("#titreSite").textContent = C.titre;
+  $("#numVersion").textContent = VERSION; $("#rappel").checked = !!C.rappelParDefaut;
+  $("#txtRappel").textContent = "Rappel la veille à " + C.heureRappel + " h";
+  construireFiltres(); construireAbos(); construireNouv(); rendreRecup(); rendreHero(); rendreListe(); ouvrirDepuisAdresse();
+
+  // Hors ligne, et message quand une nouvelle version du site vient d'être installée
+  if ("serviceWorker" in navigator && /^https:|^http:\/\/localhost/.test(location.href)) {
+    var avaitVersion = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register("sw.js").then(function (reg) {
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) reg.update().catch(function () {}); });
+    }).catch(function () {});
+    navigator.serviceWorker.addEventListener("controllerchange", function () { if (avaitVersion) $("#nouvelle").hidden = false; });
+    $("#actualiser").addEventListener("click", function () { location.reload(); });
+  }
+})();
+</script>
+</body>
+</html>
