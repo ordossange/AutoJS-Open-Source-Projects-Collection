@@ -1,0 +1,59 @@
+name: Build mcollection (Surge & Loon)
+
+on:
+  # A 工作流完成后自动触发
+  workflow_run:
+    workflows: ["自动脚本转换与更新列表"]
+    types: [completed]
+
+  # 目录级 push 触发（新增/修改/删除 surge/ 与 loon/ 都会触发）
+  push:
+    paths:
+      - 'surge/**'
+      - 'loon/**'
+      - 'scripts/**'
+      - '.github/workflows/build-mcollection.yml'
+
+  # 手动触发兜底
+  workflow_dispatch: {}
+
+  # 可选：每天跑一次兜底
+  schedule:
+    - cron: '18 * * * *'   # 00:00 UTC
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build Surge mcollection
+        run: node scripts/build-collection-surge.js
+
+      - name: Build Loon mcollection
+        run: node scripts/build-collection-loon.js
+
+      - name: Commit & Push if changed
+        run: |
+          set -e
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name  "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add surge/mcollection.sgmodule || true
+            git add loon/mcollection.plugin    || true
+            git commit -m "chore: auto-build mcollection ($(date -u +'%Y-%m-%d %H:%M:%S UTC'))"
+            git push
+          else
+            echo "No changes to commit."
+          fi

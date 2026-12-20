@@ -1,0 +1,5683 @@
+[OCR识别知识]
+
+光学字符识别 (OCR)
+ocr 模块用于识别图像中的文本.
+
+AutoJs6 的 OCR 特性是基于 Google ML Kit 的 文字识别 API 及 Baidu PaddlePaddle 的 Paddle Lite 实现的.
+
+ocr
+
+[@] ocr
+ocr 可作为全局对象使用:
+
+typeof ocr; // "function"
+typeof ocr.detect; // "function"
+typeof ocr.recognizeText; // "function"
+CopyErrorCopied
+ocr(options?)
+6.4.0 Overload [1-2]/9
+
+[ options ] { OcrOptions } - OCR 识别选项
+returns { string[] }
+识别当前屏幕截图中包含的所有文本, 返回文本数组.
+
+ocr() 相当于以下代码的整合:
+
+images.requestScreenCapture();
+let img = images.captureScreen();
+ocr(img);
+CopyErrorCopied
+同时也是 ocr.recognizeText(options?) 的别名方法.
+
+ocr(region)
+6.4.0 Overload 3/9
+
+region { OmniRegion } - OCR 识别区域
+returns { string[] }
+识别当前屏幕截图指定区域内包含的所有文本, 返回文本数组.
+
+ocr(region) 相当于以下代码的整合:
+
+images.requestScreenCapture();
+let img = images.captureScreen();
+ocr(img, region);
+CopyErrorCopied
+同时也是 ocr({ region: region }) 的便捷方法,
+
+以及 ocr.recognizeText(region) 的别名方法.
+
+关于 OCR 区域参数 region 的更多用法, 参阅 OcrOptions#region 小节.
+
+ocr(img, options?)
+6.3.0 Overload [4-5]/9
+
+img { ImageWrapper } - 包装图像对象
+[ options ] { OcrOptions } - OCR 识别选项
+returns { string[] }
+识别图像包含的所有文本, 返回文本数组.
+
+ocr.recognizeText(img, options?) 的别名方法.
+
+/* 申请屏幕截图权限. */
+images.requestScreenCapture();
+
+/* 截屏并获取包装图像对象. */
+let img = images.captureScreen();
+
+/* OCR 识别并获取结果, 结果为字符串数组. */
+let results = ocr(img);
+
+/* 结果过滤, 筛选出文本中可部分匹配 "app" 的结果, 如 "apple", "disappear" 等. */
+results.filter(text => text.includes('app'));
+CopyErrorCopied
+ocr(img, region)
+6.3.0 Overload 6/9
+
+img { ImageWrapper } - 包装图像对象
+region { OmniRegion } - OCR 识别区域
+returns { string[] }
+识别指定区域内图像包含的所有文本, 返回文本数组.
+
+ocr(img, { region: region }) 的便捷方法.
+
+ocr.recognizeText(img, region) 的别名方法.
+
+/* 申请屏幕截图权限. */
+images.requestScreenCapture();
+
+/* 截屏并获取包装图像对象. */
+let img = images.captureScreen();
+
+/* 在区域 [ 0, 0, 100, 150 ] 内进行 OCR 识别并获取结果, 结果为字符串数组. */
+let results = ocr(img, [ 0, 0, 100, 150 ]);
+
+/* 结果过滤, 筛选出文本中可部分匹配 "app" 的结果, 如 "apple", "disappear" 等. */
+results.filter(text => text.includes('app')); 
+CopyErrorCopied
+关于 OCR 区域参数 region 的更多用法, 参阅 OcrOptions#region 小节.
+
+ocr(imgPath, options?)
+6.3.0 Overload [7-8]/9
+
+imgPath { string } - 图像路径
+[ options ] { OcrOptions } - OCR 识别选项
+returns { string[] }
+识别指定路径对应图像包含的所有文本, 返回文本数组.
+
+当指定路径无法解析为包装图像对象时, 将抛出 TypeError 异常.
+
+ocr.recognizeText(imgPath, options?) 的别名方法.
+
+ocr('./picture.jpg'); /* 获取本地图像文件中的所有文本. */
+CopyErrorCopied
+ocr(imgPath, region)
+6.3.0 Overload 9/9
+
+imgPath { string } - 图像路径
+region { OmniRegion } - OCR 识别区域
+returns { string[] }
+识别指定路径对应图像在指定区域内包含的所有文本, 返回文本数组.
+
+当指定路径无法解析为包装图像对象时, 将抛出 TypeError 异常.
+
+ocr(imgPath, { region: region }) 的便捷方法.
+
+ocr.recognizeText(imgPath, region) 的别名方法.
+
+/* 获取本地图像文件在区域 [ 0, 0, 100, 150 ] 内的所有文本. */
+ocr('./picture.jpg', [ 0, 0, 100, 150 ]);
+CopyErrorCopied
+关于 OCR 区域参数 region 的更多用法, 参阅 OcrOptions#region 小节.
+
+[p] mode
+6.3.4 Getter/Setter
+
+[ <get> = 'mlkit' ] { OcrModeName }
+<set> { OcrModeName }
+获取或设置 OCR 的工作模式名称.
+
+/* AutoJs6 OCR 默认采用 MLKit 工作模式. */
+console.log(ocr.mode); // "mlkit"
+
+ocr.mode = 'paddle'; /* 切换到 Paddle 工作模式. */
+console.log(ocr.mode); // "paddle"
+
+ocr.mode = 'mlkit'; /* 再次切换到 MLKit 工作模式. */
+console.log(ocr.mode); // "mlkit"
+CopyErrorCopied
+当使用不同的工作模式名称时, ocr 全局方法及其相关方法 (如 ocr.detect) 将使用不同的引擎, 进而可能获得不同的识别速度和结果.
+
+注: 使用 Paddle 工作模式时, 建议开启 AutoJs6 的 "忽略电池优化" 开关, 并降低对 AutoJs6 节电及后台运行等方面的限制, 否则可能导致应用崩溃.
+
+[m] recognizeText
+用于识别图像中的全部文本.
+
+recognizeText 方法与工作模式有关, 例如当工作模式为 paddle 时, ocr.recognizeText(...) 与 ocr.paddle.recognizeText(...) 等价.
+
+ocr.recognizeText(...) 相关方法均可简写为 ocr(...).
+
+recognizeText(options?)
+6.4.0 Overload [1-2]/9
+
+[ options ] { OcrOptions } - OCR 识别选项
+returns { string[] }
+识别当前屏幕截图中包含的所有文本, 返回文本数组.
+
+ocr.recognizeText() 相当于以下代码的整合:
+
+images.requestScreenCapture();
+let img = images.captureScreen();
+ocr.recognizeText(img);
+CopyErrorCopied
+ocr.recognizeText(options?) 与 ocr(options?) 等价.
+
+recognizeText(region)
+6.4.0 Overload 3/9
+
+region { OmniRegion } - OCR 识别区域
+returns { string[] }
+识别当前屏幕截图指定区域内包含的所有文本, 返回文本数组.
+
+ocr.recognizeText(region) 相当于以下代码的整合:
+
+images.requestScreenCapture();
+let img = images.captureScreen();
+ocr.recognizeText(img, region);
+CopyErrorCopied
+ocr.recognizeText({ region: region }) 的便捷方法.
+
+ocr.recognizeText(region) 与 ocr(region) 等价.
+
+关于 OCR 区域参数 region 的更多用法, 参阅 OcrOptions#region 小节.
+
+recognizeText(img, options?)
+6.3.0 Overload [4-5]/9
+
+img { ImageWrapper } - 包装图像对象
+[ options ] { OcrOptions } - OCR 识别选项
+returns { string[] }
+识别图像包含的所有文本, 返回文本数组.
+
+ocr.recognizeText(img, options?) 与 ocr(img, options?) 等价.
+
+images.requestScreenCapture(); /* 申请屏幕截图权限. */
+let img = images.captureScreen(); /* 截屏并获取包装图像对象. */
+ocr.recognizeText(img).filter(text => text.includes('app')); /* 过滤结果. */
+CopyErrorCopied
+recognizeText(img, region)
+6.3.0 Overload 6/9
+
+img { ImageWrapper } - 包装图像对象
+region { OmniRegion } - OCR 识别区域
+returns { string[] }
+识别指定区域内图像包含的所有文本, 返回文本数组.
+
+ocr.recognizeText(img, { region: region }) 的便捷方法.
+
+ocr.recognizeText(img, region) 与 ocr(img, region) 等价.
+
+images.requestScreenCapture(); /* 申请屏幕截图权限. */
+let img = images.captureScreen(); /* 截屏并获取包装图像对象. */
+ocr.recognizeText(img, [ 0, 0, 100, 150 ]).filter(text => text.includes('app')); /* 过滤结果. */
+CopyErrorCopied
+关于 OCR 区域参数 region 的更多用法, 参阅 OcrOptions#region 小节.
+
+recognizeText(imgPath, options?)
+6.3.0 Overload [7-8]/9
+
+imgPath { string } - 图像路径
+[ options ] { OcrOptions } - OCR 识别选项
+returns { string[] }
+识别指定路径对应图像包含的所有文本, 返回文本数组.
+
+当指定路径无法解析为包装图像对象时, 将抛出 TypeError 异常.
+
+ocr.recognizeText(imgPath, options?) 与 ocr(imgPath, options?) 等价.
+
+ocr.recognizeText('./picture.jpg'); /* 获取本地图像文件中的所有文本. */
+CopyErrorCopied
+recognizeText(imgPath, region)
+6.3.0 Overload 9/9
+
+imgPath { string } - 图像路径
+region { OmniRegion } - OCR 识别区域
+returns { string[] }
+识别指定路径对应图像在指定区域内包含的所有文本, 返回文本数组.
+
+当指定路径无法解析为包装图像对象时, 将抛出 TypeError 异常.
+
+ocr.recognizeText(imgPath, { region: region }) 的便捷方法.
+
+ocr.recognizeText(imgPath, region) 与 ocr(imgPath, region) 等价.
+
+/* 获取本地图像文件在区域 [ 0, 0, 100, 150 ] 内的所有文本. */
+ocr.recognizeText('./picture.jpg', [ 0, 0, 100, 150 ]);
+CopyErrorCopied
+关于 OCR 区域参数 region 的更多用法, 参阅 OcrOptions#region 小节.
+
+[m] detect
+用于识别图像中的全部文本.
+
+detect 方法与工作模式有关, 例如当工作模式为 paddle 时, ocr.detect(...) 与 ocr.paddle.detect(...) 等价.
+
+与 recognizeText 不同, detect 返回的结果包含更多信息, 包括 [ 文本标签, 置信度, 位置矩形 ] 等, recognizeText 精简了 detect 返回的结果, 仅包含文本标签数据.
+
+detect(options?)
+6.4.0 Overload [1-2]/9
+
+[ options ] { OcrOptions } - OCR 识别选项
+returns { OcrResult[] }
+识别当前屏幕截图中包含的所有文本, 返回 OcrResult 数组.
+
+ocr.detect() 相当于以下代码的整合:
+
+images.requestScreenCapture();
+let img = images.captureScreen();
+ocr.detect(img);
+CopyErrorCopied
+detect(region)
+6.4.0 Overload 3/9
+
+region { OmniRegion } - OCR 识别区域
+returns { OcrResult[] }
+识别当前屏幕截图指定区域内包含的所有文本, 返回 OcrResult 数组.
+
+ocr.detect(region) 相当于以下代码的整合:
+
+images.requestScreenCapture();
+let img = images.captureScreen();
+ocr.detect(img, region);
+CopyErrorCopied
+同时也是 ocr.detect({ region: region }) 的便捷方法.
+
+关于 OCR 区域参数 region 的更多用法, 参阅 OcrOptions#region 小节.
+
+detect(img, options?)
+6.3.0 Overload [4-5]/9
+
+img { ImageWrapper } - 包装图像对象
+[ options ] { OcrOptions } - OCR 识别选项
+returns { OcrResult[] }
+识别图像包含的所有文本, 返回 OcrResult 数组.
+
+/* 申请屏幕截图权限. */
+images.requestScreenCapture();
+
+/* 截屏并获取包装图像对象. */
+let img = images.captureScreen();
+
+/* 获取本地图像文件中的所有识别结果. */
+let result = ocr.detect(img);
+
+/* 筛选置信度高于 0.8 的结果. */
+result.filter(o => o.confidence >= 0.8);
+CopyErrorCopied
+detect(img, region)
+6.3.0 Overload 6/9
+
+img { ImageWrapper } - 包装图像对象
+region { OmniRegion } - OCR 识别区域
+returns { OcrResult[] }
+识别指定路径对应图像在指定区域内包含的所有文本, 返回 OcrResult 数组.
+
+ocr.detect(img, { region: region }) 的便捷方法.
+
+/* 申请屏幕截图权限. */
+images.requestScreenCapture();
+
+/* 截屏并获取包装图像对象. */
+let img = images.captureScreen();
+
+/* 获取本地图像文件在区域 [ 0, 0, 100, 150 ] 内的所有识别结果. */
+let result = ocr.detect(img, [ 0, 0, 100, 150 ]);
+
+/* 筛选置信度高于 0.8 的结果. */
+result.filter(o => o.confidence >= 0.8);
+CopyErrorCopied
+关于 OCR 区域参数 region 的更多用法, 参阅 OcrOptions#region 小节.
+
+detect(imgPath, options?)
+6.3.0 Overload [7-8]/9
+
+imgPath { string } - 图像路径
+[ options ] { OcrOptions } - OCR 识别选项
+returns { OcrResult[] }
+识别指定路径对应图像包含的所有文本, 返回 OcrResult 数组.
+
+当指定路径无法解析为包装图像对象时, 将抛出 TypeError 异常.
+
+let result = ocr.detect('./picture.jpg'); /* 获取本地图像文件中的所有识别结果. */
+result.filter(o => o.confidence >= 0.8); /* 筛选置信度高于 0.8 的结果. */
+CopyErrorCopied
+detect(imgPath, region)
+6.3.0 Overload 9/9
+
+imgPath { string } - 图像路径
+region { OmniRegion } - OCR 识别区域
+returns { OcrResult[] }
+识别指定路径对应图像在指定区域内包含的所有文本, 返回 OcrResult 数组.
+
+当指定路径无法解析为包装图像对象时, 将抛出 TypeError 异常.
+
+ocr.detect(imgPath, { region: region }) 的便捷方法.
+
+/* 获取本地图像文件在区域 [ 0, 0, 100, 150 ] 内的所有识别结果. */
+let result = ocr.detect('./picture.jpg', [ 0, 0, 100, 150 ]);
+
+/* 筛选置信度高于 0.8 的结果. */
+result.filter(o => o.confidence >= 0.8);
+CopyErrorCopied
+关于 OCR 区域参数 region 的更多用法, 参阅 OcrOptions#region 小节.
+
+[m] tap
+tap(mode)
+6.3.4
+
+mode { OcrModeName } - OCR 工作模式
+returns { void }
+用于切换 OCR 工作模式, 相当于 ocr.mode 的 setter 形式.
+
+ocr.tap('paddle');
+ocr.mode = 'paddle'; /* 同上. */
+CopyErrorCopied
+[m] summary
+summary()
+6.4.0
+
+获取 AutoJs6 OCR 功能的摘要.
+
+摘要中表述了 OCR 功能当前使用的工作模式, 以及全部可用的工作模式.
+
+/* e.g. [ OCR summary ]
+ * Current mode: mlkit
+ * Available modes: [ mlkit, paddle ]
+ */
+console.log(ocr.summary());
+CopyErrorCopied
+工作模式与代码形式
+截止 2023 年 9 月, AutoJs6 的 ocr 支持两种工作模式, mlkit (默认) 及 paddle.
+
+工作模式的获取或设置可通过 ocr.mode 实现.
+
+下面以 mlkit 为例, 总结 mlkit 工作模式可用的全部代码形式.
+
+ocr.mlkit.detect(...)
+ocr.mlkit.recognizeText(...)
+ocr.mlkit(...)
+ocr.detect(...)
+ocr.recognizeText(...)
+ocr(...)
+上述 6 种代码形式均可实现使用 mlkit 引擎进行光学字符识别.
+
+其中, [ 3 ] 是 [ 2 ] 的简便写法, [ 6 ] 是 [ 5 ] 的简便写法.
+
+另外, [ 4, 5, 6 ] 三种形式的条件, 是 OCR 工作模式为 mlkit, 即 ocr.mode 返回 mlkit. 否则需要调用 ocr.mode = 'mlkit' 切换工作模式.
+
+下面再以 paddle 为例, 总结 paddle 工作模式可用的全部代码形式.
+
+ocr.paddle.detect(...)
+ocr.paddle.recognizeText(...)
+ocr.paddle(...)
+ocr.detect(...)
+ocr.recognizeText(...)
+ocr(...)
+同样, [ 4, 5, 6 ] 三种形式的条件, 是 OCR 工作模式为 paddle, 即 ocr.mode 返回 paddle. 否则需要调用 ocr.mode = 'paddle' 切换工作模式.
+
+由此可见, ocr(...) 和 ocr.detect(...) 等方法是动态变化的, 其功能取决于工作模式. 这种形式的优点是写法简单, 但可读性相对较差, 可能难以辨识 OCR 的具体工作引擎. 如需兼顾可读性, 则可使用 ocr.mlkit(...) 和 ocr.mlkit.detect(...) 等形式.
+
+
+
+
+模块 (Module)
+此章节待补充或完善...
+
+Marked by SuperMonster003 on Oct 22, 2022.
+
+Auto.js 有一个简单的模块加载系统. 在 Auto.js 中, 文件和模块是一一对应的（每个文件被视为一个独立的模块）.
+
+例子, 假设有一个名为 foo.js 的文件：
+
+var circle = require('circle.js');
+console.log("半径为 4 的圆的面积是 %d", circle.area(4));
+CopyErrorCopied
+在第一行中, foo.js 加载了同一目录下的 circle.js 模块.
+
+circle.js 文件的内容为：
+
+const PI = Math.PI;
+
+var circle = {};
+
+circle.area = function (r) {
+  return PI * r * r;
+};
+
+circle.circumference = (r) => 2 * PI * r;
+
+module.exports = circle;
+CopyErrorCopied
+circle.js 模块导出了 area() 和 circumference() 两个函数. 通过在特殊的 exports 对象上指定额外的属性, 函数和对象可以被添加到模块的根部.
+
+模块内的本地变量是私有的. 在这个例子中, 变量 PI 是 circle.js 私有的, 不会影响到加载他的脚本的变量环境.
+
+module.exports属性可以被赋予一个新的值（例如函数或对象）.
+
+如下, bar.js 会用到 square 模块, square 导出一个构造函数：
+
+const square = require('square.js');
+const mySquare = square(2);
+console.log("正方形的面积是 %d", mySquare.area());
+square 模块定义在 square.js 中：
+
+// 赋值给 `exports` 不会修改模块, 必须使用 `module.exports`
+module.exports = function(width) {
+  return {
+    area: () => width ** 2
+  };
+};
+
+
+
+
+通用应用 (App)
+此章节待补充或完善...
+
+Marked by SuperMonster003 on Oct 22, 2022.
+
+app模块提供一系列函数, 用于使用其他应用、与其他应用交互. 例如发送意图、打开文件、发送邮件等.
+
+同时提供了方便的进阶函数startActivity和sendBroadcast, 用他们可完成app模块没有内置的和其他应用的交互.
+
+app.versionCode
+{number}
+当前软件版本号, 整数值. 例如160, 256等.
+
+如果在Auto.js中运行则为Auto.js的版本号；在打包的软件中则为打包软件的版本号.
+
+toastLog(app.versionCode);
+CopyErrorCopied
+app.versionName
+{string}
+当前软件的版本名称, 例如"3.0.0 Beta".
+
+如果在Auto.js中运行则为Auto.js的版本名称；在打包的软件中则为打包软件的版本名称.
+
+toastLog(app.verionName);
+CopyErrorCopied
+app.autojs.versionCode
+{number}
+Auto.js版本号, 整数值. 例如160, 256等.
+
+app.autojs.versionName
+{string}
+Auto.js版本名称, 例如"3.0.0 Beta".
+
+app.launchApp(appName)
+appName {string} 应用名称
+通过应用名称启动应用. 如果该名称对应的应用不存在, 则返回false; 否则返回true. 如果该名称对应多个应用, 则只启动其中某一个.
+
+该函数也可以作为全局函数使用.
+
+launchApp("Auto.js");
+CopyErrorCopied
+app.launch(packageName)
+packageName {string} 应用包名
+通过应用包名启动应用. 如果该包名对应的应用不存在, 则返回false；否则返回true.
+
+该函数也可以作为全局函数使用.
+
+//启动微信
+launch("com.tencent.mm");
+CopyErrorCopied
+app.launchPackage(packageName)
+packageName {string} 应用包名
+相当于app.launch(packageName).
+
+app.getPackageName(appName)
+appName {string} 应用名称
+获取应用名称对应的已安装的应用的包名. 如果该找不到该应用, 返回null；如果该名称对应多个应用, 则只返回其中某一个的包名.
+
+该函数也可以作为全局函数使用.
+
+var name = getPackageName("QQ"); //返回"com.tencent.mobileqq"
+CopyErrorCopied
+app.getAppName(packageName)
+packageName {string} 应用包名
+获取应用包名对应的已安装的应用的名称. 如果该找不到该应用, 返回null.
+
+该函数也可以作为全局函数使用.
+
+var name = getAppName("com.tencent.mobileqq"); //返回"QQ"
+CopyErrorCopied
+app.openAppSetting(packageName)
+packageName {string} 应用包名
+打开应用的详情页(设置页). 如果找不到该应用, 返回false; 否则返回true.
+
+该函数也可以作为全局函数使用.
+
+app.viewFile(path)
+path {string} 文件路径
+用其他应用查看文件. 文件不存在的情况由查看文件的应用处理.
+
+如果找不出可以查看该文件的应用, 则抛出ActivityNotException.
+
+//查看文本文件
+app.viewFile("/sdcard/1.txt");
+CopyErrorCopied
+app.editFile(path)
+path {string} 文件路径
+用其他应用编辑文件. 文件不存在的情况由编辑文件的应用处理.
+
+如果找不出可以编辑该文件的应用, 则抛出ActivityNotException.
+
+//编辑文本文件
+app.editFile("/sdcard/1.txt/);
+CopyErrorCopied
+app.uninstall(packageName)
+packageName {string} 应用包名
+卸载应用. 执行后会会弹出卸载应用的提示框. 如果该包名的应用未安装, 由应用卸载程序处理, 可能弹出"未找到应用"的提示.
+
+//卸载QQ
+app.uninstall("com.tencent.mobileqq");
+CopyErrorCopied
+app.openUrl(url)
+url {string} 网站的Url, 如果不以"http://"或"https://"开头则默认是"http://".
+用浏览器打开网站url.
+
+如果没有安装浏览器应用, 则抛出ActivityNotException.
+
+app.sendEmail(options)
+options {Object} 发送邮件的参数. 包括:
+email {string} | {Array} 收件人的邮件地址. 如果有多个收件人, 则用字符串数组表示
+cc {string} | {Array} 抄送收件人的邮件地址. 如果有多个抄送收件人, 则用字符串数组表示
+bcc {string} | {Array} 密送收件人的邮件地址. 如果有多个密送收件人, 则用字符串数组表示
+subject {string} 邮件主题(标题)
+text {string} 邮件正文
+attachment {string} 附件的路径.
+根据选项options调用邮箱应用发送邮件. 这些选项均是可选的.
+
+如果没有安装邮箱应用, 则抛出ActivityNotException.
+
+//发送邮件给10086@qq.com和10001@qq.com.
+app.sendEmail({
+    email: ["10086@qq.com", "10001@qq.com"],
+    subject: "这是一个邮件标题",
+    text: "这是邮件正文"
+});
+CopyErrorCopied
+app.startActivity(name)
+name {string} 活动名称, 可选的值为:
+console 日志界面
+settings 设置界面
+启动Auto.js的特定界面. 该函数在Auto.js内运行则会打开Auto.js内的界面, 在打包应用中运行则会打开打包应用的相应界面.
+
+app.startActivity("console");
+CopyErrorCopied
+app.intent(options)
+options {Object} 选项, 包括：
+
+action {string} 意图的Action, 指意图要完成的动作, 是一个字符串常量, 比如"android.intent.action.SEND". 当action以"android.intent.action"开头时, 可以省略前缀, 直接用"SEND"代替. 参见Actions.
+
+type {string} 意图的MimeType, 表示和该意图直接相关的数据的类型, 表示比如"text/plain"为纯文本类型.
+
+data {string} 意图的Data, 表示和该意图直接相关的数据, 是一个Uri, 可以是文件路径或者Url等. 例如要打开一个文件, action为"android.intent.action.VIEW", data为"file:///sdcard/1.txt".
+
+category {Array} 意图的类别. 比较少用. 参见Categories.
+
+packageName {string} 目标包名
+
+className {string} 目标Activity或Service等组件的名称
+
+extras {Object} 以键值对构成的这个Intent的Extras(额外信息). 提供该意图的其他信息, 例如发送邮件时的邮件标题、邮件正文. 参见Extras.
+
+flags {Array} intent的标识, 字符串数组, 例如["activity_new_task", "grant_read_uri_permission"]. 参见Flags.
+
+[v4.1.0新增]
+
+root {Boolea} 是否以root权限启动、发送该intent. 使用该参数后, 不能使用context.startActivity()等方法, 而应该直接使用诸如app.startActivity({...})的方法.
+
+[v4.1.0新增]
+
+根据选项, 构造一个意图Intent对象.
+
+例如：
+
+//打开应用来查看图片文件
+var i = app.intent({
+    action: "VIEW",
+    type: "image/png",
+    data: "file:///sdcard/1.png"
+});
+context.startActivity(i);
+CopyErrorCopied
+需要注意的是, 除非应用专门暴露Activity出来, 否则在没有root权限的情况下使用intent是无法跳转到特定Activity、应用的特定界面的. 例如我们能通过Intent跳转到QQ的分享界面, 是因为QQ对外暴露了分享的Activity；而在没有root权限的情况下, 我们无法通过intent跳转到QQ的设置界面, 因为QQ并没有暴露这个Activity.
+
+但如果有root权限, 则在intent的参数加上"root": true即可. 例如使用root权限跳转到Auto.js的设置界面为：
+
+app.startActivity({
+    packageName: "org.autojs.autojs",
+    className: "org.autojs.autojs.ui.settings.SettingsActivity_",
+    root: true
+});
+CopyErrorCopied
+另外, 关于intent的参数如何获取的问题, 一些intent是意外发现并且在网络中传播的（例如跳转QQ聊天窗口是因为QQ给网页提供了跳转到客服QQ的方法）, 如果要自己获取活动的intent的参数, 可以通过例如"intent记录", "隐式启动"等应用拦截内部intent或者查询暴露的intent. 其中拦截内部intent需要XPosed框架, 或者可以通过反编译等手段获取参数. 总之, 没有简单直接的方法.
+
+更多信息, 请百度安卓Intent或参考Android指南: Intent.
+
+app.startActivity(options)
+options {Object} 选项
+根据选项构造一个Intent, 并启动该Activity.
+
+app.startActivity({
+    action: "SEND",
+    type: "text/plain",
+    data: "file:///sdcard/1.txt"
+});
+CopyErrorCopied
+app.sendBroadcast(options)
+options {Object} 选项
+根据选项构造一个Intent, 并发送该广播.
+
+app.startService(options)
+options {Object} 选项
+根据选项构造一个Intent, 并启动该服务.
+
+app.sendBroadcast(name)
+[v4.1.0新增]
+
+name {string} 特定的广播名称, 包括：
+inspect_layout_hierarchy 布局层次分析
+inspect_layout_bounds 布局范围
+发送以上特定名称的广播可以触发Auto.js的布局分析, 方便脚本调试. 这些广播在Auto.js发送才有效, 在打包的脚本上运行将没有任何效果.
+
+app.sendBroadcast("inspect_layout_bounds");
+CopyErrorCopied
+app.intentToShell(options)
+[v4.1.0新增]
+
+options {Object} 选项
+根据选项构造一个Intent, 转换为对应的shell的intent命令的参数.
+
+例如:
+
+shell("am start " + app.intentToShell({
+    packageName: "org.autojs.autojs",
+    className: "org.autojs.autojs.ui.settings.SettingsActivity_"
+}), true);
+CopyErrorCopied
+参见intent参数的规范.
+
+app.parseUri(uri)
+[v4.1.0新增]
+
+uri {string} 一个代表Uri的字符串, 例如"file:///sdcard/1.txt", "https://www.autojs.org"
+返回 {Uri} 一个代表Uri的对象, 参见android.net.Uri.
+解析uri字符串并返回相应的Uri对象. 即使Uri格式错误, 该函数也会返回一个Uri对象, 但之后如果访问该对象的scheme, path等值可能因解析失败而返回null.
+
+需要注意的是, 在高版本Android上, 由于系统限制直接在Uri暴露文件的绝对路径, 因此如果uri字符串是文件file://..., 返回的Uri会是诸如content://...的形式.
+
+app.getUriForFile(path)
+[v4.1.0新增]
+
+path {string} 文件路径, 例如"/sdcard/1.txt"
+返回 {Uri} 一个指向该文件的Uri的对象, 参见android.net.Uri.
+从一个文件路径创建一个uri对象. 需要注意的是, 在高版本Android上, 由于系统限制直接在Uri暴露文件的绝对路径, 因此返回的Uri会是诸如content://...的形式.
+
+app.getInstalledApps([options])
+** [Pro 8.0.0新增] **
+
+options {Object} 选项, 包括：
+get: 指定返回的应用信息中包含的信息
+"activities" 应用的Activity组件信息
+"configurations" 应用的硬件配置
+"gids" 应用的group id
+"instrumentation" 应用的Instrumentation信息
+"intent_filters" 应用的意图过滤
+"meta_data" 应用的元信息（默认）
+"permissions" 应用的权限信息
+"providers" 应用的ContentProvider组件信息
+"receivers" 应用的BroadcastReceiver组件信息
+"services" 应用的Service组件信息
+"shared_library_files" 应用的动态链接库文件信息
+"signatures" 应用的签名信息（已弃用
+"signing_certificates" 应用的签名信息
+"uri_permission_patterns"
+"disabled_components" 被卸载的但保留了数据的应用
+"disabled_until_used_components" 禁用直到被使用的组件
+"uninstalled_packages" 被卸载的但保留了数据的应用
+match: 指定要匹配的应用列表
+"uninstalled_packages" 被卸载的但保留了数据的应用
+"disabled_components" 被禁用的组件
+"disabled_until_used_components" 禁用直到被使用的组件
+"system_only" 只匹配系统应用
+"factory_only" 只匹配预装应用
+"apex" APEX应用
+返回 {Array<ApplicationInfo>}
+返回为当前用户安装的所有应用程序包的列表. 如果设置了match选项 uninstalled_packages, 则包括被删除但保留了数据的应用程序. 获取安装的应用列表.
+
+返回值是ApplicationInfo对象的数组. 如果没有安装任何应用, 则返回一个空数组.
+
+选项options的match选项用于指定要返回哪些应用程序, get选项用于指定返回的应用程序携带哪些信息.
+
+let apps = $app.getInstalledApps({
+    matcg
+})
+
+
+
+############################################################################################
+
+
+选择器 (UiSelector)
+UiSelector (选择器), 亦可看作是 控件节点 的条件筛选器, 用于通过附加不同的条件, 筛选出一个或一组活动窗口中的 控件节点, 并做进一步处理, 如 [ 执行 控件行为 (点击, 长按, 设置文本等) / 判断位置 / 获取文本内容 / 获取控件特定状态 / 在 控件层级 中进行 罗盘 导航 ] 等.
+
+text("立即开始");
+CopyErrorCopied
+上述示例是一个选择器, 要求控件满足文本为 "立即开始" 的条件.
+
+选择器的构建通常是基于控件属性的, 如 [ text / desc / className / action / height / id ] 等.
+
+构建式选择器调用后会返回自身类型, 因此可使用 链式调用 构建出用于多条件筛选的选择器:
+
+text("立即开始").minHeight(0.2).clickable(true);
+CopyErrorCopied
+上述示例是一个多条件选择器, 要求控件同时满足三个条件: 文本为 "立即开始", 控件高度值不低于屏幕高度的 20%, 控件可点击. 详情参阅本章 链式特性 小节.
+
+在当前章节, 绝大多数方法的返回值类型标均注为 "UiSelector", 它们属于可链式调用的 "选择器构建方法", 其他方法统称为 "动作", 可归纳为 "状态方法" (查看状态的动作), "查找方法" (查找控件的动作), "行为方法" (执行控件行为的动作).
+
+选择器构建方法:
+
+[m#] text
+[m#] desc
+[m#] id
+[m#] className
+... ...
+状态方法:
+
+[m#] exists
+[m#] toString
+查找方法:
+
+[m#] findOnce
+[m#] find
+[m#] findOne
+[m#] untilFindOne
+[m#] untilFind / waitFor
+[m] pickup
+行为方法:
+
+[m#] click
+[m#] longClick
+[m#] focus
+[m#] clearFocus
+... ...
+一个选择器构建之后, 需要执行一个上述 "动作" 才能发挥选择器的作用:
+
+let sel = text("立即开始").minHeight(0.2).clickable(true);
+console.log(sel.exists()); /* 查看状态的动作. */
+console.log(sel.findOnce()); /* 查找控件的动作. */
+console.log(sel.click()); /* 执行控件行为的动作. */
+CopyErrorCopied
+UiSelector
+
+[@] UiSelector
+Global
+
+如需构建 UiSelector, 可使用本章节的任意 "选择器构建方法", 且它们都是全局可用的:
+
+console.log(text("立即开始") instanceof UiSelector); // true
+console.log(text("立即开始").clickable() instanceof UiSelector); // true
+CopyErrorCopied
+如需构建一个 "空" 选择器, 可使用 selector 方法:
+
+console.log(selector()); // class org.autojs.autojs.core.automator.filter.Selector
+console.log(selector() instanceof UiSelector); // true
+CopyErrorCopied
+当某个选择器名称与当前作用域中用户已定义的变量名称冲突时, 可利用 selector 方法避免冲突:
+
+/* text 选择器被覆写. */
+let text = "hello";
+
+/* text 不再是选择器. */
+console.log(text("立即开始").exists()); // TypeError: text 是 string 而非函数.
+
+/* 使用 selector() 避免命名冲突. */
+console.log(selector().text("立即开始").exists()); // e.g. true
+CopyErrorCopied
+[m#] id
+id(str)
+[6.2.0] Global
+
+str { string }
+returns { UiSelector }
+ID 资源选择器.
+
+筛选条件说明: ID 资源全称或 ID 资源项名称完全匹配指定字符串
+关联控件属性: id
+安卓资源全称格式为 package:type/entry, 即 包名:类型/资源项.
+ID 资源全称的 类型 为 id.
+一个有效的 ID 资源全称: com.test:id/some_entry.
+其中 com.test 为包名, some_entry 为 ID 资源项名称, com.test:id/some_entry 为 ID 资源全称.
+
+在 AutoJs6 中, ID 资源选择器支持两种方式作为筛选条件:
+
+ID 资源全称 (对应上述示例的 com.test:id/some_entry)
+ID 资源项名称 (对应上述示例的 some_entry)
+例如对于以下 4 个控件:
+
+wA.id(); // com.test.abc:id/some_entry
+wB.id(); // com.test.abc:id/some_other_entry
+wC.id(); // com.test.jkl:id/some_entry
+wD.id(); // com.test.xyz:id/some_entry
+CopyErrorCopied
+id('com.test.abc:id/some_entry') 是一个 ID 资源全称筛选器, 可以匹配控件 wA.
+
+id('com.test.xyz:id/some_entry') 同样是 ID 资源全称筛选器, 可以匹配控件 wD.
+
+id('some_entry') 则是一个 ID 资源项名称筛选器.
+它不包含包名信息, 匹配时只关心资源项名称, 因此 wA, wC 和 wD 均可匹配.
+需额外留意上述匹配方式与 Auto.js 4.x 版本不同, 4.x 版本筛选时会考虑前台活动应用的包名.
+如果编写的代码需兼容不同的 Auto.js 版本, 建议使用 idEndsWith (如 idEndsWith('some_entry')) 或 idMatches (如 idMatches(/.*some_entry/)).
+
+拾取选择器 示例:
+
+pickup(id('some_entry'), '@');
+pickup({ id: 'some_entry' }, '@');
+pickup({ id: [ 'some_entry' ] }, '@');
+CopyErrorCopied
+方法变更记录
+
+6.2.0 - 筛选条件为 ID 资源项 (非 ID 资源全称) 时, 忽略包名匹配.
+[m#] idStartsWith
+idStartsWith(str)
+[6.2.0] Global
+
+str { string }
+returns { UiSelector }
+ID 资源选择器 的 前缀匹配筛选器.
+
+筛选条件说明: ID 资源全称前缀或 ID 资源项名称前缀匹配指定字符串
+关联控件属性: id
+在 AutoJs6 中, ID 资源前缀匹配筛选器支持两种方式作为筛选条件:
+
+ID 资源全称 (如 com.test:id/some_entry)
+ID 资源项名称 (如 some_entry)
+例如对于以下 4 个控件:
+
+wA.id(); // com.test.abc:id/some_entry
+wB.id(); // com.test.abc:id/some_other_entry
+wC.id(); // com.test.jkl:id/some_entry
+wD.id(); // com.test.xyz:id/some_entry
+CopyErrorCopied
+idStartsWith('com.test.abc:id/some_') 是一个包含包名的 ID 前缀匹配筛选器, 可以匹配控件 wA 和 wB.
+
+idStartsWith('com.test.xyz:id/some_') 同样是一个包含包名的 ID 前缀匹配筛选器, 可以匹配控件 wD.
+
+idStartsWith('some_') 则是一个仅包含 ID 资源项名称的前缀匹配筛选器.
+它不包含包名信息, 匹配时只关心资源项名称, 因此 wA, wB, wC 和 wD 均可匹配.
+需额外留意上述匹配方式与 Auto.js 4.x 版本不同, 4.x 版本筛选时会考虑前台活动应用的包名.
+如果编写的代码需兼容不同的 Auto.js 版本, 建议使用 idMatches (如 idMatches(/.*some_.*/)).
+
+拾取选择器 示例:
+
+pickup(idStartsWith('some_'), '@');
+pickup({ idStartsWith: 'some_' }, '@');
+pickup({ idStartsWith: [ 'some_' ] }, '@');
+CopyErrorCopied
+方法变更记录
+
+6.2.0 - 筛选条件为 ID 资源项 (非 ID 资源全称) 时, 忽略包名匹配.
+[m#] idEndsWith
+idEndsWith(str)
+Global
+
+str { string }
+returns { UiSelector }
+ID 资源选择器 的 后缀匹配筛选器.
+
+筛选条件说明: ID 资源全称后缀匹配指定字符串
+关联控件属性: id
+例如对于以下 4 个控件:
+
+wA.id(); // com.test.abc:id/some_entry
+wB.id(); // com.test.abc:id/some_other_entry
+wC.id(); // com.test.jkl:id/some_entry
+wD.id(); // com.test.xyz:id/some_entry
+CopyErrorCopied
+idEndsWith('abc') 不可匹配上述任何控件.
+
+idEndsWith('some_entry') 可以匹配控件 wA, wC 和 wD.
+
+idEndsWith('_entry') 可以匹配控件 wA, wB, wC 和 wD.
+
+拾取选择器 示例:
+
+pickup(idEndsWith('_entry'), '@');
+pickup({ idEndsWith: '_entry' }, '@');
+pickup({ idEndsWith: [ '_entry' ] }, '@');
+CopyErrorCopied
+[m#] idContains
+idContains(str)
+Global
+
+str { string }
+returns { UiSelector }
+ID 资源选择器 的 包含匹配筛选器.
+
+筛选条件说明: ID 资源全称任意长度连续匹配指定字符串
+关联控件属性: id
+ID 资源包含匹配筛选器在筛选时, 将同时对 ID 资源全称 和 ID 资源项名称 进行筛选.
+
+例如对于以下 4 个控件:
+
+wA.id(); // com.test.abc:id/some_entry
+wB.id(); // com.test.abc:id/some_other_entry
+wC.id(); // com.test.jkl:id/some_entry
+wD.id(); // com.test.xyz:id/some_entry
+CopyErrorCopied
+idContains('abc') 可以匹配控件 wA 和 wB, 因为 'abc' 匹配了它们的 ID 资源包名.
+
+idContains('com.test.') 可以匹配控件 wA, wB, wC 和 wD, 因为 'com.test.' 匹配了它们的 ID 资源包名.
+
+idContains('other') 可以匹配控件 wB, 因为 'other' 匹配了它的 ID 资源项名称.
+
+idContains('some_') 则可以匹配控件 wA, wB, wC 和 wD, 因为 'some_' 匹配了它们的 ID 资源项名称.
+
+拾取选择器 示例:
+
+pickup(idContains('some_'), '@');
+pickup({ idContains: 'some_' }, '@');
+pickup({ idContains: [ 'some_' ] }, '@');
+CopyErrorCopied
+[m#] idMatches
+idMatches(regex)
+Global DEPRECATED
+
+regex { string | RegExp }
+returns { UiSelector }
+ID 资源选择器 的 正则全匹配筛选器.
+
+筛选条件说明: ID 资源全称的正则表达式规则完全匹配指定参数
+关联控件属性: id
+ID 正则全匹配筛选器在筛选时, 将同时对 ID 资源全称 和 ID 资源项名称 进行筛选.
+
+例如对于以下 4 个控件:
+
+wA.id(); // com.test.abc:id/some_entry
+wB.id(); // com.test.abc:id/some_other_entry
+wC.id(); // com.test.jkl:id/some_entry
+wD.id(); // com.test.xyz:id/some_entry
+CopyErrorCopied
+idMatches(/abc/) 或 idMatches('abc') 不可匹配上述任何控件 (因为 idMatches(/abc/) 相当于 idMatch(/^abc$/)).
+
+idMatches(/com\.test\..+/) 或 idMatches('com\\.test\\..+') 可以匹配控件 wA, wB, wC 和 wD, 因为 /^com\.test\..+$/ 匹配了它们的 ID 资源包名.
+
+idMatches(/other/) 或 idMatches('other') 不可匹配上述任何控件.
+
+idMatches(/.*other.*/) 或 idMatches('.*other.*') 可以匹配控件 wB, 因为 /^.*other.*$/ 匹配了它的 ID 资源项名称.
+
+idMatches(/some_/) 或 idMatches('some_') 不可匹配上述任何控件.
+
+idMatches(/.*some_.*/) 或 idMatches('.*some_.*') 可以匹配控件 wA, wB, wC 和 wD, 因为 /^.*some_.*$/ 匹配了它们的 ID 资源项名称.
+
+拾取选择器 示例:
+
+pickup(idMatches(/.*some_.*/), '@');
+pickup({ idMatches: /.*some_.*/ }, '@');
+pickup({ idMatches: [ /.*some_.*/ ] }, '@');
+CopyErrorCopied
+注: 自 6.2.0 版本起, idMatches 已弃用, 建议使用 idMatch, 详情参阅 正则全匹配筛选器 小节.
+
+[m#] idMatch
+idMatch(regex)
+6.2.0 Global
+
+regex { string | RegExp }
+returns { UiSelector }
+ID 资源选择器 的 正则匹配筛选器.
+
+筛选条件说明: ID 资源全称的正则表达式规则匹配指定参数
+关联控件属性: id
+ID 正则匹配筛选器在筛选时, 将同时对 ID 资源全称 和 ID 资源项名称 进行筛选.
+
+例如对于以下 4 个控件:
+
+wA.id(); // com.test.abc:id/some_entry
+wB.id(); // com.test.abc:id/some_other_entry
+wC.id(); // com.test.jkl:id/some_entry
+wD.id(); // com.test.xyz:id/some_entry
+CopyErrorCopied
+idMatch(/abc/) 或 idMatch('abc') 可以匹配控件 wA 和 wB, 因为 /abc/ 匹配了它们的 ID 资源包名.
+
+idMatch(/com\.test\..+/) 或 idMatch('com\\.test\\..+') 可以匹配控件 wA, wB, wC 和 wD, 因为 /com\.test\..+/ 匹配了它们的 ID 资源包名.
+
+idMatch(/other/) 或 idMatch('other') 可以匹配控件 wB, 因为 /other/ 匹配了它的 ID 资源项名称.
+
+idMatch(/some_/) 或 idMatch('some_') 可以匹配控件 wA, wB, wC 和 wD, 因为 /some_/ 匹配了它们的 ID 资源项名称.
+
+拾取选择器 示例:
+
+pickup(idMatch(/some_/), '@');
+pickup({ idMatch: /some_/ }, '@');
+pickup({ idMatch: [ /some_/ ] }, '@');
+CopyErrorCopied
+[m#] idHex
+idHex(str)
+6.2.0 Global
+
+str { string }
+returns { UiSelector }
+ID 资源十六进制代表值 选择器.
+
+console.log(idHex('0x7f090117').findOnce().idEntry()); /* e.g. explorer_item_list */
+CopyErrorCopied
+[m#] text
+text(str)
+Global
+
+str { string }
+returns { UiSelector }
+文本选择器.
+
+筛选条件说明: 文本完全匹配指定字符串
+关联控件属性: text
+例如对于以下 4 个控件:
+
+wA.text(); // start
+wB.text(); // Service Notification
+wC.text(); // Contacts
+wD.text(); // Coconuts
+CopyErrorCopied
+text('Coconuts') 是一个文本选择器, 可以匹配控件 wD.
+
+text('start') 同样是一个文本选择器, 可以匹配控件 wA.
+但 text('START') 不能匹配上述任何控件, 因为文本匹配是大小写敏感的.
+
+拾取选择器 示例:
+
+pickup(text('start'), '@');
+pickup({ text: 'start' }, '@');
+pickup({ text: [ 'start' ] }, '@');
+CopyErrorCopied
+[m#] textStartsWith
+textStartsWith(str)
+Global
+
+str { string }
+returns { UiSelector }
+文本选择器 的 前缀匹配筛选器.
+
+筛选条件说明: 文本前缀匹配指定字符串
+关联控件属性: text
+例如对于以下 4 个控件:
+
+wA.text(); // start
+wB.text(); // Service Notification
+wC.text(); // Contacts
+wD.text(); // Coconuts
+CopyErrorCopied
+textStartsWith('Co') 是一个文本选择器, 可以匹配控件 wC 和 wD.
+
+textStartsWith('star') 同样是一个文本选择器, 可以匹配控件 wA, 注意文本匹配是大小写敏感的.
+
+拾取选择器 示例:
+
+pickup(textStartsWith('star'), '@');
+pickup({ textStartsWith: 'star' }, '@');
+pickup({ textStartsWith: [ 'star' ] }, '@');
+CopyErrorCopied
+[m#] textEndsWith
+textEndsWith(str)
+Global
+
+str { string }
+returns { UiSelector }
+文本选择器 的 后缀匹配筛选器.
+
+筛选条件说明: 文本后缀匹配指定字符串
+关联控件属性: text
+例如对于以下 4 个控件:
+
+wA.text(); // start
+wB.text(); // Service Notification
+wC.text(); // Contacts
+wD.text(); // Coconuts
+CopyErrorCopied
+textEndsWith('vice') 不可匹配上述任何控件.
+
+textEndsWith('ts') 可以匹配控件 wC 和 wD.
+
+拾取选择器 示例:
+
+pickup(textEndsWith('ts'), '@');
+pickup({ textEndsWith: 'ts' }, '@');
+pickup({ textEndsWith: [ 'ts' ] }, '@');
+CopyErrorCopied
+[m#] textContains
+textContains(str)
+Global
+
+str { string }
+returns { UiSelector }
+文本选择器 的 包含匹配筛选器.
+
+筛选条件说明: 文本任意长度连续匹配指定字符串
+关联控件属性: text
+例如对于以下 4 个控件:
+
+wA.text(); // start
+wB.text(); // Service Notification
+wC.text(); // Contacts
+wD.text(); // Coconuts
+CopyErrorCopied
+textContains('t') 可以匹配控件 wA, wB, wC 和 wD.
+
+textContains('on') 可以匹配控件 wB 和 wC.
+
+拾取选择器 示例:
+
+pickup(textContains('on'), '@');
+pickup({ textContains: 'on' }, '@');
+pickup({ textContains: [ 'on' ] }, '@');
+CopyErrorCopied
+[m#] textMatches
+textMatches(regex)
+Global DEPRECATED
+
+regex { string | RegExp }
+returns { UiSelector }
+文本选择器 的 正则全匹配筛选器.
+
+筛选条件说明: 文本的正则表达式规则完全匹配指定参数
+关联控件属性: text
+例如对于以下 4 个控件:
+
+wA.text(); // start
+wB.text(); // Service Notification
+wC.text(); // Contacts
+wD.text(); // Coconuts
+CopyErrorCopied
+textMatches(/star/) 或 textMatches('star') 不可匹配上述任何控件 (因为 textMatches(/star/) 相当于 textMatch(/^star$/)).
+
+textMatches(/Co\w+ts/) 或 textMatches('Co\\w+ts') 可以匹配控件 wC 和 wD, 因为 /^Co\w+ts$/ 匹配了它们的文本.
+
+textMatches(/cat/) 或 textMatches('cat') 不可匹配上述任何控件.
+
+textMatches(/.*cat.*/) 或 textMatches('.*cat.*') 可以匹配控件 wB, 因为 /^.*cat.*$/ 匹配了它的文本.
+
+textMatches(/t\w{0,3}/) 或 textMatches('t\\w{0,3}') 不可匹配上述任何控件.
+
+textMatches(/.*t\w{0,3}/) 或 textMatches('.*t\\w{0,3}') 可以匹配控件 wA, wB, wC 和 wD, 因为 /^.*t\w{0,3}$/ 匹配了它们的文本.
+
+拾取选择器 示例:
+
+pickup(textMatches(/.*t\w{0,3}/), '@');
+pickup({ textMatches: /.*t\w{0,3}/ }, '@');
+pickup({ textMatches: [ /.*t\w{0,3}/ ] }, '@');
+CopyErrorCopied
+注: 自 6.2.0 版本起, textMatches 已弃用, 建议使用 textMatch, 详情参阅 正则全匹配筛选器 小节.
+
+[m#] textMatch
+textMatch(regex)
+6.2.0 Global
+
+regex { string | RegExp }
+returns { UiSelector }
+文本选择器 的 正则匹配筛选器.
+
+筛选条件说明: 文本的正则表达式规则匹配指定参数
+关联控件属性: text
+例如对于以下 4 个控件:
+
+wA.text(); // start
+wB.text(); // Service Notification
+wC.text(); // Contacts
+wD.text(); // Coconuts
+CopyErrorCopied
+textMatch(/star/) 或 textMatch('star') 可以匹配 wA 控件.
+
+textMatch(/Co\w+ts/) 或 textMatch('Co\\w+ts') 可以匹配控件 wC 和 wD.
+
+textMatch(/cat/) 或 textMatch('cat') 可以匹配 wB 控件.
+
+textMatch(/t\w{0,3}/) 或 textMatch('t\\w{0,3}') 可以匹配控件 wA, wB, wC 和 wD.
+
+拾取选择器 示例:
+
+pickup(textMatch(/t\w{0,3}/), '@');
+pickup({ textMatch: /t\w{0,3}/ }, '@');
+pickup({ textMatch: [ /t\w{0,3}/ ] }, '@');
+CopyErrorCopied
+[m#] desc
+desc(str)
+Global
+
+str { string }
+returns { UiSelector }
+内容描述标签选择器.
+
+筛选条件说明: 内容描述标签完全匹配指定字符串
+关联控件属性: desc
+例如对于以下 4 个控件:
+
+wA.desc(); // start
+wB.desc(); // Service Notification
+wC.desc(); // Contacts
+wD.desc(); // Coconuts
+CopyErrorCopied
+desc('Coconuts') 是一个内容描述标签选择器, 可以匹配控件 wD.
+
+desc('start') 同样是一个内容描述标签选择器, 可以匹配控件 wA.
+但 desc('START') 不能匹配上述任何控件, 因为内容描述标签匹配是大小写敏感的.
+
+拾取选择器 示例:
+
+pickup(desc('start'), '@');
+pickup({ desc: 'start' }, '@');
+pickup({ desc: [ 'start' ] }, '@');
+CopyErrorCopied
+[m#] descStartsWith
+descStartsWith(str)
+Global
+
+str { string }
+returns { UiSelector }
+内容描述标签选择器 的 前缀匹配筛选器.
+
+筛选条件说明: 内容描述标签前缀匹配指定字符串
+关联控件属性: desc
+例如对于以下 4 个控件:
+
+wA.desc(); // start
+wB.desc(); // Service Notification
+wC.desc(); // Contacts
+wD.desc(); // Coconuts
+CopyErrorCopied
+descStartsWith('Co') 是一个内容描述标签选择器, 可以匹配控件 wC 和 wD.
+
+descStartsWith('star') 同样是一个内容描述标签选择器, 可以匹配控件 wA, 注意内容描述标签匹配是大小写敏感的.
+
+拾取选择器 示例:
+
+pickup(descStartsWith('star'), '@');
+pickup({ descStartsWith: 'star' }, '@');
+pickup({ descStartsWith: [ 'star' ] }, '@');
+CopyErrorCopied
+[m#] descEndsWith
+descEndsWith(str)
+Global
+
+str { string }
+returns { UiSelector }
+内容描述标签选择器 的 后缀匹配筛选器.
+
+筛选条件说明: 内容描述标签后缀匹配指定字符串
+关联控件属性: desc
+例如对于以下 4 个控件:
+
+wA.desc(); // start
+wB.desc(); // Service Notification
+wC.desc(); // Contacts
+wD.desc(); // Coconuts
+CopyErrorCopied
+descEndsWith('vice') 不可匹配上述任何控件.
+
+descEndsWith('ts') 可以匹配控件 wC 和 wD.
+
+拾取选择器 示例:
+
+pickup(descEndsWith('ts'), '@');
+pickup({ descEndsWith: 'ts' }, '@');
+pickup({ descEndsWith: [ 'ts' ] }, '@');
+CopyErrorCopied
+[m#] descContains
+descContains(str)
+Global
+
+str { string }
+returns { UiSelector }
+内容描述标签选择器 的 包含匹配筛选器.
+
+筛选条件说明: 内容描述标签任意长度连续匹配指定字符串
+关联控件属性: desc
+例如对于以下 4 个控件:
+
+wA.desc(); // start
+wB.desc(); // Service Notification
+wC.desc(); // Contacts
+wD.desc(); // Coconuts
+CopyErrorCopied
+descContains('t') 可以匹配控件 wA, wB, wC 和 wD.
+
+descContains('on') 可以匹配控件 wB 和 wC.
+
+拾取选择器 示例:
+
+pickup(descContains('on'), '@');
+pickup({ descContains: 'on' }, '@');
+pickup({ descContains: [ 'on' ] }, '@');
+CopyErrorCopied
+[m#] descMatches
+descMatches(regex)
+Global DEPRECATED
+
+regex { string | RegExp }
+returns { UiSelector }
+内容描述标签选择器 的 正则全匹配筛选器.
+
+筛选条件说明: 内容描述标签的正则表达式规则完全匹配指定参数
+关联控件属性: desc
+例如对于以下 4 个控件:
+
+wA.desc(); // start
+wB.desc(); // Service Notification
+wC.desc(); // Contacts
+wD.desc(); // Coconuts
+CopyErrorCopied
+descMatches(/star/) 或 descMatches('star') 不可匹配上述任何控件 (因为 descMatches(/star/) 相当于 descMatch(/^star$/)).
+
+descMatches(/Co\w+ts/) 或 descMatches('Co\\w+ts') 可以匹配控件 wC 和 wD, 因为 /^Co\w+ts$/ 匹配了它们的内容描述标签.
+
+descMatches(/cat/) 或 descMatches('cat') 不可匹配上述任何控件.
+
+descMatches(/.*cat.*/) 或 descMatches('.*cat.*') 可以匹配控件 wB, 因为 /^.*cat.*$/ 匹配了它的内容描述标签.
+
+descMatches(/t\w{0,3}/) 或 descMatches('t\\w{0,3}') 不可匹配上述任何控件.
+
+descMatches(/.*t\w{0,3}/) 或 descMatches('.*t\\w{0,3}') 可以匹配控件 wA, wB, wC 和 wD, 因为 /^.*t\w{0,3}$/ 匹配了它们的内容描述标签.
+
+拾取选择器 示例:
+
+pickup(descMatches(/.*t\w{0,3}/), '@');
+pickup({ descMatches: /.*t\w{0,3}/ }, '@');
+pickup({ descMatches: [ /.*t\w{0,3}/ ] }, '@');
+CopyErrorCopied
+注: 自 6.2.0 版本起, descMatches 已弃用, 建议使用 descMatch, 详情参阅 正则全匹配筛选器 小节.
+
+[m#] descMatch
+descMatch(regex)
+6.2.0 Global
+
+regex { string | RegExp }
+returns { UiSelector }
+内容描述标签选择器 的 正则匹配筛选器.
+
+筛选条件说明: 内容描述标签的正则表达式规则匹配指定参数
+关联控件属性: desc
+例如对于以下 4 个控件:
+
+wA.desc(); // start
+wB.desc(); // Service Notification
+wC.desc(); // Contacts
+wD.desc(); // Coconuts
+CopyErrorCopied
+descMatch(/star/) 或 descMatch('star') 可以匹配 wA 控件.
+
+descMatch(/Co\w+ts/) 或 descMatch('Co\\w+ts') 可以匹配控件 wC 和 wD.
+
+descMatch(/cat/) 或 descMatch('cat') 可以匹配 wB 控件.
+
+descMatch(/t\w{0,3}/) 或 descMatch('t\\w{0,3}') 可以匹配控件 wA, wB, wC 和 wD.
+
+拾取选择器 示例:
+
+pickup(descMatch(/t\w{0,3}/), '@');
+pickup({ descMatch: /t\w{0,3}/ }, '@');
+pickup({ descMatch: [ /t\w{0,3}/ ] }, '@');
+CopyErrorCopied
+[m#] content
+content(str)
+6.2.0 Global
+
+str { string }
+returns { UiSelector }
+内容选择器.
+
+筛选条件说明: 内容完全匹配指定字符串
+关联控件属性: content
+例如对于以下 4 个控件:
+
+wA.content(); // start
+wB.content(); // Service Notification
+wC.content(); // Contacts
+wD.content(); // Coconuts
+CopyErrorCopied
+content('Coconuts') 是一个内容选择器, 可以匹配控件 wD.
+
+content('start') 同样是一个内容选择器, 可以匹配控件 wA.
+但 content('START') 不能匹配上述任何控件, 因为内容匹配是大小写敏感的.
+
+拾取选择器 示例:
+
+pickup(content('start'), '@');
+pickup({ content: 'start' }, '@');
+pickup({ content: [ 'start' ] }, '@');
+CopyErrorCopied
+[m#] contentStartsWith
+contentStartsWith(str)
+6.2.0 Global
+
+str { string }
+returns { UiSelector }
+内容选择器 的 前缀匹配筛选器.
+
+筛选条件说明: 内容前缀匹配指定字符串
+关联控件属性: content
+例如对于以下 4 个控件:
+
+wA.content(); // start
+wB.content(); // Service Notification
+wC.content(); // Contacts
+wD.content(); // Coconuts
+CopyErrorCopied
+contentStartsWith('Co') 是一个内容选择器, 可以匹配控件 wC 和 wD.
+
+contentStartsWith('star') 同样是一个内容选择器, 可以匹配控件 wA, 注意内容匹配是大小写敏感的.
+
+拾取选择器 示例:
+
+pickup(contentStartsWith('star'), '@');
+pickup({ contentStartsWith: 'star' }, '@');
+pickup({ contentStartsWith: [ 'star' ] }, '@');
+CopyErrorCopied
+[m#] contentEndsWith
+contentEndsWith(str)
+6.2.0 Global
+
+str { string }
+returns { UiSelector }
+内容选择器 的 后缀匹配筛选器.
+
+筛选条件说明: 内容后缀匹配指定字符串
+关联控件属性: content
+例如对于以下 4 个控件:
+
+wA.content(); // start
+wB.content(); // Service Notification
+wC.content(); // Contacts
+wD.content(); // Coconuts
+CopyErrorCopied
+contentEndsWith('vice') 不可匹配上述任何控件.
+
+contentEndsWith('ts') 可以匹配控件 wC 和 wD.
+
+拾取选择器 示例:
+
+pickup(contentEndsWith('ts'), '@');
+pickup({ contentEndsWith: 'ts' }, '@');
+pickup({ contentEndsWith: [ 'ts' ] }, '@');
+CopyErrorCopied
+[m#] contentContains
+contentContains(str)
+6.2.0 Global
+
+str { string }
+returns { UiSelector }
+内容选择器 的 包含匹配筛选器.
+
+筛选条件说明: 内容任意长度连续匹配指定字符串
+关联控件属性: content
+例如对于以下 4 个控件:
+
+wA.content(); // start
+wB.content(); // Service Notification
+wC.content(); // Contacts
+wD.content(); // Coconuts
+CopyErrorCopied
+contentContains('t') 可以匹配控件 wA, wB, wC 和 wD.
+
+contentContains('on') 可以匹配控件 wB 和 wC.
+
+拾取选择器 示例:
+
+pickup(contentContains('on'), '@');
+pickup({ contentContains: 'on' }, '@');
+pickup({ contentContains: [ 'on' ] }, '@');
+CopyErrorCopied
+[m#] contentMatches
+contentMatches(regex)
+6.2.0 Global DEPRECATED
+
+regex { string | RegExp }
+returns { UiSelector }
+内容选择器 的 正则全匹配筛选器.
+
+筛选条件说明: 内容的正则表达式规则完全匹配指定参数
+关联控件属性: content
+例如对于以下 4 个控件:
+
+wA.content(); // start
+wB.content(); // Service Notification
+wC.content(); // Contacts
+wD.content(); // Coconuts
+CopyErrorCopied
+contentMatches(/star/) 或 contentMatches('star') 不可匹配上述任何控件 (因为 contentMatches(/star/) 相当于 contentMatch(/^star$/)).
+
+contentMatches(/Co\w+ts/) 或 contentMatches('Co\\w+ts') 可以匹配控件 wC 和 wD, 因为 /^Co\w+ts$/ 匹配了它们的内容.
+
+contentMatches(/cat/) 或 contentMatches('cat') 不可匹配上述任何控件.
+
+contentMatches(/.*cat.*/) 或 contentMatches('.*cat.*') 可以匹配控件 wB, 因为 /^.*cat.*$/ 匹配了它的内容.
+
+contentMatches(/t\w{0,3}/) 或 contentMatches('t\\w{0,3}') 不可匹配上述任何控件.
+
+contentMatches(/.*t\w{0,3}/) 或 contentMatches('.*t\\w{0,3}') 可以匹配控件 wA, wB, wC 和 wD, 因为 /^.*t\w{0,3}$/ 匹配了它们的内容.
+
+拾取选择器 示例:
+
+pickup(contentMatches(/.*t\w{0,3}/), '@');
+pickup({ contentMatches: /.*t\w{0,3}/ }, '@');
+pickup({ contentMatches: [ /.*t\w{0,3}/ ] }, '@');
+CopyErrorCopied
+注: 自 6.2.0 版本起, contentMatches 已弃用, 建议使用 contentMatch, 详情参阅 正则全匹配筛选器 小节.
+
+[m#] contentMatch
+contentMatch(regex)
+6.2.0 Global
+
+regex { string | RegExp }
+returns { UiSelector }
+内容选择器 的 正则匹配筛选器.
+
+筛选条件说明: 内容的正则表达式规则匹配指定参数
+关联控件属性: content
+例如对于以下 4 个控件:
+
+wA.content(); // start
+wB.content(); // Service Notification
+wC.content(); // Contacts
+wD.content(); // Coconuts
+CopyErrorCopied
+contentMatch(/star/) 或 contentMatch('star') 可以匹配 wA 控件.
+
+contentMatch(/Co\w+ts/) 或 contentMatch('Co\\w+ts') 可以匹配控件 wC 和 wD.
+
+contentMatch(/cat/) 或 contentMatch('cat') 可以匹配 wB 控件.
+
+contentMatch(/t\w{0,3}/) 或 contentMatch('t\\w{0,3}') 可以匹配控件 wA, wB, wC 和 wD.
+
+拾取选择器 示例:
+
+pickup(contentMatch(/t\w{0,3}/), '@');
+pickup({ contentMatch: /t\w{0,3}/ }, '@');
+pickup({ contentMatch: [ /t\w{0,3}/ ] }, '@');
+CopyErrorCopied
+[m#] className
+className(str)
+Global
+
+str { string }
+returns { UiSelector }
+类名选择器.
+
+筛选条件说明: 类名或安卓控件类名简称完全匹配指定字符串
+关联控件属性: className
+在 AutoJs6 中, 类名选择器支持两种方式作为筛选条件:
+
+类名全称 (如 android.widget.EditText)
+安卓控件类名简称 (如 EditText)
+例如对于以下 4 个控件:
+
+wA.className(); // android.view.View
+wB.className(); // android.widget.Button
+wC.className(); // android.widget.EditText
+wD.className(); // androidx.recyclerview.widget.RecyclerView
+CopyErrorCopied
+className('android.widget.Button') 是一个类名选择器, 可以匹配控件 wB.
+className('Button') 与上述选择器效果相同, 它使用安卓控件类名简称作为筛选条件.
+
+className('androidx.recyclerview.widget.RecyclerView') 同样是一个类名选择器, 可以匹配控件 wD.
+但 className('RecyclerView') 不能匹配上述任何控件, 因为只有 android.widget. 开头的类名才能使用简称形式进行筛选.
+
+拾取选择器 示例:
+
+pickup(className('Button'), '@');
+pickup({ className: 'Button' }, '@');
+pickup({ className: [ 'Button' ] }, '@');
+CopyErrorCopied
+[m#] classNameStartsWith
+classNameStartsWith(str)
+[6.2.0] Global
+
+str { string }
+returns { UiSelector }
+类名选择器 的 前缀匹配筛选器.
+
+筛选条件说明: 类名前缀匹配指定字符串
+关联控件属性: className
+在 AutoJs6 中, 类名前缀匹配筛选器支持两种方式作为筛选条件:
+
+类名全称 (如 android.widget.EditText)
+安卓控件类名简称 (如 EditText)
+例如对于以下 4 个控件:
+
+wA.className(); // android.view.View
+wB.className(); // android.widget.Button
+wC.className(); // android.widget.EditText
+wD.className(); // androidx.recyclerview.widget.RecyclerView
+CopyErrorCopied
+classNameStartsWith('android.widget.Bu') 是一个类名前缀选择器, 可以匹配控件 wB.
+classNameStartsWith('Bu') 与上述选择器效果相同, 它使用安卓控件类名简称作为筛选条件.
+
+classNameStartsWith('androidx.recyclerview.widget.Rec') 同样是一个类名前缀选择器, 可以匹配控件 wD.
+但 classNameStartsWith('Rec') 不能匹配上述任何控件, 因为只有 android.widget. 开头的类名才能使用简称形式进行前缀筛选.
+
+需额外留意上述匹配方式与 Auto.js 4.x 版本不同, 4.x 版本在做类名前缀筛选时, 不支持简称形式.
+如果编写的代码需兼容不同的 Auto.js 版本, 建议使用 classNameEndsWith (如 classNameEndsWith('RecyclerView')) 或 classNameMatches (如 classNameMatches(/.*Rec.*/)).
+
+拾取选择器 示例:
+
+pickup(classNameStartsWith('Rec'), '@');
+pickup({ classNameStartsWith: 'Rec' }, '@');
+pickup({ classNameStartsWith: [ 'Rec' ] }, '@');
+CopyErrorCopied
+方法变更记录
+
+6.2.0 - 支持安卓控件类名简称作为类名前缀筛选条件.
+[m#] classNameEndsWith
+classNameEndsWith(str)
+Global
+
+str { string }
+returns { UiSelector }
+类名选择器 的 后缀匹配筛选器.
+
+筛选条件说明: 类名后缀匹配指定字符串
+关联控件属性: className
+例如对于以下 4 个控件:
+
+wA.className(); // android.view.View
+wB.className(); // android.widget.Button
+wC.className(); // android.widget.EditText
+wD.className(); // androidx.recyclerview.widget.RecyclerView
+CopyErrorCopied
+classNameEndsWith('View') 可以匹配控件 wA 和 wD.
+而 classNameEndsWith('view') 不可匹配上述任何控件, 因为类名匹配是大小写敏感的.
+
+classNameEndsWith('Button') 可以匹配控件 wB.
+
+拾取选择器 示例:
+
+pickup(classNameEndsWith('Button'), '@');
+pickup({ classNameEndsWith: 'Button' }, '@');
+pickup({ classNameEndsWith: [ 'Button' ] }, '@');
+CopyErrorCopied
+[m#] classNameContains
+classNameContains(str)
+Global
+
+str { string }
+returns { UiSelector }
+类名选择器 的 包含匹配筛选器.
+
+筛选条件说明: 类名任意长度连续匹配指定字符串
+关联控件属性: className
+例如对于以下 4 个控件:
+
+wA.className(); // android.view.View
+wB.className(); // android.widget.Button
+wC.className(); // android.widget.EditText
+wD.className(); // androidx.recyclerview.widget.RecyclerView
+CopyErrorCopied
+classNameContains('android') 可以匹配控件 wA, wB, wC 和 wD.
+
+classNameContains('Button') 可以匹配控件 wB.
+
+拾取选择器 示例:
+
+pickup(classNameContains('Button'), '@');
+pickup({ classNameContains: 'Button' }, '@');
+pickup({ classNameContains: [ 'Button' ] }, '@');
+CopyErrorCopied
+[m#] classNameMatches
+classNameMatches(regex)
+Global DEPRECATED
+
+regex { string | RegExp }
+returns { UiSelector }
+类名选择器 的 正则全匹配筛选器.
+
+筛选条件说明: 类名的正则表达式规则完全匹配指定参数
+关联控件属性: className
+例如对于以下 4 个控件:
+
+wA.className(); // android.view.View
+wB.className(); // android.widget.Button
+wC.className(); // android.widget.EditText
+wD.className(); // androidx.recyclerview.widget.RecyclerView
+CopyErrorCopied
+classNameMatches(/EditText/) 或 classNameMatches('EditText') 不可匹配上述任何控件 (因为 classNameMatches(/EditText/) 相当于 classNameMatch(/^EditText$/)).
+
+classNameMatches(/android.+View/) 或 classNameMatches('android.+View') 可以匹配控件 wA 和 wD, 因为 /^android.+View$/ 匹配了它们的类名.
+
+classNameMatches(/Edit/) 或 classNameMatches('Edit') 不可匹配上述任何控件.
+
+classNameMatches(/.*Edit.*/) 或 classNameMatches('.*Edit.*') 可以匹配控件 wC, 因为 /^.*Edit.*$/ 匹配了它的类名.
+
+classNameMatches(/V\w{0,3}/) 或 classNameMatches('V\\w{0,3}') 不可匹配上述任何控件.
+
+classNameMatches(/.*V\w{0,3}/) 或 classNameMatches('.*V\\w{0,3}') 可以匹配控件 wA 和 wD, 因为 /^.*V\w{0,3}$/ 匹配了它们的类名.
+
+拾取选择器 示例:
+
+pickup(classNameMatches(/.*V\w{0,3}/), '@');
+pickup({ classNameMatches: /.*V\w{0,3}/ }, '@');
+pickup({ classNameMatches: [ /.*V\w{0,3}/ ] }, '@');
+CopyErrorCopied
+注: 自 6.2.0 版本起, classNameMatches 已弃用, 建议使用 classNameMatch, 详情参阅 正则全匹配筛选器 小节.
+
+[m#] classNameMatch
+classNameMatch(regex)
+6.2.0 Global
+
+regex { string | RegExp }
+returns { UiSelector }
+类名选择器 的 正则匹配筛选器.
+
+筛选条件说明: 类名的正则表达式规则匹配指定参数
+关联控件属性: className
+例如对于以下 4 个控件:
+
+wA.className(); // android.view.View
+wB.className(); // android.widget.Button
+wC.className(); // android.widget.EditText
+wD.className(); // androidx.recyclerview.widget.RecyclerView
+CopyErrorCopied
+classNameMatch(/EditText/) 或 classNameMatch('EditText') 可以匹配 wC 控件.
+classNameMatch(/Edit/) 或 classNameMatch('Edit') 也可以匹配 wC 控件.
+
+classNameMatch(/^android/) 或 classNameMatch('^android') 可以匹配 wA, wB, wC 和 wD 控件.
+
+classNameMatch(/V\w{0,3}$/) 或 classNameMatch('V\\w{0,3}$') 可以匹配控件 wA 和 wD.
+
+拾取选择器 示例:
+
+pickup(classNameMatch(/V\w{0,3}$/), '@');
+pickup({ classNameMatch: /V\w{0,3}$/ }, '@');
+pickup({ classNameMatch: [ /V\w{0,3}$/ ] }, '@');
+CopyErrorCopied
+[m#] packageName
+packageName(str)
+Overload 1/2 Global
+
+str { string }
+returns { UiSelector }
+包名选择器.
+
+筛选条件说明: 包名完全匹配指定字符串
+关联控件属性: packageName
+例如对于以下 4 个控件:
+
+wA.packageName(); // org.mozilla.firefox
+wB.packageName(); // com.microsoft.office.word
+wC.packageName(); // com.twitter.android
+wD.packageName(); // com.accuweather.android
+CopyErrorCopied
+packageName('com.twitter.android') 是一个包名选择器, 可以匹配控件 wC.
+
+packageName('com.microsoft.office.word) 同样是一个包名选择器, 可以匹配控件 wB.
+
+拾取选择器 示例:
+
+pickup(packageName(com.microsoft.office.word), '@');
+pickup({ packageName: com.microsoft.office.word }, '@');
+pickup({ packageName: [ com.microsoft.office.word ] }, '@');
+CopyErrorCopied
+packageName(app)
+6.2.0 Overload 2/2 Global
+
+app { App }
+returns { UiSelector }
+包名选择器.
+
+筛选条件说明: 包名完全匹配指定 应用枚举类 实例的包名
+关联控件属性: packageName
+例如对于以下 4 个控件:
+
+wA.packageName(); // org.mozilla.firefox
+wB.packageName(); // com.microsoft.office.word
+wC.packageName(); // com.twitter.android
+wD.packageName(); // com.accuweather.android
+CopyErrorCopied
+packageName(App.TWITTER) 是一个包名选择器, 可以匹配控件 wC, 它使用 应用枚举类 实例对象作为筛选条件.
+
+packageName(App.WORD) 同样是一个包名选择器, 可以匹配控件 wB.
+
+拾取选择器 示例:
+
+pickup(packageName(App.WORD), '@');
+pickup({ packageName: App.WORD }, '@');
+pickup({ packageName: [ App.WORD ] }, '@');
+CopyErrorCopied
+[m#] packageNameStartsWith
+packageNameStartsWith(str)
+Global
+
+str { string }
+returns { UiSelector }
+包名选择器 的 前缀匹配筛选器.
+
+筛选条件说明: 包名前缀匹配指定字符串
+关联控件属性: packageName
+例如对于以下 4 个控件:
+
+wA.packageName(); // org.mozilla.firefox
+wB.packageName(); // com.microsoft.office.word
+wC.packageName(); // com.twitter.android
+wD.packageName(); // com.accuweather.android
+CopyErrorCopied
+packageNameStartsWith('com.') 是一个包名前缀选择器, 可以匹配控件 wB, wC 和 wD.
+
+packageNameStartsWith('com.a) 同样是一个包名前缀选择器, 可以匹配控件 wD.
+
+拾取选择器 示例:
+
+pickup(packageNameStartsWith('com.a'), '@');
+pickup({ packageNameStartsWith: 'com.a' }, '@');
+pickup({ packageNameStartsWith: [ 'com.a' ] }, '@');
+CopyErrorCopied
+[m#] packageNameEndsWith
+packageNameEndsWith(str)
+Global
+
+str { string }
+returns { UiSelector }
+包名选择器 的 后缀匹配筛选器.
+
+筛选条件说明: 包名后缀匹配指定字符串
+关联控件属性: packageName
+例如对于以下 4 个控件:
+
+wA.packageName(); // org.mozilla.firefox
+wB.packageName(); // com.microsoft.office.word
+wC.packageName(); // com.twitter.android
+wD.packageName(); // com.accuweather.android
+CopyErrorCopied
+packageNameEndsWith('android') 可以匹配控件 wC 和 wD.
+而 packageNameEndsWith('Android') 不可匹配上述任何控件, 因为包名匹配是大小写敏感的.
+
+packageNameEndsWith('firefox') 可以匹配控件 wA.
+
+拾取选择器 示例:
+
+pickup(packageNameEndsWith('firefox'), '@');
+pickup({ packageNameEndsWith: 'firefox' }, '@');
+pickup({ packageNameEndsWith: [ 'firefox' ] }, '@');
+CopyErrorCopied
+[m#] packageNameContains
+packageNameContains(str)
+Global
+
+str { string }
+returns { UiSelector }
+包名选择器 的 包含匹配筛选器.
+
+筛选条件说明: 包名任意长度连续匹配指定字符串
+关联控件属性: packageName
+例如对于以下 4 个控件:
+
+wA.packageName(); // org.mozilla.firefox
+wB.packageName(); // com.microsoft.office.word
+wC.packageName(); // com.twitter.android
+wD.packageName(); // com.accuweather.android
+CopyErrorCopied
+packageNameContains('com') 可以匹配控件 wB, wC 和 wD.
+
+packageNameContains('office') 可以匹配控件 wB.
+
+拾取选择器 示例:
+
+pickup(packageNameContains('office'), '@');
+pickup({ packageNameContains: 'office' }, '@');
+pickup({ packageNameContains: [ 'office' ] }, '@');
+CopyErrorCopied
+[m#] packageNameMatches
+packageNameMatches(regex)
+Global DEPRECATED
+
+regex { string | RegExp }
+returns { UiSelector }
+包名选择器 的 正则全匹配筛选器.
+
+筛选条件说明: 包名的正则表达式规则完全匹配指定参数
+关联控件属性: packageName
+例如对于以下 4 个控件:
+
+wA.packageName(); // org.mozilla.firefox
+wB.packageName(); // com.microsoft.office.word
+wC.packageName(); // com.twitter.android
+wD.packageName(); // com.accuweather.android
+CopyErrorCopied
+packageNameMatches(/office/) 或 packageNameMatches('office') 不可匹配上述任何控件 (因为 packageNameMatches(/office/) 相当于 packageNameMatch(/^office$/)).
+
+packageNameMatches(/com.+android/) 或 packageNameMatches('com.+android') 可以匹配控件 wC 和 wD, 因为 /^com.+android$/ 匹配了它们的包名.
+
+packageNameMatches(/twitter/) 或 packageNameMatches('twitter') 不可匹配上述任何控件.
+
+packageNameMatches(/.*twitter.*/) 或 packageNameMatches('.*twitter.*') 可以匹配控件 wC, 因为 /^.*twitter.*$/ 匹配了它的包名.
+
+packageNameMatches(/\.\w*r\w*d/) 或 packageNameMatches('\\.\\w*r\\w*d') 不可匹配上述任何控件.
+
+packageNameMatches(/.*\.\w*r\w*d/) 或 packageNameMatches('.*\\.\\w*r\\w*d') 可以匹配控件 wB, wC 和 wD, 因为 /^.*\.\w*r\w*d$/ 匹配了它们的包名.
+
+拾取选择器 示例:
+
+pickup(packageNameMatches(/.*\.\w*r\w*d/), '@');
+pickup({ packageNameMatches: /.*\.\w*r\w*d/ }, '@');
+pickup({ packageNameMatches: [ /.*\.\w*r\w*d/ ] }, '@');
+CopyErrorCopied
+注: 自 6.2.0 版本起, packageNameMatches 已弃用, 建议使用 packageNameMatch, 详情参阅 正则全匹配筛选器 小节.
+
+[m#] packageNameMatch
+packageNameMatch(regex)
+6.2.0 Global
+
+regex { string | RegExp }
+returns { UiSelector }
+包名选择器 的 正则匹配筛选器.
+
+筛选条件说明: 包名的正则表达式规则匹配指定参数
+关联控件属性: packageName
+例如对于以下 4 个控件:
+
+wA.packageName(); // org.mozilla.firefox
+wB.packageName(); // com.microsoft.office.word
+wC.packageName(); // com.twitter.android
+wD.packageName(); // com.accuweather.android
+CopyErrorCopied
+packageNameMatch(/office/) 或 packageNameMatch('office') 可以匹配 wC 控件.
+
+packageNameMatch(/android$/) 或 packageNameMatch('android$') 可以匹配 wC 和 wD 控件.
+
+packageNameMatch(/\.\w*r\w*d$/) 或 packageNameMatch('\\.\\w*r\\w*d$') 可以匹配控件 wB, wC 和 wD.
+
+拾取选择器 示例:
+
+pickup(packageNameMatch(/\.\w*r\w*d$/), '@');
+pickup({ packageNameMatch: /\.\w*r\w*d$/ }, '@');
+pickup({ packageNameMatch: [ /\.\w*r\w*d$/ ] }, '@');
+CopyErrorCopied
+[m#] currentApp
+currentApp(app)
+6.2.0 Overload 1/2 Global
+
+app { App }
+returns { UiSelector }
+应用选择器.
+
+筛选条件说明: 包名完全匹配指定 应用枚举类 实例的包名
+关联控件属性: packageName
+currentApp 传入 应用枚举类 实例时, 与 packageName(app) 效果相同.
+
+例如对于以下 4 个控件:
+
+wA.packageName(); // org.mozilla.firefox
+wB.packageName(); // com.microsoft.office.word
+wC.packageName(); // com.twitter.android
+wD.packageName(); // com.accuweather.android
+CopyErrorCopied
+currentApp(App.TWITTER) 是一个应用选择器, 可以匹配控件 wC.
+packageName(App.TWITTER) 是一个 包名选择器, 与上述选择器效果相同.
+
+currentApp(App.WORD) 同样是一个应用选择器, 可以匹配控件 wB. packageName(App.WORD) 与上述选择器效果相同.
+
+拾取选择器 示例:
+
+pickup(currentApp(App.WORD), '@');
+pickup({ currentApp: App.WORD }, '@');
+pickup({ currentApp: [ App.WORD ] }, '@');
+CopyErrorCopied
+currentApp(name)
+6.2.0 Overload 2/2 Global
+
+name { string } - 应用枚举类实例的 [ 别名 / 当前语言应用名 / 简体中文应用名 / 英文应用名 ]
+returns { UiSelector }
+应用选择器.
+
+筛选条件说明: 包名完全匹配指定参数对应的 应用枚举类 实例的包名
+关联控件属性: packageName
+解析 name 参数, 通过 [ 别名 / 当前语言应用名 / 简体中文应用名 / 英文应用名 ] 确定 应用枚举类 唯一实例
+获取上述 应用枚举类 实例的包名作为参照值
+筛选包名可匹配上述参照值的控件
+例如对于以下控件:
+
+w.packageName(); // com.eg.android.AlipayGphone
+CopyErrorCopied
+currentApp('支付宝') 是一个应用选择器, 可以匹配控件 w, 它使用 应用枚举类 实例的简体中文应用名作为筛选条件.
+
+currentApp('Alipay') 是一个应用选择器, 可以匹配控件 w, 它使用 应用枚举类 实例的英文应用名作为筛选条件.
+
+currentApp('alipay') 是一个应用选择器, 可以匹配控件 w, 它使用 应用枚举类 实例的别名作为筛选条件.
+
+拾取选择器 示例:
+
+pickup(currentApp('alipay'), '@');
+pickup({ currentApp: 'alipay' }, '@');
+pickup({ currentApp: [ 'alipay' ] }, '@');
+CopyErrorCopied
+[m#] bounds
+bounds(left, top, right, bottom)
+[6.2.0] Global
+
+left { ScreenMetricNumberX } - 矩形左边界 X 坐标或百分比
+top { ScreenMetricNumberY } - 矩形上边界 Y 坐标或百分比
+right { ScreenMetricNumberX } - 矩形右边界 X 坐标或百分比
+bottom { ScreenMetricNumberY } - 矩形下边界 Y 坐标或百分比
+returns { UiSelector }
+控件矩形 (Rect) 选择器.
+
+筛选条件说明: 控件矩形完全匹配指定的边界参数
+关联控件属性: bounds
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(0, 48 - 112, 160)
+wB.bounds(); // Rect(0, 192 - 972, 1728)
+wC.bounds(); // Rect(0, 192 - 1080, 1920)
+CopyErrorCopied
+bounds(0, 48, 112, 160) 是一个控件矩形选择器, 可以匹配控件 wA, 它使用 4 个绝对坐标值作为筛选条件.
+
+bounds(0, 0.1, 0.9, 0.9) 是一个控件矩形选择器, 有可能会匹配控件 wB, 它使用屏幕宽度和高度的百分比作为筛选条件.
+
+bounds(0, 192, -1, -1) 是一个控件矩形选择器, 有可能会匹配控件 wC, 它使用绝对坐标值和屏幕宽高的指代值作为筛选条件.
+
+打印选择器信息时, 百分比参数取保留三位小数的近似值:
+
+/* 设备屏幕: 1080 × 1920. */
+
+console.log(655 / device.width); // 0.6064814814814815
+console.log(bounds(655 / device.width, 0.1, 0.9, 0.9)); // bounds(0.606, 0.1, 0.9, 0.9)
+CopyErrorCopied
+百分比参数转换为实际像素值进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将同时筛选最近的两个整数:
+
+/* 设备屏幕: 1080 × 1920. */
+
+/* 对于选择器 bounds(0.606, 0.1, 0.9, 0.9) . */
+
+console.log('left: ' + 0.606 * device.width); // 654.48
+console.log('top: ' + 0.1 * device.height); // 192
+console.log('right: ' + 0.9 * device.width); // 972
+console.log('bottom: ' + 0.9 * device.height); // 1728
+
+/* 注意到 left 坐标不是整数, 因此会同时筛选 654 和 655 两个 left 坐标. */
+/* 如果控件 w 的控件矩形为 Rect(655, 192 - 972, 1728), 则它可以被上述选择器匹配. */
+CopyErrorCopied
+拾取选择器 示例:
+
+pickup(bounds(0, 192, -1, -1), '@');
+pickup({ bounds: [ 0, 192, -1, -1 ] }, '@');
+CopyErrorCopied
+[m#] boundsInside
+boundsInside(left, top, right, bottom)
+[6.2.0] Global
+
+left { ScreenMetricNumberX } - 矩形左边界 X 坐标或百分比
+top { ScreenMetricNumberY } - 矩形上边界 Y 坐标或百分比
+right { ScreenMetricNumberX } - 矩形右边界 X 坐标或百分比
+bottom { ScreenMetricNumberY } - 矩形下边界 Y 坐标或百分比
+returns { UiSelector }
+控件矩形 (Rect) 选择器.
+
+筛选条件说明: 控件矩形完全位于指定的边界内
+关联控件属性: bounds
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(0, 48 - 112, 160)
+wB.bounds(); // Rect(0, 192 - 972, 1728)
+wC.bounds(); // Rect(0, 192 - 1080, 1920)
+CopyErrorCopied
+boundsInside(0, 32, 112, 160) 是一个控件矩形选择器, 可以匹配控件 wA, 它使用 4 个绝对坐标值作为筛选条件.
+
+boundsInside(0, 0.02, 0.95, 0.95) 是一个控件矩形选择器, 有可能会匹配控件 wB, 它使用屏幕宽度和高度的百分比作为筛选条件.
+
+boundsInside(0, 128, -1, -1) 是一个控件矩形选择器, 有可能会匹配控件 wB 和 wC, 它使用绝对坐标值和屏幕宽高的指代值作为筛选条件.
+
+boundsInside(0, 0, -1, -1) 是一个特殊的控件矩形筛选器, 它筛选边界全部位于屏幕内部的控件, 因此 wA, wB 和 wC 均可匹配, 但不可匹配 Rect(0, -10 - 20, 20), 因其 top 坐标出界.
+
+打印选择器信息时, 百分比参数取保留三位小数的近似值:
+
+/* 设备屏幕: 1080 × 1920. */
+
+console.log(655 / device.width); // 0.6064814814814815
+console.log(boundsInside(655 / device.width, 0.1, 0.9, 0.9)); // boundsInside(0.606, 0.1, 0.9, 0.9)
+CopyErrorCopied
+百分比参数转换为实际像素值进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对边界做 控件矩形外展 处理:
+
+/* 设备屏幕: 1080 × 1920. */
+
+/* 对于选择器 boundsInside(0.606, 0.1, 0.9, 0.9) . */
+
+console.log('left: ' + 0.606 * device.width); // 654.48
+console.log('top: ' + 0.1 * device.height); // 192
+console.log('right: ' + 0.9 * device.width); // 972
+console.log('bottom: ' + 0.9 * device.height); // 1728
+
+/* 注意到 left 坐标不是整数, 因此会外展 left 坐标, 得到 654. */
+/* 如果控件 w 的控件矩形为 Rect(655, 192 - 972, 1728), 则它可以被上述选择器匹配. */
+CopyErrorCopied
+拾取选择器 示例:
+
+pickup(boundsInside(0, 0.02, 0.95, 0.95), '@');
+pickup({ boundsInside: [ 0, 0.02, 0.95, 0.95 ] }, '@');
+CopyErrorCopied
+[m#] boundsContains
+boundsContains(left, top, right, bottom)
+[6.2.0] Global
+
+left { ScreenMetricNumberX } - 矩形左边界 X 坐标或百分比
+top { ScreenMetricNumberY } - 矩形上边界 Y 坐标或百分比
+right { ScreenMetricNumberX } - 矩形右边界 X 坐标或百分比
+bottom { ScreenMetricNumberY } - 矩形下边界 Y 坐标或百分比
+returns { UiSelector }
+控件矩形 (Rect) 选择器.
+
+筛选条件说明: 控件矩形完全包含指定的边界
+关联控件属性: bounds
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(0, 48 - 112, 160)
+wB.bounds(); // Rect(0, 192 - 972, 1728)
+wC.bounds(); // Rect(0, 192 - 1080, 1920)
+CopyErrorCopied
+boundsContains(0, 55, 112, 160) 是一个控件矩形选择器, 可以匹配控件 wA, 它使用 4 个绝对坐标值作为筛选条件.
+
+boundsContains(0, 0.3, 0.85, 0.85) 是一个控件矩形选择器, 有可能会匹配控件 wB 和 wC, 它使用屏幕宽度和高度的百分比作为筛选条件.
+
+boundsContains(0, 0.3, -1, -1) 是一个控件矩形选择器, 有可能会匹配控件 wC, 它使用绝对坐标值和屏幕宽高的指代值作为筛选条件.
+
+打印选择器信息时, 百分比参数取保留三位小数的近似值:
+
+/* 设备屏幕: 1080 × 1920. */
+
+console.log(655 / device.width); // 0.6064814814814815
+console.log(boundsContains(655 / device.width, 0.1, 0.9, 0.9)); // boundsContains(0.606, 0.1, 0.9, 0.9)
+CopyErrorCopied
+百分比参数转换为实际像素值进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对边界做 控件矩形内收 处理:
+
+/* 设备屏幕: 1080 × 1920. */
+
+/* 对于选择器 boundsContains(0.606, 0.1, 0.9, 0.9) . */
+
+console.log('left: ' + 0.606 * device.width); // 654.48
+console.log('top: ' + 0.1 * device.height); // 192
+console.log('right: ' + 0.9 * device.width); // 972
+console.log('bottom: ' + 0.9 * device.height); // 1728
+
+/* 注意到 left 坐标不是整数, 因此会内收 left 坐标, 得到 655. */
+/* 如果控件 w 的控件矩形为 Rect(655, 192 - 972, 1728), 则它可以被上述选择器匹配. */
+CopyErrorCopied
+boundsContains 选择器除了可用于 "矩形区域" 限定, 还可以用于 "线区域" 甚至 "点区域" 限定:
+
+/* "线区域" 限定. */
+boundsContains(0.23, 0.1, 0.23, 0.98); /* 注意到 left 与 right 相同. */
+boundsContains(0.1, 0.75, 0.9, 0.75); /* 注意到 top 与 bottom 相同. */
+
+/* "点区域" 限定. */
+boundsContains(0.23, 0.1, 0.23, 0.1); /* 注意到 left 与 right 相同, 且 top 与 bottom 相同. */
+CopyErrorCopied
+拾取选择器 示例:
+
+pickup(boundsContains(0, 0.3, 0.85, 0.85), '@');
+pickup({ boundsContains: [ 0, 0.3, 0.85, 0.85 ] }, '@');
+CopyErrorCopied
+[m#] boundsLeft
+boundsLeft(value)
+6.2.0 Global
+
+value { ScreenMetricNumberX } - 矩形左边界 X 坐标或百分比
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的左边界与指定边界相符
+关联控件属性: [ boundsLeft / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(108, 48 - 112, 160)
+wB.bounds(); // Rect(108, 96 - 256, 1280)
+wC.bounds(); // Rect(108, 112 - 1040, 1600)
+CopyErrorCopied
+boundsLeft(108) 是一个控件矩形边界选择器, 可以匹配控件 wA, wB 和 wC, 它使用绝对坐标值作为筛选条件.
+
+boundsLeft(0.1) 也是一个控件矩形边界选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕宽度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsLeft(0.1), '@');
+pickup({ boundsLeft: 0.1 }, '@');
+CopyErrorCopied
+boundsLeft(min, max)
+6.2.0 Global
+
+min { ScreenMetricNumberX } - 矩形以 X 坐标或百分比表示的左边界最小值
+max { ScreenMetricNumberX } - 矩形以 X 坐标或百分比表示的左边界最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的左边界与指定的边界限制相符
+关联控件属性: [ boundsLeft / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(108, 48 - 112, 160)
+wB.bounds(); // Rect(108, 96 - 256, 1280)
+wC.bounds(); // Rect(108, 112 - 1040, 1600)
+CopyErrorCopied
+boundsLeft(100, 200) 是一个控件矩形边界选择器, 可以匹配控件 wA, wB 和 wC, 它使用绝对坐标值作为筛选条件.
+
+boundsLeft(0.05, 0.15) 也是一个控件矩形边界选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕宽度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsLeft(0.05, 0.15), '@');
+pickup({ boundsLeft: [ 0.05, 0.15 ] }, '@');
+CopyErrorCopied
+[m#] boundsTop
+boundsTop(value)
+6.2.0 Global
+
+value { ScreenMetricNumberY } - 矩形上边界 Y 坐标或百分比
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的上边界与指定边界相符
+关联控件属性: [ boundsTop / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(10, 96 - 112, 160)
+wB.bounds(); // Rect(30, 96 - 256, 1280)
+wC.bounds(); // Rect(24, 96 - 1040, 1600)
+CopyErrorCopied
+boundsTop(96) 是一个控件矩形边界选择器, 可以匹配控件 wA, wB 和 wC, 它使用绝对坐标值作为筛选条件.
+
+boundsTop(0.05) 也是一个控件矩形边界选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕高度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsTop(0.1), '@');
+pickup({ boundsTop: 0.1 }, '@');
+CopyErrorCopied
+boundsTop(min, max)
+6.2.0 Global
+
+min { ScreenMetricNumberY } - 矩形以 Y 坐标或百分比表示的上边界最小值
+max { ScreenMetricNumberY } - 矩形以 Y 坐标或百分比表示的上边界最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的上边界与指定的边界限制相符
+关联控件属性: [ boundsTop / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(10, 96 - 112, 160)
+wB.bounds(); // Rect(30, 96 - 256, 1280)
+wC.bounds(); // Rect(24, 96 - 1040, 1600)
+CopyErrorCopied
+boundsTop(60, 120) 是一个控件矩形边界选择器, 可以匹配控件 wA, wB 和 wC, 它使用绝对坐标值作为筛选条件.
+
+boundsTop(0.02, 0.12) 也是一个控件矩形边界选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕高度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsTop(0.02, 0.12), '@');
+pickup({ boundsTop: [ 0.02, 0.12 ] }, '@');
+CopyErrorCopied
+[m#] boundsRight
+boundsRight(value)
+6.2.0 Global
+
+value { ScreenMetricNumberX } - 矩形右边界 X 坐标或百分比
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的右边界与指定边界相符
+关联控件属性: [ boundsRight / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(18, 48 - 256, 160)
+wB.bounds(); // Rect(50, 96 - 256, 1280)
+wC.bounds(); // Rect(66, 112 - 256, 1600)
+CopyErrorCopied
+boundsRight(256) 是一个控件矩形边界选择器, 可以匹配控件 wA, wB 和 wC, 它使用绝对坐标值作为筛选条件.
+
+boundsRight(0.237) 也是一个控件矩形边界选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕宽度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsRight(0.237), '@');
+pickup({ boundsRight: 0.237 }, '@');
+CopyErrorCopied
+boundsRight(min, max)
+6.2.0 Global
+
+min { ScreenMetricNumberX } - 矩形以 X 坐标或百分比表示的右边界最小值
+max { ScreenMetricNumberX } - 矩形以 X 坐标或百分比表示的右边界最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的右边界与指定的边界限制相符
+关联控件属性: [ boundsRight / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(18, 48 - 256, 160)
+wB.bounds(); // Rect(50, 96 - 256, 1280)
+wC.bounds(); // Rect(66, 112 - 256, 1600)
+CopyErrorCopied
+boundsRight(210, 320) 是一个控件矩形边界选择器, 可以匹配控件 wA, wB 和 wC, 它使用绝对坐标值作为筛选条件.
+
+boundsRight(0.2, 0.25) 也是一个控件矩形边界选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕宽度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsRight(0.2, 0.25), '@');
+pickup({ boundsRight: [ 0.2, 0.25 ] }, '@');
+CopyErrorCopied
+[m#] boundsBottom
+boundsBottom(value)
+6.2.0 Global
+
+value { ScreenMetricNumberY } - 矩形下边界 Y 坐标或百分比
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的下边界与指定边界相符
+关联控件属性: [ boundsBottom / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(10, 48 - 112, 1632)
+wB.bounds(); // Rect(30, 96 - 256, 1632)
+wC.bounds(); // Rect(24, 112 - 1040, 1632)
+CopyErrorCopied
+boundsBottom(1632) 是一个控件矩形边界选择器, 可以匹配控件 wA, wB 和 wC, 它使用绝对坐标值作为筛选条件.
+
+boundsBottom(0.85) 也是一个控件矩形边界选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕高度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsBottom(0.85), '@');
+pickup({ boundsBottom: 0.85 }, '@');
+CopyErrorCopied
+boundsBottom(min, max)
+6.2.0 Global
+
+min { ScreenMetricNumberY } - 矩形以 Y 坐标或百分比表示的下边界最小值
+max { ScreenMetricNumberY } - 矩形以 Y 坐标或百分比表示的下边界最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的下边界与指定的边界限制相符
+关联控件属性: [ boundsBottom / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(10, 48 - 112, 1632)
+wB.bounds(); // Rect(30, 96 - 256, 1632)
+wC.bounds(); // Rect(24, 112 - 1040, 1632)
+CopyErrorCopied
+boundsBottom(1600, -1) 是一个控件矩形边界选择器, 可以匹配控件 wA, wB 和 wC, 它使用绝对坐标值和屏幕高度代指值作为筛选条件.
+
+boundsBottom(0.8, 0.9) 也是一个控件矩形边界选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕高度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsBottom(0.8, 0.9), '@');
+pickup({ boundsBottom: [ 0.8, 0.9 ] }, '@');
+CopyErrorCopied
+[m#] boundsWidth
+boundsWidth(value)
+6.2.0 Global
+
+value { ScreenMetricNumberX } - 矩形横向宽度或百分比度量
+returns { UiSelector }
+控件矩形 (Rect) 的尺寸选择器.
+
+筛选条件说明: 控件矩形的宽度与指定度量相符
+关联控件属性: [ boundsWidth / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(18, 48 - 256, 160)
+wA.boundsWidth(); // 238
+wB.bounds(); // Rect(50, 96 - 256, 1280)
+wB.boundsWidth(); // 206
+wC.bounds(); // Rect(66, 112 - 256, 1600)
+wC.boundsWidth(); // 190
+CopyErrorCopied
+boundsWidth(206) 是一个控件矩形尺寸选择器, 可以匹配控件 wB, 它使用宽度值作为筛选条件.
+
+boundsWidth(0.191) 也是一个控件矩形尺寸选择器, 可能会匹配控件 wB, 它使用屏幕宽度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsWidth(206), '@');
+pickup({ boundsWidth: 206 }, '@');
+CopyErrorCopied
+boundsWidth(min, max)
+6.2.0 Global
+
+min { ScreenMetricNumberX } - 矩形横向宽度或百分比度量的最小值
+max { ScreenMetricNumberX } - 矩形横向宽度或百分比度量的最大值
+returns { UiSelector }
+控件矩形 (Rect) 的尺寸选择器.
+
+筛选条件说明: 控件矩形的宽度与指定的度量限制相符
+关联控件属性: [ boundsWidth / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(18, 48 - 256, 160)
+wA.boundsWidth(); // 238
+wB.bounds(); // Rect(50, 96 - 256, 1280)
+wB.boundsWidth(); // 206
+wC.bounds(); // Rect(66, 112 - 256, 1600)
+wC.boundsWidth(); // 190
+CopyErrorCopied
+boundsWidth(150, 300) 是一个控件矩形尺寸选择器, 可以匹配控件 wA, wB 和 wC, 它使用宽度值作为筛选条件.
+
+boundsWidth(0.139, 0.278) 也是一个控件矩形尺寸选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕宽度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsWidth(0.139, 0.278), '@');
+pickup({ boundsWidth: [ 0.139, 0.278 ] }, '@');
+CopyErrorCopied
+[m#] boundsHeight
+boundsHeight(value)
+6.2.0 Global
+
+value { ScreenMetricNumberY } - 矩形纵向高度或百分比度量
+returns { UiSelector }
+控件矩形 (Rect) 的尺寸选择器.
+
+筛选条件说明: 控件矩形的高度与指定度量相符
+关联控件属性: [ boundsHeight / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(10, 48 - 112, 1632)
+wA.boundsHeight(); // 1584
+wB.bounds(); // Rect(30, 96 - 256, 1632)
+wB.boundsHeight(); // 1536
+wC.bounds(); // Rect(24, 112 - 1040, 1632)
+wC.boundsHeight(); // 1520
+CopyErrorCopied
+boundsHeight(1536) 是一个控件矩形尺寸选择器, 可以匹配控件 wB, 它使用高度值作为筛选条件.
+
+boundsHeight(0.8) 也是一个控件矩形尺寸选择器, 可能会匹配控件 wB, 它使用屏幕高度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsHeight(0.8), '@');
+pickup({ boundsHeight: 0.8 }, '@');
+CopyErrorCopied
+boundsHeight(min, max)
+6.2.0 Global
+
+min { ScreenMetricNumberY } - 矩形纵向高度或百分比度量的最小值
+max { ScreenMetricNumberY } - 矩形纵向高度或百分比度量的最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的高度与指定的度量限制相符
+关联控件属性: [ boundsHeight / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(10, 48 - 112, 1632)
+wA.boundsHeight(); // 1584
+wB.bounds(); // Rect(30, 96 - 256, 1632)
+wB.boundsHeight(); // 1536
+wC.bounds(); // Rect(24, 112 - 1040, 1632)
+wC.boundsHeight(); // 1520
+CopyErrorCopied
+boundsHeight(1500, -1) 是一个控件矩形尺寸选择器, 可以匹配控件 wA, wB 和 wC, 它使用高度值和屏幕高度代指值作为筛选条件.
+
+boundsHeight(0.781, 0.982) 也是一个控件矩形尺寸选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕高度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsHeight(0.781, 0.982), '@');
+pickup({ boundsHeight: [ 0.781, 0.982 ] }, '@');
+CopyErrorCopied
+[m#] boundsCenterX
+boundsCenterX(value)
+6.2.0 Global
+
+value { ScreenMetricNumberX } - 矩形中心点 X 坐标或百分比
+returns { UiSelector }
+控件矩形 (Rect) 的中心点选择器.
+
+筛选条件说明: 控件矩形中心点 X 坐标与指定的坐标相符
+关联控件属性: [ boundsCenterX / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(18, 48 - 256, 160)
+wA.boundsCenterX(); // 137
+wB.bounds(); // Rect(50, 96 - 256, 1280)
+wB.boundsCenterX(); // 153
+wC.bounds(); // Rect(66, 112 - 256, 1600)
+wC.boundsCenterX(); // 161
+CopyErrorCopied
+boundsCenterX(153) 是一个控件矩形中心点选择器, 可以匹配控件 wB, 它使用坐标值作为筛选条件.
+
+boundsCenterX(0.142) 也是一个控件矩形中心点选择器, 可能会匹配控件 wB, 它使用屏幕宽度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsCenterX(0.142), '@');
+pickup({ boundsCenterX: 0.142 }, '@');
+CopyErrorCopied
+boundsCenterX(min, max)
+6.2.0 Global
+
+min { ScreenMetricNumberX } - 矩形以坐标值或百分比表示的中心点 X 坐标最小值
+max { ScreenMetricNumberX } - 矩形以坐标值或百分比表示的中心点 X 坐标最大值
+returns { UiSelector }
+控件矩形 (Rect) 的中心点选择器.
+
+筛选条件说明:控件矩形中心点 X 坐标与指定的坐标限制相符
+关联控件属性: [ boundsCenterX / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(18, 48 - 256, 160)
+wA.boundsCenterX(); // 137
+wB.bounds(); // Rect(50, 96 - 256, 1280)
+wB.boundsCenterX(); // 153
+wC.bounds(); // Rect(66, 112 - 256, 1600)
+wC.boundsCenterX(); // 161
+CopyErrorCopied
+boundsCenterX(120, 240) 是一个控件矩形中心点选择器, 可以匹配控件 wA, wB 和 wC, 它使用坐标值作为筛选条件.
+
+boundsCenterX(0.111, 0.222) 也是一个控件矩形中心点选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕宽度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsCenterX(0.111, 0.222), '@');
+pickup({ boundsCenterX: [ 0.111, 0.222 ] }, '@');
+CopyErrorCopied
+[m#] boundsCenterY
+boundsCenterY(value)
+6.2.0 Global
+
+value { ScreenMetricNumberY } - 矩形中心点 Y 坐标或百分比
+returns { UiSelector }
+控件矩形 (Rect) 的中心点选择器.
+
+筛选条件说明: 控件矩形中心点 Y 坐标与指定的坐标相符
+关联控件属性: [ boundsCenterY / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(10, 48 - 112, 1632)
+wA.boundsCenterY(); // 840
+wB.bounds(); // Rect(30, 96 - 256, 1632)
+wB.boundsCenterY(); // 864
+wC.bounds(); // Rect(24, 112 - 1040, 1632)
+wC.boundsCenterY(); // 872
+CopyErrorCopied
+boundsCenterY(864) 是一个控件矩形中心点选择器, 可以匹配控件 wB, 它使用坐标值作为筛选条件.
+
+boundsCenterY(0.45) 也是一个控件矩形中心点选择器, 可能会匹配控件 wB, 它使用屏幕高度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsCenterY(0.45), '@');
+pickup({ boundsCenterY: 0.45 }, '@');
+CopyErrorCopied
+boundsCenterY(min, max)
+6.2.0 Global
+
+min { ScreenMetricNumberY } - 矩形以坐标值或百分比表示的中心点 Y 坐标最小值
+max { ScreenMetricNumberY } - 矩形以坐标值或百分比表示的中心点 Y 坐标最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形中心点 Y 坐标与指定的坐标限制相符
+关联控件属性: [ boundsCenterY / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(10, 48 - 112, 1632)
+wA.boundsCenterY(); // 840
+wB.bounds(); // Rect(30, 96 - 256, 1632)
+wB.boundsCenterY(); // 864
+wC.bounds(); // Rect(24, 112 - 1040, 1632)
+wC.boundsCenterY(); // 872
+CopyErrorCopied
+boundsCenterY(800, 900) 是一个控件矩形中心点选择器, 可以匹配控件 wA, wB 和 wC, 它使用坐标值作为筛选条件.
+
+boundsCenterY(0.417, 0.469) 也是一个控件矩形中心点选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕高度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsCenterY(0.417, 0.469), '@');
+pickup({ boundsCenterY: [ 0.417, 0.469 ] }, '@');
+CopyErrorCopied
+[m#] boundsMinLeft
+boundsMinLeft(min)
+6.2.0 Global
+
+min { ScreenMetricNumberX } - 矩形以 X 坐标或百分比表示的左边界最小值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的左边界与指定的边界限制相符
+关联控件属性: [ boundsLeft / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(108, 48 - 112, 160)
+wB.bounds(); // Rect(108, 96 - 256, 1280)
+wC.bounds(); // Rect(108, 112 - 1040, 1600)
+CopyErrorCopied
+boundsMinLeft(100) 是一个控件矩形边界选择器, 可以匹配控件 wA, wB 和 wC, 它使用绝对坐标值作为筛选条件.
+
+boundsMinLeft(0.05) 也是一个控件矩形边界选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕宽度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsMinLeft(0.05), '@');
+pickup({ boundsMinLeft: 0.05 }, '@');
+CopyErrorCopied
+[m#] boundsMinTop
+boundsMinTop(min)
+6.2.0 Global
+
+min { ScreenMetricNumberY } - 矩形以 Y 坐标或百分比表示的上边界最小值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的上边界与指定的边界限制相符
+关联控件属性: [ boundsTop / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(10, 96 - 112, 160)
+wB.bounds(); // Rect(30, 96 - 256, 1280)
+wC.bounds(); // Rect(24, 96 - 1040, 1600)
+CopyErrorCopied
+boundsMinTop(60) 是一个控件矩形边界选择器, 可以匹配控件 wA, wB 和 wC, 它使用绝对坐标值作为筛选条件.
+
+boundsMinTop(0.02) 也是一个控件矩形边界选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕高度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsMinTop(0.02), '@');
+pickup({ boundsMinTop: 0.02 }, '@');
+CopyErrorCopied
+[m#] boundsMinRight
+boundsMinRight(min)
+6.2.0 Global
+
+min { ScreenMetricNumberX } - 矩形以 X 坐标或百分比表示的右边界最小值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的右边界与指定的边界限制相符
+关联控件属性: [ boundsRight / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(18, 48 - 256, 160)
+wB.bounds(); // Rect(50, 96 - 256, 1280)
+wC.bounds(); // Rect(66, 112 - 256, 1600)
+CopyErrorCopied
+boundsMinRight(210) 是一个控件矩形边界选择器, 可以匹配控件 wA, wB 和 wC, 它使用绝对坐标值作为筛选条件.
+
+boundsMinRight(0.2) 也是一个控件矩形边界选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕宽度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsMinRight(0.2), '@');
+pickup({ boundsMinRight: 0.2 }, '@');
+CopyErrorCopied
+[m#] boundsMinBottom
+boundsMinBottom(min)
+6.2.0 Global
+
+min { ScreenMetricNumberY } - 矩形以 Y 坐标或百分比表示的下边界最小值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的下边界与指定的边界限制相符
+关联控件属性: [ boundsBottom / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(10, 48 - 112, 1632)
+wB.bounds(); // Rect(30, 96 - 256, 1632)
+wC.bounds(); // Rect(24, 112 - 1040, 1632)
+CopyErrorCopied
+boundsMinBottom(1600) 是一个控件矩形边界选择器, 可以匹配控件 wA, wB 和 wC, 它使用绝对坐标值作为筛选条件.
+
+boundsMinBottom(0.8) 也是一个控件矩形边界选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕高度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsMinBottom(0.8), '@');
+pickup({ boundsMinBottom: 0.8 }, '@');
+CopyErrorCopied
+[m#] boundsMinWidth
+boundsMinWidth(min)
+6.2.0 Global
+
+min { ScreenMetricNumberX } - 矩形横向宽度或百分比度量的最小值
+returns { UiSelector }
+控件矩形 (Rect) 的尺寸选择器.
+
+筛选条件说明: 控件矩形的宽度与指定的度量限制相符
+关联控件属性: [ boundsWidth / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(18, 48 - 256, 160)
+wA.boundsMinWidth(); // 238
+wB.bounds(); // Rect(50, 96 - 256, 1280)
+wB.boundsMinWidth(); // 206
+wC.bounds(); // Rect(66, 112 - 256, 1600)
+wC.boundsMinWidth(); // 190
+CopyErrorCopied
+boundsMinWidth(150) 是一个控件矩形尺寸选择器, 可以匹配控件 wA, wB 和 wC, 它使用宽度值作为筛选条件.
+
+boundsMinWidth(0.139) 也是一个控件矩形尺寸选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕宽度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsMinWidth(0.139), '@');
+pickup({ boundsMinWidth: 0.139 }, '@');
+CopyErrorCopied
+[m#] boundsMinHeight
+boundsMinHeight(min)
+6.2.0 Global
+
+min { ScreenMetricNumberY } - 矩形纵向高度或百分比度量的最小值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的高度与指定的度量限制相符
+关联控件属性: [ boundsHeight / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(10, 48 - 112, 1632)
+wA.boundsMinHeight(); // 1584
+wB.bounds(); // Rect(30, 96 - 256, 1632)
+wB.boundsMinHeight(); // 1536
+wC.bounds(); // Rect(24, 112 - 1040, 1632)
+wC.boundsMinHeight(); // 1520
+CopyErrorCopied
+boundsMinHeight(1500) 是一个控件矩形尺寸选择器, 可以匹配控件 wA, wB 和 wC, 它使用高度值作为筛选条件.
+
+boundsMinHeight(0.781) 也是一个控件矩形尺寸选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕高度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsMinHeight(0.781), '@');
+pickup({ boundsMinHeight: 0.781 }, '@');
+CopyErrorCopied
+[m#] boundsMinCenterX
+boundsMinCenterX(min)
+6.2.0 Global
+
+min { ScreenMetricNumberX } - 矩形以坐标值或百分比表示的中心点 X 坐标最小值
+returns { UiSelector }
+控件矩形 (Rect) 的中心点选择器.
+
+筛选条件说明:控件矩形中心点 X 坐标与指定的坐标限制相符
+关联控件属性: [ boundsCenterX / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(18, 48 - 256, 160)
+wA.boundsMinCenterX(); // 137
+wB.bounds(); // Rect(50, 96 - 256, 1280)
+wB.boundsMinCenterX(); // 153
+wC.bounds(); // Rect(66, 112 - 256, 1600)
+wC.boundsMinCenterX(); // 161
+CopyErrorCopied
+boundsMinCenterX(120) 是一个控件矩形中心点选择器, 可以匹配控件 wA, wB 和 wC, 它使用坐标值作为筛选条件.
+
+boundsMinCenterX(0.111) 也是一个控件矩形中心点选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕宽度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsMinCenterX(0.111), '@');
+pickup({ boundsMinCenterX: 0.111 }, '@');
+CopyErrorCopied
+[m#] boundsMinCenterY
+boundsMinCenterY(min)
+6.2.0 Global
+
+min { ScreenMetricNumberY } - 矩形以坐标值或百分比表示的中心点 Y 坐标最小值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形中心点 Y 坐标与指定的坐标限制相符
+关联控件属性: [ boundsCenterY / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(10, 48 - 112, 1632)
+wA.boundsMinCenterY(); // 840
+wB.bounds(); // Rect(30, 96 - 256, 1632)
+wB.boundsMinCenterY(); // 864
+wC.bounds(); // Rect(24, 112 - 1040, 1632)
+wC.boundsMinCenterY(); // 872
+CopyErrorCopied
+boundsMinCenterY(800) 是一个控件矩形中心点选择器, 可以匹配控件 wA, wB 和 wC, 它使用坐标值作为筛选条件.
+
+boundsMinCenterY(0.417) 也是一个控件矩形中心点选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕高度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsMinCenterY(0.417), '@');
+pickup({ boundsMinCenterY: 0.417 }, '@');
+CopyErrorCopied
+[m#] boundsMaxLeft
+boundsMaxLeft(max)
+6.2.0 Global
+
+max { ScreenMetricNumberX } - 矩形以 X 坐标或百分比表示的左边界最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的左边界与指定的边界限制相符
+关联控件属性: [ boundsLeft / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(108, 48 - 112, 160)
+wB.bounds(); // Rect(108, 96 - 256, 1280)
+wC.bounds(); // Rect(108, 112 - 1040, 1600)
+CopyErrorCopied
+boundsMaxLeft(200) 是一个控件矩形边界选择器, 可以匹配控件 wA, wB 和 wC, 它使用绝对坐标值作为筛选条件.
+
+boundsMaxLeft(0.15) 也是一个控件矩形边界选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕宽度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsMaxLeft(0.15), '@');
+pickup({ boundsMaxLeft: 0.15 }, '@');
+CopyErrorCopied
+[m#] boundsMaxTop
+boundsMaxTop(max)
+6.2.0 Global
+
+max { ScreenMetricNumberY } - 矩形以 Y 坐标或百分比表示的上边界最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的上边界与指定的边界限制相符
+关联控件属性: [ boundsTop / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(10, 96 - 112, 160)
+wB.bounds(); // Rect(30, 96 - 256, 1280)
+wC.bounds(); // Rect(24, 96 - 1040, 1600)
+CopyErrorCopied
+boundsMaxTop(120) 是一个控件矩形边界选择器, 可以匹配控件 wA, wB 和 wC, 它使用绝对坐标值作为筛选条件.
+
+boundsMaxTop(0.12) 也是一个控件矩形边界选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕高度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsMaxTop(0.12), '@');
+pickup({ boundsMaxTop: 0.12 }, '@');
+CopyErrorCopied
+[m#] boundsMaxRight
+boundsMaxRight(max)
+6.2.0 Global
+
+max { ScreenMetricNumberX } - 矩形以 X 坐标或百分比表示的右边界最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的右边界与指定的边界限制相符
+关联控件属性: [ boundsRight / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(18, 48 - 256, 160)
+wB.bounds(); // Rect(50, 96 - 256, 1280)
+wC.bounds(); // Rect(66, 112 - 256, 1600)
+CopyErrorCopied
+boundsMaxRight(320) 是一个控件矩形边界选择器, 可以匹配控件 wA, wB 和 wC, 它使用绝对坐标值作为筛选条件.
+
+boundsMaxRight(0.25) 也是一个控件矩形边界选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕宽度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsMaxRight(0.25), '@');
+pickup({ boundsMaxRight: 0.25 }, '@');
+CopyErrorCopied
+[m#] boundsMaxBottom
+boundsMaxBottom(max)
+6.2.0 Global
+
+max { ScreenMetricNumberY } - 矩形以 Y 坐标或百分比表示的下边界最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的下边界与指定的边界限制相符
+关联控件属性: [ boundsBottom / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(10, 48 - 112, 1632)
+wB.bounds(); // Rect(30, 96 - 256, 1632)
+wC.bounds(); // Rect(24, 112 - 1040, 1632)
+CopyErrorCopied
+boundsMaxBottom(-1) 是一个控件矩形边界选择器, 可以匹配控件 wA, wB 和 wC, 它使用屏幕高度代指值作为筛选条件.
+
+boundsMaxBottom(0.9) 也是一个控件矩形边界选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕高度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsMaxBottom(0.9), '@');
+pickup({ boundsMaxBottom: 0.9 }, '@');
+CopyErrorCopied
+[m#] boundsMaxWidth
+boundsMaxWidth(max)
+6.2.0 Global
+
+max { ScreenMetricNumberX } - 矩形横向宽度或百分比度量的最大值
+returns { UiSelector }
+控件矩形 (Rect) 的尺寸选择器.
+
+筛选条件说明: 控件矩形的宽度与指定的度量限制相符
+关联控件属性: [ boundsWidth / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(18, 48 - 256, 160)
+wA.boundsMaxWidth(); // 238
+wB.bounds(); // Rect(50, 96 - 256, 1280)
+wB.boundsMaxWidth(); // 206
+wC.bounds(); // Rect(66, 112 - 256, 1600)
+wC.boundsMaxWidth(); // 190
+CopyErrorCopied
+boundsMaxWidth(300) 是一个控件矩形尺寸选择器, 可以匹配控件 wA, wB 和 wC, 它使用宽度值作为筛选条件.
+
+boundsMaxWidth(0.278) 也是一个控件矩形尺寸选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕宽度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsMaxWidth(0.278), '@');
+pickup({ boundsMaxWidth: 0.278 }, '@');
+CopyErrorCopied
+[m#] boundsMaxHeight
+boundsMaxHeight(max)
+6.2.0 Global
+
+max { ScreenMetricNumberY } - 矩形纵向高度或百分比度量的最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的高度与指定的度量限制相符
+关联控件属性: [ boundsHeight / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(10, 48 - 112, 1632)
+wA.boundsMaxHeight(); // 1584
+wB.bounds(); // Rect(30, 96 - 256, 1632)
+wB.boundsMaxHeight(); // 1536
+wC.bounds(); // Rect(24, 112 - 1040, 1632)
+wC.boundsMaxHeight(); // 1520
+CopyErrorCopied
+boundsMaxHeight(-1) 是一个控件矩形尺寸选择器, 可以匹配控件 wA, wB 和 wC, 它使用屏幕高度代指值作为筛选条件.
+
+boundsMaxHeight(0.982) 也是一个控件矩形尺寸选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕高度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsMaxHeight(0.982), '@');
+pickup({ boundsMaxHeight: 0.982 }, '@');
+CopyErrorCopied
+[m#] boundsMaxCenterX
+boundsMaxCenterX(max)
+6.2.0 Global
+
+max { ScreenMetricNumberX } - 矩形以坐标值或百分比表示的中心点 X 坐标最大值
+returns { UiSelector }
+控件矩形 (Rect) 的中心点选择器.
+
+筛选条件说明:控件矩形中心点 X 坐标与指定的坐标限制相符
+关联控件属性: [ boundsCenterX / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(18, 48 - 256, 160)
+wA.boundsMaxCenterX(); // 137
+wB.bounds(); // Rect(50, 96 - 256, 1280)
+wB.boundsMaxCenterX(); // 153
+wC.bounds(); // Rect(66, 112 - 256, 1600)
+wC.boundsMaxCenterX(); // 161
+CopyErrorCopied
+boundsMaxCenterX(240) 是一个控件矩形中心点选择器, 可以匹配控件 wA, wB 和 wC, 它使用坐标值作为筛选条件.
+
+boundsMaxCenterX(0.222) 也是一个控件矩形中心点选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕宽度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsMaxCenterX(0.222), '@');
+pickup({ boundsMaxCenterX: 0.222 }, '@');
+CopyErrorCopied
+[m#] boundsMaxCenterY
+boundsMaxCenterY(max)
+6.2.0 Global
+
+max { ScreenMetricNumberY } - 矩形以坐标值或百分比表示的中心点 Y 坐标最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形中心点 Y 坐标与指定的坐标限制相符
+关联控件属性: [ boundsCenterY / bounds ]
+例如对于以下 3 个控件:
+
+wA.bounds(); // Rect(10, 48 - 112, 1632)
+wA.boundsMaxCenterY(); // 840
+wB.bounds(); // Rect(30, 96 - 256, 1632)
+wB.boundsMaxCenterY(); // 864
+wC.bounds(); // Rect(24, 112 - 1040, 1632)
+wC.boundsMaxCenterY(); // 872
+CopyErrorCopied
+boundsMaxCenterY(900) 是一个控件矩形中心点选择器, 可以匹配控件 wA, wB 和 wC, 它使用坐标值作为筛选条件.
+
+boundsMaxCenterY(0.469) 也是一个控件矩形中心点选择器, 可能会匹配控件 wA, wB 和 wC, 它使用屏幕高度百分比作为筛选条件.
+
+百分比参数转换为像素值坐标进行筛选时, 若数值为整数, 则直接筛选, 若非整数, 将对数值做四舍五入处理.
+
+拾取选择器 示例:
+
+pickup(boundsMaxCenterY(0.469), '@');
+pickup({ boundsMaxCenterY: 0.469 }, '@');
+CopyErrorCopied
+[m#] left
+left(value)
+6.2.0 Global
+
+value { ScreenMetricNumberX } - 矩形左边界 X 坐标或百分比
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的左边界与指定边界相符
+关联控件属性: [ boundsLeft / bounds ]
+UiSelector#boundsLeft 的别名方法.
+
+left(min, max)
+6.2.0 Global
+
+min { ScreenMetricNumberX } - 矩形以 X 坐标或百分比表示的左边界最小值
+max { ScreenMetricNumberX } - 矩形以 X 坐标或百分比表示的左边界最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的左边界与指定的边界限制相符
+关联控件属性: [ boundsLeft / bounds ]
+UiSelector#boundsLeft 的别名方法.
+
+[m#] top
+top(value)
+6.2.0 Global
+
+value { ScreenMetricNumberY } - 矩形上边界 Y 坐标或百分比
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的上边界与指定边界相符
+关联控件属性: [ boundsTop / bounds ]
+UiSelector#boundsTop 的别名方法.
+
+top(min, max)
+6.2.0 Global
+
+min { ScreenMetricNumberY } - 矩形以 Y 坐标或百分比表示的上边界最小值
+max { ScreenMetricNumberY } - 矩形以 Y 坐标或百分比表示的上边界最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的上边界与指定的边界限制相符
+关联控件属性: [ boundsTop / bounds ]
+UiSelector#boundsTop 的别名方法.
+
+[m#] right
+right(value)
+6.2.0 Global
+
+value { ScreenMetricNumberX } - 矩形右边界 X 坐标或百分比
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的右边界与指定边界相符
+关联控件属性: [ boundsRight / bounds ]
+UiSelector#boundsRight 的别名方法.
+
+right(min, max)
+6.2.0 Global
+
+min { ScreenMetricNumberX } - 矩形以 X 坐标或百分比表示的右边界最小值
+max { ScreenMetricNumberX } - 矩形以 X 坐标或百分比表示的右边界最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的右边界与指定的边界限制相符
+关联控件属性: [ boundsRight / bounds ]
+UiSelector#boundsRight 的别名方法.
+
+[m#] bottom
+bottom(value)
+6.2.0 Global
+
+value { ScreenMetricNumberY } - 矩形下边界 Y 坐标或百分比
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的下边界与指定边界相符
+关联控件属性: [ boundsBottom / bounds ]
+UiSelector#boundsBottom 的别名方法.
+
+bottom(min, max)
+6.2.0 Global
+
+min { ScreenMetricNumberY } - 矩形以 Y 坐标或百分比表示的下边界最小值
+max { ScreenMetricNumberY } - 矩形以 Y 坐标或百分比表示的下边界最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的下边界与指定的边界限制相符
+关联控件属性: [ boundsBottom / bounds ]
+UiSelector#boundsBottom 的别名方法.
+
+[m#] width
+width(value)
+6.2.0 Global
+
+value { ScreenMetricNumberX } - 矩形横向宽度或百分比度量
+returns { UiSelector }
+控件矩形 (Rect) 的尺寸选择器.
+
+筛选条件说明: 控件矩形的宽度与指定度量相符
+关联控件属性: [ boundsWidth / bounds ]
+UiSelector#boundsWidth 的别名方法.
+
+width(min, max)
+6.2.0 Global
+
+min { ScreenMetricNumberX } - 矩形横向宽度或百分比度量的最小值
+max { ScreenMetricNumberX } - 矩形横向宽度或百分比度量的最大值
+returns { UiSelector }
+控件矩形 (Rect) 的尺寸选择器.
+
+筛选条件说明: 控件矩形的宽度与指定的度量限制相符
+关联控件属性: [ boundsWidth / bounds ]
+UiSelector#boundsWidth 的别名方法.
+
+[m#] height
+height(value)
+6.2.0 Global
+
+value { ScreenMetricNumberY } - 矩形纵向高度或百分比度量
+returns { UiSelector }
+控件矩形 (Rect) 的尺寸选择器.
+
+筛选条件说明: 控件矩形的高度与指定度量相符
+关联控件属性: [ boundsHeight / bounds ]
+UiSelector#boundsHeight 的别名方法.
+
+height(min, max)
+6.2.0 Global
+
+min { ScreenMetricNumberY } - 矩形纵向高度或百分比度量的最小值
+max { ScreenMetricNumberY } - 矩形纵向高度或百分比度量的最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的高度与指定的度量限制相符
+关联控件属性: [ boundsHeight / bounds ]
+UiSelector#boundsHeight 的别名方法.
+
+[m#] centerX
+centerX(value)
+6.2.0 Global
+
+value { ScreenMetricNumberX } - 矩形中心点 X 坐标或百分比
+returns { UiSelector }
+控件矩形 (Rect) 的中心点选择器.
+
+筛选条件说明: 控件矩形中心点 X 坐标与指定的坐标相符
+关联控件属性: [ boundsCenterX / bounds ]
+UiSelector#boundsCenterX 的别名方法.
+
+centerX(min, max)
+6.2.0 Global
+
+min { ScreenMetricNumberX } - 矩形以坐标值或百分比表示的中心点 X 坐标最小值
+max { ScreenMetricNumberX } - 矩形以坐标值或百分比表示的中心点 X 坐标最大值
+returns { UiSelector }
+控件矩形 (Rect) 的中心点选择器.
+
+筛选条件说明:控件矩形中心点 X 坐标与指定的坐标限制相符
+关联控件属性: [ boundsCenterX / bounds ]
+UiSelector#boundsCenterX 的别名方法.
+
+[m#] centerY
+centerY(value)
+6.2.0 Global
+
+value { ScreenMetricNumberY } - 矩形中心点 Y 坐标或百分比
+returns { UiSelector }
+控件矩形 (Rect) 的中心点选择器.
+
+筛选条件说明: 控件矩形中心点 Y 坐标与指定的坐标相符
+关联控件属性: [ boundsCenterY / bounds ]
+UiSelector#boundsCenterY 的别名方法.
+
+centerY(min, max)
+6.2.0 Global
+
+min { ScreenMetricNumberY } - 矩形以坐标值或百分比表示的中心点 Y 坐标最小值
+max { ScreenMetricNumberY } - 矩形以坐标值或百分比表示的中心点 Y 坐标最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形中心点 Y 坐标与指定的坐标限制相符
+关联控件属性: [ boundsCenterY / bounds ]
+UiSelector#boundsCenterY 的别名方法.
+
+[m#] minLeft
+minLeft(min)
+6.2.0 Global
+
+min { ScreenMetricNumberX } - 矩形以 X 坐标或百分比表示的左边界最小值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的左边界与指定的边界限制相符
+关联控件属性: [ boundsLeft / bounds ]
+UiSelector#boundsMinLeft 的别名方法.
+
+[m#] minTop
+minTop(min)
+6.2.0 Global
+
+min { ScreenMetricNumberY } - 矩形以 Y 坐标或百分比表示的上边界最小值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的上边界与指定的边界限制相符
+关联控件属性: [ boundsTop / bounds ]
+UiSelector#boundsMinTop 的别名方法.
+
+[m#] minRight
+minRight(min)
+6.2.0 Global
+
+min { ScreenMetricNumberX } - 矩形以 X 坐标或百分比表示的右边界最小值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的右边界与指定的边界限制相符
+关联控件属性: [ boundsRight / bounds ]
+UiSelector#boundsMinRight 的别名方法.
+
+[m#] minBottom
+minBottom(min)
+6.2.0 Global
+
+min { ScreenMetricNumberY } - 矩形以 Y 坐标或百分比表示的下边界最小值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的下边界与指定的边界限制相符
+关联控件属性: [ boundsBottom / bounds ]
+UiSelector#boundsMinBottom 的别名方法.
+
+[m#] minWidth
+minWidth(min)
+6.2.0 Global
+
+min { ScreenMetricNumberX } - 矩形横向宽度或百分比度量的最小值
+returns { UiSelector }
+控件矩形 (Rect) 的尺寸选择器.
+
+筛选条件说明: 控件矩形的宽度与指定的度量限制相符
+关联控件属性: [ boundsWidth / bounds ]
+UiSelector#boundsMinWidth 的别名方法.
+
+[m#] minHeight
+minHeight(min)
+6.2.0 Global
+
+min { ScreenMetricNumberY } - 矩形纵向高度或百分比度量的最小值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的高度与指定的度量限制相符
+关联控件属性: [ boundsHeight / bounds ]
+UiSelector#boundsMinHeight 的别名方法.
+
+[m#] minCenterX
+minCenterX(min)
+6.2.0 Global
+
+min { ScreenMetricNumberX } - 矩形以坐标值或百分比表示的中心点 X 坐标最小值
+returns { UiSelector }
+控件矩形 (Rect) 的中心点选择器.
+
+筛选条件说明:控件矩形中心点 X 坐标与指定的坐标限制相符
+关联控件属性: [ boundsCenterX / bounds ]
+UiSelector#boundsMinCenterX 的别名方法.
+
+[m#] minCenterY
+minCenterY(min)
+6.2.0 Global
+
+min { ScreenMetricNumberY } - 矩形以坐标值或百分比表示的中心点 Y 坐标最小值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形中心点 Y 坐标与指定的坐标限制相符
+关联控件属性: [ boundsCenterY / bounds ]
+UiSelector#boundsMinCenterY 的别名方法.
+
+[m#] maxLeft
+maxLeft(max)
+6.2.0 Global
+
+max { ScreenMetricNumberX } - 矩形以 X 坐标或百分比表示的左边界最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的左边界与指定的边界限制相符
+关联控件属性: [ boundsLeft / bounds ]
+UiSelector#boundsMaxLeft 的别名方法.
+
+[m#] maxTop
+maxTop(max)
+6.2.0 Global
+
+max { ScreenMetricNumberY } - 矩形以 Y 坐标或百分比表示的上边界最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的上边界与指定的边界限制相符
+关联控件属性: [ boundsTop / bounds ]
+UiSelector#boundsMaxTop 的别名方法.
+
+[m#] maxRight
+maxRight(max)
+6.2.0 Global
+
+max { ScreenMetricNumberX } - 矩形以 X 坐标或百分比表示的右边界最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的右边界与指定的边界限制相符
+关联控件属性: [ boundsRight / bounds ]
+UiSelector#boundsMaxRight 的别名方法.
+
+[m#] maxBottom
+maxBottom(max)
+6.2.0 Global
+
+max { ScreenMetricNumberY } - 矩形以 Y 坐标或百分比表示的下边界最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的下边界与指定的边界限制相符
+关联控件属性: [ boundsBottom / bounds ]
+UiSelector#boundsMaxBottom 的别名方法.
+
+[m#] maxWidth
+maxWidth(max)
+6.2.0 Global
+
+max { ScreenMetricNumberX } - 矩形横向宽度或百分比度量的最大值
+returns { UiSelector }
+控件矩形 (Rect) 的尺寸选择器.
+
+筛选条件说明: 控件矩形的宽度与指定的度量限制相符
+关联控件属性: [ boundsWidth / bounds ]
+UiSelector#boundsMaxWidth 的别名方法.
+
+[m#] maxHeight
+maxHeight(max)
+6.2.0 Global
+
+max { ScreenMetricNumberY } - 矩形纵向高度或百分比度量的最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形的高度与指定的度量限制相符
+关联控件属性: [ boundsHeight / bounds ]
+UiSelector#boundsMaxHeight 的别名方法.
+
+[m#] maxCenterX
+maxCenterX(max)
+6.2.0 Global
+
+max { ScreenMetricNumberX } - 矩形以坐标值或百分比表示的中心点 X 坐标最大值
+returns { UiSelector }
+控件矩形 (Rect) 的中心点选择器.
+
+筛选条件说明:控件矩形中心点 X 坐标与指定的坐标限制相符
+关联控件属性: [ boundsCenterX / bounds ]
+UiSelector#boundsMaxCenterX 的别名方法.
+
+[m#] maxCenterY
+maxCenterY(max)
+6.2.0 Global
+
+max { ScreenMetricNumberY } - 矩形以坐标值或百分比表示的中心点 Y 坐标最大值
+returns { UiSelector }
+控件矩形 (Rect) 的边界选择器.
+
+筛选条件说明: 控件矩形中心点 Y 坐标与指定的坐标限制相符
+关联控件属性: [ boundsCenterY / bounds ]
+UiSelector#boundsMaxCenterY 的别名方法.
+
+[m#] screenCenterX
+screenCenterX(b, tolerance)
+6.2.0 Global
+
+b { boolean } - X 坐标是否居中
+tolerance { number } - 居中误差容限
+returns { UiSelector }
+控件矩形 (Rect) 的中心点选择器.
+
+筛选条件说明: 控件矩形中心点 X 坐标与屏幕中点 X 坐标的差值是否在误差容限内的情况与指定参数 (b) 相符
+关联控件属性: [ boundsCenterX / bounds ]
+例如对于以下 3 个控件:
+
+device.width; // 1080
+
+wA.bounds(); // Rect(520, 48 - 560, 160)
+wA.boundsCenterX(); // 540
+Math.abs(wA.boundsCenterX() - device.width / 2) / device.width; // 0
+
+wB.bounds(); // Rect(50, 96 - 1040, 1280)
+wB.boundsCenterX(); // 545
+Math.abs(wB.boundsCenterX() - device.width / 2) / device.width; /* 约为 0.005 . */
+
+wC.bounds(); // Rect(66, 112 - 256, 1600)
+wC.boundsCenterX(); // 161
+Math.abs(wC.boundsCenterX() - device.width / 2) / device.width; /* 约为 0.351 . */
+CopyErrorCopied
+screenCenterX(true, 0) 是一个控件矩形中心点选择器, 可以匹配控件 wA, 参数 0 表示严格横向居中, 不允许丝毫误差, true 表示正常筛选, 如果为 false, 表示反向筛选, 即筛选不满足严格横向居中的控件.
+
+screenCenterX(true, 0.1) 也是一个控件矩形中心点选择器, 可以匹配控件 wA 和 wB, 因为 wA 是严格横向居中的, wB 的居中误差约为 0.005, 小于指定的 0.1, wC 的居中误差过大, 因此未能被筛选.
+
+拾取选择器 示例:
+
+pickup(screenCenterX(0.1), '@');
+pickup({ screenCenterX: 0.1 }, '@');
+CopyErrorCopied
+screenCenterX(b)
+6.2.0 Global
+
+b { boolean } - X 坐标是否居中
+returns { UiSelector }
+控件矩形 (Rect) 的中心点选择器.
+
+筛选条件说明: 控件矩形中心点 X 坐标与屏幕中点 X 坐标的差值是否在误差容限内的情况与指定参数 (b) 相符
+关联控件属性: [ boundsCenterX / bounds ]
+UiSelector#screenCenterX(b, 0.016) 的重载方法.
+
+screenCenterX(tolerance)
+6.2.0 Global
+
+tolerance { number } - 居中误差容限
+returns { UiSelector }
+控件矩形 (Rect) 的中心点选择器.
+
+筛选条件说明: 控件矩形中心点 X 坐标与屏幕中点 X 坐标的差值在误差容限内
+关联控件属性: [ boundsCenterX / bounds ]
+UiSelector#screenCenterX(true, tolerance) 的重载方法.
+
+screenCenterX()
+6.2.0 Global
+
+returns { UiSelector }
+控件矩形 (Rect) 的中心点选择器.
+
+筛选条件说明: 控件矩形中心点 X 坐标与屏幕中点 X 坐标的差值不大于 0.016
+关联控件属性: [ boundsCenterX / bounds ]
+UiSelector#screenCenterX(true, 0.016) 的重载方法.
+
+[m#] screenCenterY
+screenCenterY(b, tolerance)
+6.2.0 Global
+
+b { boolean } - Y 坐标是否居中
+tolerance { number } - 居中误差容限
+returns { UiSelector }
+控件矩形 (Rect) 的中心点选择器.
+
+筛选条件说明: 控件矩形中心点 Y 坐标与屏幕中点 Y 坐标的差值是否在误差容限内的情况与指定参数 (b) 相符
+关联控件属性: [ boundsCenterY / bounds ]
+例如对于以下 3 个控件:
+
+device.height; // 1920
+
+wA.bounds(); // Rect(10, 48 - 260, 1872)
+wA.boundsCenterY(); // 960
+Math.abs(wA.boundsCenterY() - device.width / 2) / device.width; // 0
+
+wB.bounds(); // Rect(150, 96 - 1020, 1820)
+wB.boundsCenterY(); // 958
+Math.abs(wB.boundsCenterY() - device.width / 2) / device.width; /* 约为 0.001 . */
+
+wC.bounds(); // Rect(266, 1400 - 356, 1600)
+wC.boundsCenterY(); // 1500
+Math.abs(wC.boundsCenterY() - device.width / 2) / device.width; /* 约为 0.281 . */
+CopyErrorCopied
+screenCenterY(true, 0) 是一个控件矩形中心点选择器, 可以匹配控件 wA, 参数 0 表示严格纵向居中, 不允许丝毫误差, true 表示正常筛选, 如果为 false, 表示反向筛选, 即筛选不满足严格纵向居中的控件.
+
+screenCenterY(true, 0.1) 也是一个控件矩形中心点选择器, 可以匹配控件 wA 和 wB, 因为 wA 是严格纵向居中的, wB 的居中误差约为 0.001, 小于指定的 0.1, wC 的居中误差过大, 因此未能被筛选.
+
+拾取选择器 示例:
+
+pickup(screenCenterY(0.1), '@');
+pickup({ screenCenterY: 0.1 }, '@');
+CopyErrorCopied
+screenCenterY(b)
+6.2.0 Global
+
+b { boolean } - Y 坐标是否居中
+returns { UiSelector }
+控件矩形 (Rect) 的中心点选择器.
+
+筛选条件说明: 控件矩形中心点 Y 坐标与屏幕中点 Y 坐标的差值是否在误差容限内的情况与指定参数 (b) 相符
+关联控件属性: [ boundsCenterY / bounds ]
+UiSelector#screenCenterY(b, 0.016) 的重载方法.
+
+screenCenterY(tolerance)
+6.2.0 Global
+
+tolerance { number } - 居中误差容限
+returns { UiSelector }
+控件矩形 (Rect) 的中心点选择器.
+
+筛选条件说明: 控件矩形中心点 Y 坐标与屏幕中点 Y 坐标的差值在误差容限内
+关联控件属性: [ boundsCenterY / bounds ]
+UiSelector#screenCenterY(true, tolerance) 的重载方法.
+
+screenCenterY()
+6.2.0 Global
+
+returns { UiSelector }
+控件矩形 (Rect) 的中心点选择器.
+
+筛选条件说明: 控件矩形中心点 Y 坐标与屏幕中点 Y 坐标的差值不大于 0.016
+关联控件属性: [ boundsCenterY / bounds ]
+UiSelector#screenCenterY(true, 0.016) 的重载方法.
+
+[m#] screenCoverage
+screenCoverage(min)
+6.2.0 Global
+
+min { number } - 矩形可视化部分的空间占比最小值
+returns { UiSelector }
+控件矩形 (Rect) 的空间选择器.
+
+筛选条件说明: 控件矩形可视化部分的空间占比 (即屏幕覆盖率) 满足指定的参数
+关联控件属性: [ boundsWidth / boundsHeight / bounds ]
+例如对于以下 5 个控件:
+
+device.width; // 1080
+device.height; // 1920
+
+wA.bounds(); // Rect(0, 0 - 1080, 1896)
+(wA.width() * wA.height()) / (device.width * device.height); // 0.9875
+
+wB.bounds(); // Rect(150, 96 - 1020, 1820)
+(wB.width() * wB.height()) / (device.width * device.height); /* 约为 0.723 .*/
+
+wC.bounds(); /* Rect(-2000, -1400 - 80, 1920), 屏幕覆盖率约为 7.4% . */
+wD.bounds(); /* Rect(-200, 0 - 1080, 1920), 屏幕覆盖率为 100% . */
+wE.bounds(); /* Rect(20, 30 - 840, 4000), 屏幕覆盖率约为 74.7% . */
+CopyErrorCopied
+screenCoverage(0.95) 是一个控件矩形空间选择器, 可以匹配控件 wA 和 wD, 参数 0.95 表示可视化部分的空间占比不小于 95%, wD 较为特殊, 它的左边界为负数, 表示左边界超出屏幕可视化区域, 因此计算时按 0 处理.
+
+同样特殊的, 还有 wC 及 wE.
+wC 的左边界及上边界均为负数, 超出了屏幕可视化区域, 计算面积时均按 0 处理:
+
+/* (right - left) * (bottom - top) */
+(80 - 0) * (1920 - 0)
+CopyErrorCopied
+wE 的下边界为 4000, 大于示例中的设备高度 1920, 超出了屏幕可视化区域, 计算面积时按设备高度 1920 处理:
+
+/* (right - left) * (bottom - top) */
+(840 - 20) * (1920 - 30)
+CopyErrorCopied
+因此 5 个控件中, wC 的屏幕覆盖率是最低的, 对于选择器 screenCoverage(0.7), 除 wC 外的 4 个控件均可被筛选.
+
+拾取选择器 示例:
+
+pickup(screenCoverage(0.7), '@');
+pickup({ screenCoverage: 0.7 }, '@');
+CopyErrorCopied
+screenCoverage()
+6.2.0 Global
+
+returns { UiSelector }
+控件矩形 (Rect) 的空间选择器.
+
+筛选条件说明: 控件矩形可视化部分的屏幕占比不小于 94.8%
+关联控件属性: [ boundsWidth / boundsHeight / bounds ]
+UiSelector#screenCoverage(0.948) 的重载方法.
+
+[m#] algorithm
+algorithm(str)
+Global
+
+str { string }
+returns { UiSelector }
+选择器的算法配置器.
+
+配置器说明: 用于配置在检索窗口控件时使用的遍历方式
+配置选项 (非大小写敏感):
+DFS - 深度优先搜索 (默认)
+BFS - 广度优先搜索
+关联控件属性: [ 无 ]
+console.log('DFS 搜索耗时: ' +
+    recorder(() => text('hi').algorithm('DFS').findOnce()));
+console.log('BFS 搜索耗时: ' +
+    recorder(() => text('hi').algorithm('BFS').findOnce()));
+CopyErrorCopied
+BFS 在控件的 深度 较低或 控件层级 总数较少时, 可能会提升部分搜索效率.
+
+拾取选择器 示例:
+
+pickup(algorithm('BFS'), '@');
+pickup({ algorithm: 'BFS' }, '@');
+CopyErrorCopied
+[m#] action
+action(...actions)
+6.2.0 Global
+
+actions { ...string[] } - 控件行为 ID
+returns { UiSelector }
+控件行为 选择器.
+
+筛选条件说明: 控件支持指定的全部行为参数
+关联控件属性: [ actionNames / hasAction ]
+一个控件可能支持多种控件行为, 如点击, 长按, 设置文本等, 每个行为对应一个控件行为 ID, 如点击的 ID 为 ACTION_CLICK, 设置文本的 ID 为 ACTION_SET_TEXT, 更多控件行为 ID 可参阅 控件节点行为 章节的 行为 ID 表格.
+
+action('ACTION_SET_TEXT') 是一个控件行为选择器, 要求控件满足支持设置文本的条件.
+
+action('ACTION_CLICK') 也是一个控件行为选择器, 要求控件满足支持点击的条件.
+
+参数中的 'ACTION_' 前缀可省略, 即 action('SET_TEXT') 与 action('ACTION_SET_TEXT') 等价.
+
+action 选择器支持 变长参数, action('SET_TEXT', 'CLICK') 选择器则要求控件同时满足支持设置文本和支持点击的条件.
+
+拾取选择器 示例:
+
+pickup(action('SET_TEXT'), '@');
+pickup({ action: 'SET_TEXT' }, '@');
+
+pickup(action('SET_TEXT', 'CLICK'), '@');
+pickup({ action: [ 'SET_TEXT', 'CLICK' ] }, '@');
+CopyErrorCopied
+[m#] filter
+filter(f)
+Global
+
+f { (w: UiObject) => boolean } - 过滤器
+returns { UiSelector }
+过滤器选择器, 将过滤器作为测试条件直接进行控件筛选.
+
+筛选条件说明: 控件可通过过滤器测试条件
+关联控件属性: [ 无 ]
+filter 选择器相当于高度自定义的条件筛选器, 它可以实现更具体更符合特定需求的控件筛选.
+
+filter(w => w.text().length >= 5); /* 筛选文本长度不小于 5 的控件. */
+filter(w => w.top() < cY(0.5) && w.width() > cX(0.9)); /* 筛选控件矩形上边界位于屏幕上半部分且宽度大于屏幕宽度 90% 的控件. */
+filter(w => w.childCount() >= 2); /* 筛选至少有 2 个子节点的控件. */
+CopyErrorCopied
+拾取选择器 示例:
+
+pickup(filter(w => w.childCount() >= 2), '@');
+pickup({ filter: w => w.childCount() >= 2 }, '@');
+CopyErrorCopied
+[m#] hasChildren
+hasChildren(b?)
+6.2.0 Overload [1-2]/2 Global
+
+[ b = true ] { boolean }
+returns { UiSelector }
+控件子节点存在状态选择器.
+
+筛选条件说明: 控件的子节点存在状态与指定参数相符
+关联控件属性: [ hasChildren / childCount ]
+例如对于以下控件:
+
+/* 表示控件存在至少一个子节点, 即控件不是叶子结点. */
+w.hasChildren(); // true
+CopyErrorCopied
+hasChildren() 及 hasChildren(true) 均可匹配控件 w.
+
+hasChildren() 选择器相当于 filter(w => w.childCount() > 0) 选择器.
+
+拾取选择器 示例:
+
+pickup(hasChildren(), '@');
+pickup({ hasChildren: [] }, '@');
+pickup({ hasChildren: null }, '@'); /* 不推荐. */
+
+pickup(hasChildren(true), '@');
+pickup({ hasChildren: true }, '@');
+CopyErrorCopied
+[m#] checkable
+checkable(b?)
+Overload [1-2]/2 Global
+
+[ b = true ] { boolean }
+returns { UiSelector }
+控件勾选可用性选择器.
+
+筛选条件说明: 控件的勾选可用性与指定参数相符
+关联控件属性: checkable
+例如对于以下控件:
+
+/* 表示控件可被选中. */
+w.checkable(); // true
+CopyErrorCopied
+checkable() 及 checkable(true) 均可匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(checkable(), '@');
+pickup({ checkable: [] }, '@');
+pickup({ checkable: null }, '@'); /* 不推荐. */
+
+pickup(checkable(true), '@');
+pickup({ checkable: true }, '@');
+CopyErrorCopied
+[m#] checked
+checked(b?)
+Overload [1-2]/2 Global
+
+[ b = true ] { boolean }
+returns { UiSelector }
+控件勾选状态选择器.
+
+筛选条件说明: 控件的勾选状态与指定参数相符
+关联控件属性: checked
+例如对于以下控件:
+
+/* 表示控件已被选中. */
+w.checked(); // true
+CopyErrorCopied
+checked() 及 checked(true) 均可匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(checked(), '@');
+pickup({ checked: [] }, '@');
+pickup({ checked: null }, '@'); /* 不推荐. */
+
+pickup(checked(true), '@');
+pickup({ checked: true }, '@');
+CopyErrorCopied
+[m#] focusable
+focusable(b?)
+Overload [1-2]/2 Global
+
+[ b = true ] { boolean }
+returns { UiSelector }
+控件聚焦可用性选择器.
+
+筛选条件说明: 控件的聚焦可用性与指定参数相符
+关联控件属性: focusable
+例如对于以下控件:
+
+/* 表示控件可被聚焦. */
+w.focusable(); // true
+CopyErrorCopied
+focusable() 及 focusable(true) 均可匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(focusable(), '@');
+pickup({ focusable: [] }, '@');
+pickup({ focusable: null }, '@'); /* 不推荐. */
+
+pickup(focusable(true), '@');
+pickup({ focusable: true }, '@');
+CopyErrorCopied
+[m#] focused
+focused(b?)
+Overload [1-2]/2 Global
+
+[ b = true ] { boolean }
+returns { UiSelector }
+控件聚焦状态选择器.
+
+筛选条件说明: 控件的聚焦状态与指定参数相符
+关联控件属性: focused
+例如对于以下控件:
+
+/* 表示控件已被聚焦. */
+w.focused(); // true
+CopyErrorCopied
+focused() 及 focused(true) 均可匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(focused(), '@');
+pickup({ focused: [] }, '@');
+pickup({ focused: null }, '@'); /* 不推荐. */
+
+pickup(focused(true), '@');
+pickup({ focused: true }, '@');
+CopyErrorCopied
+[m#] visibleToUser
+visibleToUser(b?)
+Overload [1-2]/2 Global
+
+[ b = true ] { boolean }
+returns { UiSelector }
+控件对用户可见状态选择器.
+
+筛选条件说明: 控件的对用户可见状态与指定参数相符
+关联控件属性: visibleToUser
+例如对于以下控件:
+
+/* 表示控件对用户可见. */
+w.visibleToUser(); // true
+CopyErrorCopied
+visibleToUser() 及 visibleToUser(true) 均可匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(visibleToUser(), '@');
+pickup({ visibleToUser: [] }, '@');
+pickup({ visibleToUser: null }, '@'); /* 不推荐. */
+
+pickup(visibleToUser(true), '@');
+pickup({ visibleToUser: true }, '@');
+CopyErrorCopied
+[m#] accessibilityFocused
+accessibilityFocused(b?)
+Overload [1-2]/2 Global
+
+[ b = true ] { boolean }
+returns { UiSelector }
+控件获取无障碍焦点状态选择器.
+
+筛选条件说明: 控件的获取无障碍焦点状态与指定参数相符
+关联控件属性: accessibilityFocused
+例如对于以下控件:
+
+/* 表示控件支持无障碍聚焦行为. */
+w.accessibilityFocused(); // true
+CopyErrorCopied
+accessibilityFocused() 及 accessibilityFocused(true) 均可匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(accessibilityFocused(), '@');
+pickup({ accessibilityFocused: [] }, '@');
+pickup({ accessibilityFocused: null }, '@'); /* 不推荐. */
+
+pickup(accessibilityFocused(true), '@');
+pickup({ accessibilityFocused: true }, '@');
+CopyErrorCopied
+[m#] selected
+selected(b?)
+Overload [1-2]/2 Global
+
+[ b = true ] { boolean }
+returns { UiSelector }
+控件选中状态选择器.
+
+筛选条件说明: 控件的选中状态与指定参数相符
+关联控件属性: selected
+例如对于以下控件:
+
+/* 表示控件支持选中行为. */
+w.selected(); // true
+CopyErrorCopied
+selected() 及 selected(true) 均可匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(selected(), '@');
+pickup({ selected: [] }, '@');
+pickup({ selected: null }, '@'); /* 不推荐. */
+
+pickup(selected(true), '@');
+pickup({ selected: true }, '@');
+CopyErrorCopied
+[m#] clickable
+clickable(b?)
+Overload [1-2]/2 Global
+
+[ b = true ] { boolean }
+returns { UiSelector }
+控件点击可用性选择器.
+
+筛选条件说明: 控件的点击可用性与指定参数相符
+关联控件属性: clickable
+例如对于以下控件:
+
+/* 表示控件支持点击行为. */
+w.clickable(); // true
+CopyErrorCopied
+clickable() 及 clickable(true) 均可匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(clickable(), '@');
+pickup({ clickable: [] }, '@');
+pickup({ clickable: null }, '@'); /* 不推荐. */
+
+pickup(clickable(true), '@');
+pickup({ clickable: true }, '@');
+CopyErrorCopied
+[m#] longClickable
+longClickable(b?)
+Overload [1-2]/2 Global
+
+[ b = true ] { boolean }
+returns { UiSelector }
+控件长按可用性选择器.
+
+筛选条件说明: 控件的长按可用性与指定参数相符
+关联控件属性: longClickable
+例如对于以下控件:
+
+/* 表示控件支持长按行为. */
+w.longClickable(); // true
+CopyErrorCopied
+longClickable() 及 longClickable(true) 均可匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(longClickable(), '@');
+pickup({ longClickable: [] }, '@');
+pickup({ longClickable: null }, '@'); /* 不推荐. */
+
+pickup(longClickable(true), '@');
+pickup({ longClickable: true }, '@');
+CopyErrorCopied
+[m#] enabled
+enabled(b?)
+Overload [1-2]/2 Global
+
+[ b = true ] { boolean }
+returns { UiSelector }
+控件启用状态选择器.
+
+筛选条件说明: 控件的启用状态与指定参数相符
+关联控件属性: enabled
+例如对于以下控件:
+
+/* 表示控件是启用的 (未被禁用的). */
+w.enabled(); // true
+CopyErrorCopied
+enabled() 及 enabled(true) 均可匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(enabled(), '@');
+pickup({ enabled: [] }, '@');
+pickup({ enabled: null }, '@'); /* 不推荐. */
+
+pickup(enabled(true), '@');
+pickup({ enabled: true }, '@');
+CopyErrorCopied
+[m#] password
+password(b?)
+Overload [1-2]/2 Global
+
+[ b = true ] { boolean }
+returns { UiSelector }
+控件密码型状态选择器.
+
+筛选条件说明: 控件的密码型状态与指定参数相符
+关联控件属性: password
+例如对于以下控件:
+
+/* 表示控件是密码型控件. */
+w.password(); // true
+CopyErrorCopied
+password() 及 password(true) 均可匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(password(), '@');
+pickup({ password: [] }, '@');
+pickup({ password: null }, '@'); /* 不推荐. */
+
+pickup(password(true), '@');
+pickup({ password: true }, '@');
+CopyErrorCopied
+[m#] scrollable
+scrollable(b?)
+Overload [1-2]/2 Global
+
+[ b = true ] { boolean }
+returns { UiSelector }
+控件滚动可用性选择器.
+
+筛选条件说明: 控件的滚动可用性与指定参数相符
+关联控件属性: scrollable
+例如对于以下控件:
+
+/* 表示控件可滚动. */
+w.scrollable(); // true
+CopyErrorCopied
+scrollable() 及 scrollable(true) 均可匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(scrollable(), '@');
+pickup({ scrollable: [] }, '@');
+pickup({ scrollable: null }, '@'); /* 不推荐. */
+
+pickup(scrollable(true), '@');
+pickup({ scrollable: true }, '@');
+CopyErrorCopied
+[m#] editable
+editable(b?)
+Overload [1-2]/2 Global
+
+[ b = true ] { boolean }
+returns { UiSelector }
+控件编辑可用性选择器.
+
+筛选条件说明: 控件的编辑可用性与指定参数相符
+关联控件属性: editable
+例如对于以下控件:
+
+/* 表示控件可编辑. */
+w.editable(); // true
+CopyErrorCopied
+editable() 及 editable(true) 均可匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(editable(), '@');
+pickup({ editable: [] }, '@');
+pickup({ editable: null }, '@'); /* 不推荐. */
+
+pickup(editable(true), '@');
+pickup({ editable: true }, '@');
+CopyErrorCopied
+[m#] contentValid
+contentValid(b?)
+Overload [1-2]/2 Global
+
+[ b = true ] { boolean }
+returns { UiSelector }
+控件内容有效状态选择器.
+
+筛选条件说明: 控件的内容有效的状态与指定参数相符
+关联控件属性: isContentValid
+例如对于以下控件:
+
+/* 表示控件是内容有效的. */
+w.isContentValid(); // true
+CopyErrorCopied
+contentValid() 及 contentValid(true) 均可匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(contentValid(), '@');
+pickup({ contentValid: [] }, '@');
+pickup({ contentValid: null }, '@'); /* 不推荐. */
+
+pickup(contentValid(true), '@');
+pickup({ contentValid: true }, '@');
+CopyErrorCopied
+[m#] contextClickable
+contextClickable(b?)
+Overload [1-2]/2 Global
+
+[ b = true ] { boolean }
+returns { UiSelector }
+控件上下文点击有效性选择器.
+
+筛选条件说明: 控件的上下文点击有效性与指定参数相符
+关联控件属性: isContextClickable
+例如对于以下控件:
+
+/* 表示控件支持上下文点击行为. */
+w.isContextClickable(); // true
+CopyErrorCopied
+contextClickable() 及 contextClickable(true) 均可匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(contextClickable(), '@');
+pickup({ contextClickable: [] }, '@');
+pickup({ contextClickable: null }, '@'); /* 不推荐. */
+
+pickup(contextClickable(true), '@');
+pickup({ contextClickable: true }, '@');
+CopyErrorCopied
+[m#] multiLine
+multiLine(b?)
+Overload [1-2]/2 Global
+
+[ b = true ] { boolean }
+returns { UiSelector }
+控件多行文本编辑有效性选择器.
+
+筛选条件说明: 控件的多行文本编辑的有效性与指定参数相符
+关联控件属性: isMultiLine
+例如对于以下控件:
+
+/* 表示控件是文本可编辑的, 且支持多行编辑. */
+w.isMultiLine(); // true
+CopyErrorCopied
+multiLine() 及 multiLine(true) 均可匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(multiLine(), '@');
+pickup({ multiLine: [] }, '@');
+pickup({ multiLine: null }, '@'); /* 不推荐. */
+
+pickup(multiLine(true), '@');
+pickup({ multiLine: true }, '@');
+CopyErrorCopied
+[m#] dismissable
+dismissable(b?)
+Overload [1-2]/2 Global
+
+[ b = true ] { boolean }
+returns { UiSelector }
+控件消隐有效性选择器.
+
+筛选条件说明: 控件的消隐有效性与指定参数相符
+关联控件属性: isDismissable
+例如对于以下控件:
+
+/* 表示控件可被消隐. */
+w.isDismissable(); // true
+CopyErrorCopied
+dismissable() 及 dismissable(true) 均可匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(dismissable(), '@');
+pickup({ dismissable: [] }, '@');
+pickup({ dismissable: null }, '@'); /* 不推荐. */
+
+pickup(dismissable(true), '@');
+pickup({ dismissable: true }, '@');
+CopyErrorCopied
+[m#] depth
+depth(d)
+Global
+
+d { number }
+returns { UiSelector }
+控件的 控件层级 深度数值选择器.
+
+筛选条件说明: 控件的控件层级深度与指定参数相符
+关联控件属性: depth
+例如对于以下控件:
+
+w.depth(); // 5
+CopyErrorCopied
+depth(5) 是一个控件数值选择器, 可以匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(depth(5), '@');
+pickup({ depth: 5 }, '@');
+CopyErrorCopied
+[m#] rowCount
+rowCount(d)
+Global
+
+d { number }
+returns { UiSelector }
+控件的 信息集控件 的行数数值选择器.
+
+筛选条件说明: 控件的信息集控件行数与指定参数相符
+关联控件属性: rowCount
+例如对于以下控件:
+
+w.rowCount(); // 5
+CopyErrorCopied
+rowCount(5) 是一个控件数值选择器, 可以匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(rowCount(5), '@');
+pickup({ rowCount: 5 }, '@');
+CopyErrorCopied
+[m#] columnCount
+columnCount(d)
+Global
+
+d { number }
+returns { UiSelector }
+控件深度数值选择器.
+
+筛选条件说明: 控件的控件层级深度与指定参数相符
+关联控件属性: columnCount
+例如对于以下控件:
+
+w.columnCount(); // 5
+CopyErrorCopied
+columnCount(5) 是一个控件数值选择器, 可以匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(columnCount(5), '@');
+pickup({ columnCount: 5 }, '@');
+CopyErrorCopied
+[m#] row
+row(d)
+Global
+
+d { number }
+returns { UiSelector }
+控件的 子项信息集控件 所在行的索引数值选择器.
+
+筛选条件说明: 控件的子项信息集控件所在行的索引数值与指定参数相符
+关联控件属性: row
+例如对于以下控件:
+
+w.row(); // 5
+CopyErrorCopied
+row(5) 是一个控件数值选择器, 可以匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(row(5), '@');
+pickup({ row: 5 }, '@');
+CopyErrorCopied
+[m#] column
+column(d)
+Global
+
+d { number }
+returns { UiSelector }
+控件的 子项信息集控件 所在列的索引数值选择器.
+
+筛选条件说明: 控件的子项信息集控件所在列的索引值与指定参数相符
+关联控件属性: column
+例如对于以下控件:
+
+w.column(); // 5
+CopyErrorCopied
+column(5) 是一个控件数值选择器, 可以匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(column(5), '@');
+pickup({ column: 5 }, '@');
+CopyErrorCopied
+[m#] rowSpan
+rowSpan(d)
+Global
+
+d { number }
+returns { UiSelector }
+控件的 子项信息集控件 纵跨的行数数值选择器.
+
+筛选条件说明: 控件的子项信息集控件纵跨的行数与指定参数相符
+关联控件属性: rowSpan
+例如对于以下控件:
+
+w.rowSpan(); // 5
+CopyErrorCopied
+rowSpan(5) 是一个控件数值选择器, 可以匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(rowSpan(5), '@');
+pickup({ rowSpan: 5 }, '@');
+CopyErrorCopied
+[m#] columnSpan
+columnSpan(d)
+Global
+
+d { number }
+returns { UiSelector }
+控件的 子项信息集控件 横跨的列数数值选择器.
+
+筛选条件说明: 控件的子项信息集控件横跨的列数与指定参数相符
+关联控件属性: columnSpan
+例如对于以下控件:
+
+w.columnSpan(); // 5
+CopyErrorCopied
+columnSpan(5) 是一个控件数值选择器, 可以匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(columnSpan(5), '@');
+pickup({ columnSpan: 5 }, '@');
+CopyErrorCopied
+[m#] drawingOrder
+drawingOrder(order)
+6.2.0 Global
+
+order { number } - 控件视图绘制次序
+returns { UiSelector }
+控件视图绘制次序数值选择器.
+
+筛选条件说明: 控件视图绘制次序与指定参数相符
+关联控件属性: drawingOrder
+例如对于以下控件:
+
+w.drawingOrder(); // 23
+CopyErrorCopied
+drawingOrder(23) 可以匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(drawingOrder(23), '@');
+pickup({ drawingOrder: 23 }, '@');
+CopyErrorCopied
+[m#] indexInParent
+indexInParent(d)
+Global
+
+d { number }
+returns { UiSelector }
+控件在其父控件索引数值选择器.
+
+筛选条件说明: 控件在其父控件的索引值与指定参数相符
+关联控件属性: indexInParent
+例如对于以下控件:
+
+w.indexInParent(); // 5
+CopyErrorCopied
+indexInParent(5) 是一个控件数值选择器, 可以匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(indexInParent(5), '@');
+pickup({ indexInParent: 5 }, '@');
+CopyErrorCopied
+[m#] childCount
+childCount(d)
+6.2.0 Global
+
+d { number }
+returns { UiSelector }
+控件子节点数量数值选择器.
+
+筛选条件说明: 控件的子节点数量与指定参数相符
+关联控件属性: childCount
+例如对于以下控件:
+
+w.childCount(); // 5
+CopyErrorCopied
+childCount(5) 是一个控件数值选择器, 可以匹配控件 w.
+
+拾取选择器 示例:
+
+pickup(childCount(5), '@');
+pickup({ childCount: 5 }, '@');
+CopyErrorCopied
+[m#] minChildCount
+minChildCount(min)
+6.2.0 Global
+
+min { number } - 控件子节点数量最小值
+returns { UiSelector }
+控件子节点数量数值选择器.
+
+筛选条件说明: 控件的子节点数量与指定参数限制相符
+关联控件属性: childCount
+例如对于以下控件:
+
+wA.childCount(); // 0
+wB.childCount(); // 3
+wB.childCount(); // 5
+CopyErrorCopied
+minChildCount(2) 是一个控件数值选择器, 可以匹配控件 wB 和 wC.
+
+拾取选择器 示例:
+
+pickup(minChildCount(2), '@');
+pickup({ minChildCount: 2 }, '@');
+CopyErrorCopied
+[m#] maxChildCount
+maxChildCount(max)
+6.2.0 Global
+
+max { number } - 控件子节点数量最大值
+returns { UiSelector }
+控件子节点数量数值选择器.
+
+筛选条件说明: 控件的子节点数量与指定参数限制相符
+关联控件属性: childCount
+例如对于以下控件:
+
+wA.childCount(); // 0
+wB.childCount(); // 3
+wB.childCount(); // 5
+CopyErrorCopied
+maxChildCount(4) 是一个控件数值选择器, 可以匹配控件 wA 和 wB.
+
+拾取选择器 示例:
+
+pickup(maxChildCount(4), '@');
+pickup({ maxChildCount: 4 }, '@');
+CopyErrorCopied
+[m#] findOnce
+findOnce()
+Global Overload 1/2 A11Y
+
+returns { UiObject | null }
+根据选择器条件筛选控件.
+筛选结果为单个控件, 不存在任何符合筛选条件的控件时, 返回 null.
+
+特性:
+
+阻塞筛选 - [ × ]
+集合结果 - [ × ]
+let sel = text('hello').boundsCenterY(0.3);
+let w = sel.findOnce();
+CopyErrorCopied
+上述示例中, w 表示符合筛选条件的首个控件 (可能为 null).
+
+findOnce(index)
+Global Overload 2/2 A11Y
+
+index { number } - 控件索引
+returns { UiObject | null }
+根据选择器条件筛选控件.
+筛选结果为索引参数指定的单个控件, 不存在时返回 null.
+
+特性:
+
+阻塞筛选 - [ × ]
+集合结果 - [ × ]
+let sel = text('hello').boundsCenterY(0.3);
+let wA = sel.findOnce();
+let wB = sel.findOnce(0);
+let wC = sel.findOnce(4);
+CopyErrorCopied
+上述示例中, wB 与 wA 等价, 表示符合筛选条件的首个 (第 1 个) 控件 (可能为 null).
+wC 表示第 5 个符合筛选条件的控件 (可能为 null).
+
+[m#] exists
+exists()
+Global A11Y
+
+returns { boolean }
+根据选择器条件判断是否存在满足筛选条件的控件.
+
+相当于 UiSelector#findOnce() !== null.
+
+[m#] find
+find()
+Global A11Y
+
+returns { UiObjectCollection }
+根据选择器条件筛选全部符合筛选条件的控件.
+筛选结果为 控件集合, 不存在任何符合筛选条件的控件时, 返回空集合.
+
+特性:
+
+阻塞筛选 - [ × ]
+集合结果 - [ √ ]
+let sel = text('hello').boundsCenterY(0.3);
+let wc = sel.find();
+wc.forEach(w => console.log(w.centerY()));
+CopyErrorCopied
+上述示例中, wc 表示符合筛选条件的控件集合.
+
+[m#] findOne
+findOne(timeout)
+Global Overload 1/2 A11Y Non-UI
+
+returns { UiObject | null }
+根据选择器条件持续筛选控件, 直到出现符合筛选条件的控件或筛选超时.
+筛选结果为单个控件, 指定时限内不存在任何符合筛选条件的控件时, 返回 null.
+
+特性:
+
+阻塞筛选 - [ √ ]
+集合结果 - [ × ]
+let sel = text('hello').boundsCenterY(0.3);
+let w = sel.findOne(3e3); /* 3000 毫秒, 即 3 秒. */
+console.log(w.centerY());
+CopyErrorCopied
+上述示例中, w 表示 3 秒内符合筛选条件的首个控件, 超时则为 null.
+
+findOne()
+Global Overload 2/2 A11Y Non-UI DEPRECATED
+
+returns { UiObject }
+根据选择器条件持续筛选控件, 直到出现符合筛选条件的控件.
+意味着此方法可能导致脚本 永久阻塞.
+筛选结果为单个控件.
+
+特性:
+
+阻塞筛选 - [ √ ]
+集合结果 - [ × ]
+此方法相当于 UiSelector#findOne(-1).
+因 findOne() 易造成歧义及混淆, 因此被弃用, 建议使用 findOne(-1) 或 untilFindOne() 替代.
+
+let sel = text('hello').boundsCenterY(0.3);
+let w = sel.findOne();
+console.log(w.centerY());
+CopyErrorCopied
+上述示例中, w 表示符合筛选条件的首个控件.
+第三行 console.log(w.centerY()); 可能永远无法执行, 除非 sel.findOne() 筛选成功解除阻塞.
+
+[m#] untilFindOne
+untilFindOne()
+Global A11Y Non-UI
+
+returns { UiObject }
+根据选择器条件持续筛选控件, 直到出现符合筛选条件的控件.
+意味着此方法可能导致脚本 永久阻塞.
+筛选结果为单个控件.
+
+特性:
+
+阻塞筛选 - [ √ ]
+集合结果 - [ × ]
+此方法相当于 UiSelector#findOne(-1).
+
+let sel = text('hello').boundsCenterY(0.3);
+let w = sel.untilFindOne();
+console.log(w.centerY());
+CopyErrorCopied
+上述示例中, w 表示符合筛选条件的首个控件.
+第三行 console.log(w.centerY()); 可能永远无法执行, 除非 sel.untilFindOne() 筛选成功解除阻塞.
+
+[m#] untilFind
+untilFind()
+Global A11Y Non-UI
+
+returns { UiObjectCollection }
+根据选择器条件持续筛选控件, 直到出现符合筛选条件的控件.
+意味着此方法可能导致脚本 永久阻塞.
+筛选结果为控件集合.
+
+特性:
+
+阻塞筛选 - [ √ ]
+集合结果 - [ √ ]
+let sel = text('hello').boundsCenterY(0.3);
+let wc = sel.untilFind();
+console.log(wc.length);
+CopyErrorCopied
+上述示例中, w 表示符合筛选条件的首个控件.
+第三行 console.log(wc.length); 可能永远无法执行, 除非 sel.untilFind() 筛选成功解除阻塞.
+
+[m#] waitFor
+waitFor()
+Global A11Y Non-UI DEPRECATED
+
+returns { UiObjectCollection }
+根据选择器条件持续筛选控件, 直到出现符合筛选条件的控件.
+意味着此方法可能导致脚本 永久阻塞.
+筛选结果为控件集合.
+
+特性:
+
+阻塞筛选 - [ √ ]
+集合结果 - [ √ ]
+UiSelector#untilFind 的别名方法.
+
+因 waitFor() 易造成歧义及混淆, 因此被弃用, 建议使用 untilFind() 替代.
+
+[m#] performAction
+用于执行指定的控件行为.
+在 控件节点行为 章节已详细描述相关内容, 此处仅注明方法签名, 相关内容将不再赘述.
+
+performAction(action, ...arguments)
+Global A11Y
+
+action { number } - 行为的唯一标志符 (Action ID)
+arguments { ...ActionArgument[] } - 行为参数, 用于给行为传递参数
+returns { boolean } - 是否行为已执行且执行过程中无异常
+[m#] click
+click()
+A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 点击 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险, 因此此方法不建议使用.
+
+注: 此方法不是全局的, 它被 automator.click 替代.
+
+[m#] longClick
+longClick()
+A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 长按 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险, 因此此方法不建议使用.
+
+注: 此方法不是全局的, 它被 automator.longClick 替代.
+
+[m#] accessibilityFocus
+accessibilityFocus()
+Global A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 获取无障碍焦点 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] clearAccessibilityFocus
+clearAccessibilityFocus()
+Global A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 清除无障碍焦点 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] focus
+focus()
+Global A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 获取焦点 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] clearFocus
+clearFocus()
+Global A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 清除焦点 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] dragStart
+dragStart()
+6.2.0 Global A11Y API>=32
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 拖放开始 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] dragDrop
+dragDrop()
+6.2.0 Global A11Y API>=32
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 拖放放下 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] dragCancel
+dragCancel()
+6.2.0 Global A11Y API>=32
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 拖放取消 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] imeEnter
+imeEnter()
+6.2.0 Global A11Y API>=30
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 输入法 ENTER 键 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] moveWindow
+moveWindow(x, y)
+6.2.0 Global A11Y API>=26
+
+x { number } - X 坐标
+y { number } - Y 坐标
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 移动窗口到新位置 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] nextAtMovementGranularity
+nextAtMovementGranularity(granularity, isExtendSelection)
+6.2.0 Global A11Y
+
+granularity { number } - 粒度
+isExtendSelection { boolean } - 是否扩展选则文本
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 按粒度移至下一位置 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] nextHtmlElement
+nextHtmlElement(element)
+6.2.0 Global A11Y
+
+element { string } - 元素名称
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 按元素移至下一位置 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] pageLeft
+pageLeft()
+6.2.0 Global A11Y API>=29
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 使视窗左移的翻页 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] pageUp
+pageUp()
+6.2.0 Global A11Y API>=29
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 使视窗上移的翻页 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] pageRight
+pageRight()
+6.2.0 Global A11Y API>=29
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 使视窗右移的翻页 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] pageDown
+pageDown()
+6.2.0 Global A11Y API>=29
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 使视窗下移的翻页 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] pressAndHold
+pressAndHold()
+6.2.0 Global A11Y API>=30
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 按住 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] previousAtMovementGranularity
+previousAtMovementGranularity(granularity, isExtendSelection)
+6.2.0 Global A11Y
+
+granularity { number } - 粒度
+isExtendSelection { boolean } - 是否扩展选则文本
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 按粒度移至上一位置 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] previousHtmlElement
+previousHtmlElement(element)
+6.2.0 Global A11Y
+
+element { string } - 元素名称
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 按元素移至上一位置 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] showTextSuggestions
+showTextSuggestions()
+6.2.0 Global A11Y API>=33
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 显示文本建议 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] showTooltip
+showTooltip()
+6.2.0 Global A11Y API>=28
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 显示工具提示信息 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] hideTooltip
+hideTooltip()
+6.2.0 Global A11Y API>=28
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 隐藏工具提示信息 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] show
+show()
+Global A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 显示在视窗内 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] dismiss
+dismiss()
+Global A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 消隐 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] copy
+copy()
+Global A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 复制文本 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] cut
+cut()
+Global A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 剪切文本 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] paste
+paste()
+Global A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 粘贴文本 ] 行为.
+
+当使用全局方法 paste() 时, 相当于 untilFind().paste(), untilFind() 前无筛选条件, 因此 untilFind() 将得到窗口全部控件的集合, 集合中的所有控件将全部执行一次 paste().
+然而实际执行全局方法 paste() 时, 往往只有一个控件执行了粘贴行为, 并非所有控件都执行一遍.
+这是因为控件 w 完成粘贴行为的前提, 是它处于聚焦状态 (w.focused() 为 true).
+在一个活动窗口中, 往往最多只有一个控件处于聚焦状态, 因此只有该控件可以完成粘贴行为.
+如果需要所有的文本编辑控件全部完成粘贴行为, 可参考如下代码:
+
+let wc = className('EditText').find();
+wc.forEach((w) => {
+    w.focus();
+    w.paste();
+});
+wc.at(-1).clearFocus();
+CopyErrorCopied
+除了 w.paste(), w.setText(getClip()) 也可用于实现粘贴效果:
+
+className('EditText').find().forEach(w => w.setText(getClip()));
+CopyErrorCopied
+与 w.paste() 不同的是, w.setText() 不需要控件 w 处于聚焦状态.
+
+对已聚焦的文本编辑控件执行粘贴操作:
+
+focused().className('EditText').find().forEach(w => w.setText(getClip()));
+
+/* 拾取器写法, 效果同上. */
+pickup({
+    focused: true,
+    className: 'EditText',
+}, '[w]').forEach(w => w.setText(getClip()));
+CopyErrorCopied
+上述示例虽然使用了集合筛选, 但得到的控件集合中往往只有一个控件.
+
+[m#] select
+select()
+Global A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 选中 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] expand
+expand()
+Global A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 展开 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] collapse
+collapse()
+Global A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 折叠 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] scrollLeft
+scrollLeft()
+Global A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 使视窗左移的滚动 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] scrollUp
+scrollUp()
+A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 使视窗上移的滚动 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险, 因此此方法不建议使用.
+
+注: 此方法不是全局的, 它被 automator.scrollUp 替代.
+
+[m#] scrollRight
+scrollRight()
+Global A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 使视窗右移的滚动 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] scrollDown
+scrollDown()
+A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 使视窗下移的滚动 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险, 因此此方法不建议使用.
+
+注: 此方法不是全局的, 它被 automator.scrollDown 替代.
+
+[m#] scrollForward
+scrollForward()
+Global A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 使视窗前移的滚动 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] scrollBackward
+scrollBackward()
+Global A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 使视窗后移的滚动 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] scrollTo
+scrollTo(row, column)
+Global A11Y
+
+row { number } - 行序数
+column { number } - 列序数
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 将指定位置滚动至视窗内 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] contextClick
+contextClick()
+Global A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 上下文点击 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] setText
+setText(text)
+A11Y
+
+text { string } - 文本
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 设置文本 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险, 因此此方法不建议使用.
+
+注: 此方法不是全局的, 它被 automator.setText 替代.
+
+[m#] setSelection
+setSelection(start, end)
+Global A11Y
+
+start { number } - 开始位置
+end { number } - 结束位置
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 选择文本 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] clearSelection
+clearSelection()
+6.2.0 Global A11Y
+
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 取消选择文本 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] setProgress
+setProgress(progress)
+Global A11Y
+
+progress { number } - 进度值
+returns { boolean } - 是否行为已全部执行且执行过程中无异常
+根据选择器条件, 使用 untilFind 筛选得到控件集合, 对集合执行 [ 设置进度值 ] 行为.
+
+因 选择器行为 存在潜在的永久阻塞风险且全局行为缺少针对性, 因此此方法不建议使用.
+
+[m#] plus
+plus(selector)
+6.5.0
+
+selector { UiSelector } - 待拼接的选择器
+returns { UiSelector } - 拼接后的新选择器
+选择器拼接, 不改变原选择器.
+
+let selA = text('A').minTop(0.5);
+let selB = desc('B').maxHeight(0.5);
+let selPlused = selA.plus(selB);
+console.log(selPlused); // text("A").minTop(0.5).desc("B").maxHeight(0.5)
+console.log(selA); // text("A").minTop(0.5)
+CopyErrorCopied
+上述示例可见, plus 方法不改变 selA 的值.
+
+参阅: append 方法小节.
+
+[m#] append
+append(selector)
+6.5.0
+
+selector { UiSelector } - 待拼接的选择器
+returns { UiSelector } - 拼接后的新选择器
+选择器拼接, 且改变原选择器. 是一种 可变方法 (mutable method).
+
+let selA = text('A').minTop(0.5);
+let selB = desc('B').maxHeight(0.5);
+let selPlused = selA.append(selB);
+console.log(selPlused); // text("A").minTop(0.5).desc("B").maxHeight(0.5)
+console.log(selA); // text("A").minTop(0.5).desc("B").maxHeight(0.5)
+CopyErrorCopied
+上述示例可见, append 方法会改变 selA 的值.
+
+因此上述示例等价于下述示例:
+
+let selA = text('A').minTop(0.5);
+let selB = desc('B').maxHeight(0.5);
+selA.append(selB);
+console.log(selA); // text("A").minTop(0.5).desc("B").maxHeight(0.5)
+CopyErrorCopied
+参阅: plus 方法小节.
+
+[m] pickup
+拾取选择器, 简称拾取器, 是高度封装的混合形式选择器, 用于在筛选控件及处理结果过程中实现快捷操作.
+支持 [ 选择器多形式混合 / 控件罗盘 / 结果筛选 / 参化调用 ] 等.
+
+部分特性:
+
+pickup 已全局化, 支持全局使用.
+pickup 支持 UiObject 类型参数, 但只是将其作为根节点进行控件筛选, 而不能对其进行罗盘导航及结果筛选等操作.
+pickup 的内部实现引用了 detect 方法.
+pickup()
+6.2.0 Global Overload 1/17 A11Y
+
+returns { UiObject | null }
+无条件拾取器, 相当于 findOnce(), 此时得到的控件通常是活动窗口 depth 为 0 的控件.
+
+pickup().depth(); // 0
+CopyErrorCopied
+pickup(selector)
+6.2.0 Global Overload 2/17 A11Y
+
+selector { PickupSelector } - 混合选择器参数
+returns { any } - 筛选结果
+相当于 selector.findOnce().
+
+selector 参数支持 单一型选择器 (经典选择器 / 内容选择器 / 对象选择器) 和 混合型选择器:
+
+/* 经典选择器参数. */
+let selClassic = text('abc').clickable().centerX(0.5).boundsInside(0.2, 0.05, -1, -1).action('CLICK', 'SET_TEXT', 'LONG_CLICK');
+pickup(selClassic);
+
+/* 对象选择器参数. */
+let selObject = {
+    text: 'abc',
+    clickable: [], /* 或 clickable: true . */
+    centerX: 0.5,
+    boundsInside: [ 0.2, 0.05, -1, -1 ],
+    action: [ 'CLICK', 'SET_TEXT', 'LONG_CLICK' ],
+};
+pickup(selObject);
+
+/* 混合型选择器参数. */
+pickup([ 'abc', {
+    clickable: [], /* 或 clickable: true . */
+    centerX: 0.5,
+    boundsInside: [ 0.2, 0.05, -1, -1 ],
+    action: [ 'CLICK', 'SET_TEXT', 'LONG_CLICK' ],
+} ]);
+CopyErrorCopied
+pickup(selector, result)
+6.2.0 Global Overload 3/17 A11Y
+
+selector { PickupSelector } - 混合选择器参数
+result { PickupResult } - 结果筛选参数
+returns { any } - 筛选结果
+对 selector.findOnce() 根据 result 参数进行 结果筛选 或 参化调用.
+
+/* 结果筛选 - 文本. */
+
+pickup(textMatch(/ab?.+/), 'text'); /* 返回符合筛选条件控件的文本, 无符合条件的控件时返回空字符串 ("") . */
+
+/* 结果筛选 - 点. */
+
+pickup(clickable(true), 'point'); /* 返回符合筛选条件控件的坐标, 无符合条件的控件时返回 null . */
+pickup(clickable(true), '.'); /* 同上. */
+
+/* 参化调用 - 获取控件矩形 (Rect) . */
+
+pickup(clickable(true), 'bounds'); /* 空指针安全. */
+clickable(true).findOnce().bounds(); /* 效果同上, 但存在潜在的空指针异常. */
+
+/* 参化调用 - 设置文本. */
+
+pickup(className('EditText'), [ 'setText', 'hello' ]); /* 空指针安全. */
+className('EditText').findOnce().setText('hello'); /* 效果同上, 但存在潜在的空指针异常. */
+
+/* 参化调用 - 设置文本选区. */
+
+pickup(className('EditText'), [ 'setSelection', 1, 5 ]); /* 空指针安全. */
+className('EditText').findOnce().setSelection(1, 5); /* 效果同上, 但存在潜在的空指针异常. */
+CopyErrorCopied
+pickup(selector, compass)
+6.2.0 Global Overload 4/17 A11Y
+
+selector { PickupSelector } - 混合选择器参数
+compass { DetectCompass } - 控件罗盘参数
+returns { any } - 筛选结果
+对 selector.findOnce() 进行 罗盘定位.
+
+pickup(text('abc'), 'p3'); /* 空指针安全. */
+text('abc').findOnce().parent().parent().parent(); /* 效果同上, 但存在潜在的空指针异常. */
+CopyErrorCopied
+pickup(selector, compass, result)
+6.2.0 Global Overload 5/17 A11Y
+
+selector { PickupSelector } - 混合选择器参数
+compass { DetectCompass } - 控件罗盘参数
+result { PickupResult } - 结果筛选参数
+returns { any } - 筛选结果
+对 selector.findOnce() 进行 罗盘定位 后, 再进行 结果筛选 或 参化调用.
+
+pickup(text('abc'), 'p3', 'click'); /* 空指针安全. */
+text('abc').findOnce().parent().parent().parent().click(); /* 效果同上, 但存在潜在的空指针异常. */
+
+pickup(text('abc'), 's>1', 'bounds'); /* 空指针安全. */
+let w = text('abc').findOnce();
+w.parent().child(w.indexInParent() + 1).bounds(); /* 效果同上, 但存在潜在的空指针异常. */
+CopyErrorCopied
+pickup(root, selector)
+6.2.0 Global Overload 6/17 A11Y
+
+root { UiObject } - 筛选根节点参数
+selector { PickupSelector } - 混合选择器参数
+returns { any } - 筛选结果
+以 root 参数指定的控件为根节点, 执行 selector.findOnce() 筛选.
+
+let w = text('abc').findOnce();
+pickup(w, 'xyz'); /* 在 w 控件的所有子孙节点中筛选内容为 'xyz' 的控件. */
+CopyErrorCopied
+参阅: pickup(selector)
+
+pickup(root, selector, result)
+6.2.0 Global Overload 7/17 A11Y
+
+root { UiObject } - 筛选根节点参数
+selector { PickupSelector } - 混合选择器参数
+result { PickupResult } - 结果筛选参数
+returns { any } - 筛选结果
+以 root 参数指定的控件为根节点, 对 selector.findOnce() 根据 result 参数进行 结果筛选 或 参化调用.
+
+let w = text('abc').findOnce();
+pickup(w, 'xyz', 'height'); /* 在 w 控件的所有子孙节点中筛选内容为 'xyz' 的控件的高度. */
+CopyErrorCopied
+参阅: pickup(selector, result)
+
+pickup(root, selector, compass)
+6.2.0 Global Overload 8/17 A11Y
+
+root { UiObject } - 筛选根节点参数
+selector { PickupSelector } - 混合选择器参数
+compass { DetectCompass } - 控件罗盘参数
+returns { any } - 筛选结果
+以 root 参数指定的控件为根节点, 对 selector.findOnce() 进行 罗盘定位.
+
+let w = text('abc').findOnce();
+pickup(w, 'xyz', 'p2'); /* 在 w 控件的所有子孙节点中筛选内容为 'xyz' 的控件的二级父节点. */
+CopyErrorCopied
+参阅: pickup(selector, compass)
+
+pickup(root, selector, compass, result)
+6.2.0 Global Overload 9/17 A11Y
+
+root { UiObject } - 筛选根节点参数
+selector { PickupSelector } - 混合选择器参数
+compass { DetectCompass } - 控件罗盘参数
+result { PickupResult } - 结果筛选参数
+returns { any } - 筛选结果
+以 root 参数指定的控件为根节点, 对 selector.findOnce() 进行 罗盘定位 后, 再进行 结果筛选 或 参化调用.
+
+let w = text('abc').findOnce();
+pickup(w, 'xyz', 'p2', 'width'); /* 在 w 控件的所有子孙节点中筛选内容为 'xyz' 的控件的二级父节点的宽度. */
+CopyErrorCopied
+参阅: pickup(selector, compass, result)
+
+pickup(selector, callback)
+6.2.0 Global Overload 10/17 A11Y
+
+selector { PickupSelector } - 混合选择器参数
+callback { (o: any) => R } - 筛选回调参数
+returns { R }
+对 pickup(selector) 增加回调处理, 将回调函数的返回值 (undefined 除外) 作为最终结果. 当回调函数返回 undefined 时, 则将拾取器的结果作为最终结果.
+
+pickup(text('abc'), (o) => {
+    if (o !== null) {
+        console.log(`已找到所需控件, 其文本为${o.text()}`);
+        return o.text();
+    } else {
+        console.warn(`未找到所需控件`);
+        return '';
+    }
+}); /* pickup 的结果可能为所需控件文本或空字符串. */
+CopyErrorCopied
+pickup(selector, result, callback)
+6.2.0 Global Overload 11/17 A11Y
+
+selector { PickupSelector } - 混合选择器参数
+result { PickupResult } - 结果筛选参数
+callback { (o: any) => R } - 筛选回调参数
+returns { any } - 筛选结果
+对 pickup(selector, result) 增加回调处理, 将回调函数的返回值 (undefined 除外) 作为最终结果. 当回调函数返回 undefined 时, 则将拾取器的结果作为最终结果.
+
+pickup(clickable(true), 'point', (o) => {
+    if (o !== null) {
+        console.log(`已找到控件, 其中心位于坐标${o}`);
+        return o;
+    }
+    return org.opencv.core.Point();
+}); /* pickup 返回控件真实坐标点或坐标点 (0, 0) . */
+CopyErrorCopied
+pickup(selector, compass, callback)
+6.2.0 Global Overload 12/17 A11Y
+
+selector { PickupSelector } - 混合选择器参数
+compass { DetectCompass } - 控件罗盘参数
+callback { (o: any) => R } - 筛选回调参数
+returns { any } - 筛选结果
+对 pickup(selector, compass) 增加回调处理, 将回调函数的返回值 (undefined 除外) 作为最终结果. 当回调函数返回 undefined 时, 则将拾取器的结果作为最终结果.
+
+pickup(text('abc'), 'p3', (o) => {
+    if (o !== null && o.childCount() > 0) {
+        o.children().forEach(w => w.setText('hello'));
+    }
+}); /* pickup 结果为原本的拾取结果. */
+CopyErrorCopied
+pickup(selector, compass, result, callback)
+6.2.0 Global Overload 13/17 A11Y
+
+selector { PickupSelector } - 混合选择器参数
+compass { DetectCompass } - 控件罗盘参数
+result { PickupResult } - 结果筛选参数
+callback { (o: any) => R } - 筛选回调参数
+returns { any } - 筛选结果
+以 root 参数指定的控件为根节点, 对 pickup(selector, compass, result) 增加回调处理, 将回调函数的返回值 (undefined 除外) 作为最终结果. 当回调函数返回 undefined 时, 则将拾取器的结果作为最终结果.
+
+pickup(root, selector, callback)
+6.2.0 Global Overload 14/17 A11Y
+
+root { UiObject } - 筛选根节点参数
+selector { PickupSelector } - 混合选择器参数
+callback { (o: any) => R } - 筛选回调参数
+returns { R }
+对 pickup(selector) 增加回调处理, 将回调函数的返回值 (undefined 除外) 作为最终结果. 当回调函数返回 undefined 时, 则将拾取器的结果作为最终结果.
+
+/* w 将作为根节点. */
+/* 也可使用 pickup({descMatch: /hello?.+/}) 替换. */
+let w = descMatch(/hello?.+/).findOnce();
+
+pickup(w, text('abc'), (o) => {
+    if (o !== null) {
+        console.log(`已找到所需控件, 其文本为${o.text()}`);
+        return o.text();
+    } else {
+        console.warn(`未找到所需控件`);
+        return '';
+    }
+}); /* pickup 的结果可能为所需控件文本或空字符串. */
+CopyErrorCopied
+pickup(root, selector, result, callback)
+6.2.0 Global Overload 15/17 A11Y
+
+root { UiObject } - 筛选根节点参数
+selector { PickupSelector } - 混合选择器参数
+result { PickupResult } - 结果筛选参数
+callback { (o: any) => R } - 筛选回调参数
+returns { any } - 筛选结果
+以 root 参数指定的控件为根节点, 对 pickup(selector, result) 增加回调处理, 将回调函数的返回值 (undefined 除外) 作为最终结果. 当回调函数返回 undefined 时, 则将拾取器的结果作为最终结果.
+
+/* w 将作为根节点. */
+/* 也可使用 pickup({descMatch: /hello?.+/}) 替换. */
+let w = descMatch(/hello?.+/).findOnce();
+
+pickup(w, clickable(true), 'point', (o) => {
+    if (o !== null) {
+        console.log(`已找到控件, 其中心位于坐标${o}`);
+        return o;
+    }
+    return org.opencv.core.Point();
+}); /* pickup 返回控件真实坐标点或坐标点 (0, 0) . */
+CopyErrorCopied
+pickup(root, selector, compass, callback)
+6.2.0 Global Overload 16/17 A11Y
+
+root { UiObject } - 筛选根节点参数
+selector { PickupSelector } - 混合选择器参数
+compass { DetectCompass } - 控件罗盘参数
+callback { (o: any) => R } - 筛选回调参数
+returns { any } - 筛选结果
+以 root 参数指定的控件为根节点, 对 pickup(selector, compass) 增加回调处理, 将回调函数的返回值 (undefined 除外) 作为最终结果. 当回调函数返回 undefined 时, 则将拾取器的结果作为最终结果.
+
+/* w 将作为根节点. */
+/* 也可使用 pickup({descMatch: /hello?.+/}) 替换. */
+let w = descMatch(/hello?.+/).findOnce();
+
+pickup(w, text('abc'), 'p3', (o) => {
+    if (o !== null && o.childCount() > 0) {
+        o.children().forEach(w => w.setText('hello'));
+    }
+}); /* pickup 结果为原本的拾取结果. */
+CopyErrorCopied
+pickup(root, selector, compass, result, callback)
+6.2.0 Global Overload 17/17 A11Y
+
+root { UiObject } - 筛选根节点参数
+selector { PickupSelector } - 混合选择器参数
+compass { DetectCompass } - 控件罗盘参数
+result { PickupResult } - 结果筛选参数
+callback { (o: any) => R } - 筛选回调参数
+returns { any } - 筛选结果
+以 root 参数指定的控件为根节点, 对 pickup(selector, compass, result) 增加回调处理, 将回调函数的返回值 (undefined 除外) 作为最终结果. 当回调函数返回 undefined 时, 则将拾取器的结果作为最终结果.
+
+/* w 将作为根节点. */
+/* 也可使用 pickup({descMatch: /hello?.+/}) 替换. */
+let w = descMatch(/hello?.+/).findOnce();
+
+pickup(w, text('abc'), 's>1', 'bounds', (o) => {
+    if (o === null) {
+        throw Error('获取控件矩形失败, 请确保前台页面符合需求.');
+    }
+}); /* 如果没有异常, pickup 结果为原本的拾取结果. */
+CopyErrorCopied
+选择器行为
+通常执行控件行为时, 按以下过程进行:
+
+构建选择器 - 筛选 (查找) - 对结果 (控件或集合) 执行行为
+CopyErrorCopied
+而选择器行为的过程:
+
+构建选择器 - 执行行为
+CopyErrorCopied
+执行原理
+选择器行为隐含默认的筛选过程, 即 untilFind.
+
+例如 text('abc').click(), 相当于 text('abc').untilFind().click().
+
+谨慎使用
+与选择器行为相关的全局方法, 均不建议使用. 原因如下.
+
+潜在的永久阻塞风险
+
+因 untilFind 方法具有阻塞特性, 意味着此方法可能导致脚本 永久阻塞.
+如上述示例, text('abc') 不存在时, 脚本将持续阻塞.
+
+全局行为缺少针对性
+
+以 paste() 为例.
+当使用全局方法 paste() 时, 相当于 untilFind().paste(), untilFind() 前无筛选条件, 因此 untilFind() 将得到窗口全部控件的集合.
+这样的集合往往有几十甚至几百个控件, 再执行 paste() 时, 集合中的所有控件全部执行一次 paste().
+这样的操作往往是非预期且耗时的, 因此不建议使用 paste() 这样的全局方法, 推荐使用具体且尽量可控的筛选器筛选出特定的控件或集合, 再有针对性地执行 paste() 操作.
+
+筛选器类型
+xxxStartsWith
+前缀匹配筛选器.
+
+筛选条件为 字符串 类型, 匹配对应控件属性串值的前缀.
+
+w.desc(); // splendid
+descStartsWith('spl'); /* 可匹配 w. */
+descStartsWith('spa'); /* 不可匹配 w. */
+CopyErrorCopied
+xxxEndsWith
+后缀匹配筛选器.
+
+筛选条件为 字符串 类型, 匹配对应控件属性串值的后缀.
+
+w.desc(); // splendid
+descEndsWith('did'); /* 可匹配 w. */
+descEndsWith('diy'); /* 不可匹配 w. */
+CopyErrorCopied
+xxxContains
+包含匹配筛选器.
+
+筛选条件为 字符串 类型, 匹配任意长度连续的控件属性串值.
+
+w.desc(); // splendid
+descContains('did'); /* 可匹配 w. */
+descContains('spl'); /* 可匹配 w. */
+descContains('len'); /* 可匹配 w. */
+descContains(''); /* 可匹配 w, 但通常无实际意义. */
+descContains('app'); /* 不可匹配 w. */
+CopyErrorCopied
+xxxMatches
+正则全匹配筛选器.
+
+筛选条件为 字符串 类型或 正则表达式 类型, 按正则表达式规则完全匹配控件属性串值.
+
+正则表达式类型
+筛选条件为正则表达式类型时, 效果等同于 JavaScript 的 RegExp.prototype.test, 但依照起止位置做完全匹配, 相当于自动添加匹配起始位置的 ^ 与匹配结束位置的 $.
+
+w.desc(); // splendid
+/* 相当于 descMatch(/^s.*did$/) . */
+descMatches(/s.*did/); /* 不可匹配 w. */
+/* 相当于 descMatch(/^did$/) . */
+descMatches(/did/); /* 不可匹配 w. */
+/* 相当于 descMatch(/^did$/) . */
+descMatches(/did$/); /* 不可匹配 w. */
+/* 相当于 descMatch(/^did$/) . */
+descMatches(/^did/); /* 不可匹配 w. */
+/* 相当于 descMatch(/^.*did.*$/) . */
+descMatches(/.*did.*/); /* 可匹配 w. */
+/* 相当于 descMatch(/^l[ae]ng?$/) . */
+descMatches(/l[ae]ng?/); /* 不可匹配 w. */
+/* 相当于 descMatch(/^.+$/) . */
+descMatches(/.+/); /* 可匹配 w. */
+/* 相当于 descMatch(/^(?:)$/) . */
+descMatches(/(?:)/); /* 不可匹配 w. */
+/* 相当于 descMatch(/^spl\.?.+$/) . */
+descMatches(new RegExp('spl\\.?.+$')); /* 不可匹配 w. */
+CopyErrorCopied
+字符串类型
+筛选条件为字符串类型时, 相当于 JavaScript 的 RegExp.prototype.constructor 构造函数的 pattern (模式) 参数, 但依照起止位置做完全匹配, 相当于自动添加匹配起始位置的 ^ 与匹配结束位置的 $.
+
+如字符串 'abc' 按照正则表达式 /^abc$/ 处理,
+字符串 '\\d+' 按照正则表达式 /^\d+$/ 处理.
+
+w.desc(); // splendid
+/* 相当于 descMatch(/^s.*did$/) . */
+descMatches('s.*did'); /* 不可匹配 w. */
+/* 相当于 descMatch(/^did$/) . */
+descMatches('did'); /* 不可匹配 w. */
+/* 相当于 descMatch(/^did$/) . */
+descMatches('did$'); /* 不可匹配 w. */
+/* 相当于 descMatch(/^did$/) . */
+descMatches('^did'); /* 不可匹配 w. */
+/* 相当于 descMatch(/^.*did.*$/) . */
+descMatches('.*did.*'); /* 可匹配 w. */
+/* 相当于 descMatch(/^l[ae]ng?$/) . */
+descMatches('l[ae]ng?'); /* 不可匹配 w. */
+/* 相当于 descMatch(/^.+$/) . */
+descMatches('.+'); /* 可匹配 w. */
+/* 相当于 descMatch(/^$/) . */
+descMatches(''); /* 不可匹配 w. */
+/* 相当于 descMatch(/^spl\.?.+$/) . */
+descMatches('spl\\.?.+$'); /* 不可匹配 w. */
+CopyErrorCopied
+对于 xxxMatches, 会经常出现类似如下的匹配方式:
+
+/* 相当于 descMatch(/^.*word.*$/) . */
+xxxMatches(/.*word.*/); /* 或 xxxMatches('.*word.*') . */
+CopyErrorCopied
+而对于 xxxMatch, 其匹配方式往往更符合 JavaScript 开发者的使用习惯:
+
+xxxMatch(/word/);
+CopyErrorCopied
+方法 xxxMatches 的内部实现采用 Java matches, 它与 JavaScript match 的不同导致上述使用方式的差异.
+
+因此在 AutoJs6 中, xxxMatches 的全部方法均已标记为 Deprecated (已弃用), 除非需要考虑多版本兼容, 否则建议始终使用 xxxMatch 替代 xxxMatches.
+
+参阅: Difference in results between Java matches vs JavaScript match
+
+xxxMatch
+正则匹配筛选器.
+
+筛选条件为 字符串 类型或 正则表达式 类型, 按正则表达式规则匹配控件属性串值.
+
+正则表达式类型
+筛选条件为正则表达式类型时, 效果等同于 JavaScript 的 RegExp.prototype.test.
+
+w.desc(); // splendid
+descMatch(/s.*did/); /* 可匹配 w. */
+descMatch(/did/); /* 可匹配 w. */
+descMatch(/did$/); /* 可匹配 w. */
+descMatch(/^did/); /* 不可匹配 w. */
+descMatch(/l[ae]ng?/); /* 可匹配 w. */
+descMatch(/.+/); /* 可匹配 w, 与 descMatch(/(?:)/) 效果相同. */
+descMatch(new RegExp('spl\\.?.+$')); /* 可匹配 w. */
+CopyErrorCopied
+筛选条件为正则表达式类型时, 支持 修饰符 (又称 标志):
+
+w.desc(); // AutoJs6
+descMatch(/autojs6/i); /* 可匹配 w. */
+descMatch(new RegExp('autojs6', 'i')); /* 可匹配 w. */
+CopyErrorCopied
+注: 截至 2022 年 12 月, 支持的修饰符仅包含 'i'.
+
+字符串类型
+筛选条件为字符串类型时, 相当于 JavaScript 的 RegExp.prototype.constructor 构造函数的 pattern (模式) 参数.
+
+如字符串 'abc' 按照正则表达式 /abc/ 处理,
+字符串 '\\d+' 按照正则表达式 /\d+/ 处理.
+
+w.desc(); // splendid
+/* 相当于 descMatch(/s.*did/) . */
+descMatch('s.*did'); /* 可匹配 w. */
+/* 相当于 descMatch(/did/) . */
+descMatch('did'); /* 可匹配 w. */
+/* 相当于 descMatch(/did$/) . */
+descMatch('did$'); /* 可匹配 w. */
+/* 相当于 descMatch(/^did/) . */
+descMatch('^did'); /* 不可匹配 w. */
+/* 相当于 descMatch(/l[ae]ng?/) . */
+descMatch('l[ae]ng?'); /* 可匹配 w. */
+/* 相当于 descMatch(/.+/) . */
+descMatch('.+'); /* 可匹配 w, 与 descMatch('') 效果相同. */
+/* 相当于 descMatch(/spl\.?.+$/) . */
+descMatch('spl\\.?.+$'); /* 可匹配 w. */
+CopyErrorCopied
+链式特性
+链式调用可以构建出多条件筛选的选择器:
+
+let sel = text("立即开始").minHeight(0.2).clickable(true);
+let w = sel.findOnce();
+if (w !== null) { /* ... */ }
+CopyErrorCopied
+但需特别留意, 上述示例 sel 变量是 可变的 (mutable):
+
+let sel = text("立即开始").minHeight(0.2).clickable(true);
+
+let wA = sel.findOnce();
+if (wA != null) { /* ... */}
+console.log(sel); // text("立即开始").minHeight(0.2).clickable(true)
+
+let wB = sel.descMatch(/\w+/).findOnce();
+if (wB != null) { /* ... */}
+console.log(sel); // text("立即开始").minHeight(0.2).clickable(true).descMatch(/\w+/)
+
+let wC = sel.findOnce();
+if (wC != null) { /* ... */}
+console.log(sel); // text("立即开始").minHeight(0.2).clickable(true).descMatch(/\w+/)
+CopyErrorCopied
+上述示例中, wB 变量赋值时, sel.descMatch(/\w+/) 使得 sel 发生改变.
+
+此时的 sel 相当于是 text("立即开始").minHeight(0.2).clickable(true).sel.descMatch(/\w+/).
+
+因此 wC 与 wA 虽然使用了同样赋值语句, 但它们的 sel 并不相同.
+
+将语句 let wB = sel.descMatch(/\w+/).findOnce()
+修改为 let wB = sel.plus(descMatch(/\w+/)).findOnce()
+即可保持 sel 变量不变.
+
+关于选择器的拼接, 可参阅 plus 与 append 方法小节.
