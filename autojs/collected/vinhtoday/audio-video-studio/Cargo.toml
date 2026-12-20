@@ -1,0 +1,55 @@
+[package]
+name = "radio-video-merger"
+version = "0.10.0"
+edition = "2021"
+# Cargo.lock định dạng v4 (version = 4) — cargo >= 1.78 mới đọc được.
+rust-version = "1.78"
+description = "Ghép audio radio vào video, tắt tiếng video gốc, tự lặp video nếu ngắn hơn audio"
+license = "MIT"
+authors = ["Radio Video Studio contributors"]
+readme = "README.md"
+repository = "https://github.com/vinhtoday/audio-video-studio"
+homepage = "https://github.com/vinhtoday/audio-video-studio"
+documentation = "https://github.com/vinhtoday/audio-video-studio#readme"
+# crates.io chỉ cho tối đa 5 keyword.
+keywords = ["ffmpeg", "video", "audio", "radio", "tiktok"]
+categories = ["multimedia::video", "multimedia::audio"]
+# Không đóng gói data runtime/E2E vào crate (chỉ cần cho dev, không cần cho build).
+exclude = ["e2e_media/", "e2e_run/", "workspace/", "library/", "dist/", "target/"]
+
+[dependencies]
+axum = { version = "0.8", features = ["multipart"] }
+tokio = { version = "1", features = ["full"] }
+# Crate đi kèm chính thức của tokio: dùng ReaderStream để trả file mp4 dạng
+# stream (không load cả file vào RAM khi tải xuống).
+tokio-util = { version = "0.7", features = ["io"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4"] }
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+open = "5"
+ffmpeg-sidecar = "2.7.0"
+# Bung zip "từng binary" (martin-riedl gói riêng ffmpeg.zip/ffprobe.zip) khi
+# tự tải ffmpeg cho macOS — sidecar chỉ giải được archive chứa ffmpeg (xem
+# src/ffmpeg/sidecar.rs). Trùng đúng version + feature sidecar đã kéo sẵn
+# (Windows/macOS không thêm gì; Linux thêm 1 crate nhỏ).
+zip = { version = "9", default-features = false, features = ["deflate"] }
+# Chuẩn hoá Unicode NFC/NFD cho tên file tiếng Việt (naming.rs).
+unicode-normalization = "0.1"
+# Đọc dung lượng đĩa còn trống (statvfs / GetDiskFreeSpaceEx) đa nền tảng (storage.rs).
+fs4 = "0.13"
+fontdb = "0.24.0"
+# C2: ngày địa phương cho thẻ {ngay} trong mẫu đặt tên (YYYY-MM-DD).
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+# F2: so sánh token API hằng thời gian (không rò chữ nào đúng của token).
+subtle = "2.6"
+# F2: dựng stream Server-Sent Events cho `/api/jobs/{id}/events`.
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+
+[profile.release]
+opt-level = 2
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

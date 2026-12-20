@@ -1,0 +1,265 @@
+name: CI
+
+# Chạy với mọi push lên main và mọi pull request: build + test trên 3 hệ điều
+# hành, FAIL nếu có bất kỳ cảnh báo nào (clippy -D warnings gồm cả cảnh báo
+# rustc), rồi chạy E2E backend thật trên ubuntu (C3/C4/C5), macOS (C5) và
+# smoke test Windows (scripts/win_smoke.ps1).
+# FFmpeg được cài sẵn trên từng runner vì một số test gọi ffmpeg thật.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  # Pin toolchain để kết quả "0 warning" ổn định giữa các lần chạy; nâng version
+  # tại đây (và trong release.yml) khi muốn kiểm tra với toolchain mới hơn.
+  RUST_VERSION: "1.100.1"
+
+jobs:
+  test:
+    name: Build + Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Cài FFmpeg (Ubuntu)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Cài FFmpeg (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          command -v ffmpeg >/dev/null 2>&1 && exit 0
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+          for i in 1 2; do brew install ffmpeg && exit 0; echo "brew install ffmpeg lần $i lỗi — thử lại"; sleep 5; done
+          echo "Không cài được ffmpeg qua brew sau 2 lần"; exit 1
+
+      # Windows: runner không có sẵn ffmpeg và bước smoke `--check` bên dưới
+      # cần ffmpeg thật (nhiều test cũng gọi ffmpeg). KHÔNG dựa vào việc app
+      # tự tải sidecar lúc --check: nguồn tải là dịch vụ ngoài — gyan.dev từng
+      # trả 503 cả ngày 11/12/2026 làm job này đỏ. Cài bằng winget (thử 3 lần
+      # — nguồn winget trên runner hay lỗi), dự phòng choco; ghi vào
+      # GITHUB_PATH vì PATH registry đổi lúc cài không tới kịp tiến trình
+      # của các bước sau (đã làm e2e-windows đỏ trước đây).
+      - name: Cài FFmpeg Windows (winget, dự phòng choco)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          function Refresh-Path {
+              $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" +
+                          [Environment]::GetEnvironmentVariable("Path", "User")
+          }
+          $haveTools = {
+              [bool](Get-Command ffmpeg -ErrorAction SilentlyContinue) -and
+              [bool](Get-Command ffprobe -ErrorAction SilentlyContinue)
+          }
+          for ($i = 1; $i -le 3 -and -not (& $haveTools); $i++) {
+              winget install --id=Gyan.FFmpeg -e --accept-source-agreements --accept-package-agreements
+              Write-Host "winget lần $i : mã thoát $LASTEXITCODE"
+              Refresh-Path
+          }
+          if (-not (& $haveTools)) {
+              choco install ffmpeg -y --no-progress
+              Refresh-Path
+          }
+          if (-not (& $haveTools)) {
+              Write-Error "FFmpeg chưa có trên runner sau winget và choco"
+              exit 1
+          }
+          (Get-Command ffmpeg).Source
+          ffmpeg -version | Select-Object -First 1
+          $ffDir = Split-Path -Parent (Get-Command ffmpeg).Source
+          Add-Content -Path $env:GITHUB_PATH -Value $ffDir
+          Write-Host "Đã thêm vào GITHUB_PATH: $ffDir"
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Kiểm cảnh báo (clippy, -D warnings)
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Build (release)
+        run: cargo build --release --locked
+
+      - name: Chạy test (release)
+        run: cargo test --release --locked
+
+      - name: Smoke test binary (không cần thư mục nguồn)
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN=target/release/radio-video-merger
+          case "${{ runner.os }}" in Windows) BIN="$BIN.exe" ;; esac
+          "$BIN" --version
+          "$BIN" --check
+
+  # E2E backend thật: build binary rồi chạy đúng bộ script trong scripts/
+  # (media test tự sinh bằng ffmpeg — không cần máy của người phát triển).
+  e2e-ubuntu:
+    name: E2E backend (ubuntu — C3 + C4 + C5)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Cài FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: e2e
+
+      - name: Build (release)
+        run: cargo build --release --locked
+
+      - name: E2E C3 — bản xem thử 10 giây + encoder
+        run: python3 scripts/e2e_c3.py
+
+      - name: E2E C4 — chế độ ghép + hàng đợi
+        run: python3 scripts/e2e_c4.py
+
+      - name: E2E C5 — chép exe sang thư mục khác + gói phát hành
+        run: python3 scripts/e2e_c5_relocate.py
+
+  e2e-macos:
+    name: E2E backend (macos — C5)
+    runs-on: macos-15
+    # 30 phút: lần chạy đầu cache cargo lạnh (build + brew bottle ffmpeg
+    # ~10–14 phút) — 15 phút cũ làm job bị "Cancelled after 15m" dù job
+    # từng pass trong 3,4 phút khi có cache (xem lịch sử run 17/12).
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Cài FFmpeg
+        run: |
+          command -v ffmpeg >/dev/null 2>&1 && exit 0
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+          for i in 1 2; do brew install ffmpeg && exit 0; echo "brew install ffmpeg lần $i lỗi — thử lại"; sleep 5; done
+          echo "Không cài được ffmpeg qua brew sau 2 lần"; exit 1
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: e2e
+
+      - name: Build (release)
+        run: cargo build --release --locked
+
+      - name: E2E C5 — chép exe sang thư mục khác + gói phát hành
+        run: python3 scripts/e2e_c5_relocate.py
+
+  # Smoke test Windows: build rồi chạy đúng script của bản phát hành
+  # (scripts/win_smoke.ps1, Windows PowerShell 5.1 như máy người dùng) trên exe
+  # đã chép vào thư mục riêng theo bố cục gói phát hành: --version, --check
+  # (ffmpeg CÓ / KHÔNG), server nền, /api/health, job từ media tổng hợp, mp4 đọc
+  # được bằng ffprobe. FFmpeg cài bằng lệnh hướng dẫn cho người dùng (winget).
+  e2e-windows:
+    name: E2E Windows (win_smoke.ps1)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: e2e-windows
+
+      - name: Build (release)
+        run: cargo build --release --locked
+        shell: bash
+
+      # Cửa sổ đang chạy không tự thấy PATH mới → nạp lại từ registry sau khi
+      # cài. winget thất bại (thường do nguồn của winget trên runner) thì thử
+      # lại tới 3 lần, vẫn không có thì cài bằng choco.
+      - name: Cài FFmpeg (winget, dự phòng choco)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          function Refresh-Path {
+              $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" +
+                          [Environment]::GetEnvironmentVariable("Path", "User")
+          }
+          $haveTools = {
+              [bool](Get-Command ffmpeg -ErrorAction SilentlyContinue) -and
+              [bool](Get-Command ffprobe -ErrorAction SilentlyContinue)
+          }
+          for ($i = 1; $i -le 3 -and -not (& $haveTools); $i++) {
+              winget install --id=Gyan.FFmpeg -e --accept-source-agreements --accept-package-agreements
+              Write-Host "winget lần $i : mã thoát $LASTEXITCODE"
+              Refresh-Path
+          }
+          if (-not (& $haveTools)) {
+              choco install ffmpeg -y --no-progress
+              Refresh-Path
+          }
+          if (-not (& $haveTools)) {
+              Write-Error "FFmpeg chưa có trên runner sau winget và choco"
+              exit 1
+          }
+          (Get-Command ffmpeg).Source
+          ffmpeg -version | Select-Object -First 1
+          # winget/choco đổi PATH trong REGISTRY — runner (tiến trình cha của
+          # mọi bước) không tự cập nhật env của nó, nên BƯỚC SAU (smoke test,
+          # tiến trình mới) vẫn không thấy ffmpeg qua PATH và đã rơi vào nhánh
+          # "không có ffmpeg để tạo media mẫu". Ghi vào GITHUB_PATH để runner
+          # thêm thư mục ffmpeg vào PATH của mọi bước sau.
+          $ffDir = Split-Path -Parent (Get-Command ffmpeg).Source
+          Add-Content -Path $env:GITHUB_PATH -Value $ffDir
+          Write-Host "Đã thêm vào GITHUB_PATH: $ffDir"
+
+      # Bố cục đúng như gói phát hành (scripts/package_release.sh): file chạy +
+      # presets_config.json + README.md + LICENSE trong 1 thư mục riêng, để
+      # smoke test chạy khỏi thư mục khác thư mục nguồn.
+      - name: Chuẩn bị thư mục như gói phát hành
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ver = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          $pkg = "dist/radio-video-studio-$ver-windows-x64"
+          New-Item -ItemType Directory -Force -Path $pkg | Out-Null
+          Copy-Item target/release/radio-video-merger.exe, presets_config.json, README.md, LICENSE $pkg
+          Get-ChildItem $pkg | Select-Object Name, Length
+
+      # Thư mục tạm của script đặt trong runner.temp để bước sau gom được log.
+      - name: Smoke test (scripts/win_smoke.ps1)
+        shell: powershell
+        env:
+          TMP: ${{ runner.temp }}
+          TEMP: ${{ runner.temp }}
+        run: |
+          $ver = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          ./scripts/win_smoke.ps1 -Dir "dist/radio-video-studio-$ver-windows-x64"
+
+      # Script giữ thư mục làm việc (media mẫu, dữ liệu, log server) khi lỗi.
+      - name: Tải log smoke test (khi lỗi)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: win-smoke-logs
+          path: ${{ runner.temp }}\rvs-smoke-*
+          if-no-files-found: ignore

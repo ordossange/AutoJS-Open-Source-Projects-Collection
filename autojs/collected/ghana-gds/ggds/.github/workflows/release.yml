@@ -1,0 +1,88 @@
+# Pushing a tag such as v0.1.0 publishes that version:
+#   1. builds and tests it;
+#   2. publishes @ggds/tokens, icons, themes, css, js, astro, react and check to npm, with provenance (skipping any
+#      already published);
+#   3. makes a GitHub release with ggds-<version>.zip, the WordPress theme, the agency website starter, SHA256SUMS,
+#      integrity.json and the ggds-django files;
+#   4. publishes ggds-django to PyPI (job "pypi").
+#
+# The tag must match the version in every package.json and in packages/django/pyproject.toml.
+# npm authentication: trusted publishing. On npmjs.com, for each of the nine @ggds packages, Settings > Trusted
+# publishing > GitHub Actions: organisation ghana-gds, repository ggds, workflow release.yml, environment npm. The npm
+# CLI then publishes through GitHub's OIDC token, with no stored secret. When all nine are set up, delete the
+# NPM_TOKEN secret in the repository's settings and the NODE_AUTH_TOKEN line below; until then it is the fallback.
+# PyPI authentication: trusted publishing only (on pypi.org: project ggds-django, owner ghana-gds, repository
+# ggds, workflow release.yml, environment pypi). No token is stored anywhere.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write   # create the GitHub release
+  id-token: write   # npm trusted publishing and provenance
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+
+      - name: Check the tag matches every package version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          for p in tokens icons themes css js astro react check create; do
+            v=$(node -p "require('./packages/$p/package.json').version")
+            [ "$v" = "$tag" ] || { echo "::error::packages/$p is $v, tag is $tag"; exit 1; }
+          done
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' packages/django/pyproject.toml)
+          [ "$v" = "$tag" ] || { echo "::error::packages/django is $v, tag is $tag"; exit 1; }
+
+      - uses: astral-sh/setup-uv@v6
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm test
+      - run: pnpm run release
+      - run: pnpm run pack:django
+      - uses: actions/upload-artifact@v5
+        with:
+          name: pypi
+          path: release/pypi/
+
+      - name: Publish to npm
+        run: pnpm run publish:npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Make the GitHub release
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "release/ggds-${GITHUB_REF_NAME#v}.zip" "release/ggds-wordpress-${GITHUB_REF_NAME#v}.zip" "release/ggds-switch-${GITHUB_REF_NAME#v}.zip" "release/ggds-agency-starter-${GITHUB_REF_NAME#v}.zip" release/SHA256SUMS release/integrity.json release/pypi/* \
+            --title "GGDS ${GITHUB_REF_NAME#v}" --notes "See CHANGELOG.md for what changed. Download ggds-${GITHUB_REF_NAME#v}.zip and copy its ggds folder into your website, or install from npm (npm install @ggds/css) or, for Django, from PyPI (pip install ggds-django). For WordPress, upload ggds-wordpress-${GITHUB_REF_NAME#v}.zip in Appearance > Themes; to turn an existing WordPress website into a GGDS one, upload ggds-switch-${GITHUB_REF_NAME#v}.zip in Plugins and open Tools > Switch to GGDS. For a whole website to start from, download ggds-agency-starter-${GITHUB_REF_NAME#v}.zip." \
+            --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # ggds-django to PyPI, in its own job and environment: only this job can publish to PyPI.
+  pypi:
+    needs: release
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write   # PyPI trusted publishing
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: pypi
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/

@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>DBSC + Better Auth demo console</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" id="theme-color-meta">
+<script>try{var t=localStorage.getItem("dbsc-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-1: #f6f8fa;
+    --bg-2: #eef1f5;
+    --line: #e2e6ec;
+    --line-2: #d2d9e0;
+    --ink: #0c1117;
+    --muted: #56606b;
+    --faint: #606872;
+    --accent: #0a7c47;
+    --accent-ink: #ffffff;
+    --accent-dim: #bfe6d2;
+    --bad: #c2374a;
+    --warn: #8a5e00;
+    --warn-line: #e6d39a;
+    --danger-line: #e7c2c8;
+    --danger-soft: rgba(194,55,74,0.06);
+    --danger-soft-2: rgba(194,55,74,0.10);
+    --accent-soft: rgba(10,124,71,0.07);
+    --accent-soft-2: rgba(10,124,71,0.10);
+    --code-bg: #0c1320;
+    --code-fg: #d7e0ec;
+    --ok-fg: #0a5c36;
+    --bad-fg: #8e2030;
+    --on-code: rgba(13,27,42,0.06);
+    --glow: rgba(10,124,71,0.06);
+    --r: 10px;
+    --r-sm: 7px;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+    --sans: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+    color-scheme: light;
+  }
+  [data-theme="dark"] {
+    --bg: #0c0e12;
+    --bg-1: #12151c;
+    --bg-2: #171b24;
+    --line: #242a36;
+    --line-2: #2f3644;
+    --ink: #e7ecf3;
+    --muted: #8a93a6;
+    --faint: #7a8497;
+    --accent: #34d399;
+    --accent-ink: #052e1f;
+    --accent-dim: #1f3b32;
+    --bad: #f87171;
+    --warn: #fbbf24;
+    --warn-line: #4a3c1a;
+    --danger-line: #3a2422;
+    --danger-soft: rgba(248,113,113,0.06);
+    --danger-soft-2: rgba(248,113,113,0.10);
+    --accent-soft: rgba(52,211,153,0.07);
+    --accent-soft-2: rgba(52,211,153,0.10);
+    --code-bg: #0a0c10;
+    --code-fg: #cfe3da;
+    --ok-fg: #b8f0d8;
+    --bad-fg: #f9c8c8;
+    --on-code: rgba(255,255,255,0.06);
+    --glow: rgba(52,211,153,0.07);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: var(--sans);
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2.5rem 1.25rem 3rem;
+    color: var(--ink);
+    line-height: 1.55;
+    background:
+      radial-gradient(1100px 480px at 78% -8%, var(--glow), transparent 60%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .skip { position: absolute; left: -9999px; top: 0; background: var(--accent); color: var(--accent-ink); padding: 0.5rem 0.8rem; border-radius: var(--r-sm); z-index: 100; font-weight: 600; }
+  .skip:focus { left: 0.75rem; top: 0.75rem; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+
+  .masthead { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+  .mark { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--accent); border: 1px solid var(--accent-dim); background: var(--accent-soft); padding: 0.2rem 0.5rem; border-radius: 999px; }
+  .theme-toggle { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: var(--r-sm); border: 1px solid var(--line-2); background: var(--bg-2); color: var(--muted); cursor: pointer; touch-action: manipulation; }
+  .theme-toggle:hover { color: var(--ink); border-color: var(--accent); }
+  .theme-toggle svg { width: 16px; height: 16px; }
+  .theme-toggle .sun { display: block; }
+  .theme-toggle .moon { display: none; }
+  [data-theme="dark"] .theme-toggle .sun { display: none; }
+  [data-theme="dark"] .theme-toggle .moon { display: block; }
+  h1 { margin: 0.7rem 0 0.35rem; font-size: clamp(1.6rem, 4vw, 2.15rem); letter-spacing: -0.02em; line-height: 1.1; }
+  h2 { margin: 2.6rem 0 0.4rem; font-size: 1.05rem; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); font-size: 0.96rem; max-width: 65ch; margin: 0 0 1.4rem; }
+  .section-note { color: var(--muted); font-size: 0.9rem; max-width: 70ch; margin: 0 0 1rem; }
+
+  .badges { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.1rem 0 0; }
+  .browser-badge { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 0.65rem; border-radius: 999px; font-size: 0.8rem; font-family: var(--mono); border: 1px solid var(--line); background: var(--bg-1); color: var(--muted); }
+  .browser-badge strong { color: var(--ink); font-weight: 600; }
+
+  .layout { display: grid; grid-template-columns: minmax(0,1fr) 392px; gap: 2rem; align-items: start; margin-top: 1.6rem; }
+  .main { min-width: 0; }
+  .sidebar { position: sticky; top: 1.25rem; }
+
+  .tier-banner { padding: 1.1rem 1.25rem; border-radius: var(--r); margin: 1.2rem 0 2rem; border: 1px solid var(--line); background: var(--bg-1); position: relative; overflow: hidden; }
+  .tier-banner::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--faint); }
+  .tier-banner.dbsc::before, .tier-banner.bound::before { background: var(--accent); }
+  .tier-banner.none::before { background: var(--bad); }
+  .tier-label { font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); }
+  .tier-value { font-family: var(--mono); font-size: 1.45rem; font-weight: 600; margin: 0.2rem 0; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .tier-banner.dbsc .tier-value, .tier-banner.bound .tier-value { color: var(--accent); }
+  .tier-banner.none .tier-value { color: var(--bad); }
+  .tier-explain { margin: 0; font-size: 0.9rem; color: var(--muted); }
+
+  .card { border: 1px solid var(--line); border-radius: var(--r); padding: 1.05rem 1.15rem; margin: 0.75rem 0; background: var(--bg-1); transition: border-color 0.18s ease; }
+  .card:hover { border-color: var(--line-2); }
+  .card.danger { border-color: var(--danger-line); }
+  .card.danger:hover { border-color: var(--danger-line); }
+  .card h3 { margin: 0 0 0.35rem; font-size: 0.97rem; display: flex; align-items: center; gap: 0.5rem; }
+  .card h3 .verb { font-family: var(--mono); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.18rem 0.42rem; border-radius: 999px; }
+  .card h3 .verb.allow { color: var(--accent); background: var(--accent-soft-2); border: 1px solid var(--accent-dim); }
+  .card h3 .verb.deny { color: var(--bad); background: var(--danger-soft); border: 1px solid var(--danger-line); }
+  .card p { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.88rem; }
+  .card p:last-of-type { margin-bottom: 0.8rem; }
+
+  .field-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.2rem 0 0.7rem; }
+  .field { display: flex; flex-direction: column; gap: 0.3rem; }
+  label { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+  input { padding: 0.55rem 0.7rem; font-size: 16px; border: 1px solid var(--line); border-radius: var(--r-sm); width: 220px; max-width: 100%; background: var(--bg-2); color: var(--ink); font-family: var(--mono); }
+  input::placeholder { color: var(--faint); }
+  input:focus-visible { border-color: var(--accent); outline-offset: 0; }
+
+  .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  button { padding: 0.5rem 0.9rem; font-size: 0.875rem; cursor: pointer; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--ink); border-radius: var(--r-sm); font-weight: 500; font-family: var(--sans); touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform 0.08s ease, background 0.16s ease, border-color 0.16s ease; }
+  button:hover { background: var(--bg-1); border-color: var(--faint); }
+  button:active { transform: translateY(1px); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  button.primary:hover { filter: brightness(1.05); }
+  button.attack { color: var(--bad); border-color: var(--danger-line); background: var(--danger-soft); }
+  button.attack:hover { background: var(--danger-soft-2); border-color: var(--danger-line); }
+  button.ghost { background: transparent; }
+
+  .output-panel { border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--bg-1); }
+  .output-panel .ohead { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 0.85rem; background: var(--bg-2); border-bottom: 1px solid var(--line); }
+  .output-panel .ohead .otitle { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 0.45rem; }
+  .output-panel .ohead .otitle::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft-2); }
+  .output-panel .ohead button { padding: 0.22rem 0.55rem; font-size: 0.72rem; font-family: var(--mono); }
+  .output-panel .obody { padding: 0.7rem 0.75rem; }
+
+  .explain { font-size: 0.86rem; padding: 0.7rem 0.85rem; border-radius: var(--r-sm); margin: 0 0 0.6rem; line-height: 1.5; border: 1px solid var(--line); }
+  .explain.ok { background: var(--accent-soft); color: var(--ok-fg); border-color: var(--accent-dim); }
+  .explain.bad { background: var(--danger-soft); color: var(--bad-fg); border-color: var(--danger-line); }
+  .explain.info { background: var(--bg-2); color: var(--ink); border-color: var(--line-2); }
+  .explain code { background: var(--on-code); }
+  .explain strong { color: var(--ink); }
+
+  pre { background: var(--code-bg); color: var(--code-fg); padding: 0.85rem 0.95rem; border-radius: var(--r-sm); overflow-x: auto; font-size: 0.78rem; line-height: 1.55; margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; border: 1px solid var(--line); }
+  .output-panel pre { max-height: 62vh; overflow-y: auto; overscroll-behavior: contain; }
+
+  .footnote { color: var(--faint); font-size: 0.83rem; margin-top: 2.5rem; padding-top: 1.1rem; border-top: 1px solid var(--line); }
+  code { background: var(--bg-2); padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.84em; font-family: var(--mono); color: var(--accent); border: 1px solid var(--line); }
+
+  @media (max-width: 940px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 50; }
+    .sidebar .output-panel { border-radius: 0; border-width: 1px 0 0; max-height: 44vh; display: flex; flex-direction: column; box-shadow: 0 -16px 40px rgba(0,0,0,0.5); }
+    .sidebar .obody { overflow-y: auto; }
+    .main { padding-bottom: 46vh; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to console</a>
+
+<header class="masthead">
+  <span class="mark" translate="no">@dbsc-toolkit/better-auth</span>
+  <span class="mark" translate="no">plugin</span>
+  <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+    <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    <svg class="moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  </button>
+</header>
+<h1>Better Auth binding console</h1>
+<p class="lede">A stolen session cookie pasted into another browser used to work. Here it gets a 403, because the refresh and every guarded request need a signature from a key that never left your device.</p>
+
+<div class="badges">
+  <span class="browser-badge" id="browser-badge">Detecting browser…</span>
+</div>
+
+<div class="layout">
+<main class="main" id="main">
+
+<h2>Sign in</h2>
+<div class="card">
+  <p>Better Auth handles the auth. The plugin attaches a <code translate="no">Secure-Session-Registration</code> header to the response.</p>
+  <div class="field-row">
+    <div class="field">
+      <label for="email">Email</label>
+      <input type="email" id="email" placeholder="ada@example.com" autocomplete="username" spellcheck="false" autocapitalize="none">
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input type="password" id="password" placeholder="min 8 chars" autocomplete="current-password">
+    </div>
+    <div class="field">
+      <label for="name">Name (signup only)</label>
+      <input type="text" id="name" placeholder="Ada Lovelace" autocomplete="name">
+    </div>
+  </div>
+  <div class="btn-row">
+    <button id="signup-btn">Sign up</button>
+    <button id="login-btn" class="primary">Sign in</button>
+  </div>
+</div>
+
+<div class="tier-banner unbound" id="tier-banner">
+  <div class="tier-label">Binding tier</div>
+  <div class="tier-value" id="tier-value">awaiting sign-in</div>
+  <p class="tier-explain" id="tier-explain">Once you sign in, the plugin binds your session to a device-resident key. The tier shown here tells you which kind.</p>
+</div>
+
+<h2>What it defends against</h2>
+<p class="section-note">
+  Only the routes you put <code translate="no">dbsc.requireProof()</code> in front of demand the proof header. Here that's <code translate="no">/api/profile</code> and <code translate="no">/api/payment</code>. Your real app picks its own list (payments, admin actions, password or email change, 2FA enroll). Unguarded routes like <code translate="no">/api/me</code> accept the bare cookie like any normal app.
+</p>
+
+<div class="card">
+  <h3><span class="verb allow">allow</span> The legit request</h3>
+  <p>Your bound device signs a per-request proof. <code translate="no">requireProof()</code> verifies it, then the route runs.</p>
+  <div class="btn-row">
+    <button id="profile-btn" class="primary">GET /api/profile (signed)</button>
+    <button id="pay-btn" class="primary">POST /api/payment (signed body)</button>
+  </div>
+</div>
+
+<div class="card danger">
+  <h3><span class="verb deny">deny</span> The stolen cookie</h3>
+  <p>An attacker exfiltrates your session cookie and pastes it into their browser. They have the cookie. They don't have the key.</p>
+  <div class="btn-row"><button id="theft-btn" class="attack">Send bare fetch (no proof)</button></div>
+</div>
+
+<div class="card danger">
+  <h3><span class="verb deny">deny</span> The tampered body</h3>
+  <p>An MITM sees you sign <code translate="no">{amount: 1}</code> and tries to rewrite it to <code translate="no">{amount: 1000}</code> mid-flight. The proof signs the body hash too.</p>
+  <div class="btn-row"><button id="tamper-btn" class="attack">Replay proof with different body</button></div>
+</div>
+
+<h2>Session control</h2>
+<div class="btn-row">
+  <button id="me-btn">Check session (/api/me)</button>
+  <button id="logout-btn">Sign out</button>
+  <button id="clear-btn" class="ghost">Clear everything (cookies + IndexedDB)</button>
+</div>
+
+<p class="footnote">
+  Live demo for <a href="https://www.npmjs.com/package/@dbsc-toolkit/better-auth">@dbsc-toolkit/better-auth</a>.
+  Source on <a href="https://github.com/SulimanAbdulrazzaq/dbsc-toolkit">GitHub</a>.
+  Powered by <a href="https://better-auth.com">Better Auth</a> and <code translate="no">dbsc-toolkit</code>.
+</p>
+
+</main><!-- /.main -->
+
+<aside class="sidebar" aria-label="Request output">
+  <div class="output-panel">
+    <div class="ohead">
+      <span class="otitle">Output</span>
+      <button id="clear-out" class="ghost">clear</button>
+    </div>
+    <div class="obody">
+      <div id="explain" aria-live="polite"></div>
+      <pre id="out">Click any button. The result shows here.</pre>
+    </div>
+  </div>
+</aside>
+
+</div><!-- /.layout -->
+
+<!-- init.js is the plugin's auto-generated shim. It imports the SDK, points it
+     at /api/auth/dbsc-bound/*, and exposes window.initDbsc / boundFetch /
+     clearBoundKey. Loading the shim (instead of importing the SDK directly)
+     is what wires the paths to the configured basePath. -->
+<script src="/api/auth/dbsc-client/init.js" type="module"></script>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const val = (id) => $(id).value.trim();
+
+// Theme toggle. Default light, choice saved in localStorage, OS ignored.
+(function () {
+  const meta = document.getElementById("theme-color-meta");
+  const btn = document.getElementById("theme-toggle");
+  const dark0 = document.documentElement.getAttribute("data-theme") === "dark";
+  if (meta) meta.setAttribute("content", dark0 ? "#0c0e12" : "#ffffff");
+  btn.setAttribute("aria-pressed", String(dark0));
+  btn.addEventListener("click", () => {
+    const dark = document.documentElement.getAttribute("data-theme") === "dark";
+    const next = dark ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    if (meta) meta.setAttribute("content", dark ? "#ffffff" : "#0c0e12");
+    btn.setAttribute("aria-pressed", String(!dark));
+    try { localStorage.setItem("dbsc-theme", next); } catch (e) {}
+  });
+})();
+
+function detectBrowser() {
+  const ua = navigator.userAgent;
+  const isEdge = /Edg\//.test(ua);
+  const isChrome = /Chrome\//.test(ua) && !isEdge;
+  const isFirefox = /Firefox\//.test(ua);
+  const isSafari = /Safari\//.test(ua) && !/Chrome\//.test(ua);
+  const isWindows = /Windows/.test(ua);
+  const isMac = /Mac OS X|Macintosh/.test(ua);
+  const major = Number((ua.match(/(?:Chrome|Edg)\/(\d+)/) || [])[1] || 0);
+  if (isChrome || isEdge) {
+    const name = isEdge ? "Edge" : "Chrome";
+    // Native DBSC rolls out per platform: Windows from Chrome 145 (TPM),
+    // macOS from Chrome 147 (Secure Enclave). Both are gradual rollouts, so a
+    // supported build may still land on the polyfill until it reaches the profile.
+    if (isWindows) return { name, expect: "dbsc", note: "native TPM binding" };
+    if (isMac && major >= 147) return { name, expect: "dbsc", note: "native Secure Enclave binding" };
+    if (isMac) return { name, expect: "bound", note: "macOS native DBSC needs Chrome 147+ — using the polyfill" };
+    return { name, expect: "bound", note: "native DBSC not available on this OS — using the polyfill" };
+  }
+  if (isFirefox) return { name: "Firefox", expect: "bound", note: "Web Crypto polyfill (non-extractable key in IndexedDB)" };
+  if (isSafari) return { name: "Safari", expect: "bound", note: "Web Crypto polyfill (non-extractable key in IndexedDB)" };
+  return { name: "Browser", expect: "bound", note: "polyfill fallback" };
+}
+
+(function showBrowserBadge() {
+  const b = detectBrowser();
+  $("browser-badge").innerHTML = `<strong>${b.name}</strong> &middot; expected tier: <code>${b.expect}</code> &middot; ${b.note}`;
+})();
+
+function setTier(state, label, explain) {
+  const b = $("tier-banner");
+  b.className = "tier-banner " + state;
+  $("tier-value").textContent = label;
+  $("tier-explain").textContent = explain;
+}
+
+const TIER_COPY = {
+  dbsc: ["dbsc", "Hardware-bound. The private key lives in your TPM (Windows) or Secure Enclave (Apple Silicon macOS). JavaScript can't touch it; neither can malware that's not running as you."],
+  bound: ["bound", "Software-bound via Web Crypto. The private key sits in IndexedDB with extractable=false, so even XSS can't export it. Works on Firefox, Safari, and Chromium without TPM."],
+  none: ["none", "No binding yet. Registration may still be in flight, give it a second."],
+};
+
+function setTierFromOutcome(o) {
+  if (!o) return setTier("unbound", "idle", "SDK returned no outcome.");
+  if (o.phase === "native-dbsc") return setTier("dbsc", ...TIER_COPY.dbsc);
+  if (o.phase === "polyfill-bound") return setTier("bound", ...TIER_COPY.bound);
+  if (o.phase === "unbound") return setTier("unbound", "unbound", "Sign in to start a binding.");
+  if (o.phase === "error") return setTier("none", "error", "SDK error: " + o.error);
+  setTier("unbound", "idle", "Unknown outcome.");
+}
+
+function show(data) {
+  $("out").textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
+}
+
+function explain(kind, text) {
+  $("explain").innerHTML = `<div class="explain ${kind}">${text}</div>`;
+}
+
+function clearExplain() { $("explain").innerHTML = ""; }
+
+$("clear-out").onclick = () => { clearExplain(); $("out").textContent = "Click any button. The result shows here."; };
+
+async function plainFetch(method, path, body, extraHeaders) {
+  const headers = extraHeaders ? { ...extraHeaders } : (body ? { "Content-Type": "application/json" } : {});
+  const r = await fetch(path, {
+    method,
+    headers,
+    body: body ? (typeof body === "string" ? body : JSON.stringify(body)) : undefined,
+    credentials: "include",
+  });
+  const text = await r.text();
+  let parsed; try { parsed = JSON.parse(text); } catch { parsed = text; }
+  return { method, path, status: r.status, body: parsed };
+}
+
+async function reinitDbsc() {
+  if (typeof window.initDbsc !== "function") return;
+  setTier("none", "binding…", "Generating a key and registering it with the server.");
+  try {
+    const outcome = await window.initDbsc();
+    setTierFromOutcome(outcome);
+  } catch (err) {
+    setTier("none", "error", String(err && err.message || err));
+  }
+}
+
+$("signup-btn").onclick = async () => {
+  clearExplain();
+  const r = await plainFetch("POST", "/api/auth/sign-up/email", {
+    email: val("email"), password: $("password").value, name: val("name") || "Demo",
+  });
+  show(r);
+  if (r.status === 200) await reinitDbsc();
+};
+
+$("login-btn").onclick = async () => {
+  clearExplain();
+  const r = await plainFetch("POST", "/api/auth/sign-in/email", {
+    email: val("email"), password: $("password").value,
+  });
+  show(r);
+  if (r.status === 200) await reinitDbsc();
+};
+
+$("me-btn").onclick = async () => {
+  clearExplain();
+  const r = await plainFetch("GET", "/api/me");
+  show(r);
+};
+
+$("profile-btn").onclick = async () => {
+  if (typeof window.boundFetch !== "function") return show({ error: "SDK not loaded yet" });
+  const r = await window.boundFetch("/api/profile", { method: "GET", credentials: "include" });
+  const text = await r.text(); let b; try { b = JSON.parse(text); } catch { b = text; }
+  show({ method: "GET", path: "/api/profile", status: r.status, body: b });
+  if (r.status === 200) explain("ok", "The signed proof header verified against your bound key. <code>requireProof()</code> let the request through.");
+  else explain("bad", "The proof check failed. See body for the reason code.");
+};
+
+$("pay-btn").onclick = async () => {
+  if (typeof window.boundFetch !== "function") return show({ error: "SDK not loaded yet" });
+  const r = await window.boundFetch("/api/payment", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ amount: 1, to: "merchant" }),
+    credentials: "include",
+  });
+  const text = await r.text(); let b; try { b = JSON.parse(text); } catch { b = text; }
+  show({ method: "POST", path: "/api/payment", status: r.status, body: b });
+  if (r.status === 200) explain("ok", "Body hash signed into the proof, verified server-side. An MITM rewriting the amount would have failed the check.");
+};
+
+$("theft-btn").onclick = async () => {
+  const r = await plainFetch("GET", "/api/profile");
+  show(r);
+  if (r.status === 403) explain("ok", "<strong>Defended.</strong> The cookie reached the server but no proof header was sent. <code>requireProof()</code> returned 403 <code>MISSING_PROOF</code>. This is what a stolen cookie pasted into a different browser sees.");
+  else if (r.status === 401) explain("info", "Sign in first, then click this button.");
+  else explain("bad", "Unexpected status. Check the body.");
+};
+
+$("tamper-btn").onclick = async () => {
+  if (typeof window.boundFetch !== "function") return show({ error: "SDK not loaded yet" });
+  const { wrapFetch } = await import("/dbsc-client/index.js");
+  let capturedProof = null;
+  const capture = async (_input, init = {}) => {
+    capturedProof = new Headers(init.headers || {}).get("X-Dbsc-Bound-Proof");
+    return new Response(null, { status: 200 });
+  };
+  await wrapFetch({ fetch: capture, signBody: true })("/api/payment", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ amount: 1, to: "merchant" }),
+  });
+  if (!capturedProof) return show({ error: "no proof captured, sign in first" });
+  const r = await plainFetch("POST", "/api/payment",
+    JSON.stringify({ amount: 1000, to: "attacker" }),
+    { "Content-Type": "application/json", "X-Dbsc-Bound-Proof": capturedProof },
+  );
+  show({ ...r, path: "/api/payment (tampered body)" });
+  if (r.status === 403) explain("ok", "<strong>Defended.</strong> The proof was signed for <code>{amount:1}</code>. The body sent was <code>{amount:1000}</code>. Server hashed the received body, compared against the hash in the proof, mismatch → 403.");
+  else explain("bad", "Server accepted the tampered body. Body signing isn't working.");
+};
+
+$("logout-btn").onclick = async () => {
+  clearExplain();
+  const r = await plainFetch("POST", "/api/auth/sign-out");
+  show(r);
+  if (typeof window.clearBoundKey === "function") await window.clearBoundKey().catch(() => {});
+  setTier("unbound", "idle", "Signed out. Key cleared from IndexedDB.");
+};
+
+$("clear-btn").onclick = async () => {
+  clearExplain();
+  const cleared = { cookies: [], indexedDB: false, signOut: false };
+
+  // 1. Sign out via Better Auth (clears the auth session cookie server-side).
+  try {
+    await plainFetch("POST", "/api/auth/sign-out");
+    cleared.signOut = true;
+  } catch { /* */ }
+
+  // 2. Wipe every cookie this origin has set, including __Host- DBSC cookies.
+  //    __Host- cookies need the same Path/Secure attributes to clear cleanly.
+  for (const c of document.cookie.split(";")) {
+    const name = c.split("=")[0].trim();
+    if (!name) continue;
+    cleared.cookies.push(name);
+    document.cookie = name + "=; Path=/; Max-Age=0; SameSite=Lax";
+    document.cookie = name + "=; Path=/; Max-Age=0; SameSite=Lax; Secure";
+  }
+
+  // 3. Drop the polyfill key from IndexedDB.
+  if (typeof window.clearBoundKey === "function") {
+    try { await window.clearBoundKey(); cleared.indexedDB = true; } catch { /* */ }
+  }
+
+  show({ cleared, note: "Reload the page if anything looks stuck. Server-side rows for the old session may still exist until they expire." });
+  setTier("unbound", "idle", "Cleared. Sign up fresh to start over.");
+};
+
+(async function init() {
+  if (typeof window.initDbsc !== "function") return;
+  setTier("none", "checking…", "Looking for an existing binding for this browser.");
+  try {
+    const outcome = await window.initDbsc();
+    setTierFromOutcome(outcome);
+  } catch (err) {
+    setTier("none", "error", String(err && err.message || err));
+  }
+})();
+</script>
+</body>
+</html>
