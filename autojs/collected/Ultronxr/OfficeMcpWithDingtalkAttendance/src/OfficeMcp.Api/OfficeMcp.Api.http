@@ -1,0 +1,56 @@
+@baseUrl = http://127.0.0.1:18101
+# 在 HTTP 客户端本地私密环境中设置 apiKey，不要把真实值写入此文件。
+// 从已忽略的 http-client.private.env.json 的 local 环境读取 officeApiKey。
+
+GET {{baseUrl}}/healthz
+
+### 查询默认员工的打卡明细，包含首尾日期，内部按七天分段
+GET {{baseUrl}}/api/attendance?start_date=2026-09-01&end_date=2026-09-14
+X-Api-Key: {{officeApiKey}}
+
+### 单日查询使用相同的起止日期
+GET {{baseUrl}}/api/attendance?start_date=2026-09-10&end_date=2026-09-10
+X-Api-Key: {{officeApiKey}}
+
+### 获取应用可见员工列表，可追加 user_name 按姓名包含筛选
+GET {{baseUrl}}/api/employees
+X-Api-Key: {{officeApiKey}}
+
+### 按完整员工 ID 查询详细信息（ID 为合成示例，请替换为员工列表中的值）
+GET {{baseUrl}}/api/attendance?start_date=2026-09-01&end_date=2026-09-14&user_id=test-user-000001&detail=full
+X-Api-Key: {{officeApiKey}}
+
+### 按姓名精确查询，重名返回候选 ID；不能同时传 user_id
+GET {{baseUrl}}/api/attendance?start_date=2026-09-10&end_date=2026-09-10&user_name=张三
+X-Api-Key: {{officeApiKey}}
+
+### 提供给网关的 OpenAPI 文档
+GET {{baseUrl}}/openapi/v1.json
+X-Api-Key: {{officeApiKey}}
+
+### 查询加班及待核验出勤：工作日默认21:00（含）门槛，休息日／节假日有记录即返回，缺卡不隐藏
+GET {{baseUrl}}/api/attendance/overtime?start_date=2026-09-01&end_date=2026-09-14
+X-Api-Key: {{officeApiKey}}
+
+### 按员工查询加班日全部原始打卡明细（ID为合成示例）
+GET {{baseUrl}}/api/attendance/overtime?start_date=2026-09-01&end_date=2026-09-14&user_id=test-user-000001&detail=full
+X-Api-Key: {{officeApiKey}}
+
+### 只读实时往返探测手机：默认等待10秒，允许1至30秒，不触发打卡或修改开关
+GET {{baseUrl}}/api/attendance/device-status?wait_seconds=10
+X-Api-Key: {{officeApiKey}}
+
+### 查询被动自动打卡开关（请假前后先确认手机生效状态）
+GET {{baseUrl}}/api/attendance/automation
+X-Api-Key: {{officeApiKey}}
+
+### 关闭被动自动打卡；每次新操作使用新 UUID，同一操作重试复用
+POST {{baseUrl}}/api/attendance/automation
+X-Api-Key: {{officeApiKey}}
+Content-Type: application/json
+
+{
+  "request_id": "{{$uuid}}",
+  "enabled": false,
+  "wait_seconds": 45
+}

@@ -1,0 +1,181 @@
+# 与 OpenAPI 示例二选一；合并到已有 office_common_tools，不要重复注册后端。
+# 手工描述 HTTP 工具，无需网关启动时获取文档。
+services:
+  - name: office_common_tools
+    title: 办公服务 · 考勤
+    instructions: 实时查询打卡设备是否在线请用attendance_device_status，只有本次挑战得到手机应答才返回online=true；probe_timeout表示本次未证实可用，不能确定断网原因。两个自动开关工具不返回device_online；sync_state和applied_*只说明版本确认，不证明此刻在线。Task的device_online仍为最近60秒连接标记。 所有完整时间统一为 yyyy-MM-ddTHH:mm:ss+08:00，full明细的已知时间同样可读；不返回time_zone，纯日期保持yyyy-MM-dd，时长仍为数字。local_execution返回executed_at等可读字段。 此连接提供员工列表、动态员工考勤查询、加班统计、主动打卡和任务状态查询。attendance_query 返回全部日期考勤。attendance_overtime 工作日按配置门槛，非工作日（含安排休息的节假日）有任意记录就返回全部打卡，缺卡不隐藏；day_type=unknown、overtime_confirmed=null 表示待核验，不计入已确认加班。anomalies 标明异常，时长无法核算返回null。必须检查summary.duration_complete，false时总时长仅覆盖可核算部分；complete=false时查看errors，不能把失败或钉钉加班列为零解释成没有加班。可先用 employee_list 获取员工ID；姓名重名时根据候选ID选择，勿猜选。主动打卡仍使用配置的固定员工。仅在用户明确要求打卡时调用 attendance_clock_in；未完成时用 attendance_clock_in_status 查询同一任务，只有 attendance_confirmed=true 才确认有记录。attendance_automation_set 用于明确开关被动自动打卡；开启不补打，关闭不影响主动打卡。手机断网沿用旧开关，只有 sync_state=applied 才可说明当前 desired_enabled 已在手机生效；pending 用 attendance_automation_status 查询，request_superseded=true 表示原请求已被后续设置覆盖。
+    type: http
+    base_url: http://127.0.0.1:18101
+    headers:
+      X-Api-Key: "${OFFICE_API_KEY}"
+    timeout_seconds: 150
+    tools:
+      - name: attendance_query
+        description: 查询员工日期范围内的打卡明细，包含首尾日期，默认最多31天，内部按最多7天分段。user_id与user_name二选一，省略时使用默认员工，姓名精确匹配且重名返回候选。detail默认simple，full附上完整上游明细且已知时间统一为可读北京时间。返回按工作日升序的数组，摘要用户ID脱敏；失败段的日期有error，其他段仍返回。摘要时间为北京时间，成功但无记录不代表旷工或休息。
+        method: GET
+        path: /api/attendance
+        read_only: true
+        parameters:
+          - name: start_date
+            in: query
+            required: true
+            description: 起始工作日，包含当天，格式为 yyyy-MM-dd。
+            schema:
+              type: string
+              format: date
+              pattern: '^\d{4}-\d{2}-\d{2}$'
+          - name: end_date
+            in: query
+            required: true
+            description: 结束工作日，包含当天，格式为 yyyy-MM-dd，不能早于起始日期。
+            schema:
+              type: string
+              format: date
+              pattern: '^\d{4}-\d{2}-\d{2}$'
+          - name: user_id
+            in: query
+            required: false
+            description: 完整钉钉员工ID，可通过employee_list获取，与user_name互斥。
+            schema: {type: string}
+          - name: user_name
+            in: query
+            required: false
+            description: 员工姓名，去除首尾空白后精确匹配，与user_id互斥；重名时返回候选ID。
+            schema: {type: string}
+          - name: detail
+            in: query
+            required: false
+            description: simple返回摘要，full在各条records的details中附上完整字段，已知时间统一为可读的UTC+8字符串，包括实际返回的地址、坐标、设备和Wi-Fi等。
+            schema:
+              type: string
+              enum: [simple, full]
+              default: simple
+      - name: attendance_overtime
+        description: 复用考勤查询并读取钉钉原生休息安排，返回加班日及分类未知候选的全部记录。工作日最晚OffDuty达到配置门槛（默认21:00含）后从正常下班（默认18:00）计时；非工作日包括安排休息的节假日，有任意记录即返回，不要求21:00或双卡。完整卡按最早OnDuty至最晚OffDuty计时，不扣餐休；缺卡、未知类型、逆序以anomalies标记，无法核算时长为null，不能隐藏日期。分类失败保留day_type=unknown、overtime_confirmed=null，不能计入已确认汇总。必须检查summary.duration_complete及complete/errors；不能把钉钉加班列为零当作没有加班。参数、姓名选择及simple/full与attendance_query相同。
+        method: GET
+        path: /api/attendance/overtime
+        read_only: true
+        parameters:
+          - name: start_date
+            in: query
+            required: true
+            description: 起始工作日，包含当天，格式为 yyyy-MM-dd。
+            schema:
+              type: string
+              format: date
+              pattern: '^\d{4}-\d{2}-\d{2}$'
+          - name: end_date
+            in: query
+            required: true
+            description: 结束工作日，包含当天，默认单次最多31天。
+            schema:
+              type: string
+              format: date
+              pattern: '^\d{4}-\d{2}-\d{2}$'
+          - name: user_id
+            in: query
+            required: false
+            description: 可选完整员工ID，与user_name互斥；均省略时使用默认员工。
+            schema: {type: string}
+          - name: user_name
+            in: query
+            required: false
+            description: 可选精确姓名，重名返回候选ID；与user_id互斥。
+            schema: {type: string}
+          - name: detail
+            in: query
+            required: false
+            description: simple返回摘要，full保留加班日各条records的details，已知时间统一为可读UTC+8字符串。
+            schema:
+              type: string
+              enum: [simple, full]
+              default: simple
+      - name: employee_list
+        description: 获取应用可见全部部门及子部门的员工，自动处理分页并按user_id去重。返回完整员工ID、姓名和可见所属部门；支持姓名包含筛选，缓存五分钟。员工ID可用于attendance_query。
+        method: GET
+        path: /api/employees
+        read_only: true
+        parameters:
+          - name: user_name
+            in: query
+            required: false
+            description: 可选姓名包含筛选；考勤查询中的user_name使用精确匹配。
+            schema: {type: string}
+      - name: attendance_clock_in
+        description: 仅在用户明确要求实际打卡时调用。请求手机现在亮屏拉起钉钉并由服务端核验。上班已有记录不重复，下班允许更新。request_id使用UUID且重试复用；只有attendance_confirmed为true才确认有记录。未完成时使用返回task_id查询状态，不重复新建任务。
+        method: POST
+        path: /api/attendance/clock-in
+        read_only: false
+        body_schema:
+          type: object
+          required: [request_id, check_type]
+          properties:
+            request_id:
+              type: string
+              format: uuid
+              description: 新操作用新UUID；同一操作重试复用原UUID。
+            check_type:
+              type: string
+              enum: [OnDuty, OffDuty]
+              description: 核验上班或下班，实际动作依赖手机的钉钉自动打卡设置。
+            work_date:
+              type: string
+              format: date
+              description: 默认北京时间今天；前一天仅支持明确的跨午夜下班排班。
+            wait_seconds:
+              type: integer
+              minimum: 0
+              maximum: 60
+              default: 45
+      - name: attendance_clock_in_status
+        description: 查询已创建的远程打卡任务，不下发新的手机动作。以attendance_confirmed判断记录是否已确认。
+        method: GET
+        path: /api/attendance/clock-in/{task_id}
+        read_only: true
+        parameters:
+          - name: task_id
+            in: path
+            required: true
+            schema: {type: string}
+      - name: attendance_automation_set
+        description: 仅在用户明确要求时开关被动自动打卡。enabled=false 禁止主任务规划并取消未执行子任务；true 从下次原定主任务恢复，不立即打卡或补建计划。主动打卡不受影响，已经开始的动作不能撤回。request_id 使用 UUID，重试复用。手机断网沿用上次状态，只有 sync_state=applied 才确认当前设置在手机生效，pending 时用 attendance_automation_status 查询。request_superseded=true 表示该请求已被后续设置覆盖，不能宣称原请求仍生效。 本接口不返回device_online，不自动探测设备；sync_state和applied_*表示最后版本确认，实时在线情况单独调用attendance_device_status。
+        method: POST
+        path: /api/attendance/automation
+        read_only: false
+        body_schema:
+          type: object
+          required: [request_id, enabled]
+          properties:
+            request_id:
+              type: string
+              format: uuid
+              description: 每次新设置使用新UUID；相同请求重试复用。
+            enabled:
+              type: boolean
+              description: true开启被动自动打卡，false关闭；必须显式指定。
+            wait_seconds:
+              type: integer
+              minimum: 0
+              maximum: 60
+              default: 45
+      - name: attendance_automation_status
+        description: 只读查询被动自动打卡开关。desired_enabled是服务端设置，applied_enabled和applied_revision是手机最后确认，sync_state=applied才表示手机已确认当前版本。不返回device_online；sync_state不证明此刻在线，实时通信请调用attendance_device_status。开启不补打，关闭不影响主动打卡。
+        method: GET
+        path: /api/attendance/automation
+        read_only: true
+
+      - name: attendance_device_status
+        description: 只读实时探测打卡设备；每次独立挑战且收到手机应答才返回online=true，不使用旧心跳。online=false/status=probe_timeout表示本次未证实链路可用，可能是网络断开、接收器停止、未升级或忙碌，不能确定故障原因。成功仅证明checked_at时通信可用，不保证稍后打卡成功。elapsed_ms包含等待领取时间，不是网络RTT。不亮屏、不打开应用、不创建任务、不改开关。自动开关接口不返回在线标记，Task的device_online仍表示最近60秒连接。
+        method: GET
+        path: /api/attendance/device-status
+        read_only: true
+        parameters:
+          - name: wait_seconds
+            in: query
+            required: false
+            description: 探测总等待秒数，收到本次应答即提前返回。
+            schema:
+              type: integer
+              minimum: 1
+              maximum: 30
+              default: 10
