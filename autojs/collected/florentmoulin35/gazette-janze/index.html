@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La Gazette de Janzé</title>
+<meta name="description" content="Le journal de bord de Janzé : conseil municipal, travaux, projets, urbanisme et alertes.">
+<meta name="theme-color" content="#f3e3dc" id="couleur-barre">
+<script>
+// Thème choisi en touchant le logo, sinon celui du téléphone. Posé avant l'affichage pour éviter un flash.
+(function () {
+  var choix = null;
+  try { choix = localStorage.getItem("gazette-theme"); } catch (e) {}
+  var sombre = choix ? choix === "sombre" : matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.classList.toggle("sombre", sombre);
+  document.getElementById("couleur-barre").content = sombre ? "#161b2e" : "#f3e3dc";
+})();
+</script>
+<link rel="icon" type="image/png" sizes="32x32" href="icones/icone-gazette-janze-32.png">
+<link rel="apple-touch-icon" href="icones/icone-gazette-janze-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Gazette">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<!-- Aperçu quand on partage le lien de l'appli (WhatsApp, Messenger, SMS…) -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="La Gazette de Janzé">
+<meta property="og:title" content="La Gazette de Janzé">
+<meta property="og:description" content="Le journal de bord de Janzé : conseil municipal, travaux, projets, urbanisme, presse locale et alertes.">
+<meta property="og:url" content="https://florentmoulin35.github.io/gazette-janze/">
+<meta property="og:image" content="https://florentmoulin35.github.io/gazette-janze/icones/icone-gazette-janze-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:image:alt" content="Logo de La Gazette de Janzé">
+<meta name="twitter:card" content="summary">
+<style>html,body{margin:0;padding:0}</style>
+</head>
+<body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,700;0,6..72,800;1,6..72,800&family=Libre+Franklin:wght@400;600;700&display=swap">
+<style>
+/* Layout : petit quotidien local. Titre de une, barre de rubriques collante, grille à deux colonnes de brèves, page article en lecture. Thème papier rosé assumé. */
+:root {
+  --paper: #f3e3dc;
+  --paper-2: #fbf2ec;
+  --ink: #1e2a4a;
+  --ink-2: #3d4766;
+  --rule: #c9a99c;
+  --rust: #b5532f;
+  --rust-texte: #9a4426;
+  --apricot: #f2a65a;
+  --display: "Newsreader", Georgia, "Times New Roman", serif;
+  --body: "Libre Franklin", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+/* Mode sombre : suit le réglage du téléphone, ou le choix fait en touchant le logo. */
+html.sombre {
+  color-scheme: dark;
+  --paper: #161b2e;
+  --paper-2: #1f2541;
+  --ink: #f1e4dc;
+  --ink-2: #c9bfc2;
+  --rule: #4b4762;
+  --rust: #e07a52;
+  --rust-texte: #f0946c;
+  --une-fond: #262e55;
+  --une-texte: #f1e4dc;
+}
+html.sombre .srcgroup.auto { --lv: #8fc78a !important; } html.sombre .srcgroup.non { --lv: #e49ab0 !important; } html.sombre .srcgroup.bientot { --lv: #aeb2cc !important; }
+html.sombre .srclist em.ko { color: #e49ab0 !important; }
+* { box-sizing: border-box; }
+html, body { background: var(--paper); }
+body { color: var(--ink); font-family: var(--body); font-size: 0.9375rem; line-height: 1.5; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+/* Pas de carré de couleur au toucher sur Android ; le contour de focus au clavier reste. */
+a, button { -webkit-tap-highlight-color: transparent; }
+#theme:focus:not(:focus-visible) { outline: none; }
+.evite { position: absolute; left: 8px; top: -60px; z-index: 20; background: var(--ink); color: var(--paper); padding: 10px 14px; border-radius: 3px; font-weight: 700; }
+.evite:focus { top: 8px; }
+.masque { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+a { color: var(--rust-texte); }
+/* Cartes-liens : couleur du texte autour. Spécificité d'un simple « a » (placé après lui),
+   pour que .une et les autres cartes gardent leur propre couleur. */
+a:where([data-open], [data-go]) { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
+nav.rub button:focus-visible { outline-offset: -3px; }   /* sinon rogné par la barre qui défile */
+main h2[tabindex]:focus { outline: none; }
+.page { max-width: 780px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 48px; }
+
+.mast { padding-top: 20px; text-align: center; }
+.mast small { font-size: 0.6875rem; letter-spacing: .2em; text-transform: uppercase; font-weight: 700; }
+.mast small .rue { display: block; margin-top: 3px; color: var(--rust-texte); }
+.mast h1 { font-family: var(--display); font-weight: 800; font-style: italic; font-size: clamp(40px, 11vw, 68px); margin: 4px 0 2px; letter-spacing: -.02em; line-height: 1; }
+.mast h1 button { text-align: center; display: inline-flex; flex-direction: column; align-items: center; gap: 0; }
+.mast h1 .pre { font-size: clamp(22px, 5.5vw, 30px); letter-spacing: -.01em; margin-top: 10px; }
+.mast h1 .wm { display: block; width: clamp(190px, 52vw, 320px); height: auto; margin-top: 10px; overflow: visible; }
+.dateline .ancien { color: var(--rust-texte); }
+.dateline { display: flex; justify-content: space-between; gap: 8px; font-size: 0.7188rem; font-weight: 600; border-top: 1px solid var(--ink); border-bottom: 3px double var(--ink); padding: 6px 0; margin-top: 10px; }
+
+nav.rub { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); border-bottom: 1px solid var(--ink); margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 0 max(16px, env(safe-area-inset-left, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 11; background: var(--paper); }
+nav.rub .in { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+nav.rub .in::-webkit-scrollbar { display: none; }
+nav.rub button { flex: none; min-height: 44px; padding: 12px 10px 10px; font-size: 0.75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; border-bottom: 3px solid transparent; color: var(--ink-2); }
+nav.rub button[aria-current="page"] { color: var(--rust-texte); border-bottom-color: var(--rust); }
+
+.kick { font-size: 0.6875rem; letter-spacing: .15em; text-transform: uppercase; font-weight: 700; color: var(--rust-texte); }
+.une { display: block; width: 100%; margin-top: 18px; background: var(--une-fond, var(--ink)); color: var(--une-texte, var(--paper)); padding: 20px; border-radius: 3px; }
+.une .kick { color: var(--apricot); }
+.une h2 { font-family: var(--display); font-size: clamp(26px, 6vw, 36px); line-height: 1.08; margin: 6px 0 10px; text-wrap: balance; }
+.une p { margin: 0; font-size: 0.9062rem; opacity: .92; }
+.une ul { margin: 10px 0 0; padding-left: 18px; font-size: 0.875rem; }
+.une .lire { display: inline-block; margin-top: 12px; font-weight: 700; font-size: 0.8125rem; color: var(--apricot); }
+/* Une épinglée en couleur (annonce exceptionnelle, champ « une » de l'item) : mêmes couleurs en mode clair et sombre. */
+.une.une-rouille { background: #b5532f; color: #fff8f2; }
+.une.une-abricot { background: #f2a65a; color: #1e2a4a; }
+.une.une-rouille .kick, .une.une-abricot .kick { color: inherit; opacity: .85; }
+.une.une-rouille .lire { color: #ffd2b8; text-decoration: underline; text-underline-offset: 3px; }
+.une.une-abricot .lire { color: #1e2a4a; text-decoration: underline; text-underline-offset: 3px; }
+.une .grand { font-family: var(--display); font-style: italic; font-weight: 800; font-size: clamp(42px, 11vw, 60px); line-height: 1; margin: 4px 0 8px; opacity: 1; overflow-wrap: anywhere; }
+.une.une-rouille .grand { color: #fff8f2; text-shadow: 0 3px 0 #1e2a4a; }
+.une.une-abricot .grand { color: #fff8f2; text-shadow: 0 2px 0 rgba(30,42,74,.25); }
+
+.grid { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--ink); margin-top: 18px; }
+@media (max-width: 340px) { .grid { grid-template-columns: 1fr; } }
+.br { display: block; width: 100%; padding: 12px 12px 14px 0; border-bottom: 1px solid var(--rule); min-width: 0; }
+.br:nth-child(even) { padding: 12px 0 14px 12px; border-left: 1px solid var(--rule); }
+.br h3 { font-family: var(--display); font-size: 1.1875rem; line-height: 1.15; margin: 4px 0; text-wrap: balance; }
+.br p { margin: 0; font-size: 0.8125rem; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.br time { display: block; font-size: 0.7188rem; color: var(--ink-2); margin-top: 6px; font-weight: 600; }
+
+.box { margin-top: 22px; background: var(--paper-2); border: 1px solid var(--rule); padding: 14px 16px; border-radius: 3px; }
+.boxhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 6px; }
+.boxhead h2 { margin: 0; font-family: var(--display); font-size: 1.3125rem; }
+.boxhead a { font-size: 0.7812rem; font-weight: 700; color: var(--rust-texte); min-height: 44px; display: inline-flex; align-items: center; }
+.agl { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 4px 12px; padding: 8px 0; border-top: 1px dotted var(--rule); font-size: 0.875rem; }
+.agl b { color: var(--rust-texte); font-variant-numeric: tabular-nums; }
+.agl small { display: block; color: var(--ink-2); font-size: 0.7812rem; }
+.why { font-size: 0.7188rem; color: var(--ink-2); margin: 6px 0 0; font-style: italic; }
+.strip { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between; width: 100%; margin-top: 12px; padding: 10px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); font-size: 0.875rem; }
+.strip b { font-family: var(--display); font-size: 1.0625rem; }
+.strip span { color: var(--rust-texte); font-weight: 700; font-size: 0.8125rem; }
+.pj { display: block; width: 100%; padding: 14px 0 16px; border-bottom: 1px solid var(--rule); }
+.pj:last-child { border-bottom: 0; }
+.pj .ph { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.pj h3 { font-family: var(--display); font-size: 1.25rem; line-height: 1.15; margin: 0; }
+.pj .stage { flex: none; font-size: 0.6875rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--rust-texte); }
+.pj p { margin: 3px 0 10px; font-size: 0.8438rem; color: var(--ink-2); }
+.bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.bar i { height: 8px; background: var(--rule); opacity: .55; }
+.bar i.on { background: var(--ink); opacity: 1; }
+.bar i.cur { background: var(--rust); opacity: 1; }
+.barlab { display: grid; grid-template-columns: repeat(5, 1fr); font-size: 0.6562rem; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin-top: 5px; font-weight: 600; }
+.barlab span.here { color: var(--rust-texte); }
+.pj .more { display: inline-block; margin-top: 10px; font-size: 0.7812rem; font-weight: 700; color: var(--rust-texte); }
+.box .pj { padding: 10px 0 12px; }
+.box .pj h3 { font-size: 1.0625rem; }
+.box .pj p { display: none; }
+
+.sec-title { font-family: var(--display); font-size: 2rem; margin: 20px 0 4px; }
+.sec-sub { margin: 0 0 6px; color: var(--ink-2); font-size: 0.875rem; }
+.mois { margin: 18px 0 0; padding-bottom: 4px; border-bottom: 2px solid var(--ink); font-size: 0.75rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; }
+.vide { color: var(--ink-2); font-style: italic; }
+.list .row { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 14px; width: 100%; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.list .row time { font-size: 0.75rem; font-weight: 700; color: var(--rust-texte); padding-top: 4px; }
+.list .row h3 { font-family: var(--display); font-size: 1.3125rem; line-height: 1.15; margin: 0 0 4px; }
+.list .row p { margin: 0; font-size: 0.8438rem; color: var(--ink-2); }
+
+article.read { padding-top: 18px; }
+.back { font-size: 0.8125rem; font-weight: 700; color: var(--rust-texte); padding: 6px 0; min-height: 44px; }
+.outils { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+.outils .srcbtn { margin-top: 0; }
+.partage { padding: 10px 14px; border: 2px solid var(--ink); border-radius: 3px; font-weight: 700; font-size: 0.8438rem; min-height: 44px; }
+article.read h2 { font-family: var(--display); font-size: clamp(30px, 7vw, 42px); line-height: 1.06; margin: 8px 0 10px; text-wrap: balance; }
+.byline { font-size: 0.7812rem; color: var(--ink-2); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); padding: 7px 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.chapo { font-family: var(--display); font-size: 1.25rem; line-height: 1.4; margin: 16px 0 12px; max-width: 62ch; }
+article.read ul { padding-left: 20px; font-size: 0.9688rem; max-width: 62ch; }
+article.read li { margin-bottom: 7px; }
+.drop::first-letter { font-family: var(--display); font-weight: 800; float: left; font-size: 3.1em; line-height: .85; padding: 4px 8px 0 0; color: var(--rust); }
+.autres { font-size: 0.875rem; margin-top: 12px; }
+.extrait { font-size: 0.8125rem; color: var(--ink-2); font-style: italic; margin: -4px 0 4px; }
+.chapo.drop { display: flow-root; }   /* la lettrine ne déborde pas sur le bouton de source */
+.suite { font-size: 1rem; max-width: 62ch; margin: 0 0 12px; }   /* paragraphe de l'article seul (champ « suite »), absent de la une */
+.srcbtn { display: inline-block; margin-top: 10px; padding: 11px 16px; background: var(--ink); color: var(--paper); text-decoration: none; font-weight: 700; font-size: 0.8438rem; border-radius: 3px; }
+.aussi { margin-top: 28px; border-top: 3px double var(--ink); padding-top: 10px; }
+
+.srcgroup { margin-top: 22px; }
+.srcgroup h3 { display: block; margin: 0; padding-bottom: 6px; border-bottom: 2px solid var(--ink); font-size: 0.7188rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; color: var(--lv); }
+.srcgroup h3 small { display: block; margin-top: 2px; font-size: 0.75rem; letter-spacing: 0; text-transform: none; font-weight: 600; color: var(--ink-2); }
+.srclist .s { padding: 11px 0 11px 14px; border-bottom: 1px dotted var(--rule); border-left: 3px solid var(--lv); margin-top: 8px; }
+.srcgroup.auto { --lv: #3e6b3a; } .srcgroup.semi { --lv: var(--rust-texte); } .srcgroup.non { --lv: #8a3b52; } .srcgroup.bientot { --lv: #565a70; }
+.srclist em { display: block; font-style: normal; font-size: 0.75rem; font-weight: 600; margin-top: 2px; color: var(--lv); }
+.srclist em.ko { color: #8a3b52; }
+.srclist b { display: block; font-family: var(--display); font-size: 1.0625rem; }
+.srclist span { font-size: 0.8125rem; color: var(--ink-2); }
+@keyframes glisse-g { from { transform: translateX(40px); opacity: .3; } to { transform: none; opacity: 1; } }
+@keyframes glisse-d { from { transform: translateX(-40px); opacity: .3; } to { transform: none; opacity: 1; } }
+/* Le geste horizontal est géré par la page : le navigateur ne doit pas faire bouger tout l'écran. */
+html, body { overflow-x: hidden; overflow-x: clip; overscroll-behavior-x: none; }
+main { touch-action: pan-y; }   /* le geste horizontal sert à changer de rubrique ; pour agrandir : la loupe */
+main.glisse-g { animation: glisse-g .22s ease-out; } main.glisse-d { animation: glisse-d .22s ease-out; }
+@media (prefers-reduced-motion: reduce) { main.glisse-g, main.glisse-d { animation: none; } }
+/* Loupe : mode « grands caractères » (+50 %) pour les personnes malvoyantes. */
+html.gros nav.rub, html.gros main, html.gros .colophon { zoom: 1.5; }   /* le bandeau du journal garde sa taille */
+html.gros .list .row { grid-template-columns: minmax(0, 1fr); gap: 2px; }   /* date au-dessus du titre */
+.loupe { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 10; width: 52px; height: 52px; border-radius: 50%; background: var(--ink); color: var(--paper); box-shadow: 0 2px 8px rgba(0,0,0,.25); display: grid; place-items: center; }
+.haut { position: fixed; right: 14px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 10; width: 52px; height: 52px; border-radius: 50%; background: var(--paper-2); color: var(--ink); border: 2px solid var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,.2); display: grid; place-items: center; font-size: 1.375rem; font-weight: 700; }
+.haut[hidden] { display: none; }
+/* Les onglets défilent : un fondu sur le bord droit le signale tant qu'il en reste à voir. */
+nav.rub::after { content: ""; position: absolute; top: 0; bottom: 1px; right: 0; width: 36px; pointer-events: none; background: linear-gradient(to right, transparent, var(--paper)); transition: opacity .2s; }
+nav.rub.fin::after { opacity: 0; }
+.astuce { margin: 12px 0 0; padding: 8px 12px; background: var(--paper-2); border: 1px dashed var(--rule); border-radius: 3px; font-size: 0.8438rem; color: var(--ink-2); text-align: center; }
+.loupe svg { width: 26px; height: 26px; }
+.loupe[aria-pressed="true"] { background: var(--rust-texte); }
+/* Rubrique Urbanisme : chiffres de data.gouv.fr (donnees/urbanisme.js). */
+.chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); margin-top: 14px; }
+.chiffres div { padding: 10px 8px 10px 0; min-width: 0; }
+.chiffres div + div { border-left: 1px solid var(--rule); padding-left: 10px; }
+@media (max-width: 359px) { .chiffres { grid-template-columns: 1fr 1fr; } .chiffres div:nth-child(3) { grid-column: 1 / -1; border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); } }
+.chiffres b { display: block; font-family: var(--display); font-size: clamp(19px, 5.4vw, 30px); white-space: nowrap; line-height: 1; font-variant-numeric: tabular-nums; }
+.chiffres span { display: block; margin-top: 4px; font-size: 0.75rem; color: var(--ink-2); line-height: 1.3; }
+.histo { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; align-items: end; height: 130px; margin-top: 18px; border-bottom: 1px solid var(--ink); }
+.histo div { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+.histo i { display: block; background: var(--ink); border-radius: 4px 4px 0 0; min-height: 2px; }
+.histo div.encours i { background: repeating-linear-gradient(135deg, var(--ink) 0 2px, transparent 2px 5px); border: 1px solid var(--ink); border-bottom: 0; }
+.histo em { font-style: normal; font-size: 0.6875rem; font-weight: 700; text-align: center; margin-bottom: 2px; font-variant-numeric: tabular-nums; }
+.histo-ans { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; font-size: 0.625rem; color: var(--ink-2); text-align: center; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.tab { width: 100%; border-collapse: collapse; font-size: 0.8438rem; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.tab th { text-align: right; font-size: 0.6875rem; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); font-weight: 700; padding: 0 0 6px 6px; border-bottom: 2px solid var(--ink); }
+.tab td { text-align: right; padding: 7px 0 7px 6px; border-bottom: 1px dotted var(--rule); }
+.tab th:first-child, .tab td:first-child { text-align: left; padding-left: 0; font-weight: 700; }
+.tab-defile { overflow-x: auto; }
+.voir { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 0.75rem; font-weight: 700; }
+.voir a { display: inline-flex; align-items: center; min-height: 32px; }
+@media (max-width: 359px) { .tab { font-size: 0.75rem; } .tab td, .tab th { padding-left: 4px; } }
+.zone { display: flex; gap: 0; margin-top: 12px; border: 2px solid var(--ink); border-radius: 3px; overflow: hidden; }
+.zone button { flex: 1; min-height: 44px; padding: 8px 10px; text-align: center; font-weight: 700; font-size: 0.8125rem; }
+.zone button + button { border-left: 2px solid var(--ink); }
+.zone button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+/* Champ discret en bas de « Nos sources » : déverrouille les prix des ventes du quartier. */
+.cle-prix { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 40px; font-size: 0.75rem; color: var(--ink-2); }
+.cle-prix input { min-height: 36px; padding: 4px 8px; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); color: var(--ink); font: inherit; width: 9em; }
+.cle-prix button { min-height: 36px; padding: 4px 10px; border: 1px solid var(--rule); border-radius: 3px; }
+.lien { text-decoration: underline; font: inherit; color: inherit; padding: 0; min-height: 0; }
+.cle-prix .ko { font-style: italic; }
+.colophon { margin-top: 26px; font-size: 0.75rem; color: var(--ink-2); text-align: center; border-top: 1px solid var(--rule); padding-top: 12px; }
+</style>
+
+<button class="evite" id="evite">Aller au contenu</button>
+<button class="haut" id="haut" hidden aria-label="Revenir en haut de la rubrique">↑</button>
+<button class="loupe" id="loupe" aria-pressed="false" aria-label="Agrandir les caractères">
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M7.5 10h5M10 7.5v5"/></svg>
+</button>
+<div class="page">
+  <header class="mast">
+    <small>Le journal de bord de votre ville<span class="rue">pour les voisins des Hirondelles</span></small>
+    <h1><button id="theme" aria-label="La Gazette de Janzé : passer en mode sombre">
+      <svg class="wm" viewBox="-4 0 170 108" role="img" aria-hidden="true">
+        <g transform="translate(-40 -4) scale(.66)">
+          <text x="104" y="160" text-anchor="middle" font-family="Newsreader, Georgia, serif" font-weight="800" font-style="normal" font-size="170" fill="var(--ink)">J</text>
+          <circle cx="96" cy="31" r="9" fill="var(--rust)"/><circle cx="110" cy="27" r="10" fill="var(--rust)"/><circle cx="124" cy="31" r="9" fill="var(--rust)"/>
+          <path d="M96 50 L76 58 L96 65 Z" fill="var(--apricot)"/><circle cx="106" cy="55" r="4.5" fill="var(--paper)"/><ellipse cx="90" cy="72" rx="5" ry="8" fill="var(--rust)"/>
+        </g>
+        <path d="M60 22.4 H158" stroke="var(--ink)" stroke-width="2.4"/><path d="M60 26.2 H158" stroke="var(--ink)" stroke-width=".8"/>
+        <text x="109" y="46" text-anchor="middle" font-family="Newsreader, Georgia, serif" font-weight="800" font-style="italic" font-size="21" fill="var(--ink)">La Gazette</text>
+        <text x="109" y="66" text-anchor="middle" font-family="Newsreader, Georgia, serif" font-weight="800" font-style="italic" font-size="15" fill="var(--rust)">— de —</text>
+        <text x="52" y="101.6" font-family="Newsreader, Georgia, serif" font-weight="800" font-style="normal" font-size="50" fill="var(--ink)" letter-spacing="-1">anzé</text>
+      </svg>
+    </button></h1>
+    <div class="dateline"><span id="dl-date"></span><span id="fraicheur">Édition du jour</span><span>35150</span></div>
+  </header>
+  <nav class="rub" aria-label="Rubriques"><div class="in" id="rub"></div></nav>
+  <main id="main"></main>
+  <p class="colophon" id="colophon">Informations saisies à la main le 28 octobre 2026</p>
+</div>
+
+<!-- Les données changent plusieurs fois par jour : l'adresse change toutes les 10 minutes pour ne pas resservir une vieille copie. -->
+<script>document.write('<script src="donnees/auto.js?v=' + Math.floor(Date.now() / 6e5) + '"><\/script>');</script>
+<!-- Chiffres d'urbanisme (Sitadel et DVF, data.gouv.fr), mis à jour à la main depuis l'onglet Actions. -->
+<script>document.write('<script src="donnees/urbanisme.js?v=' + Math.floor(Date.now() / 864e5) + '"><\/script>');</script>
+<script>
+const CATS = {
+  conseil: { label: "Conseil municipal", short: "Conseil" },
+  travaux: { label: "Travaux & circulation", short: "Travaux" },
+  projets: { label: "Projets", short: "Projets" },
+  urba:    { label: "Urbanisme & permis", short: "Urbanisme" },
+  alerte:  { label: "Alertes", short: "Alertes" },
+  presse:  { label: "Presse locale", short: "Presse" },
+  vie:     { label: "Vie locale", short: "Vie locale" }
+};
+const KEYWORD = "Janzé";
+const AUTO = { auto: "Collecte automatique", semi: "Collecte partielle", non: "Saisie manuelle" };
+// Date du jour (heure locale), au format AAAA-MM-JJ : sert au bandeau, à la une et à l'agenda.
+const TODAY = new Date().toLocaleDateString("sv-SE");
+const ITEMS_MANUELS = [
+  // Annonce de naissance : épinglée en une du 20 novembre au 21 novembre à 18 h, puis dans Vie locale.
+  { id: "naissance-albane", d: "2026-11-20", publie: "2026-11-20", epingle: true, finUne: "2026-11-21T18:00:00+01:00", une: "rouille", cat: "vie", kick: "Naissance",
+    t: "Une petite Janzéenne est née", grand: "Albane",
+    p: "Elise, Florent et Louis sont heureux de vous annoncer l'arrivée d'Albane ce vendredi 20\u00a0novembre à 11\u00a0h\u00a027. Elle pèse 2,960\u00a0kg et sa maman va bien.",
+    suite: "Bienvenue à la plus jeune lectrice de la Gazette !", lire: false,
+    src: "La rédaction", a: "non" },
+  { id: "panne-mail-mairie", d: "2026-11-13", enCours: "2026-11-13", expire: "2026-11-13T23:00:00+01:00", cat: "alerte", t: "Panne informatique résolue : la mairie reçoit de nouveau les mails",
+    p: "La Ville a été touchée ce vendredi par la panne mondiale d'Outlook : pendant plusieurs heures, aucun service municipal ne recevait les demandes envoyées par mail. La panne est résolue depuis 14 h environ.",
+    li: ["Les demandes par mail sont de nouveau reçues", "Pour toute autre demande : informations et démarches sur janze.fr"],
+    src: "Mairie de Janzé (appli Mon Village)", url: "https://www.janze.fr", a: "non" },
+  { id: "p-coupe-pontivy", d: "2026-10-26", cat: "presse", press: true, t: "« Beaucoup de fierté, mais quelques regrets » : Janzé s'incline en Coupe de France",
+    p: "Reportage photo sur le 6e tour de Coupe de France, où l'US Janzé recevait Pontivy le dimanche 25 octobre.",
+    src: "Le Journal de Vitré (actu.fr)", url: "https://actu.fr/bretagne/janze_35136/en-images-beaucoup-de-fierte-mais-quelques-regrets-janze-sincline-en-coupe-de-france_64976207.html", a: "auto" },
+  { id: "p-austen-rd777", d: "2026-10-24", cat: "presse", press: true, place: "rd777", t: "Tempête Austen : la route Vitré-Janzé barrée plusieurs heures",
+    p: "Un arbre tombé a fermé la RD 777 à la sortie de Vitré en fin de matinée. Une déviation a été mise en place le temps du dégagement.",
+    src: "Le Journal de Vitré (actu.fr)", url: "https://actu.fr/bretagne/vitre_35360/tempete-austen-la-route-vitre-janze-barree-plusieurs-heures-apres-la-chute-dun-arbre_64972334.html", a: "auto" },
+  { id: "p-heros", d: "2026-10-12", cat: "presse", press: true, t: "L'US Janzé accueillie en héros après un match historique",
+    p: "Victoire à Plescop le 11 octobre : le club se qualifie pour la première fois de son histoire pour le 6e tour de la Coupe de France.",
+    src: "Le Journal de Vitré (actu.fr)", url: "https://www.titrespresse.com/24853682603/ille-vilaine-we", a: "auto" },
+  { id: "p-vide-greniers", d: "2026-10-07", cat: "presse", press: true, t: "Près de 300 exposants attendus au vide-greniers d'automne",
+    p: "Le vide-greniers de Janzé se tenait le dimanche 11 octobre dans le centre-ville.",
+    src: "Le Journal de Vitré (actu.fr)", url: "https://actu.fr/bretagne/janze_35136/pres-de-300-exposants-attendus-au-vide-greniers-de-cette-commune-dille-et-vilaine-ce-week-end_64894830.html", a: "auto" },
+  { id: "p-exploit", d: "2026-09-28", cat: "presse", press: true, t: "« Un véritable exploit » : Janzé signe la surprise de la région en Coupe de France",
+    p: "L'US Janzé, en R3, élimine un club de R1 le 27 septembre.",
+    src: "Le Journal de Vitré (actu.fr)", url: "https://actu.fr/bretagne/vitre_35360/un-veritable-exploit-janze-signe-la-surprise-de-la-region-en-coupe-de-france_64849978.html", a: "auto" },
+  { id: "secheresse", d: "2026-10-26", cat: "alerte", t: "Crise sécheresse : l'eau réservée aux usages prioritaires",
+    p: "Tout le département reste au niveau « crise », le plus élevé. L'eau sert d'abord à l'eau potable des personnes et des animaux.",
+    li: ["Réduire sa consommation au maximum", "Signaler une fuite ou un poteau incendie ouvert au 02 23 08 01 89"],
+    src: "janze.fr", url: "https://www.janze.fr/actualites/crise-secheresse-economisons-la-ressource-en-eau", a: "auto" },
+  { id: "haies", d: "2026-10-20", cat: "urba", t: "Arracher une haie : la demande se fait en ligne",
+    p: "Depuis le 1er octobre 2026, toute demande de destruction de haie ou d'alignement d'arbres se dépose sur haie.beta.gouv.fr, et non plus en mairie. Un simulateur anonyme permet de savoir si une autorisation est nécessaire. L'entretien courant n'est pas concerné.",
+    src: "janze.fr", url: "https://www.janze.fr/actualites/haies-et-alignements-darbres-un-guichet-unique-pour-vos-demarches", a: "auto" },
+  { id: "gendarmerie", d: "2026-10-08", cat: "travaux", t: "La gendarmerie déménage rue Pierre Aristide Bréal",
+    p: "À partir du samedi 10 octobre, la brigade s'installe dans l'ancienne Trésorerie pendant toute la durée du chantier. Le bâtiment actuel, à l'entrée de ville, est démoli pour construire une gendarmerie neuve.",
+    li: ["Bâtiment de 413 m², cabinet d'architecture Faber", "Coût : 1 587 660 € HT, subventions demandées à l'État et à la Région", "Logements de fonction construits par Neotoa", "Téléphone de la brigade : 02 99 47 03 18"],
+    src: "janze.fr", url: "https://www.janze.fr/actualites/la-gendarmerie-demenage-dans-lancienne-tresorerie-le-temps-des-travaux", a: "auto" },
+  { id: "mairie", d: "2026-09-14", cat: "travaux", t: "Mairie : fin de la phase 1 cet automne, extension en 2027",
+    p: "Le chantier d'accessibilité, lancé en mai 2025 et retardé par la découverte de mérule, est coupé en deux.",
+    li: ["Phase 1 : finir le bâtiment existant pour rouvrir la mairie, réception visée fin d'automne 2026", "Le chantier rétrécit et rend des places de stationnement", "Phase 2 : extension côté sud pour rendre la salle du conseil accessible, reprise en 2027 avec un projet revu pour garder du stationnement"],
+    src: "janze.fr", url: "https://www.janze.fr/actualites/travaux-de-la-mairie-point-detape-sur-le-chantier", a: "auto" },
+  { id: "canopee", d: "2026-07-15", approx: true, cat: "travaux", t: "Parking de la Canopée et caméras en centre-ville",
+    p: "Une vingtaine de places ouvertes 24 h/24 compensent celles du Champ de Foire occupé par la guinguette. Des caméras de vidéoprotection, déplaçables selon les événements, sont installées en plusieurs points du centre. Une extension avec la gendarmerie est prévue.",
+    src: "Janzé mag n°82", url: "https://www.janze.fr/sites/default/files/janze_mag_82_web_compressed_1.pdf", a: "semi" },
+  { id: "plu-inventaire", d: "2026-07-15", approx: true, cat: "urba", t: "PLU : la ville recense les granges transformables en logement",
+    p: "Dans le cadre de la révision du PLU, les propriétaires peuvent signaler un bâtiment agricole ancien qui pourrait devenir un logement.",
+    li: ["Bâti traditionnel en pierre ou en terre, en bon état", "Au moins 50 m² au sol", "À plus de 100 m d'une exploitation agricole active", "Contact : plu@janze.fr, 02 99 47 67 09"],
+    src: "Janzé mag n°82", url: "https://www.janze.fr/mon-quotidien/urbanisme/revision-du-plu", a: "semi" },
+  { id: "budget", d: "2026-04-29", cat: "conseil", t: "Budget 2026 voté, impôts inchangés",
+    p: "Au conseil municipal du 29 avril, les élus ont adopté les budgets 2026 et pris plusieurs décisions.",
+    li: ["Taux maintenus : foncier bâti 39,77 %, non bâti 38,64 %, habitation 13,85 %", "Commission d'indemnisation pour les commerçants privés de stationnement place de l'Hôtel de Ville", "Subvention du Département de 166 098 € pour la piste cyclable Janzé-Brie", "CCAS : 148 300 € ; associations : 96 391 € au total", "Bâtiment de la médiathèque confié gratuitement au réseau Libellule (Roche aux Fées)"],
+    src: "Janzé mag n°82", url: "https://www.janze.fr/sites/default/files/janze_mag_82_web_compressed_1.pdf", a: "semi" },
+  { id: "premieres-mesures", d: "2026-05-15", approx: true, cat: "travaux", t: "Éclairage jusqu'à 23 h et 7 places boulevard Plazanet",
+    p: "Premières mesures de la nouvelle équipe municipale.",
+    li: ["Éclairage public allumé jusqu'à 23 h au lieu de 21 h", "7 places de stationnement le long du cimetière, boulevard Plazanet", "Stop du boulevard Cahours décalé pour mieux voir", "Contrôles renforcés de la zone bleue et des vitesses"],
+    src: "Janzé mag n°81", url: "https://www.janze.fr/sites/default/files/janze_mag_81_web.pdf", a: "semi" },
+  { id: "rafcom", d: "2026-04-14", cat: "conseil", t: "Roche aux Fées Communauté : Christian Sorieux élu président",
+    p: "Le maire de Janzé Jonathan Houillot, ainsi qu'Eric Pineau et Emmanuelle Clouet, entrent au bureau exécutif de l'intercommunalité.",
+    src: "Janzé mag n°81", url: "https://www.janze.fr/sites/default/files/janze_mag_81_web.pdf", a: "semi" },
+  { id: "designations", d: "2026-03-31", cat: "conseil", t: "Conseil du 31 mars : les représentants désignés",
+    p: "Les élus ont été désignés au CCAS, au collège Jean Monnet, à l'OGEC, aux syndicats d'eau, à Énergie 35, au syndicat d'urbanisme du Pays de Vitré et au SMICTOM.",
+    src: "Janzé mag n°81", url: "https://www.janze.fr/sites/default/files/janze_mag_81_web.pdf", a: "semi" },
+  { id: "elections", d: "2026-03-15", cat: "conseil", t: "Jonathan Houillot élu maire",
+    p: "La liste « Unis pour Janzé » obtient plus de 75 % des voix : 26 élus de majorité et 3 de minorité sur 29. Priorités annoncées : centre-ville, sécurité, pas de hausse d'impôts, médiathèque.",
+    src: "Janzé mag n°81", url: "https://www.janze.fr/sites/default/files/janze_mag_81_web.pdf", a: "semi" },
+  { id: "padd", d: "2025-06-04", cat: "urba", t: "Révision du PLU : les grandes orientations débattues",
+    p: "La révision lancée le 21 février 2024 doit intégrer la ZAC multi-sites (Gambetta, L'Yve, La Clouyère) et limiter l'artificialisation des sols. Durée prévue : 2 à 3 ans.",
+    src: "janze.fr", url: "https://www.janze.fr/mon-quotidien/urbanisme/revision-du-plu", a: "auto" },
+  { id: "hopital", d: "2024-12-18", cat: "projets", t: "Nouvel hôpital : feu vert de l'enquête publique",
+    p: "Le futur Centre hospitalier de la Roche aux Fées sera construit secteur de l'Yve, à l'angle des rues Pierre et Marie Curie et du Bois Rougé. La commissaire enquêtrice a rendu un avis favorable.",
+    li: ["Permis de construire déposé le 1er octobre 2024", "Ouverture annoncée pour 2027 dans le dossier"],
+    src: "Rapport d'enquête", url: "https://www.janze.fr/sites/default/files/rapport_mecdu_hopital.pdf", a: "semi" }
+];
+const AGENDA = [
+  { d: "2026-11-04", cat: "conseil", t: "Conseil municipal", s: "Salle Uranus, Maison des Associations (Brûlon)" },
+  { d: "2026-11-30", cat: "travaux", t: "Réception de la phase 1 de la mairie", s: "Visée « fin d'automne 2026 »", approx: "fin nov." },
+  { d: "2026-12-16", cat: "conseil", t: "Conseil municipal", s: "Dernière séance de l'année" },
+  { d: "2027-01-15", cat: "projets", t: "Boucle d'électricité locale", s: "Janzé rejoint l'autoconsommation collective", approx: "début 2027" },
+  { d: "2027-06-30", cat: "projets", t: "Ouverture du nouvel hôpital", s: "Échéance du dossier 2024, à confirmer", approx: "2027" }
+];
+// Infos collectées automatiquement (donnees/auto.js), ajoutées aux infos saisies à la main.
+// Une info déjà saisie à la main (même lien) garde sa version manuelle, plus complète.
+const COLLECTE = window.GAZETTE_AUTO || { items: [], sources: {} };
+// Les articles de presse saisis à la main sont remplacés par la collecte dès qu'elle fonctionne.
+// Un item manuel peut porter une date « expire » (AAAA-MM-JJ) : il n'est plus affiché après ce jour.
+// « expire » peut aussi être une date et heure (AAAA-MM-JJTHH:MM:SS+01:00) : l'item disparaît à cette heure précise.
+const PRESSE_OK = COLLECTE.sources.presse?.etat === "ok";
+// Un item manuel avec « publie » (AAAA-MM-JJ) reste caché jusqu'à ce jour : on peut le préparer à l'avance.
+const MANUELS = ITEMS_MANUELS.filter(i => !(i.publie && i.publie > TODAY) && !(PRESSE_OK && i.press) && !(i.expire && (i.expire.includes("T") ? new Date(i.expire) <= new Date() : i.expire < TODAY)));
+const ITEMS = [...MANUELS, ...COLLECTE.items.filter(a => CATS[a.cat] && !MANUELS.some(m => m.url === a.url))];
+const STEP_LABELS = ["Idée", "Étude", "Vote", "Chantier", "Livré"];
+const PROJECTS = [
+  { t: "Accessibilité de la mairie", s: "Phase 1 en finition, phase 2 en 2027", step: 3, item: "mairie", due: "2026-11-30" },
+  { t: "Nouvelle gendarmerie", s: "Chantier lancé, 1,59 M€ HT", step: 3, item: "gendarmerie" },
+  { t: "Centre hospitalier", s: "Secteur de l'Yve, ouverture annoncée 2027", step: 3, item: "hopital", due: "2027-06-30" },
+  { t: "Révision du PLU", s: "Orientations débattues, inventaire en cours", step: 1, item: "plu-inventaire" },
+  { t: "Voie cyclable Janzé-Brie", s: "Subvention de 166 098 € votée", step: 3, item: "budget" },
+  { t: "Collège Jean Monnet reconstruit", s: "Porté par le Département, horizon 2030", step: 1 },
+  { t: "Médiathèque", s: "Engagement du mandat", step: 1 }
+];
+const SOURCES = [
+  { n: "Actualités de janze.fr", w: "Travaux, alertes, annonces", a: "auto", k: "janze" },
+  { n: "Le Journal de Vitré (actu.fr)", w: "Articles qui citent Janzé, détectés par mot-clé via Google Actualités", a: "auto", k: "presse" },
+  { n: "Ouest-France", w: "Titres qui citent Janzé, via Google Actualités ; articles souvent payants", a: "auto", k: "presse" },
+  { n: "Restrictions d'eau (VigiEau)", w: "Niveau de sécheresse à Janzé", a: "auto", k: "vigieau" },
+  { n: "Catastrophes naturelles (Géorisques)", w: "Arrêtés de reconnaissance publiés au Journal officiel", a: "auto", k: "catnat" },
+  { n: "Qualité de l'eau du robinet (Hub'Eau)", w: "Contrôles sanitaires de l'ARS ; alerte si un prélèvement n'est pas conforme", a: "auto", k: "eau" },
+  { n: "Vigilance météo (Météo-France)", w: "Alerte en vigilance orange ou rouge pour l'Ille-et-Vilaine", a: "auto", k: "vigilance" },
+  { n: "Événements (OpenAgenda)", w: "Saison culturelle de Roche aux Fées Communauté, rendez-vous à Janzé", a: "auto", k: "agenda" },
+  { n: "Actualités de Roche aux Fées Communauté", w: "Flux RSS de rafcom.bzh : collectivité, mobilité, urbanisme", a: "auto", k: "rafcom" },
+  { n: "Actes officiels (Mégalis)", w: "Délibérations et arrêtés, dont les déviations", a: "bientot" },
+  { n: "Permis accordés (Sitadel)", w: "Permis de construire, d'aménager, de démolir, chaque mois", a: "bientot" },
+  { n: "Appels d'offres (BOAMP)", w: "Chantiers annoncés avant leur démarrage", a: "bientot" },
+  { n: "PLU en vigueur (Géoportail)", w: "Zonage et modifications approuvées", a: "bientot" },
+  { n: "Janzé mag", w: "Résumés des conseils, un à deux mois après", a: "semi" },
+  { n: "Routes départementales", w: "Communiqués du Département", a: "semi" },
+  { n: "Permis en cours, petites déclarations", w: "Affichés en mairie uniquement", a: "non" },
+  { n: "Chantiers Enedis, eau, fibre", w: "Panneaux sur place", a: "non" }
+];
+
+const RUBS = [["une", "À la une"], ["presse", "Presse"], ["vie", "Vie locale"], ["alerte", "Alertes"], ["projets", "Projets"], ["travaux", "Travaux"], ["urba", "Urbanisme"], ["conseil", "Conseil"], ["agenda", "Agenda"], ["sources", "Sources"]];
+const SEC_SUB = {
+  conseil: "Décisions du conseil municipal et de l'intercommunalité.",
+  travaux: "Chantiers, stationnement, circulation et déviations.",
+  urba: "PLU, permis de construire et démarches d'urbanisme.",
+  projets: "Les grands équipements en préparation.",
+  alerte: "Sécheresse, intempéries, sécurité.",
+  presse: "Les articles des journaux locaux qui citent Janzé, détectés par mot-clé.",
+  vie: "Événements, services et annonces de la ville et de la communauté de communes."
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// Seuls les liens http et https sont affichés : une adresse « javascript: » ou autre est ignorée.
+const lienSur = u => { try { return ["http:", "https:"].includes(new URL(u).protocol); } catch { return false; } };
+const dt = d => new Date(d + "T12:00:00");
+const fDay = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
+const fMon = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" });
+const fFull = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const fShort = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
+const when = i => i.approx ? fMon.format(dt(i.d)) : (i.d.startsWith(TODAY.slice(0, 4)) ? fDay.format(dt(i.d)) : fDay.format(dt(i.d)) + " " + dt(i.d).getFullYear());
+const sorted = () => [...ITEMS].sort((a, b) => b.d.localeCompare(a.d));
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+const lienArt = i => `href="#article-${esc(i.id)}" data-open="${esc(i.id)}"`;
+const brief = i => `<a class="br" ${lienArt(i)}><div class="kick">${esc(CATS[i.cat].short)}</div><h3>${esc(i.t)}</h3><p>${esc(i.p)}</p><time>${esc(when(i))}</time></a>`;
+// Ligne de liste.
+const ligne = i => `<a class="row" ${lienArt(i)}><time>${esc(when(i))}</time><div><h3>${esc(i.t)}</h3><p>${esc(i.p)}</p></div></a>`;
+// Liste avec un intertitre par mois.
+function listeParMois(list) {
+  let mois = "";
+  return list.map(i => {
+    const m = fMon.format(dt(i.d));
+    const tete = m !== mois ? `<h3 class="mois">${esc(m)}</h3>` : "";
+    mois = m;
+    return tete + ligne(i);
+  }).join("");
+}
+
+// Échéances à venir : celles dont la date est passée ne sont plus affichées.
+// Rendez-vous saisis à la main et événements collectés sur OpenAgenda, par date.
+const aVenir = () => [...AGENDA, ...(COLLECTE.agenda || [])].filter(a => a.d >= TODAY).sort((a, b) => a.d.localeCompare(b.d));
+function agendaRows(list) {
+  if (!list.length) return `<p class="why">Aucune échéance annoncée pour l'instant.</p>`;
+  return list.map(a => `<div class="agl"><b>${esc(a.approx ? a.approx : fDay.format(dt(a.d)))}</b><div>${lienSur(a.url) ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.t)}<span class="masque"> (nouvelle fenêtre)</span></a>` : esc(a.t)}<small>${esc(a.s)}</small></div></div>`).join("");
+}
+
+// La une : l'info la plus importante parmi les plus fraîches.
+// Une info ne reste à la une qu'une journée environ : plein poids le jour de sa parution, poids
+// divisé par deux le lendemain. La collecte passe 5 fois par jour (0 h, 8 h, 12 h, 16 h, 20 h) :
+// une info est donc vue le jour même ; le lendemain sert pour celles parues le soir ou
+// publiées avec retard par leur source (presse, flux RSS). Ensuite elle reste
+// dans sa rubrique. Une crise qui dure (sécheresse) ne repasse donc pas en une chaque jour.
+// Exception, réservée aux événements graves en cours sur plusieurs jours :
+// - eau du robinet non conforme (k « eau ») : l'alerte reste tant que la collecte la renvoie ;
+// - info saisie à la main avec « enCours: "AAAA-MM-JJ" » : reste à la une jusqu'à ce jour inclus.
+// La vigilance météo orange ou rouge crée une info par jour, elle se renouvelle d'elle-même.
+// Dans tous les cas, rien ne reste plus de 3 jours (parution, lendemain, surlendemain).
+// Si rien n'est paru depuis 3 jours, pas de une : seulement les brèves.
+const UNE_MAX = 3;
+const UNE = { marquant: 100, alerte: 90, conseil: 60, travaux: 50, urba: 40, projets: 40, presse: 35, vie: 25 };
+const ageDays = i => Math.max(0, Math.round((dt(TODAY) - dt(i.d)) / 86400000));
+const graveEnCours = i => ageDays(i) < UNE_MAX && (i.k === "eau" || (i.enCours && i.enCours >= TODAY));
+const sansAccents = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+// Faits divers et événements graves, repérés dans le titre.
+const MARQUANT = /accident|collision|percut|carambolage|incendie(?!s? et de secours)|\ben feu\b|explosion|fuite de gaz|effondr|bless|\btues?\b|\bmorts?\b|deces|decede|drame|noyade|agress|cambriol|braquage|interpell|garde a vue|evacu|pompiers|\bsamu\b|disparu|alerte enlevement/;
+const marquant = i => MARQUANT.test(sansAccents(i.t));
+const typeUne = i => marquant(i) ? "marquant" : i.cat;
+const poidsUne = i => UNE[typeUne(i)] || UNE.vie;
+const score = i => graveEnCours(i) ? poidsUne(i) : Math.max(0, poidsUne(i) * (1 - ageDays(i) / 2));
+// Quand rien n'est frais (tout à zéro), la plus récente passe devant, puis la plus importante.
+const parUne = (a, b) => score(b) - score(a) || b.d.localeCompare(a.d) || poidsUne(b) - poidsUne(a);
+// Info épinglée (item manuel avec « epingle: true ») : elle reste en tête de une pendant 3 jours
+// à partir de sa date « d » (parution, lendemain, surlendemain), quoi qu'il paraisse d'autre.
+// Rien ne passe devant, pas même une vigilance météo : les autres infos restent dans les brèves.
+// Réservé aux annonces exceptionnelles. Ensuite l'info reste dans sa rubrique.
+const epinglee = i => i.epingle && ageDays(i) < UNE_MAX && i.d <= TODAY;
+// « finUne » (date et heure, AAAA-MM-JJTHH:MM:SS+01:00) : passé ce moment, l'info quitte la page À la une
+// (carte et brèves) et ne reste que dans sa rubrique.
+const horsUne = i => i.finUne && new Date(i.finUne) <= new Date();
+const pickLead = () => ITEMS.find(i => epinglee(i) && !horsUne(i)) || [...ITEMS].sort(parUne).find(i => ageDays(i) < UNE_MAX && !horsUne(i));
+
+// Projets de la une : actu récente et échéance proche d'abord, puis chantiers en cours.
+// Jusqu'à 60 points pour une actu de moins de 2 mois, 60 pour une échéance dans les 2 mois, 15 si chantier.
+function projectScore(p) {
+  const it = p.item && ITEMS.find(i => i.id === p.item);
+  const fresh = it ? Math.max(0, 60 - ageDays(it)) : 0;
+  const soon = p.due ? Math.max(0, 60 - Math.round((dt(p.due) - dt(TODAY)) / 86400000)) : 0;
+  return fresh + soon + (p.step === 3 ? 15 : 0);
+}
+const frontProjects = () => [...PROJECTS].sort((a, b) => projectScore(b) - projectScore(a)).slice(0, 4);
+
+function projectRow(p, compact) {
+  const bars = STEP_LABELS.map((_, k) => `<i class="${k < p.step ? "on" : k === p.step ? "cur" : ""}"></i>`).join("");
+  const labs = STEP_LABELS.map((l, k) => `<span class="${k === p.step ? "here" : ""}">${l}</span>`).join("");
+  const tag = p.item ? "a" : "div";
+  return `<${tag} class="pj" ${p.item ? `href="#article-${esc(p.item)}" data-open="${esc(p.item)}"` : ""}>
+    <div class="ph"><h3>${esc(p.t)}</h3><span class="stage">${STEP_LABELS[p.step]}</span></div>
+    <p>${esc(p.s)}</p>
+    <div class="bar" role="img" aria-label="Étape ${p.step + 1} sur 5 : ${STEP_LABELS[p.step]}">${bars}</div>
+    ${compact ? "" : `<div class="barlab">${labs}</div>${p.item ? `<span class="more">Dernière info →</span>` : ""}`}
+  </${tag}>`;
+}
+
+function viewUne() {
+  const lead = pickLead();
+  // Brèves : même règle que la une, avec au plus 2 articles de presse pour laisser la place à la ville.
+  let nPresse = 0;
+  const rest = [...ITEMS].sort(parUne)
+    .filter(i => i !== lead && !horsUne(i) && (i.cat !== "presse" || ++nPresse <= 2)).slice(0, 6);
+  const agenda = aVenir();
+  const next = agenda.find(a => !a.approx);
+  const inDays = next ? Math.round((dt(next.d) - dt(TODAY)) / 86400000) : 0;
+  const delai = inDays === 0 ? "aujourd'hui" : inDays === 1 ? "demain" : `dans ${inDays} jours`;
+  return `
+  ${astuce()}
+  ${lead ? `<${lead.lire === false ? "div" : "a"} class="une${lead.une && epinglee(lead) ? " une-" + esc(lead.une) : ""}" ${lead.lire === false ? "" : lienArt(lead)}>
+    <div class="kick">${esc(marquant(lead) ? "Fait marquant" : CATS[lead.cat].label)}${lead.kick ? " · " + esc(lead.kick) : ""} · ${esc(when(lead))}</div>
+    <h2>${esc(lead.t)}</h2>
+    ${lead.grand && epinglee(lead) ? `<p class="grand">${esc(lead.grand)}</p>` : ""}
+    <p>${esc(lead.p)}</p>
+    ${lead.li ? `<ul>${lead.li.slice(0, 3).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    ${lead.lire === false ? "" : `<span class="lire">Lire l'article →</span>`}
+  </${lead.lire === false ? "div" : "a"}>
+  <p class="why">${epinglee(lead) ? "Une choisie par la rédaction pour trois jours." : "Une choisie automatiquement : l'info la plus importante du jour ou de la veille, un fait marquant en priorité. Jamais plus de 3 jours."}</p>` : ""}
+  ${next ? `<a class="strip" href="#agenda" data-go="agenda"><b>${esc(next.t)} : ${esc(new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(dt(next.d)))}</b><span>${delai} →</span></a>` : ""}
+  <div class="grid">${rest.map(brief).join("")}</div>
+  <div class="box"><div class="boxhead"><h2>Où en sont les projets</h2><a href="#projets" data-go="projets">Tous les projets →</a></div>${frontProjects().map(p => projectRow(p, true)).join("")}</div>
+  <div class="box"><div class="boxhead"><h2>Au programme</h2><a href="#agenda" data-go="agenda">Tout l'agenda →</a></div>${agendaRows(agenda.slice(0, 3))}</div>`;
+}
+
+function viewProjets() {
+  const news = sorted().filter(i => i.cat === "projets" || i.cat2 === "projets");
+  return `<h2 class="sec-title">Grands projets</h2><p class="sec-sub">Idée, étude, vote, chantier, livré : l'avancement de chaque projet.</p>
+  <div>${PROJECTS.map(p => projectRow(p, false)).join("")}</div>
+  ${news.length ? `<div class="aussi"><div class="kick">Articles</div><div class="list">${news.map(ligne).join("")}</div></div>` : ""}`;
+}
+
+function viewSection(cat) {
+  const list = sorted().filter(i => i.cat === cat || i.cat2 === cat);   // cat2 : article de presse rangé aussi dans une rubrique
+  return `<h2 class="sec-title">${esc(CATS[cat].label)}</h2><p class="sec-sub">${esc(SEC_SUB[cat])}</p>
+  <div class="list" id="liste">${list.length ? listeParMois(list) : `<p class="vide">Rien pour l'instant.</p>`}</div>`;
+}
+
+// Rubrique Urbanisme : les chiffres officiels (permis Sitadel, ventes DVF), puis les articles.
+const URBA = window.URBA || null;
+const fNb = new Intl.NumberFormat("fr-FR");
+const fEur = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+function viewUrba() {
+  const articles = viewSection("urba");
+  const L = URBA && URBA.logements;
+  if (!L || !L.par_an || !L.par_an.length) return articles;
+  const ans = L.par_an;
+  const anCours = TODAY.slice(0, 4);
+  const complets = ans.filter(a => a.an < anCours);
+  const cinq = complets.slice(-5);
+  const moy5 = cinq.length ? Math.round(cinq.reduce((t, a) => t + a.logements, 0) / cinq.length) : 0;
+  const max = Math.max(...ans.map(a => a.logements));
+  const record = ans.find(a => a.logements === max);
+  // Histogramme : une barre par an. Valeur écrite sur le record et la dernière année, les autres au survol.
+  const barres = ans.map(a => {
+    const montre = a === record || a === ans[ans.length - 1];
+    const titre = `${a.an} : ${a.logements} logements autorisés (${a.permis} permis)${a.an === anCours ? ", année en cours" : ""}`;
+    return `<div class="${a.an === anCours ? "encours" : ""}" title="${esc(titre)}">${montre ? `<em>${a.logements}</em>` : ""}<i style="height:${Math.max(2, Math.round(a.logements / max * 100))}%"></i></div>`;
+  }).join("");
+  const tableHisto = `<table class="masque"><caption>Logements autorisés par an à Janzé</caption><tr><th>Année</th><th>Logements</th><th>Permis</th></tr>${ans.map(a => `<tr><td>${a.an}</td><td>${a.logements}</td><td>${a.permis}</td></tr>`).join("")}</table>`;
+  const ligneUrba = (d, titre, detail) => `<div class="agl"><b>${esc(fDay.format(dt(d)))}${d.slice(0, 4) !== anCours ? " " + d.slice(0, 4) : ""}</b><div>${esc(titre)}<small>${esc(detail)}</small></div></div>`;
+  const recents = L.recents.slice(0, 6).map(p => ligneUrba(p.d,
+    `${p.lgt} logement${p.lgt > 1 ? "s" : ""} · ${p.voie}`,
+    [p.nature, p.etat, p.societe].filter(Boolean).join(" · "))).join("");
+  const V = URBA.ventes;
+  const ventes = V && V.par_an && V.par_an.length ? `
+  <div class="box"><div class="boxhead"><h2>Ventes de maisons et d'appartements</h2></div>
+    <table class="tab"><thead><tr><th>Année</th><th>Maisons</th><th>Prix médian</th><th>€/m² maison</th><th>€/m² appart.</th></tr></thead>
+    <tbody>${V.par_an.map(a => `<tr><td>${esc(a.an)}${a.an === anCours ? "*" : ""}</td><td>${a.maisons}</td><td>${a.prix_maison ? esc(fEur.format(a.prix_maison)) : "–"}</td><td>${a.m2_maison ? esc(fNb.format(a.m2_maison)) : "–"}</td><td>${a.m2_appart ? esc(fNb.format(a.m2_appart)) : "–"}</td></tr>`).join("")}</tbody></table>
+    <p class="why">Ventes d'un seul logement, d'après les actes notariés (DVF, data.gouv.fr). Les données arrivent avec environ six mois de retard${V.par_an.some(a => a.an === anCours) ? " : *année en cours, incomplète" : ""}.</p>
+  </div>` : "";
+  const autres = [["amenager", "permis d'aménager", "lotissements, divisions de terrain"], ["demolir", "permis de démolir", ""], ["locaux", "permis de locaux", "commerces, entreprises, équipements"]]
+    .filter(([k]) => URBA[k] && URBA[k].total).map(([k, nom, sens]) => {
+      const x = URBA[k];
+      return `<div class="agl"><b>${x.total}</b><div>${esc(nom)} depuis ${esc(x.depuis)}${sens ? `<small>${esc(sens)}</small>` : ""}${x.recents[0] ? `<small>Dernier : ${esc(fDay.format(dt(x.recents[0].d)))} ${esc(x.recents[0].d.slice(0, 4))}, ${esc(x.recents[0].voie)}${x.recents[0].societe ? " (" + esc(x.recents[0].societe) + ")" : ""}</small>` : ""}</div></div>`;
+    }).join("");
+  if (zoneUrba === "quartier") return `${articles}<div class="aussi"><div class="kick">En chiffres · data.gouv.fr</div>${choixZone()}${viewQuartier()}</div>`;
+  const derniere = ans[ans.length - 1];
+  // Dernière année complète avec un prix de maison, pour le chiffre clé.
+  const prixAn = V && V.par_an ? V.par_an.filter(a => a.an < anCours && a.prix_maison).slice(-1)[0] : null;
+  return `${articles}
+  <div class="aussi"><div class="kick">En chiffres · data.gouv.fr</div>
+    ${choixZone()}
+    <div class="chiffres">
+      <div><b>${derniere.logements}</b><span>logements autorisés en ${esc(derniere.an)}${derniere.an === anCours ? " (à ce jour)" : ""}</span></div>
+      <div><b>${moy5}</b><span>par an en moyenne (${esc(cinq[0]?.an || "")}-${esc(cinq[cinq.length - 1]?.an || "")})</span></div>
+      ${prixAn ? `<div><b>${esc(fEur.format(prixAn.prix_maison))}</b><span>prix médian d'une maison en ${esc(prixAn.an)}</span></div>` : ""}
+    </div>
+    <div class="box"><div class="boxhead"><h2>Logements autorisés par an</h2></div>
+      <div class="histo" aria-hidden="true">${barres}</div>
+      <div class="histo-ans" aria-hidden="true">${ans.map(a => `<span>${esc(a.an.slice(2))}</span>`).join("")}</div>
+      ${tableHisto}
+      <p class="why">Record : ${record.logements} logements en ${esc(record.an)}. Barre hachurée : année en cours. Source : permis de construire Sitadel (ministère du Logement), hors permis annulés.</p>
+    </div>
+    <div class="box"><div class="boxhead"><h2>Derniers permis de logement</h2></div>${recents}</div>
+    ${ventes}
+    <div class="box"><div class="boxhead"><h2>Autres autorisations</h2></div>${autres}</div>
+    <p class="why">Chiffres mis à jour le ${esc(fDay.format(dt(URBA.maj)))} ${esc(URBA.maj.slice(0, 4))} depuis data.gouv.fr. Le nom du demandeur n'est publié que pour les sociétés (SCI, entreprises) et les collectivités, pas pour les particuliers.</p>
+  </div>`;
+}
+
+// Filtre de la rubrique : tout Janzé, ou seulement la rue des Hirondelles et les rues qui la touchent.
+let zoneUrba = "janze";
+try { zoneUrba = localStorage.getItem("gazette-zone-urba") || "janze"; } catch (e) {}
+const choixZone = () => URBA && URBA.quartier ? `<div class="zone" role="group" aria-label="Zone affichée">
+  <button data-zone="janze" aria-pressed="${zoneUrba === "janze"}">Tout Janzé</button>
+  <button data-zone="quartier" aria-pressed="${zoneUrba === "quartier"}">Quartier des Hirondelles</button></div>` : "";
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-zone]");
+  if (!b) return;
+  zoneUrba = b.dataset.zone;
+  try { localStorage.setItem("gazette-zone-urba", zoneUrba); } catch (err) {}
+  const y = window.scrollY;
+  render();
+  window.scrollTo(0, y);
+  document.querySelector(`[data-zone="${zoneUrba}"]`)?.focus();
+});
+// Prix des ventes du quartier : publiés chiffrés (scripts/resumer_urbanisme.py), lisibles avec le mot de passe seulement.
+// Le mot de passe reste dans ce navigateur une fois saisi.
+let prixQuartier = null, prixErreur = false;
+async function dechiffrerPrix(mdp) {
+  const c = URBA && URBA.quartier && URBA.quartier.prix_chiffres;
+  if (!c || !mdp || !window.crypto || !crypto.subtle) return null;
+  const b = t => Uint8Array.from(atob(t), x => x.charCodeAt(0));
+  try {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(mdp), "PBKDF2", false, ["deriveKey"]);
+    const cle = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b(c.sel), iterations: c.tours, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b(c.iv) }, cle, b(c.data))));
+  } catch (e) { return null; }
+}
+function rendreSurPlace() { const y = window.scrollY; render(); window.scrollTo(0, y); }
+(async () => {
+  let mdp = null;
+  try { mdp = localStorage.getItem("gazette-prix-quartier"); } catch (e) {}
+  if (mdp && (prixQuartier = await dechiffrerPrix(mdp))) rendreSurPlace();
+})();
+document.addEventListener("submit", async e => {
+  if (!e.target.matches(".cle-prix")) return;
+  e.preventDefault();
+  const mdp = e.target.querySelector("input").value;
+  prixQuartier = await dechiffrerPrix(mdp);
+  prixErreur = !prixQuartier;
+  if (prixQuartier) { try { localStorage.setItem("gazette-prix-quartier", mdp); } catch (err) {} }
+  rendreSurPlace();
+  if (prixErreur) document.querySelector(".cle-prix input")?.focus();
+});
+document.addEventListener("click", e => {
+  if (!e.target.closest("[data-oublier-prix]")) return;
+  prixQuartier = null;
+  try { localStorage.removeItem("gazette-prix-quartier"); } catch (err) {}
+  rendreSurPlace();
+});
+function viewQuartier() {
+  const Q = URBA.quartier;
+  const date = d => `${fDay.format(dt(d))} ${d.slice(0, 4)}`;
+  // Google Earth centré sur la parcelle, vu de haut à 150 m : l'outil règle permet de mesurer le terrain.
+  const earth = v => `https://earth.google.com/web/@${v.lat},${v.lon},60a,150d,35y,0h,0t,0r`;
+  // Street View : la vue depuis la rue la plus proche de la parcelle.
+  const streetView = v => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${v.lat},${v.lon}`;
+  // Sans position connue : Google Maps sur l'adresse, d'où Street View est à un geste.
+  const rechercheMaps = p => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(`${p.n ? p.n + " " : ""}${p.voie.split(" (lot")[0]}, 35150 Janzé`);
+  const adr = x => `${x.n ? x.n.replace(/\s+/g, " ") + " " : ""}${x.voie}`;
+  const permis = Q.permis.length ? Q.permis.map(p => `<div class="agl"><b>${esc(date(p.d))}</b><div>${esc(p.quoi)} · ${esc(adr(p))}<span class="voir"><a href="${esc(p.lat ? streetView(p) : rechercheMaps(p))}" target="_blank" rel="noopener">Street View<span class="masque"> : ${esc(adr(p))} (nouvelle fenêtre)</span></a></span><small>${esc([p.nature, p.etat, p.societe ? "Demandeur : " + p.societe : ""].filter(Boolean).join(" · "))}</small></div></div>`).join("")
+    : `<p class="vide">Aucun permis dans le quartier.</p>`;
+  const prix = prixQuartier && prixQuartier.length === Q.ventes.length ? prixQuartier : null;
+  const cle = prix ? `<p class="why">Prix affichés sur cet appareil seulement. <button class="lien" data-oublier-prix>Masquer les prix</button></p>` : "";
+  const ventes = Q.ventes.length ? `<div class="tab-defile"><table class="tab"><thead><tr><th>Date</th><th style="text-align:left">Bien</th>${prix ? "<th>Prix</th>" : ""}</tr></thead><tbody>${Q.ventes.map((v, i) => `<tr><td style="white-space:nowrap">${esc(v.d.slice(8, 10) + "/" + v.d.slice(5, 7) + "/" + v.d.slice(2, 4))}</td><td style="text-align:left">${esc(adr(v))}${v.lat ? `<span class="voir"><a href="${esc(streetView(v))}" target="_blank" rel="noopener">Street View<span class="masque"> : ${esc(adr(v))} (nouvelle fenêtre)</span></a><a href="${esc(earth(v))}" target="_blank" rel="noopener">Google Earth<span class="masque"> : ${esc(adr(v))} (nouvelle fenêtre)</span></a></span>` : ""}<small style="display:block">${esc(v.type)}${v.m2 ? ` · ${v.m2} m²` : ""}${v.terrain ? ` · <span style="white-space:nowrap">${v.type === "Terrain" ? "" : "terrain "}${esc(fNb.format(v.terrain))} m²</span>` : ""}</small></td>${prix ? `<td style="white-space:nowrap">${prix[i] ? esc(fEur.format(prix[i])) : "–"}</td>` : ""}</tr>`).join("")}</tbody></table></div>${cle}`
+    : `<p class="vide">Aucune vente dans le quartier.</p>`;
+  return `<p class="sec-sub" style="margin-top:12px">Rue des Hirondelles, rue des Alouettes, rue des Mésanges et rue Chateaubriand.</p>
+    <div class="box"><div class="boxhead"><h2>Permis du quartier</h2></div>${permis}
+      <p class="why">${Q.permis.length} autorisation${Q.permis.length > 1 ? "s" : ""} depuis 2013 (permis de construire Sitadel). Le nom du demandeur n'est publié que pour les sociétés et les collectivités.</p></div>
+    <div class="box"><div class="boxhead"><h2>Ventes du quartier</h2></div>${ventes}
+      <p class="why">Ventes depuis juillet 2021, d'après les actes notariés (DVF). ${prix ? "Prix total de la vente, frais de notaire exclus. " : ""}Street View montre la maison depuis la rue, Google Earth la parcelle vue du ciel (avec une règle pour mesurer).</p></div>
+    <p class="why">Chiffres mis à jour le ${esc(date(URBA.maj))} depuis data.gouv.fr.</p>`;
+}
+
+function viewAgenda() {
+  return `<h2 class="sec-title">Agenda</h2><p class="sec-sub">Séances du conseil, échéances annoncées et événements à Janzé.</p>
+  <div class="box">${agendaRows(aVenir())}</div>
+  <div class="box"><div class="boxhead"><h2>Où en sont les grands projets</h2><a href="#projets" data-go="projets">Voir l'avancement →</a></div></div>`;
+}
+
+// État de la dernière collecte pour une source lue automatiquement.
+const fHeure = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+function etatSource(s) {
+  const e = s.k && COLLECTE.sources[s.k];
+  if (!e) return "";
+  if (e.etat === "ok") return `<em>Lu le ${esc(fHeure.format(new Date(e.le)))}${e.info ? " · " + esc(e.info) : ""}</em>`;
+  return `<em class="ko">Lecture impossible ${e.dernier_ok ? "depuis le " + esc(fHeure.format(new Date(e.dernier_ok))) : "pour l'instant"}</em>`;
+}
+
+function viewSources() {
+  return `<h2 class="sec-title">Nos sources</h2><p class="sec-sub">Ce que la Gazette lit cinq fois par jour, et ce qu'elle ne peut pas lire.</p>
+  ${[["auto", "Collecte automatique", "lu 5 fois par jour sans intervention"], ["bientot", "Bientôt", "prévu, pas encore branché"], ["semi", "Collecte partielle", "incomplet, en retard ou payant"], ["non", "Hors ligne", "rien à lire sur internet"]].map(([k, title, sub]) => {
+    const list = SOURCES.filter(s => s.a === k);
+    return list.length ? `<section class="srcgroup ${k}"><h3>${title} <small>${list.length} · ${sub}</small></h3>
+      <div class="srclist">${list.map(s => `<div class="s"><b>${esc(s.n)}</b><span>${esc(s.w)}</span>${etatSource(s)}</div>`).join("")}</div></section>` : "";
+  }).join("")}
+  ${URBA && URBA.quartier && URBA.quartier.prix_chiffres && !prixQuartier ? `<form class="cle-prix"><input id="mdp-prix" type="password" autocomplete="current-password" aria-label="Code"><button>OK</button>${prixErreur ? `<span class="ko" role="alert">Non.</span>` : ""}</form>` : ""}`;
+}
+
+function viewArticle(id) {
+  const i = ITEMS.find(x => x.id === id);
+  if (!i) return viewUne();
+  const aussi = sorted().filter(x => x.cat === i.cat && x.id !== i.id).slice(0, 2);
+  const more = aussi.length ? aussi : sorted().filter(x => x.id !== i.id).slice(0, 2);
+  return `<article class="read">
+    <button class="back" data-back>← Retour</button>
+    <div class="kick">${esc(CATS[i.cat].label)}</div>
+    <h2>${esc(i.t)}</h2>
+    <div class="byline"><span>${esc(i.approx ? "Vers " + fMon.format(dt(i.d)) : cap(fFull.format(dt(i.d))))}</span><span>Source : ${esc(i.src)}</span><span>${esc(AUTO[i.a])}</span>${i.press ? `<span>Mot-clé détecté : « ${esc(KEYWORD)} »</span>` : ""}</div>
+    ${i.p ? `<p class="chapo drop">${esc(i.p)}</p>` : ""}
+    ${i.suite ? `<p class="suite">${esc(i.suite)}</p>` : ""}
+    ${i.p && i.press ? `<p class="extrait">Début de l’article, la suite sur le site de ${esc(i.src)}.</p>` : ""}
+    ${i.li ? `<ul>${i.li.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    <div class="outils">
+      ${lienSur(i.url) ? `<a class="srcbtn" href="${esc(i.url)}" target="_blank" rel="noopener">Lire la source originale<span class="masque"> (nouvelle fenêtre)</span></a>` : ""}
+      <button class="partage" data-partage>Partager</button>
+    </div>
+    ${(i.aussi || []).some(a => lienSur(a.url)) ? `<p class="autres">Aussi dans : ${i.aussi.filter(a => lienSur(a.url)).map(a => `<a href="${esc(a.url)}" target="_blank" rel="noopener" title="${esc(a.t)}">${esc(a.src)}<span class="masque"> (nouvelle fenêtre)</span></a>`).join(", ")}</p>` : ""}
+    <div class="aussi"><div class="kick">Lire aussi</div><div class="grid" style="border-top:0;margin-top:4px">${more.map(brief).join("")}</div></div>
+  </article>`;
+}
+
+let prev = "une";
+let premierRendu = true;
+function current() {
+  const h = location.hash.slice(1);
+  if (h.startsWith("article-")) return { art: h.slice(8) };
+  return { rub: RUBS.some(r => r[0] === h) ? h : "une" };
+}
+function render() {
+  const c = current();
+  if (c.rub) prev = c.rub;
+  const active = c.rub || ITEMS.find(i => i.id === c.art)?.cat || "une";
+  document.getElementById("rub").innerHTML = RUBS.map(([k, l]) => `<button data-go="${k}" ${k === active ? 'aria-current="page"' : ""}>${l}</button>`).join("");
+  const m = document.getElementById("main");
+  m.innerHTML = c.art ? viewArticle(c.art) : c.rub === "une" ? viewUne() : c.rub === "agenda" ? viewAgenda() : c.rub === "sources" ? viewSources() : c.rub === "projets" ? viewProjets() : c.rub === "urba" ? viewUrba() : viewSection(c.rub);
+  const cur = document.querySelector('nav.rub [aria-current="page"]');
+  // Centre l'onglet actif dans la barre, sans scrollIntoView qui faisait aussi glisser toute la page.
+  if (cur) { const barre = cur.parentElement; barre.scrollLeft = cur.offsetLeft - barre.offsetLeft - (barre.clientWidth - cur.offsetWidth) / 2; }
+  fondu();
+  // Titre de l'onglet du navigateur, annoncé par les lecteurs d'écran.
+  const art = c.art && ITEMS.find(i => i.id === c.art);
+  const nom = art ? art.t : c.rub === "une" ? "" : RUBS.find(r => r[0] === c.rub)[1];
+  document.title = nom ? `${nom} – La Gazette de Janzé` : "La Gazette de Janzé";
+  // Après un changement de vue, le focus va sur le titre : clavier et lecteur d'écran repartent du contenu.
+  const titre = m.querySelector("h2");
+  if (titre && !premierRendu) { titre.tabIndex = -1; titre.focus({ preventScroll: true }); }
+  premierRendu = false;
+}
+// Fondu sur le bord droit de la barre d'onglets tant qu'il reste des onglets à droite.
+function fondu() {
+  const b = document.getElementById("rub");
+  document.querySelector("nav.rub").classList.toggle("fin", b.scrollLeft + b.clientWidth >= b.scrollWidth - 4);
+}
+document.getElementById("rub").addEventListener("scroll", fondu, { passive: true });
+// Astuce affichée tant que le lecteur n'a jamais glissé d'une rubrique à l'autre.
+function astuce() {
+  try { if (localStorage.getItem("gazette-glisse")) return ""; } catch (e) {}
+  return `<p class="astuce">Astuce : glissez le doigt vers la gauche ou la droite pour changer de rubrique.</p>`;
+}
+if (COLLECTE.maj) document.getElementById("colophon").textContent = "Mise à jour automatique le " + fHeure.format(new Date(COLLECTE.maj)) + " · janze.fr, presse locale, VigiEau, Météo-France, Géorisques, Hub'Eau, OpenAgenda, Roche aux Fées Communauté";
+document.getElementById("dl-date").textContent = cap(fShort.format(dt(TODAY)));
+// Âge de la dernière collecte, dans le bandeau. Après 36 h, la collecte a sans doute échoué : on le signale.
+if (COLLECTE.maj) {
+  const h = (Date.now() - new Date(COLLECTE.maj)) / 36e5;
+  const f = document.getElementById("fraicheur");
+  f.textContent = h < 1 ? "Mis à jour à l'instant" : h < 36 ? `Mis à jour il y a ${Math.floor(h)} h` : `Pas de mise à jour depuis ${Math.floor(h / 24)} j`;
+  f.classList.toggle("ancien", h >= 36);
+  f.title = "Dernière collecte : " + fHeure.format(new Date(COLLECTE.maj));
+}
+// Position de défilement de chaque rubrique, retrouvée au retour d'un article.
+// « restaurer » reste vrai sauf quand la page change elle-même de rubrique (onglet, lien, geste).
+const positions = {};
+let restaurer = true;
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+function aller(h) {
+  if (location.hash.slice(1) === h) return;
+  restaurer = false;
+  location.hash = h;
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-open],[data-go],[data-back],[data-partage]");
+  if (!t) return;
+  if (t.tagName === "A" && (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0)) return;  // ouvrir dans un nouvel onglet
+  e.preventDefault();
+  if (t.dataset.partage !== undefined) { partager(t); return; }
+  if (t.dataset.go && t.dataset.go === current().rub) { remonter(); return; }  // onglet déjà ouvert : retour en haut
+  if (t.dataset.open) {
+    // Nombre d'articles ouverts depuis la rubrique, pour y revenir d'un coup avec « Retour ».
+    const c = current();
+    if (c.rub) positions[c.rub] = window.scrollY;
+    const prof = c.art ? (history.state?.prof || 0) + 1 : 1;
+    aller("article-" + t.dataset.open);
+    history.replaceState({ prof }, "");
+  }
+  else if (t.dataset.go) aller(t.dataset.go);
+  else if (history.state?.prof) history.go(-history.state.prof);  // arrivé depuis la page : on revient dans l'historique
+  else location.hash = prev;  // arrivé par un lien direct
+});
+// Partage de l'article : lien de la source originale (celui de l'appli s'il n'y en a pas),
+// par la feuille de partage du téléphone, sinon copie du lien.
+function partager(bouton) {
+  const i = ITEMS.find(x => x.id === current().art);
+  const url = i && lienSur(i.url) ? i.url : location.href;
+  if (navigator.share) { navigator.share({ title: i ? i.t : document.title, url }).catch(() => {}); return; }
+  const fait = () => { bouton.textContent = "Lien copié"; setTimeout(() => { bouton.textContent = "Partager"; }, 2000); };
+  if (navigator.clipboard) navigator.clipboard.writeText(url).then(fait, () => prompt("Lien de l'article :", url));
+}
+function remonter() {
+  // nav.rub est collante : son offsetTop suit le défilement, on part donc du bas du bandeau.
+  const mast = document.querySelector("header.mast");
+  window.scrollTo({ top: Math.min(window.scrollY, mast.offsetTop + mast.offsetHeight), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+// Bouton « retour en haut » après deux écrans de défilement.
+const haut = document.getElementById("haut");
+haut.addEventListener("click", remonter);
+window.addEventListener("scroll", () => { haut.hidden = window.scrollY < 2 * window.innerHeight; }, { passive: true });
+document.getElementById("evite").addEventListener("click", () => { const h = document.querySelector("main h2"); if (h) { h.tabIndex = -1; h.focus(); } });
+// Glisser le doigt vers la gauche ou la droite pour passer à la rubrique suivante ou précédente.
+let toucheX = null, toucheY = 0;
+const zoneSwipe = document.getElementById("main");
+zoneSwipe.addEventListener("touchstart", e => {
+  if (e.touches.length !== 1) { toucheX = null; return; }
+  toucheX = e.touches[0].clientX; toucheY = e.touches[0].clientY;
+}, { passive: true });
+zoneSwipe.addEventListener("touchend", e => {
+  if (toucheX === null) return;
+  const dx = e.changedTouches[0].clientX - toucheX, dy = e.changedTouches[0].clientY - toucheY;
+  toucheX = null;
+  if (Math.abs(dx) < 60 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;  // geste trop court ou plutôt vertical
+  if (window.visualViewport && visualViewport.scale > 1.01) return;  // page zoomée : le geste sert à se déplacer
+  const c = current();
+  const ici = RUBS.findIndex(r => r[0] === (c.rub || ITEMS.find(i => i.id === c.art)?.cat || "une"));
+  const cible = RUBS[ici + (dx < 0 ? 1 : -1)];
+  if (!cible) return;
+  zoneSwipe.classList.remove("glisse-g", "glisse-d");
+  void zoneSwipe.offsetWidth;  // relance l'animation
+  zoneSwipe.classList.add(dx < 0 ? "glisse-g" : "glisse-d");
+  try { localStorage.setItem("gazette-glisse", "1"); } catch (e) {}
+  aller(cible[0]);
+}, { passive: true });
+window.addEventListener("hashchange", () => {
+  render();
+  const c = current();
+  if (restaurer && c.rub && positions[c.rub] !== undefined) window.scrollTo(0, positions[c.rub]);
+  else { const mast = document.querySelector("header.mast"); const y = mast.offsetTop + mast.offsetHeight; if (window.scrollY > y) window.scrollTo(0, y); }
+  restaurer = true;
+});
+render();
+
+// Ajuste l'espacement de la 2e ligne du bandeau pour qu'elle ait la même largeur que la 1re.
+function fitRue() {
+  const r = document.querySelector(".mast small .rue");
+  if (!r) return;
+  const width = node => { const g = document.createRange(); g.selectNodeContents(node); return g.getBoundingClientRect().width; };
+  r.style.letterSpacing = "";
+  const ls = parseFloat(getComputedStyle(r).letterSpacing) || 0;
+  r.style.letterSpacing = (ls + (width(r.previousSibling) - width(r.firstChild)) / r.textContent.length) + "px";
+}
+// Loupe : le choix est gardé d'une visite à l'autre.
+const loupe = document.getElementById("loupe");
+function grosTexte(oui) {
+  document.documentElement.classList.toggle("gros", oui);
+  loupe.setAttribute("aria-pressed", oui);
+  loupe.setAttribute("aria-label", oui ? "Revenir aux caractères normaux" : "Agrandir les caractères");
+  loupe.querySelector("path").setAttribute("d", oui ? "M15 15l6 6M7.5 10h5" : "M15 15l6 6M7.5 10h5M10 7.5v5");
+  try { localStorage.setItem("gazette-gros", oui ? "1" : ""); } catch (e) {}
+  fitRue();
+}
+loupe.addEventListener("click", () => grosTexte(!document.documentElement.classList.contains("gros")));
+try { if (localStorage.getItem("gazette-gros")) grosTexte(true); } catch (e) {}
+
+fitRue();
+if (document.fonts) document.fonts.ready.then(fitRue);
+
+// Toucher le logo bascule entre mode clair et mode sombre ; le choix est gardé.
+const boutonTheme = document.getElementById("theme");
+function appliquerTheme(sombre) {
+  document.documentElement.classList.toggle("sombre", sombre);
+  document.getElementById("couleur-barre").content = sombre ? "#161b2e" : "#f3e3dc";
+  boutonTheme.setAttribute("aria-label", "La Gazette de Janzé : passer en mode " + (sombre ? "clair" : "sombre"));
+}
+appliquerTheme(document.documentElement.classList.contains("sombre"));
+boutonTheme.addEventListener("click", () => {
+  const sombre = !document.documentElement.classList.contains("sombre");
+  appliquerTheme(sombre);
+  try { localStorage.setItem("gazette-theme", sombre ? "sombre" : "clair"); } catch (e) {}
+});
+// Sans choix enregistré, on suit le téléphone s'il change de thème (le soir, par exemple).
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", e => {
+  try { if (localStorage.getItem("gazette-theme")) return; } catch (err) {}
+  appliquerTheme(e.matches);
+});
+
+// Appli rouverte après plus de 6 h : on recharge pour avoir la date et la collecte du jour.
+const ouverte = Date.now();
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && Date.now() - ouverte > 6 * 36e5) location.reload();
+});
+// Hors ligne : la page et la dernière collecte restent disponibles.
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+
+</body>
+</html>
