@@ -1,0 +1,1 @@
+require 'asset_auto_include'
