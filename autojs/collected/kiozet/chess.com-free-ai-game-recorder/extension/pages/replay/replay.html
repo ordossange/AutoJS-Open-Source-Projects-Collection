@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="rpTitle">Interactive review — Chess Recorder</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <link rel="stylesheet" href="../shared/board.css">
+  <link rel="stylesheet" href="replay.css">
+</head>
+<body class="replay">
+  <div class="rp">
+    <header class="rp-head">
+      <a id="backLink" href="../games/games.html" data-i18n="rpBack"></a>
+      <h1 id="title"></h1>
+      <span id="players" class="muted"></span>
+      <a id="trainLink" class="head-link" href="../train/train.html" data-i18n="trLink"></a>
+    </header>
+    <div id="toast" class="toast" hidden></div>
+    <div id="missing" class="empty" data-i18n="rpNoGame" hidden></div>
+
+    <div class="rp-main" id="main">
+      <section class="rp-board-col">
+        <div class="board-row">
+          <div id="evalBar" class="evalbar" hidden><div id="evFill" class="ev-fill"></div><span id="evLbl" class="ev-lbl"></span></div>
+          <div class="board-wrap" id="boardWrap">
+            <div id="board" class="board"></div>
+            <svg id="arrows" class="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
+          </div>
+        </div>
+        <div class="controls">
+          <button id="btnFirst" data-i18n-title="rpFirst">⏮</button>
+          <button id="btnPrev" data-i18n-title="rpPrev">◀</button>
+          <button id="btnAuto" data-i18n-title="rpAutoplay">▷</button>
+          <button id="btnNext" data-i18n-title="rpNext">▶</button>
+          <button id="btnLast" data-i18n-title="rpLast">⏭</button>
+          <button id="btnFlip" data-i18n="rpFlip"></button>
+          <span id="posInfo" class="muted pos-info"></span>
+        </div>
+      </section>
+
+      <nav class="rp-tabs" role="tablist" id="tabs">
+        <button role="tab" data-tab="moves" class="tab-moves" data-i18n="rpTabMoves"></button>
+        <button role="tab" data-tab="analysis" data-i18n="rpTabAnalysis"></button>
+        <button role="tab" data-tab="chat" data-i18n="rpTabChat"></button>
+      </nav>
+
+      <section class="rp-mid pane" data-pane="moves">
+        <div class="card" id="engCard">
+          <div class="mini-head">
+            <h3 data-i18n="engHeading"></h3>
+            <label class="muted" data-i18n-title="engHintTip"><input type="checkbox" id="engHint"> <span data-i18n="engHint"></span></label>
+          </div>
+          <div class="actions">
+            <label class="inline muted"><span data-i18n="engDepth"></span> <select id="engDepth"></select></label>
+            <button class="primary" id="engRun"></button>
+            <button class="danger" id="engStop" data-i18n="aiStop" hidden></button>
+            <button id="engVerify" data-i18n="engVerify"></button>
+          </div>
+          <progress id="engProg" max="1" value="0" hidden></progress>
+          <div id="engStatus" class="muted status"></div>
+          <svg id="evalGraph" class="graph" viewBox="0 0 600 110" role="img" data-i18n-title="engGraphTip" hidden></svg>
+          <svg id="timeGraph" class="graph tgraph" viewBox="0 0 600 54" role="img" data-i18n-title="tmGraphTip" hidden></svg>
+          <div id="liveInfo" class="live-info" hidden></div>
+        </div>
+        <div class="card moves-card">
+          <div class="mini-head">
+            <h3 data-i18n="rpMoves"></h3>
+            <span class="head-tools">
+              <label class="muted"><input type="checkbox" id="filterErrors"> <span data-i18n="rpOnlyMistakes"></span></label>
+              <button id="viewBtn" class="viewbtn" aria-haspopup="true" aria-expanded="false" data-i18n-title="rpViewMenu">⋯</button>
+            </span>
+          </div>
+          <div id="viewMenu" class="viewmenu" hidden>
+            <label><input type="checkbox" data-view="time"> <span data-i18n="rpViewTime"></span></label>
+            <label><input type="checkbox" data-view="engine"> <span data-i18n="rpViewEngine"></span></label>
+            <label><input type="checkbox" data-view="dots"> <span data-i18n="rpViewDots"></span></label>
+          </div>
+          <div id="moves" class="movelist"></div>
+          <div class="actions pgn-actions">
+            <button id="pgnDownload" data-i18n="pgnDownload" data-i18n-title="pgnTip"></button>
+            <button id="pgnCopy" data-i18n="pgnCopy" data-i18n-title="pgnTip"></button>
+          </div>
+        </div>
+        <div class="card" id="varPanel" hidden>
+          <div class="mini-head"><h3 id="varTitle"></h3>
+            <span class="actions">
+              <button id="varPrev" data-i18n-title="rpPrev">◀</button>
+              <button id="varNext" data-i18n-title="rpNext">▶</button>
+              <button id="varExit" data-i18n="rpBackToGame"></button>
+            </span>
+          </div>
+          <div id="varMoves" class="chips"></div>
+          <div id="varHint" class="muted"></div>
+        </div>
+        <div class="card" id="annotCard"><div id="annot"></div></div>
+      </section>
+
+      <section class="rp-insights card pane" id="insights" data-pane="analysis">
+        <details id="analysisTools" class="tools">
+          <summary data-i18n="rpAnalysisTools"></summary>
+          <div class="actions">
+            <label class="inline muted"><span data-i18n="rpProvider"></span>
+              <select id="anProvider"><option value="anthropic">Claude</option><option value="openai">ChatGPT</option></select></label>
+            <button class="primary" id="btnAnalyze"></button>
+            <button class="danger" id="btnAnStop" data-i18n="aiStop" hidden></button>
+          </div>
+          <div class="actions">
+            <button id="btnCopyJson" data-i18n="rpCopyJsonPrompt"></button>
+            <button id="btnOpenClaude" data-i18n="aiOpenClaude"></button>
+            <button id="btnOpenChatgpt" data-i18n="aiOpenChatgpt"></button>
+          </div>
+          <div id="anNeedKey" class="muted"></div>
+          <div id="anStatus" class="muted status"></div>
+          <label class="block"><span data-i18n="rpPasteJson"></span>
+            <textarea id="pasteJson" rows="4" spellcheck="false" data-i18n-placeholder="rpPasteJsonPh"></textarea>
+          </label>
+          <div class="actions"><button id="btnPaste" data-i18n="rpApplyJson"></button><span id="pasteStatus" class="muted status"></span></div>
+          <div class="actions">
+            <select id="anSel" data-i18n-title="rpPickAnalysis"></select>
+            <button class="danger" id="anDelete" data-i18n="aiDeleteAnalysis"></button>
+          </div>
+        </details>
+        <div id="summaryBox"></div>
+      </section>
+
+      <section class="rp-chat card pane" data-pane="chat">
+        <div class="mini-head">
+          <h3 id="chatHeading"></h3>
+          <button id="chatNew" data-i18n="rpNewChat"></button>
+        </div>
+        <div class="chat-tools">
+          <select id="chatProvider" data-i18n-title="rpProvider"><option value="anthropic">Claude</option><option value="openai">ChatGPT</option></select>
+          <select id="chatSel" data-i18n-title="rpPickChat"></select>
+        </div>
+        <div id="chatNoKey" class="muted" hidden></div>
+        <div id="chatLog" class="chat-log"></div>
+        <div id="chatStatus" class="muted status"></div>
+        <textarea id="chatInput" rows="2" data-i18n-placeholder="rpChatPh"></textarea>
+        <div class="actions">
+          <button class="primary" id="chatSend" data-i18n="rpSend"></button>
+          <button class="danger" id="chatStop" data-i18n="aiStop" hidden></button>
+          <button id="chatCopyCtx" data-i18n="rpCopyContext"></button>
+        </div>
+        <details id="manualBox" class="tools manual">
+          <summary data-i18n="rpManualSummary"></summary>
+          <div id="manualHint" class="muted"></div>
+          <div class="actions"><button id="manualCopy"></button></div>
+          <label class="block"><span id="manualLabel"></span>
+            <textarea id="manualReply" rows="4" spellcheck="false" data-i18n-placeholder="rpManualReplyPh"></textarea>
+          </label>
+          <div class="actions"><button id="manualApply" data-i18n="rpManualApply"></button><span id="manualStatus" class="muted status"></span></div>
+        </details>
+      </section>
+    </div>
+  </div>
+  <script src="../../lib/i18n.js"></script>
+  <script src="../../lib/pgn.js"></script>
+  <script src="../../lib/analysis.js"></script>
+  <script src="../../lib/moverefs.js"></script>
+  <script src="../../lib/annotations.js"></script>
+  <script src="../../lib/chat.js"></script>
+  <script src="../../lib/engine.js"></script>
+  <script src="../../lib/engineeval.js"></script>
+  <script src="../../lib/clock.js"></script>
+  <script src="../../lib/themes.js"></script>
+  <script src="../../lib/pgnexport.js"></script>
+  <script type="module" src="replay.js"></script>
+</body>
+</html>

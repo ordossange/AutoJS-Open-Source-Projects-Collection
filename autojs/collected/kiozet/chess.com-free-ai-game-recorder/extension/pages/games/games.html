@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-i18n="gamesTitle">My games — Chess Recorder</title>
+  <link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+  <div class="page">
+    <div class="page-head">
+      <h1 data-i18n="gamesHeading"></h1>
+      <span class="head-links">
+        <a class="btn-link" id="statsLink" href="../stats/stats.html" data-i18n="stLink"></a>
+        <a class="btn-link" id="trainLink" href="../train/train.html" data-i18n="trLink"></a>
+      </span>
+    </div>
+    <div class="toolbar">
+      <input type="search" id="q" class="grow" data-i18n-placeholder="searchPh">
+      <select id="res">
+        <option value="" data-i18n="resAll"></option>
+        <option value="win" data-i18n="resWins"></option>
+        <option value="loss" data-i18n="resLosses"></option>
+        <option value="draw" data-i18n="resDraws"></option>
+      </select>
+      <select id="src">
+        <option value="" data-i18n="srcAll"></option>
+        <option value="live">live</option>
+        <option value="api">api</option>
+      </select>
+      <select id="lang" data-i18n-title="langLabel">
+        <option value="auto" data-i18n="langAuto"></option>
+        <option value="en" data-i18n="langEn"></option>
+        <option value="ru" data-i18n="langRu"></option>
+      </select>
+      <button class="primary" id="sync" data-i18n="btnSync"></button>
+    </div>
+    <div class="toolbar">
+      <button id="exportPgn" data-i18n="btnExportPgn"></button>
+      <button id="exportAnnotated" data-i18n="pgnExportAll" data-i18n-title="pgnTip"></button>
+      <button id="exportJson" data-i18n="btnExportJson"></button>
+      <button id="importJson" data-i18n="btnImportJson"></button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+      <span id="info" class="muted"></span>
+    </div>
+    <details class="ai-settings" id="aiSettings">
+      <summary data-i18n="aiSettingsSummary"></summary>
+      <div class="ai-grid">
+        <label><span data-i18n="aiProviderLabel"></span>
+          <select id="aiProvider"><option value="anthropic">Anthropic (Claude)</option><option value="openai">OpenAI (ChatGPT)</option></select>
+        </label>
+        <label><span data-i18n="aiAnthropicKey"></span> <input type="password" id="anthropicKey" autocomplete="off" placeholder="sk-ant-…"></label>
+        <label><span data-i18n="aiAnthropicModel"></span> <input type="text" id="anthropicModel" spellcheck="false"></label>
+        <label><span data-i18n="aiEffort"></span>
+          <select id="aiEffort"><option>low</option><option>medium</option><option>high</option><option>xhigh</option><option>max</option></select>
+        </label>
+        <label><span data-i18n="aiOpenaiKey"></span> <input type="password" id="openaiKey" autocomplete="off" placeholder="sk-…"></label>
+        <label><span data-i18n="aiOpenaiModel"></span> <input type="text" id="openaiModel" spellcheck="false"></label>
+      </div>
+      <label class="block"><span data-i18n="aiSystemPromptLabel"></span>
+        <textarea id="aiSystemPrompt" rows="10"></textarea>
+      </label>
+      <div class="actions">
+        <button class="primary" id="aiSave" data-i18n="aiSave"></button>
+        <button id="aiReset" data-i18n="aiReset"></button>
+        <span id="aiSaved" class="muted"></span>
+      </div>
+      <p class="muted" data-i18n="aiPrivacy"></p>
+      <fieldset class="auto-box" id="autoBox">
+        <legend data-i18n="autoHeading"></legend>
+        <p class="muted" data-i18n="autoHint"></p>
+        <div class="auto-grid">
+          <label><input type="checkbox" id="autoEnabled"> <span data-i18n="autoEnabled"></span></label>
+          <label><input type="checkbox" id="autoLosses"> <span data-i18n="autoOnlyLosses"></span></label>
+          <label><input type="checkbox" id="autoRated"> <span data-i18n="autoOnlyRated"></span></label>
+          <label><span data-i18n="autoMode"></span>
+            <select id="autoMode"><option value="engine" data-i18n="autoModeEngine"></option><option value="engine_ai" data-i18n="autoModeAi"></option></select></label>
+          <label><span data-i18n="autoMax"></span> <input type="number" id="autoMax" min="0" max="100" step="1" class="num"></label>
+        </div>
+        <div class="auto-grid">
+          <span class="muted" data-i18n="autoClasses"></span>
+          <label><input type="checkbox" data-tc="bullet"> <span data-i18n="tcBullet"></span></label>
+          <label><input type="checkbox" data-tc="blitz"> <span data-i18n="tcBlitz"></span></label>
+          <label><input type="checkbox" data-tc="rapid"> <span data-i18n="tcRapid"></span></label>
+          <label><input type="checkbox" data-tc="daily"> <span data-i18n="tcDaily"></span></label>
+        </div>
+        <div class="actions"><span id="autoSaved" class="muted"></span><span id="autoStatus" class="muted"></span></div>
+      </fieldset>
+    </details>
+    <div id="batchBar" class="toolbar batch-bar" hidden>
+      <b data-i18n="batchHeading"></b>
+      <span id="selCount" class="muted"></span>
+      <label class="inline muted"><span data-i18n="batchLastN"></span> <input type="number" id="batchN" min="1" max="500" value="10" class="num"></label>
+      <button id="batchPick" data-i18n="batchPick"></button>
+      <button id="batchClear" data-i18n="batchClear"></button>
+      <button class="primary" id="batchRun" data-i18n="batchRun"></button>
+      <span id="batchMsg" class="muted"></span>
+    </div>
+    <details id="batchPanel" class="ai-settings" hidden>
+      <summary data-i18n="batchListHeading"></summary>
+      <div id="batchList"></div>
+    </details>
+    <div id="toast" class="toast" hidden></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th class="sel"><input type="checkbox" id="selAll" data-i18n-title="batchSelectAll"></th><th data-i18n="colDate"></th><th data-i18n="colOpponent"></th><th data-i18n="colMyColor"></th><th data-i18n="colResult"></th>
+          <th data-i18n="colTimeControl"></th><th data-i18n="colMoves"></th><th data-i18n="colSource"></th><th data-i18n="colLink"></th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="empty" class="empty" data-i18n="emptyState" hidden></div>
+    </div>
+  </div>
+  <script src="../../lib/i18n.js"></script>
+  <script src="../../lib/pgn.js"></script>
+  <script src="../../lib/analysis.js"></script>
+  <script src="../../lib/annotations.js"></script>
+  <script src="../../lib/chat.js"></script>
+  <script src="../../lib/engine.js"></script>
+  <script src="../../lib/engineeval.js"></script>
+  <script src="../../lib/clock.js"></script>
+  <script src="../../lib/themes.js"></script>
+  <script src="../../lib/pgnexport.js"></script>
+  <script src="../../lib/auto.js"></script>
+  <script src="../../lib/batch.js"></script>
+  <script src="games.js"></script>
+</body>
+</html>
