@@ -1,0 +1,1984 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dhingyTools</title>
+<meta name="description" content="A small home for my personal tools.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧰</text></svg>">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="dhingyTools">
+<meta name="theme-color" content="#3f7d6e">
+<script>
+/* =====================================================================
+   TOOLS — edit this array to add, change or remove tools.
+   Each entry is one card on the page. Fields:
+     name          Tool name shown on the card.
+     icon          An emoji, or a string of inline <svg>…</svg> markup.
+     description   What the tool does (shown in the info pop-out).
+     cost          Any associated costs ("TBD" if unknown).
+     requirements  What's needed to run it ("TBD" if unknown).
+     url           Relative or absolute web address. Leave "" for "Coming soon".
+     downloadUrl   (optional) File to download. Enables right-click / long-press
+                   "Download" and a Download button in the info pop-out.
+     color         (optional) Hex color for the tool's icon tile and hover glow.
+                   Leave out to use the current palette color.
+   ===================================================================== */
+const TOOLS = [
+  {
+    name: "Friend Atlas",
+    icon: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+             <circle cx="32" cy="32" r="26"/>
+             <ellipse cx="32" cy="32" rx="11" ry="26"/>
+             <path d="M7 24h50M7 40h50"/>
+             <path d="M44 14c-4 0-7 3-7 7 0 5 7 12 7 12s7-7 7-12c0-4-3-7-7-7z" fill="#e76f51" stroke="var(--surface)" stroke-width="2"/>
+             <circle cx="44" cy="21" r="2.5" fill="var(--surface)" stroke="none"/>
+           </svg>`,
+    description: "An interactive map of the USA for keeping track of where your friends live. Add each friend's details and address to drop a pin, see friends grouped by area, state or region, and view time zone borders with live clocks. The download adds sign-in and opt-in live locations through the free OwnTracks app.",
+    cost: "Free in the browser. The downloaded full version is free on your own computer, or about $7–8/month to host online (for example on Render).",
+    requirements: "Any modern browser. In the browser version, friends are saved only in the browser you use, so use Export to back them up. The downloaded full version needs Node.js 22.13 or newer, and live locations need it hosted on a public HTTPS address with each friend opting in through OwnTracks.",
+    url: "friend-atlas/public/",
+    downloadUrl: "downloads/friend-atlas.zip",
+    color: "#2a9d8f"
+  },
+  {
+    name: "Group Availability",
+    icon: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+             <rect x="6" y="10" width="44" height="40" rx="6"/>
+             <path d="M6 21h44M17 5v10M39 5v10"/>
+             <path d="M14 29h7M24.5 29h7M35 29h7M14 38h7M24.5 38h7" stroke-width="4"/>
+             <circle cx="46" cy="46" r="13" fill="#6a4fb3" stroke="var(--surface)" stroke-width="2"/>
+             <path d="M40 46.5l4 4 8-8.5" stroke="var(--surface)" stroke-width="2.6"/>
+           </svg>`,
+    description: "Find a time that works for everyone. Pick the days (and hours) that could work and send friends one link: they add their name and drag over the times they're free, no account or app needed. A heat map shows when most people are free, with the best times listed and who can't make each one. Pick the time and everyone answers Going, Maybe or Can't (with guests), so you see the headcount, and anyone can add it to their calendar. Works for whole days too, like which weekend suits a trip.",
+    cost: "Free in the browser (link mode). For live answers it needs its small server, about $7–8/month to host online (for example on Render), the same as Friend Atlas.",
+    requirements: "Any modern browser. Without the server it works by links: the invite link carries the event and each friend sends you back a reply link, and your events are saved only in this browser. With the server (Node.js 22.13 or newer, set up like Friend Atlas), answers show up for everyone as they come in.",
+    url: "group-availability/public/",
+    color: "#6a4fb3"
+  },
+  {
+    name: "Gift Planner",
+    icon: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+             <rect x="10" y="26" width="44" height="30" rx="3"/>
+             <rect x="6" y="18" width="52" height="10" rx="2"/>
+             <path d="M32 18v38"/>
+             <path d="M32 18c-4-8-14-10-15-4s9 6 15 4zM32 18c4-8 14-10 15-4s-9 6-15 4z" fill="#e9c46a" stroke="var(--surface)" stroke-width="2"/>
+           </svg>`,
+    description: "Plan gifts for everyone on your list, all year round. Add people with their interests and a budget, set up occasions like Christmas and birthdays, save ideas whenever they come to you, and track each gift from idea to bought, wrapped and given. Find gifts suggests ideas from each person's interests, with Amazon and Google Shopping searches capped at your budget, and an optional live search that finds real products on the web.",
+    cost: "Free. Optional live search is off unless you add your own Anthropic API key; it then costs money, charged to your Anthropic account, usually about 10–30¢ per search.",
+    requirements: "Any modern browser. Your list is saved only in the browser you use, so download a backup from time to time. Live search needs an Anthropic API key (from console.anthropic.com).",
+    url: "gift-planner/public/",
+    color: "#9b2f3e"
+  },
+  {
+    name: "Subscription Tracker",
+    icon: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+             <rect x="6" y="13" width="46" height="33" rx="5"/>
+             <path d="M6 22h46M13 37h10"/>
+             <circle cx="45" cy="43" r="13" fill="#f4a261" stroke="var(--surface)" stroke-width="2"/>
+             <path d="M39.6 41.5a5.8 5.8 0 0 1 10-2.6M50.4 44.5a5.8 5.8 0 0 1-10 2.6M49.8 35.4v3.6h-3.6M40.2 50.6V47h3.6" stroke="var(--surface)" stroke-width="2.4"/>
+           </svg>`,
+    description: "Keep every recurring charge in one place. Import a bank or card statement (CSV) to find the subscriptions you've forgotten, or add them by hand, and see when each renews, what you spend a month and a year, and where the money goes. Free trials get a \"cancel before the trial ends\" alert with a countdown, a link to the cancel page and a calendar reminder. Yearly plans ask Keep or Cancel three weeks before they renew. Price rises are flagged (\"up 16% since March\"), shared family plans count only your share, and the wallet warns when a card is about to expire and which subscriptions use it. Set a monthly budget to see how close you are and a chart of spending month by month, and mark when you last used each plan to see its cost per use, so the ones you never use stand out as ones to cancel. There's also a month calendar of payments, and spreadsheet (CSV) and calendar (.ics) exports.",
+    cost: "Free.",
+    requirements: "Any modern browser. Your list is saved only in the browser you use, so download a backup from time to time. Statements are read in the browser and never uploaded. Alerts show when you open the page; for a reminder while it's closed, download the trial's calendar reminder.",
+    url: "subscription-tracker/public/",
+    color: "#4b43c4"
+  },
+  {
+    name: "Budget Sleuth",
+    icon: "🕵️",
+    description: "Track down where your money goes. Set a monthly budget for each kind of spending and always know what's left: bars for each category turn amber as you near the limit and red when you go over, and the overview shows what you can spend a day for the rest of the month. Savings goals show when you'll get there (\"Holiday: $600 of $2,000, on track for June\"), and your Subscription Tracker subscriptions can count in the budget automatically. There's a yearly view, the biggest changes against last month, rollover of unspent money, rent, pay and bills that add themselves, and bank statement (CSV) import with categories guessed for you.",
+    cost: "Free.",
+    requirements: "Any modern browser. Your budget is saved only in the browser you use, so download a backup from time to time. Statements are read in the browser and never uploaded. Linking subscriptions needs Subscription Tracker used in the same browser.",
+    url: "budget-sleuth/public/",
+    color: "#d4a017"
+  },
+  {
+    name: "3DP Cost Calculator",
+    icon: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+             <path d="M8 8h48M8 8v48M56 8v48"/>
+             <path d="M24 8v12h12V8M30 20v6"/>
+             <path d="M16 56h28v-10H16z"/>
+             <circle cx="46" cy="44" r="12" fill="#e76f2a" stroke="var(--surface)" stroke-width="2"/>
+             <path d="M46 37v14M49.5 39.5h-5a2.3 2.3 0 0 0 0 4.6h3a2.3 2.3 0 0 1 0 4.6h-5.5" stroke="var(--surface)" stroke-width="2.4"/>
+           </svg>`,
+    description: "Work out what a 3D print really costs. Enter the grams and print time from your slicer and it adds up the filament, the electricity and the wear on your printer, with a bar showing which part costs most. Add a buffer for failed prints, your own finishing time and extra parts like magnets, split the cost across a plate of several pieces, and set a markup to see the price to charge and your profit. Drop in a G-code or Bambu Studio sliced file and the grams, colours and print time fill in by themselves. Make a clean customer quote with your prices (never your costs) to print, save as a PDF or send. Save your printers and filaments once and pick them from a list (several filaments per print for multi-colour), keep a list of past prints with their costs, and export it as a spreadsheet (CSV).",
+    cost: "Free.",
+    requirements: "Any modern browser. Your printers, filaments and prints are saved only in the browser you use, so download a backup from time to time. Slicer files are read in the browser and never uploaded.",
+    url: "3dp-cost-calculator/public/",
+    color: "#c4561a"
+  },
+  {
+    name: "Marketplace Pricer",
+    icon: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+             <path d="M8 12h22l22 22-20 20L8 30z"/>
+             <circle cx="19" cy="23" r="4"/>
+             <circle cx="46" cy="46" r="12" fill="#2a9d8f" stroke="var(--surface)" stroke-width="2"/>
+             <path d="M40.5 46l4 4 7-8" stroke="var(--surface)" stroke-width="2.6"/>
+           </svg>`,
+    description: "Sell your stuff without the guesswork. List what you're selling with a photo, condition and price, and the price helper suggests an asking price and the lowest to accept from what it cost new and how old it is. Mark items pending or sold (with fees and where it sold) and see what you've made, how close buyers came to your asking price and how long things take to sell, by month and by site. Listings that have sat for two weeks get a price-drop nudge, and you can copy ready-made listing text. The Listing writer takes a pasted list of things to sell, looks up what similar items sold for, and writes eBay and Facebook Marketplace titles, a description and quick-sale, market and patient prices for each. Make a \"for sale\" page to send to friends as a link, or download it with photos.",
+    cost: "Free. The optional Listing writer is off unless you add your own Anthropic API key; it then costs money, charged to your Anthropic account, usually about 5–10¢ an item.",
+    requirements: "Any modern browser. Your items are saved only in the browser you use, so download a backup from time to time. The sale page link holds the list itself, so send a fresh link after changing prices.",
+    url: "marketplace-pricer/public/",
+    color: "#0d7368"
+  },
+  {
+    name: "Meal Planner",
+    icon: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+             <circle cx="32" cy="34" r="17"/>
+             <circle cx="32" cy="34" r="10.5"/>
+             <path d="M8 10v13a3.5 3.5 0 0 0 7 0V10M11.5 10v44"/>
+             <path d="M56 10c-4 2-6 8-6 15 0 3 2 4 4 4h2v25"/>
+           </svg>`,
+    description: "Plan the week's breakfasts, lunches and dinners from your own recipes, and get one shopping list with the ingredients added together and sorted by store aisle. Type ingredients the way recipes write them (\"1 1/2 cups flour\", \"2 cloves garlic, minced\") and it reads the amounts, scales them to the servings you plan, and adds cups to tablespoons and grams to pounds. Put the aisles in the order of your store, move an item to another aisle once and it remembers, tick things off as you shop, keep staples like salt off the list, add extras like paper towels, and copy, share or print the list. Copy last week's plan in one tap. If you use Pantry & Freezer, what you already have is left off the list (or only the rest is bought). Comes with a few sample recipes to try.",
+    cost: "Free.",
+    requirements: "Any modern browser. Your recipes and plans are saved only in the browser you use, so download a backup from time to time.",
+    url: "meal-planner/public/",
+    color: "#4169e1"
+  },
+  {
+    name: "Pantry & Freezer",
+    icon: "🧊",
+    description: "Know what food you have at home and what to use first. Add things in a few words (\"2 cans black beans, chicken thighs, milk\") and it guesses whether they go in the pantry, fridge or freezer, then set amounts and use-by dates with one tap (3 days, a week, 3 months). See what to use soon and what's past its date, tap \"Used it\" as you cook, and move leftovers to the freezer with a fresh date. Say when something counts as running low and it shows up on the Shopping List. Meal Planner leaves out what you already have, and Coming up on the home page flags food that expires soon.",
+    cost: "Free.",
+    requirements: "Any modern browser. Your food list is saved only in the browser you use, so download a backup from time to time. Meal Planner and the Shopping List read it from the same browser.",
+    url: "pantry/public/",
+    color: "#225f99"
+  },
+  {
+    name: "Home Maintenance Calendar",
+    icon: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+             <path d="M8 30 32 10l24 20"/>
+             <path d="M14 25v29h36V25"/>
+             <circle cx="44" cy="44" r="13" fill="#2e8b57" stroke="var(--surface)" stroke-width="2"/>
+             <path d="M38 44.5l4 4 8-8.5" stroke="var(--surface)" stroke-width="2.6"/>
+           </svg>`,
+    description: "Pick your home type and what's in it (furnace, water heater, gutters, smoke alarms, dishwasher and more) and it builds a recurring maintenance checklist: HVAC filters, smoke alarm batteries, gutter cleaning, water heater flushes and more (over 60 jobs to pick from), each with a short how-to. Tick a job off and the next date counts on from that day. See what's late and what's coming up, browse it all on a month calendar, add your own tasks, and export everything to Google or Apple Calendar as an .ics file.",
+    cost: "Free.",
+    requirements: "Any modern browser. Your home and tasks are saved only in the browser you use, so download a backup from time to time.",
+    url: "home-maintenance/public/",
+    color: "#2e8b57"
+  },
+  {
+    name: "Vehicle Log",
+    icon: "🚗",
+    description: "Keep every car in the family on schedule. Log fill-ups, services and odometer readings, and it reminds you when the next oil change, tire rotation or registration is due, by miles or months, whichever comes first (it learns how much each car is driven to estimate the date). See fuel economy from full tank to full tank with a chart, cost per mile and what each car costs a year. Works in miles or kilometres, gallons or litres, and for electric cars. Put the due dates in Google or Apple Calendar (.ics), and export the log as a spreadsheet (CSV).",
+    cost: "Free.",
+    requirements: "Any modern browser. Your vehicles and log are saved only in the browser you use, so download a backup from time to time (also handy for sharing with family).",
+    url: "vehicle-log/public/",
+    color: "#16697a"
+  },
+  {
+    name: "Trip Planner",
+    icon: "🧳",
+    description: "Plan a trip in one place. Start a packing list from templates (beach, ski, work trip, plus the basics), with clothes counted for the nights away, tick things off as you pack and save your own lists as templates. Lay out a day-by-day itinerary with times, places and booking references. Split the costs: add what each person paid and it works out who owes whom with the fewest payments. It also shows which friends from Friend Atlas live near where you're going. Share a trip with the people going as a link, with nothing sent to a server. Trips show in Coming up on the home page, with a warning when a passport or ID from the Expiry Tracker runs out before or during the trip, or a passport has under 6 months left after a trip abroad.",
+    cost: "Free.",
+    requirements: "Any modern browser. Trips are saved only in the browser you use, so download a backup from time to time. Friends nearby come from Friend Atlas in the same browser.",
+    url: "trip-planner/public/",
+    color: "#225f99"
+  },
+  {
+    name: "Document & ID Expiry Tracker",
+    icon: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+             <rect x="6" y="14" width="40" height="30" rx="4"/>
+             <circle cx="18" cy="27" r="5"/>
+             <path d="M11 38c1.5-3.5 4-5 7-5s5.5 1.5 7 5M30 24h10M30 31h7"/>
+             <circle cx="45" cy="45" r="13" fill="#3a6fb0" stroke="var(--surface)" stroke-width="2"/>
+             <path d="M45 38v7.5l5 3" stroke="var(--surface)" stroke-width="2.6"/>
+           </svg>`,
+    description: "Every expiry date the family has to remember, in one list: passports, driver's licenses, car registration, insurance renewals and memberships like Costco or Sam's Club. Each one gets a sensible \"start renewing\" date (about 9 months ahead for a passport, a month for registration), a note of whose it is, and a nudge on the home page's Coming up when it's time. Mark something renewed and enter the new date, or mark the renewal as sent while you wait. A timeline shows every date year by year, and the dates go into Google or Apple Calendar as an .ics file. It keeps dates and names only, never ID, licence, policy or member numbers.",
+    cost: "Free.",
+    requirements: "Any modern browser. Your dates are saved only in the browser you use, so download a backup from time to time.",
+    url: "expiry-tracker/public/",
+    color: "#3a6fb0"
+  },
+  {
+    name: "Bill Splitter",
+    icon: "🧾",
+    description: "A running tab with friends, so you always know who owes whom (\"Tazire owes me $34\"). Split a bill equally, by exact amounts or by shares, or split a Costco run item by item: tick who shares each item, paste the receipt's lines to fill them in, and tax is shared to match. Add quick IOUs and record paybacks. Each friend's page has the running balance and Venmo-ready text to copy: the amount, a short note and a friendly message with the breakdown. Bring friends in from Friend Atlas. Nothing is sent and no money moves from here.",
+    cost: "Free.",
+    requirements: "Any modern browser. Your ledger is saved only in the browser you use, so download a backup from time to time (the home page's Backup includes it).",
+    url: "bill-splitter/public/",
+    color: "#4553b8"
+  },
+  {
+    name: "Party Planner",
+    icon: "🎉",
+    description: "Plan a party without the group-chat chaos. Start from a list (potluck, BBQ, birthday, game night, holiday dinner) where amounts like \"1 for every 8 people\" grow with the headcount, then send guests one link. They say if they're coming and how many, pick the dishes, drinks or supplies they'll bring, or offer something else, and send their answer back as a link you tap to add. You see the headcount, who's bringing what and what's still needed, and anything nobody has claimed goes onto Shopping List.",
+    cost: "Free. An optional party server (a few dollars a month on Render, like Friend Atlas's live mode) lets answers show up by themselves.",
+    requirements: "Any modern browser. Parties are saved only in the browser you use, so download a backup from time to time. Guests need nothing but the link.",
+    url: "party-planner/public/",
+    color: "#c2410c"
+  },
+  {
+    name: "Shopping List",
+    icon: "🛒",
+    description: "One shopping list from all your tools: this week's groceries from Meal Planner (added up and sorted by aisle, less what Pantry & Freezer says you have), food running low in Pantry & Freezer, gift ideas still to buy from Gift Planner (grouped by store), the filters and parts for home jobs due in the next month from Home Maintenance Calendar, and what nobody has claimed yet for your upcoming parties in Party Planner. Set each item's store, like Costco, Kroger or Micro Center, and shop one store's list at a time. Add anything else, tick things off as you shop, then copy, share or print it.",
+    cost: "Free.",
+    requirements: "Any modern browser. It reads what the other tools have saved in this same browser; ticks and things you add are saved here too.",
+    url: "hub/shopping.html",
+    color: "#2f8f5b"
+  },
+  {
+    name: "Options Paper Trader",
+    icon: "📈",
+    description: "Practice options trading with pretend money. Log calls and puts (buy or sell to open and close, strike, expiry, contracts, premium and fees) and see open positions with average cost, current mark and days to expiry, closed positions with realized profit and loss, and your account value against a starting cash amount you choose. One click fetches delayed prices for every open contract from MarketData.app, or type a price in by hand. Close fills in the closing trade, and Settle prices an expired contract at what it was worth. Export trades as a backup or a spreadsheet (CSV). No broker and no real money.",
+    cost: "Free. Real prices use a free MarketData.app token (100 requests a day, delayed prices), for your own personal use.",
+    requirements: "Any modern browser. Trades are saved only in the browser you use, so export a backup from time to time (the home page's Backup includes them). Your MarketData.app token stays in this browser and is never backed up, synced or saved to the repo.",
+    url: "options-paper-trader/public/",
+    color: "#2f855a"
+  }
+];
+
+/* =====================================================================
+   COLOR PALETTES — the swatches in the header. Add one by adding an entry
+   with light and dark values. Choice is remembered per browser.
+   ===================================================================== */
+const PALETTES = {
+  sage:     { label: "Sage",     light: { accent: "#3f7d6e", soft: "#dcebe6", bg: "#f4f6f3", s2: "#eef2ee" }, dark: { accent: "#7cc0ad", soft: "#24403a", bg: "#151b19", surface: "#1e2623", s2: "#26302c" } },
+  ocean:    { label: "Ocean",    light: { accent: "#2f6f9f", soft: "#dbe8f3", bg: "#f3f6f9", s2: "#eaf0f6" }, dark: { accent: "#7fb6e0", soft: "#1f3a50", bg: "#141a20", surface: "#1b232b", s2: "#232d37" } },
+  lavender: { label: "Lavender", light: { accent: "#6a5aa8", soft: "#e6e1f5", bg: "#f6f5fa", s2: "#efedf6" }, dark: { accent: "#b3a6ea", soft: "#352e55", bg: "#18161f", surface: "#201d29", s2: "#2a2735" } },
+  rose:     { label: "Rose",     light: { accent: "#a8506a", soft: "#f5e0e6", bg: "#faf5f6", s2: "#f5ecee" }, dark: { accent: "#e79bb1", soft: "#4a2632", bg: "#1d1618", surface: "#261d20", s2: "#33282b" } },
+  amber:    { label: "Amber",    light: { accent: "#a8661f", soft: "#f6e7d2", bg: "#faf7f1", s2: "#f4eee3" }, dark: { accent: "#e8b06a", soft: "#46331c", bg: "#1c1914", surface: "#25211a", s2: "#322c22" } },
+  slate:    { label: "Slate",    light: { accent: "#4a5868", soft: "#e2e7ed", bg: "#f4f5f7", s2: "#eceff3" }, dark: { accent: "#a9b7c8", soft: "#2c3440", bg: "#16181c", surface: "#1e2126", s2: "#282c33" } }
+};
+/* =====================================================================
+   SITE PHOTOS — background slideshow photos that EVERY visitor sees.
+   Put image files in the backgrounds/ folder and list them here, e.g.
+     const SITE_PHOTOS = ["backgrounds/beach.jpg", "backgrounds/hills.jpg"];
+   Photos uploaded with the Background button are different: they are
+   saved only in that visitor's own browser. Both kinds are shown together.
+   ===================================================================== */
+const SITE_PHOTOS = [];
+
+const Theme = (() => {
+  const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  const mq = matchMedia("(prefers-color-scheme: dark)");
+  let palette = PALETTES[get("dt-palette")] ? get("dt-palette") : "sage";
+  let mode = ["auto", "light", "dark"].includes(get("dt-mode")) ? get("dt-mode") : "auto";
+  function apply() {
+    const root = document.documentElement;
+    if (mode === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", mode);
+    const dark = mode === "dark" || (mode === "auto" && mq.matches);
+    const p = PALETTES[palette][dark ? "dark" : "light"];
+    root.style.setProperty("--accent", p.accent);
+    root.style.setProperty("--accent-soft", p.soft);
+    root.style.setProperty("--bg", p.bg);
+    root.style.setProperty("--surface-2", p.s2);
+    root.style.setProperty("--surface", dark ? p.surface : "#ffffff");
+  }
+  mq.addEventListener("change", apply);
+  apply();
+  return {
+    get palette() { return palette; }, get mode() { return mode; },
+    setPalette(p) { palette = p; set("dt-palette", p); apply(); },
+    setMode(m) { mode = m; set("dt-mode", m); apply(); }
+  };
+})();
+
+/* =====================================================================
+   FONT PRESETS — the "Aa" buttons in the header. Choice is remembered
+   per browser. "css" (optional) loads a web font when it's picked.
+   ===================================================================== */
+const FONTS = {
+  default: { label: "Default", stack: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' },
+  rounded: { label: "Rounded (Nunito)", stack: '"Nunito", ui-rounded, "SF Pro Rounded", system-ui, sans-serif',
+             css: "https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" },
+  serif:   { label: "Serif (Lora)", stack: '"Lora", "Iowan Old Style", Georgia, serif',
+             css: "https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600;700&display=swap" }
+};
+const Font = (() => {
+  let font = "default";
+  try { const f = localStorage.getItem("dt-font"); if (FONTS[f]) font = f; } catch {}
+  function apply() {
+    const f = FONTS[font];
+    document.documentElement.style.setProperty("--font", f.stack);
+    if (f.css && !document.getElementById("font-" + font)) {
+      const l = document.createElement("link");
+      l.id = "font-" + font; l.rel = "stylesheet"; l.href = f.css;
+      document.head.appendChild(l);
+    }
+  }
+  apply();
+  return {
+    get font() { return font; },
+    set(f) { if (!FONTS[f]) return; font = f; try { localStorage.setItem("dt-font", f); } catch {} apply(); }
+  };
+})();
+</script>
+<style>
+:root {
+  --bg: #f4f6f3;
+  --surface: #ffffff;
+  --surface-2: #eef2ee;
+  --text: #22302b;
+  --muted: #5f6f68;
+  --border: #d9e0db;
+  --accent: #3f7d6e;
+  --accent-soft: #dcebe6;
+  --shadow: 0 1px 2px rgba(30,50,40,.06), 0 6px 18px rgba(30,50,40,.07);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #151b19;
+    --surface: #1e2623;
+    --surface-2: #26302c;
+    --text: #e4ebe7;
+    --muted: #9aaaa3;
+    --border: #33403b;
+    --accent: #7cc0ad;
+    --accent-soft: #24403a;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #151b19; --surface: #1e2623; --surface-2: #26302c; --text: #e4ebe7;
+  --muted: #9aaaa3; --border: #33403b; --accent: #7cc0ad; --accent-soft: #24403a;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 var(--font, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  min-height: 100vh;
+}
+header {
+  max-width: var(--page-w, 1100px); margin: 0 auto; padding: 40px var(--page-pad, 16px) 8px;
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px;
+}
+.picker { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.swatches { display: flex; gap: 6px; }
+.swatch {
+  width: 28px; height: 28px; border-radius: 50%; cursor: pointer; padding: 0;
+  border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border);
+}
+.swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--text); }
+.swatch:focus-visible, .modes button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.modes { display: flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.modes button {
+  font: inherit; font-size: .85rem; border: 0; background: none; color: var(--muted);
+  padding: 6px 10px; cursor: pointer;
+}
+.modes button[aria-pressed="true"] { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.4rem); letter-spacing: -.02em; }
+h1 span { color: var(--accent); }
+.sub { margin: 4px 0 0; color: var(--muted); }
+main { max-width: var(--page-w, 1100px); margin: 0 auto; padding: 24px var(--page-pad, 16px) 48px; }
+.groups { --tile-min: 220px; }
+.grid {
+  display: grid;
+  /* Half-size grid cells: a normal tile is 2 cells wide and 2 tall, so tiles resize in half steps */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc((var(--tile-min) - 20px) / 2)), 1fr));
+  grid-auto-rows: calc((var(--tile-min) + 22px) / 2);
+  grid-auto-flow: row dense;
+  gap: 20px;
+}
+.card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  display: flex; flex-direction: column;
+  --tool: var(--accent);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+  grid-column: span var(--cs, 1);
+  grid-row: span var(--rs, 1);
+  container: card / size;
+  min-width: 0;
+}
+.card:hover {
+  transform: translateY(-6px);
+  border-color: var(--tool);
+  box-shadow: 0 2px 4px rgba(0,0,0,.06), 0 16px 36px color-mix(in srgb, var(--tool) 28%, transparent);
+}
+.card:hover .icon { transform: scale(1.06) rotate(-3deg); }
+.card.has-dl { -webkit-touch-callout: none; }
+.tile {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: clamp(14px, 9cqh, 32px) 16px 18px;
+  color: inherit; text-decoration: none; border-radius: 18px 18px 0 0;
+  -webkit-user-select: none; user-select: none;
+}
+.tile:focus-visible, .btn:focus-visible, .info:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.icon {
+  width: 112px; height: 112px; border-radius: 28px;
+  display: grid; place-items: center;
+  --tool: var(--accent);
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--tool) 14%, var(--surface)) 0%,
+    color-mix(in srgb, var(--tool) 42%, var(--surface)) 100%);
+  color: color-mix(in srgb, var(--tool) 85%, var(--text));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 12px color-mix(in srgb, var(--tool) 22%, transparent);
+  font-size: 64px; line-height: 1;
+  transition: transform .25s cubic-bezier(.3,1.5,.5,1);
+}
+.card .icon {
+  --tool: inherit;
+  /* Icon grows with the tile (cq units = size of the card) */
+  --ic: clamp(64px, min(45cqw, calc(100cqh - 150px)), 220px);
+  flex: none; width: var(--ic); height: var(--ic);
+  border-radius: calc(var(--ic) * .25); font-size: calc(var(--ic) * .57);
+}
+.card .icon svg { width: calc(var(--ic) * .68); height: calc(var(--ic) * .68); }
+.card .text { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.card .desc {
+  display: none; margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.45;
+  overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 4);
+}
+/* Wide tiles: icon on the left, name and description on the right */
+@container card (min-width: 420px) and (max-height: 320px) {
+  .tile { flex-direction: row; justify-content: flex-start; gap: 22px; padding: 18px 22px; }
+  .card .icon { --ic: clamp(64px, calc(100cqh - 120px), 150px); }
+  .card .text { align-items: flex-start; }
+  .card .name { text-align: left; }
+  .card .desc { display: -webkit-box; --lines: 5; }
+}
+/* Tall or large tiles: description under the name */
+@container card (min-height: 480px) {
+  .card .icon { --ic: clamp(64px, min(45cqw, calc(100cqh - 330px)), 200px); }
+  .card .desc { display: -webkit-box; text-align: center; padding: 0 6px; --lines: 7; }
+  .card .name { font-size: 1.3rem; }
+}
+@container card (min-height: 480px) and (min-width: 420px) {
+  .card .icon { --ic: clamp(64px, min(45cqw, calc(100cqh - 280px)), 220px); }
+  .card .desc { --lines: 6; max-width: 46ch; }
+}
+@container card (min-height: 720px) { .card .desc { --lines: 14; } }
+.icon svg { width: 76px; height: 76px; }
+.name { font-weight: 650; font-size: 1.15rem; text-align: center; }
+.soon .icon { opacity: .6; }
+.actions { display: flex; gap: 8px; padding: 0 16px 16px; }
+.btn, .info {
+  font: inherit; font-size: .95rem; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 10px; padding: 8px 12px; text-decoration: none; text-align: center;
+}
+.btn { flex: 1; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+.btn[aria-disabled="true"] { cursor: default; background: transparent; color: var(--muted); border-style: dashed; font-weight: 500; }
+.info { width: 42px; padding: 8px 0; font-weight: 700; font-family: Georgia, serif; font-style: italic; }
+.btn:not([aria-disabled="true"]):hover, .info:hover { filter: brightness(1.05); border-color: var(--accent); }
+.hint { color: var(--muted); font-size: .85rem; margin-top: 28px; text-align: center; }
+
+/* Info pop-out */
+dialog {
+  border: 1px solid var(--border); border-radius: 18px; padding: 0;
+  background: var(--surface); color: var(--text);
+  width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 48px);
+  box-shadow: 0 20px 60px rgba(0,0,0,.25);
+}
+dialog::backdrop { background: rgba(10,20,15,.45); }
+.dlg { padding: 24px; }
+.dlg-head { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+.dlg-head .icon { width: 56px; height: 56px; border-radius: 14px; font-size: 32px; }
+.dlg-head .icon svg { width: 38px; height: 38px; }
+.dlg h2 { margin: 0; font-size: 1.3rem; flex: 1; }
+.close { font: inherit; font-size: 1.4rem; line-height: 1; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 6px; border-radius: 8px; }
+.close:hover { background: var(--surface-2); color: var(--text); }
+.dlg h3 { margin: 18px 0 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.dlg p { margin: 0; }
+.dlg .actions { padding: 22px 0 0; }
+
+/* Right-click / long-press menu */
+.menu {
+  position: fixed; z-index: 50; min-width: 160px; padding: 6px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.2);
+}
+.menu[hidden] { display: none; }
+.menu button {
+  display: block; width: 100%; text-align: left; font: inherit; font-size: .95rem;
+  border: 0; background: none; color: var(--text); padding: 8px 12px; border-radius: 8px; cursor: pointer;
+}
+.menu button:hover, .menu button:focus-visible { background: var(--accent-soft); outline: none; }
+.menu button:disabled { color: var(--muted); cursor: default; background: none; }
+.modes button.tb { color: var(--text); display: inline-flex; align-items: center; gap: 6px; }
+.modes button.tb + button.tb { border-left: 1px solid var(--border); }
+.tb svg { width: 16px; height: 16px; }
+/* Narrow screens: icons only (the words stay for screen readers). */
+@media (max-width: 600px) { .page-opts .tb { font-size: 0; gap: 0; padding: 9px 12px; } .page-opts .tb svg { width: 19px; height: 19px; } }
+
+.fonts button { min-width: 40px; font-size: 1rem; line-height: 1.2; }
+.fonts button[data-font="rounded"] { font-family: "Nunito", ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
+.fonts button[data-font="serif"] { font-family: "Lora", "Iowan Old Style", Georgia, serif; }
+.fonts button[data-font="default"] { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+/* Icon color wheel */
+.tint {
+  display: none; position: absolute; top: 8px; right: 8px; z-index: 3;
+  width: 32px; height: 32px; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 2px solid var(--surface); background: var(--tool); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25);
+}
+.tint svg { width: 16px; height: 16px; display: block; margin: auto; }
+.tint:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.groups.editing .tint { display: block; }
+.cw {
+  position: fixed; z-index: 60; width: 248px; padding: 14px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 16px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.25);
+}
+.cw[hidden] { display: none; }
+.cw h2 { margin: 0 0 10px; font-size: .95rem; }
+.cw-wheel { position: relative; width: 200px; height: 200px; margin: 0 auto; touch-action: none; }
+.cw-wheel canvas { width: 200px; height: 200px; display: block; border-radius: 50%; cursor: crosshair; }
+.cw-wheel canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.cw-dot {
+  position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
+  border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 2px 6px rgba(0,0,0,.35); pointer-events: none;
+}
+.cw label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--muted); margin-top: 12px; }
+.cw-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.cw-prev { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border); flex: none; }
+.cw-row input {
+  flex: 1; min-width: 0; font: inherit; font-size: .95rem; padding: 6px 10px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); text-transform: uppercase;
+}
+.cw .actions { padding: 12px 0 0; }
+
+.page-preview {
+  position: fixed; top: 0; bottom: 0; z-index: 40; pointer-events: none;
+  border-inline: 2px dashed var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.page-preview[hidden] { display: none; }
+#page-w-out, #page-pad-out { display: inline-block; min-width: 4.2em; font-variant-numeric: tabular-nums; }
+
+/* Resizing tiles */
+.editbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+  margin: 0 0 18px; padding: 12px 16px; border-radius: 14px;
+  background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.editbar[hidden] { display: none; }
+.editbar p { margin: 0; flex: 1 1 260px; font-size: .95rem; }
+.editbar label { display: flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--muted); }
+.editbar .btn { flex: none; }
+.groups.editing .card { outline: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 3px; }
+.groups.editing .card:hover, .groups.editing .card:hover .icon { transform: none; }
+.groups.editing .tile { cursor: grab; }
+.card.resizing { outline-style: solid !important; z-index: 2; }
+.resize {
+  display: none; position: absolute; right: -6px; bottom: -6px; z-index: 3;
+  width: 30px; height: 30px; padding: 0; border-radius: 10px; cursor: nwse-resize; touch-action: none;
+  border: 2px solid var(--surface); background: var(--accent); color: var(--surface);
+  box-shadow: 0 2px 8px rgba(0,0,0,.25);
+}
+.resize svg { width: 16px; height: 16px; display: block; margin: auto; }
+.resize.rw { right: -7px; bottom: auto; top: calc(50% - 22px); width: 14px; height: 44px; border-radius: 7px; cursor: ew-resize; }
+.resize.rh { bottom: -7px; right: auto; left: calc(50% - 22px); width: 44px; height: 14px; border-radius: 7px; cursor: ns-resize; }
+.resize:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.size-tag {
+  display: none; position: absolute; top: 10px; left: 10px; z-index: 3;
+  font-size: .78rem; font-weight: 650; padding: 2px 8px; border-radius: 999px;
+  background: var(--accent); color: var(--surface);
+}
+.groups.editing .resize, .groups.editing .size-tag { display: block; }
+.range { accent-color: var(--accent); }
+
+/* Tile groups (hub/js/groups.js): folding sections; drag tiles between them in Arrange mode */
+.group { margin: 0 0 22px; }
+.group.closed { margin-bottom: 6px; }
+.group.closed > .grid { display: none; }
+.groups:not(.editing) .group.empty { display: none; }
+.g-head { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+.g-toggle { font: inherit; color: inherit; background: none; border: 0; display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; cursor: pointer; border-radius: 12px; text-align: left; }
+.g-toggle:hover { background: var(--surface-2); }
+.g-toggle:focus-visible, .g-name:focus-visible, .g-del:focus-visible, .grip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.g-title { margin: 0; font-size: 1.15rem; }
+.g-chev { width: 18px; height: 18px; flex: none; color: var(--muted); transition: transform .2s; }
+.group.closed .g-chev { transform: rotate(-90deg); }
+.g-name, .g-del { display: none; }
+.groups.editing .g-label { display: none; }
+.groups.editing .g-name { display: block; min-width: 0; width: min(18em, 55vw); font: inherit; font-weight: 650; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 5px 10px; }
+.groups.editing .g-del { display: grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; font: inherit; cursor: pointer; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 50%; }
+.groups.editing .group > .grid:empty { min-height: 90px; border: 2px dashed var(--border); border-radius: 18px; }
+.groups.editing .group > .grid:empty::before { content: "Drag tiles here"; grid-column: 1 / -1; align-self: center; text-align: center; color: var(--muted); font-size: .9rem; }
+.grip {
+  display: none; position: absolute; top: 8px; left: calc(50% - 16px); z-index: 3;
+  width: 32px; height: 32px; padding: 0; border-radius: 10px; cursor: grab; touch-action: none;
+  border: 2px solid var(--surface); background: var(--accent); color: var(--surface); box-shadow: 0 2px 8px rgba(0,0,0,.25);
+}
+.grip svg { width: 16px; height: 16px; display: block; margin: auto; }
+.groups.editing .grip { display: block; }
+.card.dragging { position: fixed; margin: 0; transition: none; z-index: 50; pointer-events: none; opacity: .92; box-shadow: 0 18px 40px rgba(0,0,0,.3); }
+.drop-slot { grid-column: span var(--cs, 1); grid-row: span var(--rs, 1); min-height: 90px; border: 2px dashed var(--accent); border-radius: 18px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.groups.editing, .groups.editing * { -webkit-user-select: none; user-select: none; }
+.groups.editing .g-name { -webkit-user-select: text; user-select: text; }
+.groups.drag-active, .groups.drag-active * { cursor: grabbing !important; }
+
+/* Background slideshow */
+.bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: #000; --blur: 0px; --td: 1.2s; --iv: 20s; }
+.bg[hidden] { display: none; }
+.bg-stage { position: absolute; inset: calc(var(--blur) * -2); filter: blur(var(--blur)); }
+.bg-layer { position: absolute; inset: 0; opacity: 0; transition: opacity var(--td) ease, transform var(--td) ease; will-change: opacity, transform; }
+.bg-layer.on { opacity: 1; }
+.bg[data-tr="slide"] .bg-layer { opacity: 1; }
+.bg[data-tr="none"] .bg-layer { transition: none; }
+.bg-fill, .bg-img { position: absolute; inset: 0; background: center / cover no-repeat; }
+.bg-fill { display: none; filter: blur(28px) brightness(.8); transform: scale(1.15); }
+.bg[data-fit="contain"] .bg-fill { display: block; }
+.bg[data-fit="contain"] .bg-img { background-size: contain; }
+.bg-layer.kb .bg-img, .bg-layer.kb .bg-fill { animation: kb var(--iv) linear forwards; }
+@keyframes kb { from { transform: scale(1); } to { transform: scale(1.14) translate(1.5%, -1%); } }
+.bg-shade { position: absolute; inset: 0; background: var(--shade, var(--bg)); opacity: var(--dim, .35); }
+body.has-bg { background: transparent; }
+body.has-bg .card {
+  background: color-mix(in srgb, var(--surface) var(--tile-alpha, 85%), transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+body.has-bg header {
+  width: min(calc(var(--page-w, 1100px) - 2 * var(--page-pad, 16px)), calc(100% - 2 * var(--page-pad, 16px))); margin: 24px auto 0; padding: 18px 22px; border-radius: 18px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent); border: 1px solid var(--border);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--shadow);
+}
+body.has-bg .hint {
+  width: fit-content; margin-inline: auto; padding: 6px 14px; border-radius: 999px; color: var(--text);
+  background: color-mix(in srgb, var(--surface) 78%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.bg-ctl {
+  position: fixed; right: 16px; bottom: 16px; z-index: 20; display: flex; gap: 2px; padding: 4px;
+  border-radius: 999px; border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 80%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: var(--shadow); opacity: .55; transition: opacity .2s;
+}
+.bg-ctl:hover, .bg-ctl:focus-within { opacity: 1; }
+.bg-ctl[hidden] { display: none; }
+.bg-ctl button {
+  width: 34px; height: 34px; border: 0; border-radius: 50%; background: none; color: var(--text);
+  font: inherit; font-size: .9rem; cursor: pointer; display: grid; place-items: center;
+}
+.bg-ctl button:hover { background: var(--accent-soft); }
+.bg-ctl button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+
+/* Background settings pop-out */
+#bgdlg { width: min(640px, calc(100vw - 32px)); }
+.drop {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+  padding: 18px; border: 2px dashed var(--border); border-radius: 14px; background: var(--surface-2);
+  cursor: pointer; margin-top: 6px;
+}
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop strong { color: var(--accent); }
+.drop small { color: var(--muted); }
+.drop:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 12px; }
+.thumb { position: relative; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: var(--surface-2) center / cover no-repeat; border: 1px solid var(--border); }
+.thumb.current { box-shadow: 0 0 0 3px var(--accent); }
+.thumb button {
+  position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; padding: 0;
+  border: 0; background: rgba(0,0,0,.6); color: #fff; cursor: pointer; font-size: .8rem; line-height: 1;
+}
+.thumb .site { position: absolute; left: 4px; bottom: 4px; font-size: .7rem; padding: 1px 6px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; }
+.photo-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; color: var(--muted); font-size: .88rem; }
+.linkbtn { font: inherit; font-size: .88rem; border: 0; background: none; color: var(--accent); cursor: pointer; padding: 4px; text-decoration: underline; }
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 20px; margin-top: 6px; }
+.opt { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
+.opt > span { display: flex; justify-content: space-between; color: var(--muted); }
+.opt > span output { color: var(--text); font-weight: 600; }
+.opt select {
+  font: inherit; font-size: .95rem; padding: 7px 10px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+}
+.switch { display: flex; align-items: center; gap: 10px; font-weight: 600; margin-top: 18px; cursor: pointer; }
+.switch input { width: 20px; height: 20px; accent-color: var(--accent); }
+.note { margin-top: 18px !important; font-size: .85rem; color: var(--muted); }
+.note code { font-size: .82rem; background: var(--surface-2); padding: 1px 5px; border-radius: 6px; }
+.status { min-height: 1.3em; font-size: .88rem; color: var(--muted); margin-top: 8px !important; }
+
+/* ---- Back up all my tools ---- */
+#bkdlg, #caldlg { width: min(620px, calc(100vw - 24px)); }
+.bk-list { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.bk-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) auto; gap: 4px 12px; align-items: center; padding: 9px 12px; font-size: .9rem; }
+.bk-row + .bk-row { border-top: 1px solid var(--border); }
+.bk-name { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.bk-name input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+.bk-sum { color: var(--muted); }
+.bk-size { color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; text-align: right; }
+@media (max-width: 520px) { .bk-row { grid-template-columns: 1fr auto; } .bk-sum { grid-column: 1; grid-row: 2; } .bk-size { grid-row: 1 / span 2; grid-column: 2; } }
+.dlg .bk-lead { color: var(--muted); font-size: .92rem; }
+.bk-check { font-weight: 500; font-size: .9rem; margin-top: 12px; }
+.sy-steps { margin: 6px 0 10px; padding-left: 20px; }
+.sy-field { display: grid; gap: 4px; font-size: .9rem; font-weight: 500; margin: 8px 0; }
+.sy-field input { font: inherit; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: inherit; }
+#cl-on-panel .actions { flex-wrap: wrap; }
+#cl-url { font-size: .85rem; }
+.btn:disabled { opacity: .5; cursor: default; filter: none; }
+
+/* ---- Search ---- */
+.search-wrap { position: relative; margin-bottom: 16px; }
+.search-ico { position: absolute; left: 16px; top: 50%; width: 19px; height: 19px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+#search { width: 100%; font: inherit; font-size: 1rem; padding: 13px 16px 13px 46px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+#search:focus { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); border-color: var(--accent); }
+.search-results { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); max-height: min(420px, 60vh); overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.16); padding: 6px; }
+.sr-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; color: inherit; text-decoration: none; }
+.sr-item:hover, .sr-item[aria-selected="true"] { background: var(--surface-2); }
+.sr-tool { flex: none; font-size: .75rem; color: var(--muted); }
+.sr-none { margin: 10px; color: var(--muted); font-size: .9rem; }
+body.has-bg #search { background: color-mix(in srgb, var(--surface) var(--tile-alpha, 85%), transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+@media (max-width: 520px) { .sr-tool { display: none; } }
+
+/* ---- Coming up ---- */
+.upnext { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow); padding: 6px 8px 10px; margin-bottom: 22px; }
+.upnext.closed { padding-bottom: 6px; }
+.upnext.closed #upnext-body { display: none; }
+.un-head { font: inherit; color: inherit; background: none; border: 0; width: 100%; display: flex; align-items: baseline; gap: 10px; padding: 8px 10px; cursor: pointer; border-radius: 12px; text-align: left; }
+.un-head:hover { background: var(--surface-2); }
+.un-head:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.un-head h2 { margin: 0; font-size: 1.05rem; }
+.un-count { font-size: .8rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 9px; }
+.un-head .un-sub { flex: 1; }
+.un-chev { width: 18px; height: 18px; align-self: center; color: var(--muted); transition: transform .2s; }
+.upnext.closed .un-chev { transform: rotate(-90deg); }
+.un-list { list-style: none; margin: 2px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 2px 14px; }
+.un-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; color: inherit; text-decoration: none; min-width: 0; }
+.un-item:hover { background: var(--surface-2); }
+.un-item:focus-visible { outline: 3px solid var(--accent); outline-offset: -2px; }
+.un-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--tool, var(--accent)); }
+.un-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.un-title { font-weight: 600; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.un-sub { color: var(--muted); font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.un-when { flex: none; font-size: .78rem; font-weight: 600; color: var(--muted); padding: 2px 8px; border-radius: 999px; background: var(--surface-2); }
+.un-item.today .un-when { color: #8a5a00; background: #fbecc8; }
+.un-item.late .un-when { color: #a12c2c; background: #f9dcdc; }
+:root[data-theme="dark"] .un-item.today .un-when { color: #f3cf7a; background: #4a3a17; }
+:root[data-theme="dark"] .un-item.late .un-when { color: #f2a3a3; background: #4d2222; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .un-item.today .un-when { color: #f3cf7a; background: #4a3a17; }
+  :root:not([data-theme="light"]) .un-item.late .un-when { color: #f2a3a3; background: #4d2222; }
+}
+#upnext-more { margin: 4px 0 0 10px; }
+@media (max-width: 520px) { .un-head .un-sub { visibility: hidden; } }
+.un-badge { position: absolute; top: 10px; right: 10px; font-size: .74rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: #8a5a00; background: #fbecc8; pointer-events: none; }
+.un-badge.late { color: #fff; background: #c0392b; }
+body.has-bg .upnext { background: color-mix(in srgb, var(--surface) var(--tile-alpha, 85%), transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+
+/* Side widgets (hub/js/widgets-ui.js). Wide screens: fixed columns beside the tiles,
+   and the page narrows to make room. Narrower screens: a row of cards above the tiles. */
+.wdock { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 16px; margin: 0 0 22px; align-items: start; }
+.wdock[hidden] { display: none; }
+.wcol { display: contents; }
+.widget {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow);
+  min-width: 0; overflow: hidden; container-type: inline-size;
+}
+body.has-bg .widget { background: color-mix(in srgb, var(--surface) var(--tile-alpha, 85%), transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.w-head { display: flex; align-items: center; }
+.w-toggle { flex: 1; display: flex; align-items: center; gap: 8px; font: inherit; color: var(--text); background: none; border: 0; padding: 12px 6px 12px 16px; cursor: pointer; text-align: left; min-width: 0; }
+.w-toggle h2 { margin: 0; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); flex: 1; }
+.w-toggle svg, .w-gear svg { width: 18px; height: 18px; color: var(--muted); transition: transform .2s; }
+.widget.collapsed .w-toggle svg { transform: rotate(-90deg); }
+.widget.collapsed .w-inner { display: none; }
+.w-gear { border: 0; background: none; padding: 10px 14px 10px 8px; cursor: pointer; display: grid; place-items: center; }
+.w-gear:hover svg, .w-gear[aria-expanded="true"] svg { color: var(--accent); }
+.w-toggle:focus-visible, .w-gear:focus-visible, .w-x:focus-visible, .w-seg button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 10px; }
+.w-body { padding: 0 16px 14px; }
+.w-settings { padding: 12px 16px 14px; margin: 0 0 6px; background: var(--surface-2); border-block: 1px solid var(--border); font-size: .9rem; display: flex; flex-direction: column; gap: 8px; }
+.w-settings[hidden] { display: none; }
+.w-settings .linkbtn { align-self: flex-start; padding: 0; }
+.w-row { display: flex; gap: 8px; align-items: center; }
+.w-row input[type="search"], .w-row input[type="text"], .w-row input[type="password"] {
+  flex: 1; min-width: 0; font: inherit; font-size: .9rem; padding: 7px 10px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+}
+.w-row input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.w-row .btn, .w-btn { flex: none; font-size: .88rem; padding: 7px 12px; }
+.w-between { justify-content: space-between; } .w-end { justify-content: flex-end; }
+.w-msg { margin: 0; font-size: .88rem; color: var(--muted); }
+.w-msg:empty { display: none; }
+.w-msg.err { color: #b3403a; }
+.w-body .w-msg + .w-btn { margin-top: 10px; }
+.w-help { margin: 0; font-size: .82rem; color: var(--muted); }
+.w-help a { color: var(--accent); }
+.w-results { list-style: none; margin: 0; padding: 0; }
+.w-results .linkbtn { text-align: left; }
+.w-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.w-seg button { font: inherit; font-size: .85rem; border: 0; background: none; color: var(--muted); padding: 5px 11px; cursor: pointer; }
+.w-seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+.w-x { font: inherit; font-size: .85rem; width: 30px; height: 30px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); cursor: pointer; }
+.w-x:disabled { opacity: .35; cursor: default; }
+.w-check { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.w-check input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+.wx-place { margin: 0; font-size: .85rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wx-now { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wx-icon { font-size: 2.4rem; line-height: 1; }
+.wx-temp { font-size: 2.2rem; font-weight: 650; letter-spacing: -.02em; }
+.wx-desc { color: var(--muted); }
+.wx-extra { margin: 2px 0 10px; font-size: .82rem; color: var(--muted); }
+.wx-days { list-style: none; margin: 0; padding: 8px 0 0; border-top: 1px solid var(--border); display: grid; gap: 2px; }
+.wx-days li { display: grid; grid-template-columns: 3.4em 1.8em 1fr auto; align-items: center; gap: 6px; font-size: .9rem; }
+.wx-rain { font-size: .78rem; color: #3b7fc4; }
+.wx-hilo { text-align: right; color: var(--muted); white-space: nowrap; } .wx-hilo strong { color: var(--text); font-weight: 600; }
+.st-h { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 4px; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.st-h:first-child { margin-top: 0; }
+.st-pill { font-size: .7rem; text-transform: none; letter-spacing: 0; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); }
+.st-pill.open { background: color-mix(in srgb, #2f9e5b 18%, var(--surface)); border-color: color-mix(in srgb, #2f9e5b 45%, transparent); }
+.st-list { list-style: none; margin: 0 0 8px; padding: 0; }
+.st-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); font-size: .9rem; }
+.st-row:last-child { border-bottom: 0; }
+.st-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-name strong { font-weight: 600; } .st-name small { color: var(--muted); margin-left: 6px; font-size: .75rem; }
+.st-price { font-variant-numeric: tabular-nums; }
+.st-chg { font-variant-numeric: tabular-nums; font-size: .82rem; min-width: 5.6em; text-align: right; color: var(--muted); }
+.st-row.up .st-chg { color: #23864d; } .st-row.down .st-chg { color: #c0392b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .st-row.up .st-chg { color: #5fd08f; } :root:not([data-theme="light"]) .st-row.down .st-chg { color: #ff7f72; } }
+:root[data-theme="dark"] .st-row.up .st-chg { color: #5fd08f; } :root[data-theme="dark"] .st-row.down .st-chg { color: #ff7f72; }
+@container (max-width: 300px) { .st-name small { display: none; } .st-row { gap: 6px; font-size: .86rem; } .st-chg { min-width: 0; font-size: .78rem; } }
+.st-foot { margin: 4px 0 0; font-size: .75rem; color: var(--muted); }
+.st-edit { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.st-edit li { display: flex; align-items: center; gap: 6px; } .st-edit li span { flex: 1; font-weight: 600; }
+.wm-list { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.wm-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; }
+.wm-row .w-check span { display: flex; flex-direction: column; } .wm-row small { color: var(--muted); font-size: .82rem; }
+.wm-ctl { display: flex; gap: 6px; align-items: center; }
+/* Tool widgets (hub/js/tool-widgets-ui.js) */
+:root { --tw-good: #23864d; --tw-warn: #a86a00; --tw-bad: #c0392b; }
+:root[data-theme="dark"] { --tw-good: #5fd08f; --tw-warn: #f3c35f; --tw-bad: #ff7f72; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tw-good: #5fd08f; --tw-warn: #f3c35f; --tw-bad: #ff7f72; } }
+.tw-big { margin: 0; font-size: 1.7rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tw-big small { font-size: .85rem; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+.tw-big.ok { color: var(--tw-good); } .tw-big.near { color: var(--tw-warn); } .tw-big.over { color: var(--tw-bad); }
+.tw-bar { display: flex; height: 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; margin: 10px 0 6px; }
+.tw-fill { display: block; height: 100%; background: var(--tw-good); }
+.tw-fill.coming { opacity: .45; background-image: repeating-linear-gradient(45deg, transparent 0 4px, rgba(255,255,255,.35) 4px 8px); }
+.tw-bar.near .tw-fill { background-color: var(--tw-warn); } .tw-bar.over .tw-fill { background-color: var(--tw-bad); }
+.tw-title { margin: 0; font-size: .98rem; overflow: hidden; text-overflow: ellipsis; }
+.tw-sub, .tw-line { margin: 2px 0 0; font-size: .84rem; color: var(--muted); }
+.tw-line { color: var(--text); } .tw-line strong { font-weight: 600; }
+.tw-warn { color: var(--tw-warn); } .tw-good { color: var(--tw-good); }
+.tw-open { display: inline-block; margin-top: 10px; font-size: .85rem; font-weight: 600; color: var(--accent); }
+.tw-links { display: flex; gap: 14px; flex-wrap: wrap; }
+.tw-list { list-style: none; margin: 0; padding: 0; }
+.tw-list li { border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+.tw-list li:last-child { border-bottom: 0; }
+.tw-row { display: block; padding: 6px 0 6px 12px; position: relative; color: var(--text); text-decoration: none; font-size: .92rem; }
+.tw-row::before { content: ""; position: absolute; left: 0; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--tw-good); }
+.tw-row.out::before { background: var(--tw-bad); }
+.tw-row:hover { color: var(--accent); }
+.tw-low { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+.tw-emoji { font-size: 1.2rem; flex: none; width: 1.4em; text-align: center; }
+.tw-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tw-main strong { font-weight: 600; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tw-main small { color: var(--muted); font-size: .78rem; }
+.tw-add { flex: none; font: inherit; font-size: .8rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--text); cursor: pointer; }
+.tw-add:hover { background: var(--accent); color: var(--surface); }
+.tw-done { flex: none; font-size: .78rem; color: var(--muted); }
+.tw-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 6px; }
+.tw-count { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+.tw-count strong { font-size: 1.4rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tw-count span { font-size: .78rem; color: var(--muted); }
+.tw-count.yes strong { color: var(--tw-good); } .tw-count.maybe strong { color: var(--tw-warn); } .tw-count.no strong { color: var(--tw-bad); }
+.tw-q { display: flex; flex-direction: column; gap: 8px; }
+.tw-seg { align-self: flex-start; flex-wrap: wrap; }
+.tw-q .w-row input[type="text"] { min-width: 0; }
+.tw-date { display: flex; align-items: center; gap: 8px; font-size: .88rem; color: var(--muted); }
+.tw-date[hidden] { display: none; }
+.tw-date input { font: inherit; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+.tw-status a { color: var(--accent); font-weight: 600; }
+.tw-row:focus-visible, .tw-add:focus-visible, .tw-open:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+@media (min-width: 1200px) {
+  :root { --wcw: clamp(230px, 18vw, 300px); }
+  .wdock { display: contents; }
+  .wcol { display: flex; flex-direction: column; gap: 16px; position: fixed; top: 24px; bottom: 72px; width: var(--wcw); overflow-y: auto; z-index: 5; padding: 2px; scrollbar-width: thin; }
+  .wcol:empty { display: none; }
+  .wcol-left { left: 16px; } .wcol-right { right: 16px; }
+  body.w-left main, body.w-left header, body.w-right main, body.w-right header { max-width: min(var(--page-w, 1100px), calc(100vw - 2 * var(--wcw) - 32px - 2 * var(--page-pad, 16px))); }
+}
+@media (prefers-reduced-motion: reduce) { .card, .icon { transition: none; } .card:hover, .card:hover .icon { transform: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>dhingy<span>Tools</span></h1>
+    <p class="sub">A small home for my personal tools.</p>
+  </div>
+  <div class="picker" aria-label="Color options">
+    <div class="swatches" id="swatches" role="group" aria-label="Color palette"></div>
+    <div class="modes" id="modes" role="group" aria-label="Light or dark">
+      <button data-mode="auto">Auto</button><button data-mode="light">Light</button><button data-mode="dark">Dark</button>
+    </div>
+    <div class="modes fonts" id="fonts" role="group" aria-label="Font"></div>
+    <div class="modes page-opts" role="group" aria-label="Page options">
+      <button class="tb" id="resize-btn" aria-pressed="false" title="Move tiles into groups, make them bigger or smaller, or change icon colors">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>Arrange tiles</button><button class="tb" id="bg-btn" title="Background photo slideshow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Background</button><button class="tb" id="bk-btn" title="Back up or restore every tool's data">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg>Backup</button><button class="tb" id="cal-btn" title="All your tools' dates in one calendar, as a link that updates itself or a file">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendar</button>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="editbar" id="editbar" hidden>
+    <p><strong>Arranging tiles.</strong> Drag a tile (or its grip at the top) to move it, also into another group, or focus the grip and use the arrow keys. Rename a group in its box, and remove a group once it's empty. Drag a tile's right edge to change its width, its bottom edge to change its height, or the corner for both, in half-tile steps (or focus a handle and use the arrow keys). Press the paint drop at a tile's top right to change its icon color. Saved in this browser.</p>
+    <label>Tile size <input type="range" class="range" id="tile-min" min="180" max="320" step="10"></label>
+    <label title="How wide the page can get. Full uses the whole window.">Page width <input type="range" class="range" id="page-w" min="900" max="2000" step="50"> <output id="page-w-out"></output></label>
+    <label title="Space between the tiles and the edge of the window">Side margin <input type="range" class="range" id="page-pad" min="0" max="64" step="4"> <output id="page-pad-out"></output></label>
+    <button class="btn" id="add-group">Add group</button>
+    <button class="btn" id="reset-sizes" title="Reset groups, tile order and sizes, page width and icon colors">Reset all</button>
+    <button class="btn primary" id="done-resize">Done</button>
+  </div>
+  <div class="search-wrap">
+    <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+    <input type="search" id="search" placeholder="Search all your tools: people, recipes, cars, subscriptions…" aria-label="Search all your tools" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+    <div class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></div>
+  </div>
+  <section class="upnext" id="upnext" aria-labelledby="upnext-title" hidden>
+    <button class="un-head" id="upnext-toggle" aria-expanded="true" aria-controls="upnext-body">
+      <h2 id="upnext-title">Coming up</h2><span class="un-count" id="upnext-count"></span>
+      <span class="un-sub">this week, across your tools</span>
+      <svg class="un-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div id="upnext-body">
+      <ul class="un-list" id="upnext-list"></ul>
+      <button class="linkbtn" id="upnext-more" hidden></button>
+    </div>
+  </section>
+  <div class="groups" id="grid"></div>
+  <p class="hint">Tap ⓘ for details. Right-click (or long-press) a tool with a download to save it. Tap a group's name to fold it. Use Arrange tiles, Background and Widgets at the top to make the page your own, and Backup to save every tool's data in one file.</p>
+</main>
+
+<div class="bg" id="bg" hidden aria-hidden="true">
+  <div class="bg-stage">
+    <div class="bg-layer"><div class="bg-fill"></div><div class="bg-img"></div></div>
+    <div class="bg-layer"><div class="bg-fill"></div><div class="bg-img"></div></div>
+  </div>
+  <div class="bg-shade"></div>
+</div>
+<div class="bg-ctl" id="bg-ctl" role="group" aria-label="Slideshow controls" hidden>
+  <button id="bg-prev" aria-label="Previous photo" title="Previous photo">◀</button>
+  <button id="bg-pause" aria-label="Pause slideshow" title="Pause">❚❚</button>
+  <button id="bg-next" aria-label="Next photo" title="Next photo">▶</button>
+</div>
+
+<dialog id="bgdlg" aria-labelledby="bgdlg-title">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h2 id="bgdlg-title">Background slideshow</h2>
+      <button class="close" id="bgdlg-close" aria-label="Close">✕</button>
+    </div>
+    <label class="drop" id="drop">
+      <input type="file" id="bg-file" accept="image/*" multiple>
+      <strong>Add photos</strong>
+      <small>Click to choose, or drop photos here. Large photos are shrunk to save space.</small>
+    </label>
+    <p class="status" id="bg-status" role="status"></p>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="photo-meta"><span id="photo-count"></span><button class="linkbtn" id="clear-photos" hidden>Remove all my photos</button></div>
+
+    <label class="switch"><input type="checkbox" id="bg-on"> Show photos behind the page</label>
+
+    <h3>Slideshow</h3>
+    <div class="opts">
+      <label class="opt"><span>Change photo every</span>
+        <select id="bg-interval">
+          <option value="5">5 seconds</option><option value="10">10 seconds</option><option value="20">20 seconds</option>
+          <option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option>
+          <option value="900">15 minutes</option><option value="0">Never (stay on one photo)</option>
+        </select></label>
+      <label class="opt"><span>Transition</span>
+        <select id="bg-transition">
+          <option value="fade">Fade</option><option value="zoom">Fade with slow zoom</option>
+          <option value="slide">Slide</option><option value="none">None (instant)</option>
+        </select></label>
+      <label class="opt"><span>Transition speed <output id="bg-speed-out"></output></span>
+        <input type="range" class="range" id="bg-speed" min="0.3" max="4" step="0.1"></label>
+      <label class="opt"><span>Order</span>
+        <select id="bg-order"><option value="seq">In the order added</option><option value="shuffle">Shuffle</option></select></label>
+    </div>
+
+    <h3>Look</h3>
+    <div class="opts">
+      <label class="opt"><span>Photo fit</span>
+        <select id="bg-fit"><option value="cover">Fill the screen (may crop)</option><option value="contain">Show the whole photo</option></select></label>
+      <label class="opt"><span>Tint toward</span>
+        <select id="bg-shade"><option value="theme">Page color (light or dark)</option><option value="black">Black</option><option value="white">White</option></select></label>
+      <label class="opt"><span>Tint strength <output id="bg-dim-out"></output></span>
+        <input type="range" class="range" id="bg-dim" min="0" max="85" step="5"></label>
+      <label class="opt"><span>Blur <output id="bg-blur-out"></output></span>
+        <input type="range" class="range" id="bg-blur" min="0" max="20" step="1"></label>
+      <label class="opt"><span>Tile see-through <output id="bg-glass-out"></output></span>
+        <input type="range" class="range" id="bg-glass" min="0" max="60" step="5"></label>
+    </div>
+    <p class="note">Photos you add here are saved only in this browser on this device, and nobody else sees them. To show photos to every visitor, put them in the site's <code>backgrounds/</code> folder and list them in <code>SITE_PHOTOS</code> near the top of <code>index.html</code>.</p>
+    <div class="actions"><button class="btn" id="bg-reset">Reset look to default</button><button class="btn primary" id="bg-done">Done</button></div>
+  </div>
+</dialog>
+
+<dialog id="bkdlg" aria-labelledby="bkdlg-title">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h2 id="bkdlg-title">Back up all my tools</h2>
+      <button class="close" id="bk-close" aria-label="Close">✕</button>
+    </div>
+    <p class="bk-lead">One file with everything your tools have saved in this browser. Keep it somewhere safe, or open it on another phone or computer to move everything there in one go. API keys and GitHub tokens are never put in it.</p>
+
+    <h3>Sync between devices</h3>
+    <div id="sy-off">
+      <p class="bk-lead">Keep your phone, the installed app and your computers in step: everything below is kept in a secret gist in your own GitHub account and restored on each device you turn this on, so a new device doesn't start empty.</p>
+      <ol class="bk-lead sy-steps">
+        <li><a id="sy-token-link" target="_blank" rel="noopener">Make a fine-grained GitHub token</a>: give it an expiry date, and under Account permissions set only Gists to “Read and write”. Copy it. <button type="button" class="linkbtn" id="sy-reuse" hidden>Or use the token from Home Maintenance</button></li>
+        <li>Paste it here with a passphrase. On your other devices, use a token from the same GitHub account and the same passphrase.</li>
+      </ol>
+      <label class="sy-field">GitHub token <input type="password" id="sy-token" autocomplete="off" spellcheck="false" placeholder="ghp_…"></label>
+      <label class="sy-field">Passphrase (at least 8 characters) <input type="password" id="sy-pass" autocomplete="new-password" minlength="8" placeholder="Same on every device"></label>
+      <p class="note">Secret gists aren't listed or searchable, but anyone with a gist's link can open it, so your data is always encrypted with this passphrase before it leaves this device. Only your devices can read it. If you forget it, turn sync on again with a new one from the device that has your data. When the token expires, make a new one and turn sync on again.</p>
+      <div class="actions"><button class="btn primary" id="sy-on">Turn on sync</button></div>
+    </div>
+    <div id="sy-on-panel" hidden>
+      <p class="bk-lead" id="sy-state"></p>
+      <div id="sy-conflict" hidden>
+        <p class="bk-lead">This device and <span id="sy-other">another device</span> have both changed since they last synced. Pick which copy to keep everywhere:</p>
+        <div class="actions"><button class="btn" id="sy-keep-here">Keep this device's</button><button class="btn" id="sy-use-other">Use the other device's</button></div>
+      </div>
+      <label class="sy-field" id="sy-pass-fix" hidden>Passphrase <input type="password" id="sy-pass2" autocomplete="off"></label>
+      <div class="actions"><button class="btn" id="sy-off-btn">Turn off</button><button class="btn" id="sy-now">Sync now</button></div>
+    </div>
+    <p class="status" id="sy-status" role="status"></p>
+
+    <h3>Saved in this browser</h3>
+    <ul class="bk-list" id="bk-here"></ul>
+    <p class="bk-lead" id="bk-empty" hidden>Nothing yet. Once you use a tool, its data shows up here.</p>
+    <div class="actions"><button class="btn primary" id="bk-download">Download backup</button></div>
+
+    <h3>Restore from a backup</h3>
+    <div id="bk-pick">
+      <label class="drop" id="bk-drop">
+        <input type="file" id="bk-file" accept=".json,application/json">
+        <strong>Open a backup file</strong>
+        <small>Click to choose, or drop the file here. You'll see what's in it before anything changes.</small>
+      </label>
+    </div>
+    <div id="bk-confirm" hidden>
+      <p id="bk-file-when"></p>
+      <ul class="bk-list" id="bk-file-list"></ul>
+      <p class="bk-lead" style="margin-top:10px">For each tool you tick, what's saved in this browser is replaced by the backup. Tools you leave unticked aren't touched.</p>
+      <label class="switch bk-check"><input type="checkbox" id="bk-safety" checked> Download a copy of what's here now first</label>
+      <div class="actions"><button class="btn" id="bk-cancel">Cancel</button><button class="btn primary" id="bk-restore">Restore</button></div>
+    </div>
+    <p class="status" id="bk-status" role="status"></p>
+    <p class="note">Background photos you added aren't included, since they can be large. Each tool's own Download backup still works too.</p>
+    <div class="actions"><button class="btn" id="bk-done">Done</button></div>
+  </div>
+</dialog>
+
+<dialog id="caldlg" aria-labelledby="caldlg-title">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h2 id="caldlg-title">One calendar for everything</h2>
+      <button class="close" id="cal-close" aria-label="Close">✕</button>
+    </div>
+    <p class="bk-lead">The dates from all your tools in one calendar, with the same reminders and repeats each tool uses.</p>
+    <h3>What to include</h3>
+    <ul class="bk-list" id="cal-list"></ul>
+    <p class="bk-lead" id="cal-empty" hidden>Nothing to add yet. Use Gift Planner, Subscription Tracker, Home Maintenance, Vehicle Log or Expiry Tracker in this browser and their dates show up here.</p>
+    <h3>A link that updates itself</h3>
+    <div id="cl-off">
+      <p class="bk-lead">Subscribe once and your calendar app keeps up by itself: the calendar is kept in a secret gist in your own GitHub account and written again whenever your dates change on a device where this is on.</p>
+      <ol class="bk-lead sy-steps">
+        <li><a id="cl-token-link" target="_blank" rel="noopener">Make a fine-grained GitHub token</a>: give it an expiry date, and under Account permissions set only Gists to “Read and write”. Copy it. <button type="button" class="linkbtn" id="cl-reuse" hidden>Or use the GitHub token this browser already has</button></li>
+        <li>Paste it here. On your other devices, turn this on with a token from the same GitHub account and you get the same link.</li>
+      </ol>
+      <label class="sy-field">GitHub token <input type="password" id="cl-token" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+      <p class="note">The gist is secret only in that it isn't listed: anyone who has the link can read every date in it, including birthdays and when your documents and IDs expire. Share it only with people who should see them.</p>
+      <div class="actions"><button class="btn primary" id="cl-on">Make the link</button></div>
+    </div>
+    <div id="cl-on-panel" hidden>
+      <p class="bk-lead" id="cl-state"></p>
+      <label class="sy-field">Calendar link <input type="text" id="cl-url" readonly spellcheck="false"></label>
+      <div class="actions"><button class="btn primary" id="cl-copy">Copy link</button><a class="btn" id="cl-apple" href="#">Add to Apple Calendar</a><a class="btn" id="cl-google" href="#" target="_blank" rel="noopener">Add to Google Calendar</a></div>
+      <p class="note">In Outlook, use Add calendar → Subscribe from web and paste the link. Calendar apps read the link again every few hours (Google can take up to a day). Anyone who has the link can read these dates, birthdays and ID expiry dates included, so share it only with people who should.</p>
+      <div class="actions"><button class="btn" id="cl-off-btn">Turn off</button><button class="btn" id="cl-now">Update now</button></div>
+    </div>
+    <p class="status" id="cl-status" role="status"></p>
+    <h3>Or download a file</h3>
+    <p class="bk-lead">A one-time copy to import. Download a new one after big changes (importing it again updates events rather than doubling them).</p>
+    <div class="actions"><button class="btn primary" id="cal-download">Download calendar file</button></div>
+    <p class="status" id="cal-status" role="status"></p>
+    <h3>Google Calendar</h3>
+    <p class="bk-lead">On a computer, open calendar.google.com. Make a new calendar called “dhingyTools” (next to Other calendars, press +, then Create new calendar). Then Settings (the gear) → Import &amp; export: pick the file, choose that calendar, and Import.</p>
+    <h3>Apple Calendar</h3>
+    <p class="bk-lead">On a Mac, open the file or use File → Import. On an iPhone or iPad, open the downloaded file from Files or Mail and tap Add All.</p>
+    <div class="actions"><button class="btn" id="cal-done">Done</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlg" aria-labelledby="dlg-title">
+  <div class="dlg">
+    <div class="dlg-head">
+      <div class="icon" id="dlg-icon"></div>
+      <h2 id="dlg-title"></h2>
+      <button class="close" id="dlg-close" aria-label="Close">✕</button>
+    </div>
+    <h3>What it does</h3><p id="dlg-desc"></p>
+    <h3>Cost</h3><p id="dlg-cost"></p>
+    <h3>Requirements</h3><p id="dlg-req"></p>
+    <div class="actions" id="dlg-actions"></div>
+  </div>
+</dialog>
+
+<div class="cw" id="cw" role="dialog" aria-labelledby="cw-title" hidden>
+  <h2 id="cw-title">Icon color</h2>
+  <div class="cw-wheel"><canvas id="cw-canvas" width="400" height="400" tabindex="0" aria-label="Color wheel. Left and right arrows change the hue, up and down change how strong the color is."></canvas><span class="cw-dot" id="cw-dot"></span></div>
+  <label>Brightness <input type="range" class="range" id="cw-v" min="15" max="100"></label>
+  <div class="cw-row"><span class="cw-prev" id="cw-prev"></span><input id="cw-hex" maxlength="7" spellcheck="false" aria-label="Color code"></div>
+  <div class="actions"><button class="btn" id="cw-reset">Default</button><button class="btn primary" id="cw-done">Done</button></div>
+</div>
+
+<div class="menu" id="menu" role="menu" hidden>
+  <button role="menuitem" id="menu-open">Open</button>
+  <button role="menuitem" id="menu-dl">Download</button>
+</div>
+
+<script src="hub/js/groups.js"></script>
+<script>
+(() => {
+  const grid = document.getElementById("grid");
+  const dlg = document.getElementById("dlg");
+  const menu = document.getElementById("menu");
+  let menuTool = null;
+
+  const el = (tag, attrs = {}, text) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const setIcon = (node, icon) => {
+    if (String(icon).trim().startsWith("<svg")) node.innerHTML = icon;
+    else node.textContent = icon;
+  };
+  const openTool = t => { if (t.url) window.open(t.url, "_blank", "noopener"); };
+  const download = t => {
+    const a = el("a", { href: t.downloadUrl, download: t.downloadUrl.split("/").pop() });
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+  const openButton = t => t.url
+    ? el("a", { class: "btn primary", href: t.url, target: "_blank", rel: "noopener" }, "Open")
+    : el("span", { class: "btn", "aria-disabled": "true", title: "Not available yet" }, "Coming soon");
+
+  // ---- Info pop-out ----
+  function showInfo(t) {
+    const dIcon = document.getElementById("dlg-icon");
+    setIcon(dIcon, t.icon);
+    const tc = toolColor(t);
+    if (tc) dIcon.style.setProperty("--tool", tc); else dIcon.style.removeProperty("--tool");
+    document.getElementById("dlg-title").textContent = t.name;
+    document.getElementById("dlg-desc").textContent = t.description || "TBD";
+    document.getElementById("dlg-cost").textContent = t.cost || "TBD";
+    document.getElementById("dlg-req").textContent = t.requirements || "TBD";
+    const acts = document.getElementById("dlg-actions");
+    acts.replaceChildren(openButton(t));
+    if (t.downloadUrl) {
+      const b = el("button", { class: "btn" }, "Download");
+      b.onclick = () => download(t);
+      acts.appendChild(b);
+    }
+    dlg.showModal();
+  }
+  document.getElementById("dlg-close").onclick = () => dlg.close();
+  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); }); // click on backdrop
+
+  // ---- Context menu ----
+  function showMenu(t, x, y) {
+    menuTool = t;
+    document.getElementById("menu-open").disabled = !t.url;
+    document.getElementById("menu-open").textContent = t.url ? "Open" : "Open (coming soon)";
+    menu.hidden = false;
+    const r = menu.getBoundingClientRect(), pad = 8;
+    menu.style.left = Math.max(pad, Math.min(x, innerWidth - r.width - pad)) + "px";
+    menu.style.top = Math.max(pad, Math.min(y, innerHeight - r.height - pad)) + "px";
+    document.getElementById(t.url ? "menu-open" : "menu-dl").focus({ preventScroll: true });
+  }
+  const hideMenu = () => { menu.hidden = true; menuTool = null; };
+  document.getElementById("menu-open").onclick = () => { const t = menuTool; hideMenu(); if (t) openTool(t); };
+  document.getElementById("menu-dl").onclick = () => { const t = menuTool; hideMenu(); if (t) download(t); };
+  document.addEventListener("pointerdown", e => { if (!menu.hidden && !menu.contains(e.target)) hideMenu(); }, true);
+  addEventListener("scroll", hideMenu, true);
+  addEventListener("resize", hideMenu);
+  addEventListener("blur", hideMenu);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden) hideMenu(); });
+
+  // ---- Color picker ----
+  const swatches = document.getElementById("swatches");
+  const modes = document.getElementById("modes");
+  const syncPicker = () => {
+    swatches.querySelectorAll(".swatch").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === Theme.palette));
+    modes.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === Theme.mode));
+  };
+  for (const [key, p] of Object.entries(PALETTES)) {
+    const b = el("button", { class: "swatch", "data-p": key, title: p.label, "aria-label": p.label });
+    b.style.background = `linear-gradient(135deg, ${p.light.accent} 50%, ${p.dark.accent} 50%)`;
+    b.onclick = () => { Theme.setPalette(key); syncPicker(); };
+    swatches.appendChild(b);
+  }
+  modes.querySelectorAll("button").forEach(b => b.onclick = () => { Theme.setMode(b.dataset.mode); syncPicker(); });
+  syncPicker();
+
+  // ---- Font presets ----
+  const fontsEl = document.getElementById("fonts");
+  const syncFonts = () => fontsEl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.font === Font.font));
+  for (const [key, f] of Object.entries(FONTS)) {
+    const b = el("button", { "data-font": key, title: "Font: " + f.label, "aria-label": "Font: " + f.label }, "Aa");
+    b.onclick = () => { Font.set(key); syncFonts(); };
+    fontsEl.appendChild(b);
+  }
+  syncFonts();
+
+  // ---- Icon colors (saved per browser in "dt-icon-colors", so Backup includes them) ----
+  const COLOR_KEY = "dt-icon-colors";
+  let iconColors = {};
+  try { iconColors = JSON.parse(localStorage.getItem(COLOR_KEY)) || {}; } catch {}
+  const saveColors = () => { try { localStorage.setItem(COLOR_KEY, JSON.stringify(iconColors)); } catch {} };
+  const isHex = c => /^#[0-9a-f]{6}$/i.test(c || "");
+  const toolColor = t => isHex(iconColors[t.name]) ? iconColors[t.name] : t.color;
+  const paintCard = card => {
+    const t = TOOLS.find(x => x.name === card.dataset.name), c = t && toolColor(t);
+    if (c) card.style.setProperty("--tool", c); else card.style.removeProperty("--tool");
+  };
+
+  const hsvToHex = (h, s, v) => {
+    const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+    return "#" + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, "0")).join("");
+  };
+  const hexToHsv = hex => {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+    let h = 0;
+    if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: (h * 60 + 360) % 360, s: max ? d / max : 0, v: max };
+  };
+
+  const cw = document.getElementById("cw"), cwCanvas = document.getElementById("cw-canvas");
+  const cwDot = document.getElementById("cw-dot"), cwV = document.getElementById("cw-v");
+  const cwHex = document.getElementById("cw-hex"), cwPrev = document.getElementById("cw-prev");
+  let cwCard = null, cwHsv = { h: 0, s: 1, v: 1 }, drawnV = -1;
+  function drawWheel() {
+    if (drawnV === cwHsv.v) return;
+    drawnV = cwHsv.v;
+    const ctx = cwCanvas.getContext("2d"), N = cwCanvas.width, R = N / 2;
+    const img = ctx.createImageData(N, N), d = img.data;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const dx = x - R + .5, dy = y - R + .5, r = Math.hypot(dx, dy), i = (y * N + x) * 4;
+      if (r > R) continue;
+      const hex = hsvToHex((Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, r / R, drawnV);
+      d[i] = parseInt(hex.slice(1, 3), 16); d[i + 1] = parseInt(hex.slice(3, 5), 16); d[i + 2] = parseInt(hex.slice(5, 7), 16);
+      d[i + 3] = r > R - 1 ? Math.round((R - r) * 255) : 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  function syncWheel(fromHex) {
+    drawWheel();
+    const a = cwHsv.h * Math.PI / 180, rr = cwHsv.s * 100;
+    cwDot.style.left = (100 + Math.cos(a) * rr) + "px";
+    cwDot.style.top = (100 + Math.sin(a) * rr) + "px";
+    const hex = hsvToHex(cwHsv.h, cwHsv.s, cwHsv.v);
+    cwDot.style.background = cwPrev.style.background = hex;
+    cwV.value = Math.round(cwHsv.v * 100);
+    if (!fromHex) cwHex.value = hex.toUpperCase();
+    return hex;
+  }
+  function setCardColor(hex) {
+    if (!cwCard) return;
+    iconColors[cwCard.dataset.name] = hex;
+    paintCard(cwCard);
+  }
+  function openWheel(card, btn) {
+    cwCard = card;
+    const t = TOOLS.find(x => x.name === card.dataset.name);
+    document.getElementById("cw-title").textContent = `${t.name} icon color`;
+    const start = toolColor(t) || getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+    cwHsv = isHex(start) ? hexToHsv(start) : { h: 160, s: .5, v: .5 };
+    syncWheel();
+    cw.hidden = false;
+    const r = btn.getBoundingClientRect(), w = cw.offsetWidth, h = cw.offsetHeight, pad = 8;
+    cw.style.left = Math.max(pad, Math.min(r.right - w, innerWidth - w - pad)) + "px";
+    cw.style.top = (r.bottom + 8 + h < innerHeight ? r.bottom + 8 : Math.max(pad, r.top - h - 8)) + "px";
+    cwCanvas.focus({ preventScroll: true });
+  }
+  function closeWheel(refocus) {
+    if (cw.hidden) return;
+    cw.hidden = true; saveColors();
+    const btn = cwCard && cwCard.querySelector(".tint");
+    cwCard = null;
+    if (refocus && btn) btn.focus();
+  }
+  const pickAt = e => {
+    const r = cwCanvas.getBoundingClientRect(), R = r.width / 2;
+    const dx = e.clientX - r.left - R, dy = e.clientY - r.top - R;
+    cwHsv.h = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+    cwHsv.s = Math.min(1, Math.hypot(dx, dy) / R);
+    setCardColor(syncWheel());
+  };
+  cwCanvas.addEventListener("pointerdown", e => { cwCanvas.setPointerCapture(e.pointerId); pickAt(e); });
+  cwCanvas.addEventListener("pointermove", e => { if (cwCanvas.hasPointerCapture(e.pointerId)) pickAt(e); });
+  cwCanvas.addEventListener("keydown", e => {
+    const step = e.shiftKey ? 15 : 5;
+    if (e.key === "ArrowLeft") cwHsv.h = (cwHsv.h - step + 360) % 360;
+    else if (e.key === "ArrowRight") cwHsv.h = (cwHsv.h + step) % 360;
+    else if (e.key === "ArrowUp") cwHsv.s = Math.min(1, cwHsv.s + step / 100);
+    else if (e.key === "ArrowDown") cwHsv.s = Math.max(0, cwHsv.s - step / 100);
+    else return;
+    e.preventDefault(); setCardColor(syncWheel());
+  });
+  cwV.oninput = () => { cwHsv.v = cwV.value / 100; setCardColor(syncWheel()); };
+  cwHex.oninput = () => {
+    let v = cwHex.value.trim(); if (!v.startsWith("#")) v = "#" + v;
+    if (isHex(v)) { cwHsv = hexToHsv(v); syncWheel(true); setCardColor(v.toLowerCase()); }
+  };
+  document.getElementById("cw-reset").onclick = () => {
+    if (!cwCard) return;
+    delete iconColors[cwCard.dataset.name]; paintCard(cwCard);
+    const t = TOOLS.find(x => x.name === cwCard.dataset.name);
+    if (isHex(t.color)) { cwHsv = hexToHsv(t.color); syncWheel(); }
+    saveColors();
+  };
+  document.getElementById("cw-done").onclick = () => closeWheel(true);
+  document.addEventListener("pointerdown", e => {
+    if (!cw.hidden && !cw.contains(e.target) && !e.target.closest(".tint")) closeWheel(false);
+  }, true);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !cw.hidden) closeWheel(true); });
+  function addTintButton(card) {
+    const b = el("button", { class: "tint", type: "button", title: "Change icon color", "aria-label": `Change ${card.dataset.name} icon color` });
+    b.innerHTML = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5S3.5 6.6 3.5 9.6a4.5 4.5 0 0 0 9 0C12.5 6.6 8 1.5 8 1.5z"/></svg>';
+    b.onclick = () => (cwCard === card && !cw.hidden) ? closeWheel(false) : openWheel(card, b);
+    card.append(b);
+  }
+
+  // ---- Tile sizes and page width (saved per browser in "dt-layout", so Backup includes them) ----
+  // layout.sizes maps a tool name to [width, height] in half-tile steps: 2 = a normal tile, 6 = three tiles.
+  // layout.pageW is the page's max width in px (2000 = full window); layout.pad is the side margin in px.
+  const LAYOUT_KEY = "dt-layout", MIN_SPAN = 2, MAX_SPAN = 6, FULL_W = 2000;
+  const layout = (() => {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(LAYOUT_KEY)); } catch {}
+    saved = saved && typeof saved === "object" ? saved : {};
+    const base = Number(saved.base), pageW = Number(saved.pageW), pad = Number(saved.pad);
+    let sizes = saved.sizes && typeof saved.sizes === "object" ? saved.sizes : {};
+    if (saved.v !== 2) { // older saves counted whole tiles (1–3); convert to half steps
+      sizes = Object.fromEntries(Object.entries(sizes).filter(([, v]) => Array.isArray(v)).map(([k, [c, r]]) => [k, [c * 2, r * 2]]));
+    }
+    return {
+      v: 2, sizes,
+      base: base >= 180 && base <= 320 ? base : 220,
+      pageW: pageW >= 900 && pageW <= FULL_W ? pageW : 1100,
+      pad: pad >= 0 && pad <= 64 ? pad : 16,
+      groups: Array.isArray(saved.groups) ? saved.groups : undefined // tile groups and order, see hub/js/groups.js
+    };
+  })();
+  const saveLayout = () => { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch {} };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  // Columns of half-size cells in each group's grid (same math as the CSS auto-fill, gap 20px),
+  // worked out from the width so it's right even while every group is folded.
+  const gridCols = () => {
+    const w = grid.clientWidth, gap = 20, min = Math.min(w, (layout.base - 20) / 2);
+    return Math.max(1, Math.floor((w + gap) / (min + gap)));
+  };
+  const sizeOf = name => {
+    const s = layout.sizes[name];
+    return Array.isArray(s) ? [clamp(s[0] | 0, MIN_SPAN, MAX_SPAN), clamp(s[1] | 0, MIN_SPAN, MAX_SPAN)] : [2, 2];
+  };
+  const tiles = n => String(n / 2); // half steps → "1.5"
+  // On narrow screens (room for under two tiles) every tile is full width.
+  const shownW = (c, cols) => cols < 4 ? cols : Math.min(c, cols);
+  function applyPage() {
+    const root = document.documentElement.style;
+    root.setProperty("--page-w", layout.pageW >= FULL_W ? "100%" : layout.pageW + "px");
+    root.setProperty("--page-pad", layout.pad + "px");
+  }
+  function applySizes() {
+    grid.style.setProperty("--tile-min", layout.base + "px");
+    const cols = gridCols();
+    grid.querySelectorAll(".card").forEach(card => {
+      const [c, r] = sizeOf(card.dataset.name);
+      const cw = shownW(c, cols);
+      card.style.setProperty("--cs", cw);
+      card.style.setProperty("--rs", r);
+      card.querySelector(".size-tag").textContent = cols < 4
+        ? `full width × ${tiles(r)}`
+        : `${tiles(cw)} × ${tiles(r)}` + (cw < c ? ` (${tiles(c)} on wider screens)` : "");
+      card.querySelectorAll(".resize").forEach(h => h.setAttribute("aria-label",
+        `Resize ${card.dataset.name} (${h.dataset.dir === "w" ? "width" : h.dataset.dir === "h" ? "height" : "width and height"}): ` +
+        `${tiles(cw)} tiles wide by ${tiles(r)} tall. Arrow keys change it in half steps.`));
+    });
+  }
+  function setSize(name, c, r) {
+    if (c === 2 && r === 2) delete layout.sizes[name]; else layout.sizes[name] = [c, r];
+    applySizes();
+  }
+  const HANDLE_ICONS = {
+    both: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14 6v8H6M14 14L5 5"/></svg>',
+    w: "", h: ""
+  };
+  function addResizeHandle(card, name) {
+    card.append(el("span", { class: "size-tag", "aria-hidden": "true" }));
+    for (const dir of ["w", "h", "both"]) {
+      const handle = el("button", {
+        class: "resize" + (dir === "both" ? "" : " r" + dir), type: "button", "data-dir": dir,
+        title: { w: "Drag to change the width", h: "Drag to change the height", both: "Drag to resize (double-click to reset)" }[dir]
+      });
+      handle.innerHTML = HANDLE_ICONS[dir];
+      card.append(handle);
+      const doW = dir !== "h", doH = dir !== "w";
+
+      handle.addEventListener("pointerdown", e => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        handle.setPointerCapture(e.pointerId);
+        const rect = card.getBoundingClientRect(), cs = getComputedStyle(card.parentElement);
+        const cols = gridCols(), gap = parseFloat(cs.columnGap) || 0, rowH = parseFloat(cs.gridAutoRows) || 121;
+        const colW = (grid.clientWidth - gap * (cols - 1)) / cols;
+        const x0 = e.clientX, y0 = e.clientY;
+        card.classList.add("resizing");
+        const move = ev => {
+          const [oc, or] = sizeOf(name);
+          const c = doW && cols >= 4 ? clamp(Math.round((rect.width + ev.clientX - x0 + gap) / (colW + gap)), MIN_SPAN, Math.min(MAX_SPAN, cols)) : oc;
+          const r = doH ? clamp(Math.round((rect.height + ev.clientY - y0 + gap) / (rowH + gap)), MIN_SPAN, MAX_SPAN) : or;
+          if (c !== oc || r !== or) setSize(name, c, r);
+        };
+        const up = () => {
+          handle.removeEventListener("pointermove", move);
+          handle.removeEventListener("pointerup", up);
+          handle.removeEventListener("pointercancel", up);
+          card.classList.remove("resizing");
+          saveLayout();
+        };
+        handle.addEventListener("pointermove", move);
+        handle.addEventListener("pointerup", up);
+        handle.addEventListener("pointercancel", up);
+      });
+      handle.addEventListener("dblclick", () => {
+        const [c, r] = sizeOf(name);
+        setSize(name, doW ? 2 : c, doH ? 2 : r); saveLayout();
+      });
+      handle.addEventListener("keydown", e => {
+        let d = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
+        if (!d) return;
+        if (dir === "w") d = [d[0] || -d[1], 0];      // any arrow changes the width
+        if (dir === "h") d = [0, d[1] || d[0]];       // any arrow changes the height
+        e.preventDefault();
+        const [c, r] = sizeOf(name), cols = gridCols();
+        const nc = cols < 4 ? c : clamp(Math.min(c, cols) + d[0], MIN_SPAN, Math.min(MAX_SPAN, cols));
+        setSize(name, nc, clamp(r + d[1], MIN_SPAN, MAX_SPAN));
+        saveLayout();
+        handle.focus();
+      });
+    }
+  }
+  applyPage();
+
+  // Resize mode on/off
+  const resizeBtn = document.getElementById("resize-btn");
+  const editbar = document.getElementById("editbar");
+  const tileMin = document.getElementById("tile-min");
+  function setEditing(on) {
+    grid.classList.toggle("editing", on);
+    editbar.hidden = !on;
+    resizeBtn.setAttribute("aria-pressed", on);
+    if (on) { tileMin.value = layout.base; syncPageCtl(); }
+  }
+  resizeBtn.onclick = () => setEditing(!grid.classList.contains("editing"));
+  document.getElementById("done-resize").onclick = () => { setEditing(false); closeWheel(false); resizeBtn.focus(); };
+  document.getElementById("reset-sizes").onclick = () => {
+    layout.sizes = {}; layout.base = 220; layout.pageW = 1100; layout.pad = 16;
+    groups = DTGroups.normalize(null, toolNames); delete layout.groups; renderGroups();
+    tileMin.value = 220; applyPage(); syncPageCtl(); applySizes(); saveLayout();
+    iconColors = {}; saveColors(); grid.querySelectorAll(".card").forEach(paintCard);
+  };
+  tileMin.oninput = () => { layout.base = Number(tileMin.value); applySizes(); };
+  const pageWIn = document.getElementById("page-w"), padIn = document.getElementById("page-pad");
+  // While a slider is dragged, only a dashed outline shows where the page edges will be.
+  // The page itself changes when the slider is let go, so the slider doesn't jump
+  // around under the pointer as the page reflows.
+  const pagePreview = el("div", { class: "page-preview", "aria-hidden": "true", hidden: "" });
+  document.body.appendChild(pagePreview);
+  function previewPage(w, pad) {
+    const vw = document.documentElement.clientWidth;
+    let max = w >= FULL_W ? vw : Math.min(w, vw);
+    const side = [...document.querySelectorAll(".wcol")].filter(c => c.offsetWidth && getComputedStyle(c).position === "fixed");
+    if (side.length) max = Math.min(max, vw - 2 * side[0].offsetWidth - 32 - 2 * pad);
+    const inner = Math.max(0, max - 2 * pad);
+    pagePreview.style.left = (vw - inner) / 2 + "px";
+    pagePreview.style.width = inner + "px";
+    pagePreview.hidden = false;
+  }
+  function syncOutputs(w, pad) {
+    document.getElementById("page-w-out").textContent = w >= FULL_W ? "Full" : w + " px";
+    document.getElementById("page-pad-out").textContent = pad + " px";
+  }
+  function syncPageCtl() {
+    pageWIn.value = layout.pageW; padIn.value = layout.pad;
+    document.getElementById("page-w-out").textContent = layout.pageW >= FULL_W ? "Full" : layout.pageW + " px";
+    document.getElementById("page-pad-out").textContent = layout.pad + " px";
+  }
+  pageWIn.oninput = padIn.oninput = () => {
+    const w = Number(pageWIn.value), pad = Number(padIn.value);
+    syncOutputs(w, pad); previewPage(w, pad);
+  };
+  pageWIn.onchange = padIn.onchange = () => {
+    pagePreview.hidden = true;
+    layout.pageW = Number(pageWIn.value); layout.pad = Number(padIn.value);
+    applyPage(); syncPageCtl(); saveLayout();
+  };
+  [pageWIn, padIn].forEach(i => i.addEventListener("blur", () => { pagePreview.hidden = true; }));
+  tileMin.onchange = saveLayout;
+  // While resizing, clicks on a tile don't open the tool
+  grid.addEventListener("click", e => {
+    if (grid.classList.contains("editing") && e.target.closest("a.tile")) e.preventDefault();
+  }, true);
+  new ResizeObserver(() => applySizes()).observe(grid);
+
+  // ---- Groups and tile order (hub/js/groups.js), saved in layout.groups ----
+  const cards = new Map(); // tool name → its card
+  const toolNames = TOOLS.map(t => t.name);
+  let groups = DTGroups.normalize(layout.groups, toolNames);
+  const saveGroups = () => { layout.groups = groups; saveLayout(); };
+  const CHEV = '<svg class="g-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const GRIP = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="3.5" r="1.5"/><circle cx="10.5" cy="3.5" r="1.5"/><circle cx="5.5" cy="8" r="1.5"/><circle cx="10.5" cy="8" r="1.5"/><circle cx="5.5" cy="12.5" r="1.5"/><circle cx="10.5" cy="12.5" r="1.5"/></svg>';
+  const groupEl = gi => grid.querySelector(`.group[data-gi="${gi}"]`);
+  function renderGroups() {
+    const sections = groups.map((g, gi) => {
+      const sec = el("section", { class: "group" + (g.closed ? " closed" : "") + (g.tools.length ? "" : " empty"), "data-gi": gi });
+      const head = el("div", { class: "g-head" });
+      const toggle = el("button", { class: "g-toggle", type: "button", "aria-expanded": String(!g.closed), "aria-controls": "g-body-" + gi, title: g.closed ? "Show this group" : "Fold this group" });
+      toggle.innerHTML = CHEV;
+      toggle.append(el("span", { class: "g-label" }, g.name), el("span", { class: "un-count" }, String(g.tools.length)));
+      const title = el("h2", { class: "g-title" });
+      title.append(toggle);
+      toggle.onclick = () => { groups = DTGroups.toggle(groups, gi); saveGroups(); renderGroups(); groupEl(gi).querySelector(".g-toggle").focus(); };
+      const name = el("input", { class: "g-name", type: "text", maxlength: String(DTGroups.NAME_MAX), "aria-label": "Group name", value: g.name });
+      name.onchange = () => {
+        groups = DTGroups.rename(groups, gi, name.value); saveGroups();
+        name.value = groups[gi].name; toggle.querySelector(".g-label").textContent = groups[gi].name;
+      };
+      head.append(title, name);
+      if (!g.tools.length && groups.length > 1) {
+        const del = el("button", { class: "g-del", type: "button", title: "Remove this empty group", "aria-label": `Remove the empty group ${g.name}` }, "✕");
+        del.onclick = () => { groups = DTGroups.remove(groups, gi); saveGroups(); renderGroups(); document.getElementById("add-group").focus(); };
+        head.append(del);
+      }
+      const body = el("div", { class: "grid", id: "g-body-" + gi });
+      for (const n of g.tools) body.append(cards.get(n));
+      sec.append(head, body);
+      return sec;
+    });
+    grid.replaceChildren(...sections);
+    applySizes();
+  }
+  // The groups and order as the page shows them now (after a drag)
+  const readGroups = () => [...grid.querySelectorAll(".group")].map((sec, i) =>
+    ({ ...groups[i], tools: [...sec.querySelectorAll(".card")].map(c => c.dataset.name) }));
+  document.getElementById("add-group").onclick = () => {
+    groups = DTGroups.add(groups); saveGroups(); renderGroups();
+    const input = groupEl(groups.length - 1).querySelector(".g-name");
+    input.focus(); input.select();
+  };
+  // Arrange mode: drag a tile (or its grip) to move it; on the grip, arrow keys move it one place.
+  function addGrip(card, name, tile) {
+    const grip = el("button", { class: "grip", type: "button", title: "Drag to move. Arrow keys move it one place.", "aria-label": `Move ${name}` });
+    grip.innerHTML = GRIP;
+    card.append(grip);
+    grip.addEventListener("keydown", e => {
+      const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      groups = DTGroups.step(groups, name, d); saveGroups(); renderGroups();
+      grip.focus();
+    });
+    for (const src of [grip, tile]) src.addEventListener("pointerdown", e => startDrag(card, src, e));
+  }
+  // The tile stays where it is in the page (so the browser keeps sending it the pointer)
+  // and floats under the pointer; a dashed slot shows where it will land, and the tile
+  // only moves there when you let go. On touch screens only the grip starts a drag,
+  // so you can still scroll by swiping over tiles.
+  function startDrag(card, src, e) {
+    if (e.button !== 0 || !grid.classList.contains("editing")) return;
+    if (e.pointerType !== "mouse" && !src.classList.contains("grip")) return;
+    e.preventDefault();
+    getSelection()?.removeAllRanges();
+    try { src.setPointerCapture(e.pointerId); } catch { /* fine: we listen on the window */ }
+    const id = e.pointerId, x0 = e.clientX, y0 = e.clientY;
+    let x = x0, y = y0, ox = 0, oy = 0, slot = null, done = false;
+    const follow = () => { card.style.left = x - ox + "px"; card.style.top = y - oy + "px"; };
+    const place = () => { // move the slot to where the tile would land
+      const under = document.elementFromPoint(x, y);
+      const over = under && under.closest(".card");
+      if (over && over !== card && grid.contains(over)) {
+        const r = over.getBoundingClientRect();
+        const after = x > r.left + r.width / 2 || (over.parentElement === slot.parentElement && !!(slot.compareDocumentPosition(over) & Node.DOCUMENT_POSITION_FOLLOWING) && y > r.top + r.height / 2);
+        const ref = after ? over.nextSibling : over;
+        if (ref !== slot && slot.nextSibling !== ref) over.parentElement.insertBefore(slot, ref);
+      } else if (under) {
+        const sec = under.closest(".group");
+        const body = sec && grid.contains(sec) && sec.querySelector(".grid");
+        if (body && !body.contains(slot) && !under.closest(".card")) body.append(slot);
+      }
+    };
+    const begin = () => {
+      const r = card.getBoundingClientRect();
+      ox = x0 - r.left; oy = y0 - r.top;
+      slot = el("div", { class: "drop-slot", "aria-hidden": "true" });
+      slot.style.setProperty("--cs", card.style.getPropertyValue("--cs") || 1);
+      slot.style.setProperty("--rs", card.style.getPropertyValue("--rs") || 1);
+      card.after(slot);
+      Object.assign(card.style, { width: r.width + "px", height: r.height + "px" });
+      card.classList.add("dragging");
+      grid.classList.add("drag-active");
+      follow();
+    };
+    const move = ev => {
+      if (ev.pointerId !== id) return;
+      x = ev.clientX; y = ev.clientY;
+      if (!slot) { if (Math.hypot(x - x0, y - y0) < 6) return; begin(); }
+      ev.preventDefault();
+      place();
+      if (y < 60) scrollBy(0, -14); else if (y > innerHeight - 60) scrollBy(0, 14);
+      follow();
+    };
+    const finish = drop => {
+      if (done) return;
+      done = true;
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", up);
+      removeEventListener("pointercancel", cancel);
+      removeEventListener("keydown", esc);
+      removeEventListener("blur", cancel);
+      src.removeEventListener("lostpointercapture", lost);
+      if (!slot) return;
+      if (drop && slot.parentElement) slot.replaceWith(card); else slot.remove();
+      card.classList.remove("dragging");
+      grid.classList.remove("drag-active");
+      for (const k of ["left", "top", "width", "height"]) card.style[k] = "";
+      getSelection()?.removeAllRanges();
+      if (drop) { groups = readGroups(); saveGroups(); }
+      renderGroups();
+    };
+    const up = ev => { if (ev.pointerId === id) finish(true); };
+    const cancel = () => finish(false);
+    const esc = ev => { if (ev.key === "Escape") finish(false); };
+    // Capture lost without a release (the browser took the pointer back): drop where the slot is.
+    const lost = () => setTimeout(() => finish(true), 0);
+    addEventListener("pointermove", move, { passive: false });
+    addEventListener("pointerup", up);
+    addEventListener("pointercancel", cancel);
+    addEventListener("keydown", esc);
+    addEventListener("blur", cancel);
+    src.addEventListener("lostpointercapture", lost);
+  }
+  // No native link dragging while arranging
+  grid.addEventListener("dragstart", e => { if (grid.classList.contains("editing")) e.preventDefault(); });
+
+  // ---- Cards ----
+  TOOLS.forEach(t => {
+    const card = el("article", { class: "card" + (t.downloadUrl ? " has-dl" : "") });
+    card.dataset.name = t.name;
+    paintCard(card);
+    const tile = t.url
+      ? el("a", { class: "tile", href: t.url, target: "_blank", rel: "noopener" })
+      : el("div", { class: "tile soon", title: "Coming soon" });
+    const icon = el("div", { class: "icon" }); setIcon(icon, t.icon);
+    const text = el("div", { class: "text" });
+    text.append(el("div", { class: "name" }, t.name), el("p", { class: "desc" }, t.description || ""));
+    tile.append(icon, text);
+
+    const info = el("button", { class: "info", "aria-label": `About ${t.name}`, title: "Info" }, "i");
+    info.onclick = () => showInfo(t);
+    const actions = el("div", { class: "actions" });
+    actions.append(openButton(t), info);
+    card.append(tile, actions);
+    card.dataset.name = t.name;
+    addResizeHandle(card, t.name);
+    addTintButton(card);
+    addGrip(card, t.name, tile);
+
+    if (t.downloadUrl) {
+      card.addEventListener("contextmenu", e => { e.preventDefault(); showMenu(t, e.clientX, e.clientY); });
+      // Long-press for touch devices
+      let timer = null, fired = false;
+      card.addEventListener("touchstart", e => {
+        fired = false;
+        const p = e.touches[0];
+        timer = setTimeout(() => { fired = true; showMenu(t, p.clientX, p.clientY); }, 550);
+      }, { passive: true });
+      const cancel = () => clearTimeout(timer);
+      card.addEventListener("touchmove", cancel, { passive: true });
+      card.addEventListener("touchcancel", cancel);
+      card.addEventListener("touchend", e => { cancel(); if (fired) e.preventDefault(); });
+      card.addEventListener("click", e => { if (fired) { e.preventDefault(); e.stopPropagation(); fired = false; } }, true);
+    }
+    cards.set(t.name, card);
+  });
+  renderGroups();
+
+  // ---- Background slideshow ----
+  // Uploaded photos live in this browser's IndexedDB ("dhingytools" database);
+  // settings live in localStorage under "dt-bg".
+  const BG_KEY = "dt-bg";
+  const BG_DEFAULTS = { on: true, interval: 20, transition: "fade", speed: 1.2, order: "seq", fit: "cover", shade: "theme", dim: 35, blur: 0, glass: 15 };
+  const bgOpts = (() => {
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem(BG_KEY)); } catch {}
+    return { ...BG_DEFAULTS, ...(s && typeof s === "object" ? s : {}) };
+  })();
+  const saveBg = () => { try { localStorage.setItem(BG_KEY, JSON.stringify(bgOpts)); } catch {} };
+
+  const PhotoDB = (() => {
+    let dbp = null;
+    const open = () => dbp || (dbp = new Promise((res, rej) => {
+      const req = indexedDB.open("dhingytools", 1);
+      req.onupgradeneeded = () => req.result.createObjectStore("photos", { keyPath: "id", autoIncrement: true });
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    }));
+    const run = async (mode, fn) => {
+      const db = await open();
+      return new Promise((res, rej) => {
+        const tx = db.transaction("photos", mode), store = tx.objectStore("photos");
+        const req = fn(store);
+        tx.oncomplete = () => res(req && req.result);
+        tx.onerror = tx.onabort = () => rej(tx.error);
+      });
+    };
+    return {
+      all: () => run("readonly", s => s.getAll()).catch(() => []),
+      add: rec => run("readwrite", s => s.add(rec)),
+      remove: id => run("readwrite", s => s.delete(id)),
+      clear: () => run("readwrite", s => s.clear())
+    };
+  })();
+
+  // Shrink big photos so they load fast and don't fill up the browser's storage.
+  async function shrinkPhoto(file) {
+    const MAX = 2560;
+    try {
+      const bmp = await createImageBitmap(file);
+      const scale = Math.min(1, MAX / Math.max(bmp.width, bmp.height));
+      if (scale === 1 && file.size < 1.5e6) { bmp.close(); return file; }
+      const c = document.createElement("canvas");
+      c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      bmp.close();
+      const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.86));
+      return blob && blob.size < file.size ? blob : file;
+    } catch { return null; } // not an image the browser can read (e.g. HEIC on some browsers)
+  }
+
+  const bg = document.getElementById("bg");
+  const layers = [...bg.querySelectorAll(".bg-layer")];
+  const ctl = document.getElementById("bg-ctl");
+  const pauseBtn = document.getElementById("bg-pause");
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let photos = [];        // [{ id, url, site }]
+  let order = [], pos = -1, front = 0, timer = null, paused = false, showing = null;
+
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function rebuildOrder() {
+    order = photos.map((_, i) => i);
+    if (bgOpts.order === "shuffle") shuffle(order);
+    const cur = photos.findIndex(p => p.url === showing);
+    pos = cur >= 0 ? order.indexOf(cur) : -1;
+  }
+  const effectiveTransition = () =>
+    reduceMotion.matches && bgOpts.transition !== "none" ? "fade" : bgOpts.transition;
+
+  function applyLook() {
+    const active = bgOpts.on && photos.length > 0;
+    bg.hidden = !active;
+    document.body.classList.toggle("has-bg", active);
+    ctl.hidden = !active || photos.length < 2 || bgOpts.interval === 0;
+    bg.dataset.tr = effectiveTransition();
+    bg.dataset.fit = bgOpts.fit;
+    bg.style.setProperty("--td", bgOpts.speed + "s");
+    bg.style.setProperty("--iv", (bgOpts.interval || 30) + bgOpts.speed + "s");
+    bg.style.setProperty("--blur", bgOpts.blur + "px");
+    bg.style.setProperty("--dim", bgOpts.dim / 100);
+    bg.style.setProperty("--shade", { black: "#000", white: "#fff" }[bgOpts.shade] || "var(--bg)");
+    document.body.style.setProperty("--tile-alpha", (100 - bgOpts.glass) + "%");
+    if (bg.dataset.tr !== "slide") layers.forEach(l => { l.style.transform = ""; });
+  }
+
+  function schedule() {
+    clearTimeout(timer);
+    if (!paused && bgOpts.on && bgOpts.interval > 0 && photos.length > 1 && !document.hidden)
+      timer = setTimeout(() => step(1), bgOpts.interval * 1000);
+  }
+
+  async function show(url, dir = 1) {
+    showing = url;
+    const img = new Image();
+    img.src = url;
+    try { await img.decode(); } catch {}
+    if (showing !== url) return; // a newer photo was asked for while this one loaded
+    const tr = effectiveTransition();
+    const incoming = layers[1 - front], outgoing = layers[front];
+    incoming.querySelectorAll(".bg-fill, .bg-img").forEach(n => { n.style.backgroundImage = `url("${url}")`; });
+    incoming.style.transition = "none";
+    incoming.classList.remove("kb", "on");
+    void incoming.offsetWidth;
+    incoming.style.transition = "";
+    if (tr === "slide") {
+      incoming.style.transition = "none";
+      incoming.style.transform = `translateX(${dir * 100}%)`;
+      void incoming.offsetWidth;
+      incoming.style.transition = "";
+      incoming.style.transform = "translateX(0)";
+      outgoing.style.transform = `translateX(${-dir * 100}%)`;
+    }
+    void incoming.offsetWidth;
+    if (tr === "zoom") incoming.classList.add("kb");
+    incoming.style.zIndex = 1; outgoing.style.zIndex = 0;
+    incoming.classList.add("on");
+    // Keep the old photo fully visible underneath until the new one has faded in (no dark dip)
+    const myFront = 1 - front;
+    setTimeout(() => { if (front === myFront) outgoing.classList.remove("on"); }, tr === "none" ? 0 : bgOpts.speed * 1000 + 60);
+    front = myFront;
+    schedule();
+    renderThumbs();
+  }
+
+  function step(dir) {
+    if (!photos.length) return;
+    if (dir > 0 && pos >= order.length - 1 && bgOpts.order === "shuffle" && photos.length > 2) {
+      const last = order[order.length - 1];
+      do shuffle(order); while (order[0] === last); // new shuffle each time round, no repeat at the seam
+      pos = -1;
+    }
+    pos = (pos + dir + order.length) % order.length;
+    show(photos[order[pos]].url, dir);
+  }
+
+  function start() {
+    applyLook();
+    if (!bgOpts.on || !photos.length) { clearTimeout(timer); showing = null; return; }
+    if (!photos.some(p => p.url === showing)) { pos = -1; step(1); } else schedule();
+  }
+
+  async function loadPhotos() {
+    photos.filter(p => !p.site).forEach(p => URL.revokeObjectURL(p.url));
+    const mine = await PhotoDB.all();
+    photos = [
+      ...SITE_PHOTOS.map(src => ({ id: "site:" + src, url: src, site: true })),
+      ...mine.map(r => ({ id: r.id, url: URL.createObjectURL(r.blob), site: false }))
+    ];
+    rebuildOrder();
+    start();
+    renderThumbs();
+  }
+
+  document.getElementById("bg-prev").onclick = () => step(-1);
+  document.getElementById("bg-next").onclick = () => step(1);
+  pauseBtn.onclick = () => {
+    paused = !paused;
+    pauseBtn.textContent = paused ? "▶︎" : "❚❚";
+    pauseBtn.setAttribute("aria-label", paused ? "Resume slideshow" : "Pause slideshow");
+    pauseBtn.title = paused ? "Resume" : "Pause";
+    schedule();
+  };
+  document.addEventListener("visibilitychange", schedule);
+  reduceMotion.addEventListener("change", applyLook);
+
+  // ---- Background settings pop-out ----
+  const bgdlg = document.getElementById("bgdlg");
+  const $ = id => document.getElementById(id);
+  const thumbs = $("thumbs"), status = $("bg-status");
+  const fields = { on: "bg-on", interval: "bg-interval", transition: "bg-transition", speed: "bg-speed", order: "bg-order",
+                   fit: "bg-fit", shade: "bg-shade", dim: "bg-dim", blur: "bg-blur", glass: "bg-glass" };
+  const outputs = { speed: v => v + " s", dim: v => v + "%", blur: v => v + " px", glass: v => v + "%" };
+
+  function syncForm() {
+    for (const [k, id] of Object.entries(fields)) {
+      const f = $(id);
+      if (f.type === "checkbox") f.checked = bgOpts[k]; else f.value = bgOpts[k];
+      if (outputs[k]) $(id + "-out").textContent = outputs[k](bgOpts[k]);
+    }
+  }
+  for (const [k, id] of Object.entries(fields)) {
+    const f = $(id);
+    f.addEventListener(f.type === "range" ? "input" : "change", () => {
+      const v = f.type === "checkbox" ? f.checked : (typeof BG_DEFAULTS[k] === "number" ? Number(f.value) : f.value);
+      bgOpts[k] = v;
+      if (outputs[k]) $(id + "-out").textContent = outputs[k](v);
+      if (k === "order") rebuildOrder();
+      if (k === "on" || k === "interval") start(); else { applyLook(); if (k === "transition") schedule(); }
+      saveBg();
+    });
+  }
+
+  function renderThumbs() {
+    if (!bgdlg.open) return;
+    thumbs.replaceChildren(...photos.map(p => {
+      const t = el("div", { class: "thumb" + (p.url === showing ? " current" : "") });
+      t.style.backgroundImage = `url("${p.url}")`;
+      t.title = "Show this photo now";
+      t.onclick = e => { if (!e.target.closest("button")) { pos = photos.indexOf(p); pos = order.indexOf(pos); show(p.url); } };
+      if (p.site) t.append(el("span", { class: "site" }, "Site"));
+      else {
+        const x = el("button", { "aria-label": "Remove this photo", title: "Remove" }, "✕");
+        x.onclick = async () => { await PhotoDB.remove(p.id); await loadPhotos(); };
+        t.append(x);
+      }
+      return t;
+    }));
+    const mine = photos.filter(p => !p.site).length, site = photos.length - mine;
+    $("photo-count").textContent = photos.length
+      ? `${mine} photo${mine === 1 ? "" : "s"} added in this browser` + (site ? `, plus ${site} site photo${site === 1 ? "" : "s"}` : "")
+      : "No photos yet.";
+    $("clear-photos").hidden = !mine;
+  }
+
+  async function addFiles(files) {
+    const list = [...files].filter(f => f.type.startsWith("image/") || /\.(jpe?g|png|gif|webp|avif|heic|bmp)$/i.test(f.name));
+    if (!list.length) { status.textContent = "Those don't look like photos."; return; }
+    let added = 0, failed = [];
+    for (const [i, f] of list.entries()) {
+      status.textContent = `Adding photo ${i + 1} of ${list.length}…`;
+      const blob = await shrinkPhoto(f);
+      if (!blob) { failed.push(f.name); continue; }
+      try { await PhotoDB.add({ blob, name: f.name, added: Date.now() }); added++; }
+      catch { failed.push(f.name); break; } // usually the browser's storage is full
+    }
+    status.textContent = (added ? `Added ${added} photo${added === 1 ? "" : "s"}.` : "") +
+      (failed.length ? ` Couldn't add: ${failed.join(", ")}. Try saving it as a JPG or PNG.` : "");
+    if (added && !bgOpts.on) { bgOpts.on = true; saveBg(); syncForm(); }
+    await loadPhotos();
+  }
+
+  $("bg-file").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+  const drop = $("drop");
+  drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+  drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); addFiles(e.dataTransfer.files); });
+  $("clear-photos").onclick = async () => {
+    if (!confirm("Remove all the photos you added in this browser? This can't be undone.")) return;
+    await PhotoDB.clear(); status.textContent = "Removed your photos."; await loadPhotos();
+  };
+  $("bg-reset").onclick = () => {
+    const on = bgOpts.on;
+    Object.assign(bgOpts, BG_DEFAULTS, { on });
+    saveBg(); syncForm(); rebuildOrder(); start();
+  };
+  $("bg-btn").onclick = () => { syncForm(); status.textContent = ""; bgdlg.showModal(); renderThumbs(); };
+  $("bg-done").onclick = $("bgdlg-close").onclick = () => bgdlg.close();
+  bgdlg.addEventListener("click", e => { if (e.target === bgdlg) bgdlg.close(); });
+
+  loadPhotos();
+})();
+</script>
+<script type="module" src="hub/js/backup-ui.js"></script>
+<script type="module" src="hub/js/cloudsync-ui.js"></script>
+<script type="module" src="hub/js/upnext-ui.js"></script>
+<script type="module" src="hub/js/calendar-ui.js"></script>
+<script type="module" src="hub/js/search-ui.js"></script>
+<script type="module" src="hub/js/widgets-ui.js"></script>
+<script type="module" src="hub/js/install.js"></script>
+</body>
+</html>
