@@ -1,0 +1,567 @@
+// corrida-api — integração Plataforma de Treinos ⇄ Intervals.icu ⇄ Garmin
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { gerarFeedback, FB_VERSAO } from "./feedback.js";
+import { adaptarSemana, situacaoCarga, cargaEstimada } from "./adaptar.js";
+import { analisarAmplo, textoNotificacao } from "./analise.js";
+import webpush from "npm:web-push@3.6.7";
+import { textoIntervals } from "./estrutura.js";
+import { estimarLimiar, camposLimiarAuto } from "./limiar.js";
+import { gerarBloco } from "./plano.js";
+import { provaDoPerfil } from "./prova.js";
+import { proximoBloco, testeDoBloco } from "./blocos.js";
+import { vdotAutomatico } from "./vdot-auto.js";
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const CRON_SECRET = Deno.env.get("CORRIDA_CRON_SECRET");
+const API = "https://intervals.icu/api/v1";
+const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const resposta = (obj: unknown, status = 200) =>
+  new Response(JSON.stringify(obj), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+
+const hojeBR = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+const somarDias = (iso: string, n: number) => {
+  const d = new Date(iso + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+async function icu(chave: string, caminho: string, init: RequestInit = {}) {
+  const r = await fetch(API + caminho, {
+    ...init,
+    headers: {
+      Authorization: "Basic " + btoa("API_KEY:" + chave),
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...(init.headers || {}),
+    },
+  });
+  const txt = await r.text();
+  if (!r.ok) {
+    if (r.status === 401 || r.status === 403) throw new Error("Intervals.icu recusou a chave de API (verifique a chave e o ID do atleta).");
+    throw new Error(`Intervals.icu respondeu ${r.status}: ${txt.slice(0, 200)}`);
+  }
+  return txt ? JSON.parse(txt) : null;
+}
+
+async function contexto(userId: string) {
+  const { data: perfil } = await admin.from("corrida_perfil").select("*").eq("user_id", userId).maybeSingle();
+  const { data: seg } = await admin.from("corrida_segredos").select("intervals_api_key").eq("user_id", userId).maybeSingle();
+  return { perfil, chave: seg?.intervals_api_key as string | undefined, atleta: perfil?.intervals_athlete_id as string | undefined };
+}
+
+// ---------------- conexão ----------------
+async function salvarIntervals(userId: string, atletaId: string, chave: string) {
+  if (!chave) throw new Error("Informe a chave de API.");
+  const id = (atletaId || "0").trim();
+  const ath = await icu(chave.trim(), `/athlete/${encodeURIComponent(id)}`);
+  await admin.from("corrida_segredos").upsert({ user_id: userId, intervals_api_key: chave.trim(), updated_at: new Date().toISOString() });
+  await admin.from("corrida_perfil").upsert({ user_id: userId, intervals_athlete_id: String(ath.id), intervals_nome: ath.name ?? null });
+  return { ok: true, atleta: ath.id, nome: ath.name };
+}
+
+async function desconectar(userId: string) {
+  await admin.from("corrida_segredos").delete().eq("user_id", userId);
+  await admin.from("corrida_perfil").update({ intervals_athlete_id: null, intervals_nome: null }).eq("user_id", userId);
+  return { ok: true };
+}
+
+// ---------------- envio de treinos ----------------
+async function enviarTreinos(userId: string, ids: string[]) {
+  const { chave, atleta } = await contexto(userId);
+  if (!chave || !atleta) throw new Error("Conecte o Intervals.icu em Configurações antes de enviar treinos.");
+  const { data: treinos } = await admin.from("corrida_treinos").select("*").eq("user_id", userId).in("id", ids);
+  const resultado: Record<string, string> = {};
+  for (const t of treinos || []) {
+    const evento = {
+      category: "WORKOUT",
+      type: "Run",
+      start_date_local: `${t.data}T00:00:00`,
+      name: t.titulo,
+      description: textoIntervals(t.estrutura || [], t.porque),
+    };
+    try {
+      let ev;
+      if (t.intervals_event_id) {
+        try {
+          ev = await icu(chave, `/athlete/${atleta}/events/${t.intervals_event_id}`, { method: "PUT", body: JSON.stringify(evento) });
+        } catch (_) {
+          ev = await icu(chave, `/athlete/${atleta}/events`, { method: "POST", body: JSON.stringify(evento) });
+        }
+      } else {
+        ev = await icu(chave, `/athlete/${atleta}/events`, { method: "POST", body: JSON.stringify(evento) });
+      }
+      await admin.from("corrida_treinos").update({
+        intervals_event_id: String(ev.id), status: t.status === "realizado" ? "realizado" : "enviado",
+        enviado_em: new Date().toISOString(), erro_envio: null,
+      }).eq("id", t.id);
+      resultado[t.id] = "ok";
+    } catch (e) {
+      await admin.from("corrida_treinos").update({ erro_envio: String((e as Error).message) }).eq("id", t.id);
+      resultado[t.id] = (e as Error).message;
+    }
+  }
+  return { ok: true, resultado };
+}
+
+async function excluirTreinos(userId: string, ids: string[]) {
+  const { chave, atleta } = await contexto(userId);
+  const { data: treinos } = await admin.from("corrida_treinos").select("id, intervals_event_id").eq("user_id", userId).in("id", ids);
+  for (const t of treinos || []) {
+    if (t.intervals_event_id && chave && atleta) {
+      try { await icu(chave, `/athlete/${atleta}/events/${t.intervals_event_id}`, { method: "DELETE" }); } catch (_) { /* já removido */ }
+    }
+  }
+  await admin.from("corrida_treinos").delete().eq("user_id", userId).in("id", ids);
+  return { ok: true, excluidos: (treinos || []).length };
+}
+
+// ---------------- sincronização de atividades ----------------
+function normalizarIntervalo(i: any) {
+  const dist = Number(i.distance) || 0;
+  const tempo = Number(i.moving_time ?? i.elapsed_time) || 0;
+  const pace = i.average_speed ? 1000 / i.average_speed : dist && tempo ? (tempo / dist) * 1000 : null;
+  return {
+    tipo: i.type || null, dist_m: dist, tempo_s: tempo, pace_s_km: pace,
+    fc_media: i.average_heartrate ? Math.round(i.average_heartrate) : null,
+    fc_max: i.max_heartrate ? Math.round(i.max_heartrate) : null,
+  };
+}
+
+// FC e velocidade segundo a segundo → zonas do Garmin, metades e desacoplamento
+async function analisarStreams(chave: string, id: string, zonasFc: any[] | null) {
+  let s: any[] = [];
+  try { s = await icu(chave, `/activity/${id}/streams?types=time,heartrate,velocity_smooth`) || []; } catch (_) { return {}; }
+  const g = (tp: string) => (s.find((e: any) => e.type === tp)?.data || []) as number[];
+  const T = g("time"), H = g("heartrate"), V = g("velocity_smooth");
+  if (T.length < 20 || !H.length) return {};
+  const zt: Record<number, number> = {};
+  let tot = 0;
+  const pts: { t: number; dt: number; h: number; v: number }[] = [];
+  for (let i = 0; i < T.length - 1; i++) {
+    const dt = T[i + 1] - T[i];
+    if (!(dt > 0 && dt <= 30)) continue;
+    const h = H[i], v = V[i] ?? 0;
+    if (h > 0 && zonasFc?.length) {
+      const z = zonasFc.find((zz) => h >= zz.min && (zz.max == null || h <= zz.max)) || (h < zonasFc[0].min ? zonasFc[0] : zonasFc[zonasFc.length - 1]);
+      zt[z.zona] = (zt[z.zona] || 0) + dt; tot += dt;
+    }
+    if (T[i] >= 300 && v > 1.2 && h > 60) pts.push({ t: T[i], dt, h, v });
+  }
+  const zonas = tot && zonasFc ? zonasFc.map((z) => ({ zona: z.zona, min: z.min, max: z.max, tempo_s: Math.round(zt[z.zona] || 0), pct: Math.round((100 * (zt[z.zona] || 0)) / tot) })) : null;
+  let metades = null, desacoplamento = null;
+  if (pts.length > 20) {
+    const meio = (pts[0].t + pts[pts.length - 1].t) / 2;
+    const m = [{ v: 0, h: 0, d: 0 }, { v: 0, h: 0, d: 0 }];
+    for (const p of pts) { const k = p.t < meio ? 0 : 1; m[k].v += p.v * p.dt; m[k].h += p.h * p.dt; m[k].d += p.dt; }
+    if (m[0].d && m[1].d) {
+      const a = m.map((x) => ({ v: x.v / x.d, h: x.h / x.d }));
+      metades = a.map((x) => ({ pace: Math.round(1000 / x.v), fc: Math.round(x.h) }));
+      const ef1 = a[0].v / a[0].h, ef2 = a[1].v / a[1].h;
+      desacoplamento = Math.round(((ef1 - ef2) / ef1) * 1000) / 10;
+    }
+  }
+  return { zonas, metades, desacoplamento };
+}
+
+// limiar automático (sem cinta peitoral): reestima pelos treinos e testes e grava se mudou
+async function limiarAutomatico(userId: string, perfil: any) {
+  if (perfil.limiar_auto === false) return perfil;
+  const hoje = hojeBR();
+  const { data: ats } = await admin.from("corrida_atividades").select("*, corrida_feedbacks(detalhes)").eq("user_id", userId).gte("data", somarDias(hoje, -120));
+  const atividades = (ats || []).map((a: any) => ({ ...a, fb: Array.isArray(a.corrida_feedbacks) ? a.corrida_feedbacks[0] : a.corrida_feedbacks }));
+  const campos = camposLimiarAuto(perfil, estimarLimiar({ atividades, perfil, hoje }), hoje);
+  if (!campos) return perfil;
+  const { data } = await admin.from("corrida_perfil").update(campos).eq("user_id", userId).select().single();
+  return data || { ...perfil, ...campos };
+}
+
+async function sincronizar(userId: string, dias = 21) {
+  const ctx = await contexto(userId);
+  const { chave, atleta } = ctx;
+  let perfil = ctx.perfil;
+  if (!chave || !atleta || !perfil) throw new Error("Conecte o Intervals.icu em Configurações.");
+  const hoje = hojeBR();
+  const inicio = somarDias(hoje, -dias);
+  const lista = await icu(chave, `/athlete/${atleta}/activities?oldest=${inicio}&newest=${hoje}`);
+  const corridas = (lista || []).filter((a: any) => /run/i.test(a.type || "") && Number(a.distance) > 0);
+
+  const { data: existentes } = await admin.from("corrida_atividades").select("id, intervals_activity_id, treino_id, extras").eq("user_id", userId).gte("data", inicio);
+  // atividades já salvas sem os dados extras são reprocessadas
+  const jaTem = new Set((existentes || []).filter((e) => e.extras).map((e) => e.intervals_activity_id));
+  const existia = new Set((existentes || []).map((e) => e.intervals_activity_id));
+  const paraNotificar: string[] = [];
+  const treinoAnterior = new Map((existentes || []).map((e) => [e.intervals_activity_id, e.treino_id]));
+  const { data: treinos } = await admin.from("corrida_treinos").select("*").eq("user_id", userId).gte("data", inicio).lte("data", hoje);
+  const usados = new Set<string>();
+  const novos: any[] = [];
+
+  for (const a of corridas.sort((x: any, y: any) => String(x.start_date_local).localeCompare(String(y.start_date_local)))) {
+    if (jaTem.has(String(a.id))) continue;
+    let intervalos: any[] = [];
+    try {
+      const det = await icu(chave, `/activity/${a.id}/intervals`);
+      intervalos = (det?.icu_intervals || []).map(normalizarIntervalo);
+    } catch (_) { /* sem intervalos */ }
+    const data = String(a.start_date_local).slice(0, 10);
+    const tAnt = treinoAnterior.get(String(a.id));
+    const treino =
+      (tAnt ? (treinos || []).find((t) => t.id === tAnt) : null) ||
+      (treinos || []).find((t) => !usados.has(t.id) && t.intervals_event_id && String(a.paired_event_id) === t.intervals_event_id) ||
+      (treinos || []).find((t) => !usados.has(t.id) && t.data === data && t.status !== "realizado");
+    if (treino) usados.add(treino.id);
+
+    let det: any = a;
+    try { det = { ...a, ...(await icu(chave, `/activity/${a.id}`)) }; } catch (_) { /* usa o resumo */ }
+    const an: any = await analisarStreams(chave, String(a.id), perfil.zonas_fc);
+    const extras = {
+      temp_media: det.average_temp ?? null, temp_max: det.max_temp ?? null,
+      elev_ganho: det.total_elevation_gain ?? null,
+      cadencia_spm: det.average_cadence ? Math.round(det.average_cadence * 2) : null,
+      passada_m: det.average_stride ? Math.round(det.average_stride * 100) / 100 : null,
+      gap_pace: det.gap ? Math.round(1000 / det.gap) : null,
+      calorias: det.calories ?? null, carga: det.icu_training_load ?? null, trimp: det.trimp ? Math.round(det.trimp) : null,
+      rpe: det.icu_rpe ?? null, sensacao: det.feel ?? null, recuperacao_fc: det.icu_hrr?.hrr ?? null,
+      fc_max_atleta: det.athlete_max_hr ?? null, dispositivo: det.device_name ?? null,
+      zonas: an.zonas ?? null, metades: an.metades ?? null,
+    };
+    const atividade = {
+      user_id: userId, intervals_activity_id: String(a.id), treino_id: treino?.id ?? null, data,
+      inicio: a.start_date ?? null, nome: a.name ?? null, tipo: a.type ?? null,
+      distancia_m: Number(a.distance), tempo_mov_s: Math.round(Number(a.moving_time ?? a.elapsed_time)),
+      pace_s_km: (Number(a.moving_time ?? a.elapsed_time) / Number(a.distance)) * 1000,
+      fc_media: a.average_heartrate ? Math.round(a.average_heartrate) : null,
+      fc_max: a.max_heartrate ? Math.round(a.max_heartrate) : null,
+      cadencia: a.average_cadence ?? null, carga: a.icu_training_load ?? null, intervalos,
+      desacoplamento: an.desacoplamento ?? (typeof det.decoupling === "number" ? Math.round(det.decoupling * 10) / 10 : null),
+      extras,
+    };
+    const { data: salvo, error } = await admin.from("corrida_atividades").upsert(atividade, { onConflict: "user_id,intervals_activity_id" }).select().single();
+    if (error) throw error;
+    const fb = gerarFeedback({ treino, atividade: salvo, perfil });
+    await admin.from("corrida_feedbacks").upsert({ user_id: userId, atividade_id: salvo.id, treino_id: treino?.id ?? null, ...fb }, { onConflict: "atividade_id" });
+    if (treino) await admin.from("corrida_treinos").update({ status: "realizado" }).eq("id", treino.id);
+    if (!existia.has(String(a.id))) paraNotificar.push(salvo.id);
+    novos.push({ data, nome: a.name, treino: treino?.titulo ?? null, nota: fb.nota, resumo: fb.resumo });
+  }
+
+  const refeitos = await refazerFeedbacks(userId, perfil);
+  // VDOT automático: sobe com prova/teste ou dois treinos de qualidade seguidos (nunca baixa sozinho)
+  let vdotNovo: any = null;
+  try { const r = await vdotAuto(userId, perfil); if (r) { vdotNovo = r.mudanca; perfil = r.perfil; } } catch (e) { console.error("vdot", e); }
+  try { perfil = await limiarAutomatico(userId, perfil); } catch (e) { console.error("limiar", e); }
+
+  // bem-estar do relógio (FC de repouso, VFC, sono) que o Garmin manda ao Intervals.icu
+  let bemestar = 0;
+  try { bemestar = await sincronizarBemestar(userId, chave, atleta, Math.max(dias, 35)); } catch (e) { console.error("bemestar", e); }
+
+  // treinos de dias anteriores sem atividade → perdido
+  await admin.from("corrida_treinos").update({ status: "perdido" }).eq("user_id", userId)
+    .lt("data", hoje).gte("data", inicio).in("status", ["planejado", "enviado"]);
+
+  // bloco automático: na última semana do bloco, cria o próximo (sem data de prova e até atingir a meta)
+  let blocoNovo: any = null;
+  try { blocoNovo = await blocoAutomatico(userId, perfil); } catch (e) { console.error("bloco", e); }
+
+  // motor adaptativo: refaz o bloco com as corridas, o Foco de carga e o Status mais recentes
+  let adaptados = 0;
+  try { adaptados = await adaptarServidor(userId, perfil); } catch (e) { console.error("adaptar", e); }
+
+  // envio automático dos próximos 7 dias
+  let enviados = 0;
+  if (perfil.envio_auto) {
+    const { data: pend } = await admin.from("corrida_treinos").select("id").eq("user_id", userId)
+      .eq("status", "planejado").gte("data", hoje).lte("data", somarDias(hoje, 7));
+    if (pend?.length) {
+      const r = await enviarTreinos(userId, pend.map((p) => p.id));
+      enviados = Object.values(r.resultado).filter((v) => v === "ok").length;
+    }
+  }
+  let lembrete = false;
+  try { lembrete = await lembreteDomingo(userId, perfil); } catch (e) { console.error("lembrete", e); }
+  let notificados = 0;
+  if (paraNotificar.length) { try { notificados = await analisarENotificar(userId, perfil, paraNotificar); } catch (e) { console.error("notificar", e); } }
+  await admin.from("corrida_perfil").update({ ultima_sync: new Date().toISOString() }).eq("user_id", userId);
+  return { ok: true, novas: novos.length, atividades: novos, enviados, refeitos, adaptados, notificados, bemestar, bloco_novo: blocoNovo, vdot_novo: vdotNovo, lembrete };
+}
+
+async function sincronizarBemestar(userId: string, chave: string, atleta: string, dias: number) {
+  const hoje = hojeBR();
+  const lista = await icu(chave, `/athlete/${atleta}/wellness?oldest=${somarDias(hoje, -dias)}&newest=${hoje}`);
+  const num = (v: any) => (typeof v === "number" && isFinite(v) ? v : null);
+  const linhas = (lista || []).map((w: any) => ({
+    user_id: userId, data: String(w.id).slice(0, 10),
+    fc_repouso: num(w.restingHR) != null ? Math.round(w.restingHR) : null,
+    hrv: num(w.hrv), sono_s: num(w.sleepSecs) != null ? Math.round(w.sleepSecs) : null,
+    sono_nota: num(w.sleepScore) != null ? Math.round(w.sleepScore) : null, peso: num(w.weight),
+    updated_at: new Date().toISOString(),
+  })).filter((l: any) => /^\d{4}-\d{2}-\d{2}$/.test(l.data) && (l.fc_repouso || l.hrv || l.sono_s || l.peso));
+  if (!linhas.length) return 0;
+  const { error } = await admin.from("corrida_bemestar").upsert(linhas, { onConflict: "user_id,data" });
+  if (error) throw error;
+  // FC de repouso do perfil = mediana do relógio nos últimos 30 dias (com pelo menos 7 dias de dados)
+  const { data: ult } = await admin.from("corrida_bemestar").select("fc_repouso").eq("user_id", userId).gt("data", somarDias(hoje, -30)).not("fc_repouso", "is", null);
+  const xs = (ult || []).map((b: any) => Number(b.fc_repouso)).filter((x: number) => x > 25).sort((a: number, b: number) => a - b);
+  if (xs.length >= 7) {
+    const med = Math.round(xs.length % 2 ? xs[(xs.length - 1) / 2] : (xs[xs.length / 2 - 1] + xs[xs.length / 2]) / 2);
+    await admin.from("corrida_perfil").update({ fc_repouso: med }).eq("user_id", userId).neq("fc_repouso", med);
+    await admin.from("corrida_perfil").update({ fc_repouso: med }).eq("user_id", userId).is("fc_repouso", null);
+  }
+  return linhas.length;
+}
+
+// Domingo a partir das 9h (Brasília): um aviso só, se faltar o check-in da semana (e, opcional, o print do Foco de carga)
+async function lembreteDomingo(userId: string, perfil: any) {
+  const hoje = hojeBR();
+  const hora = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", hour: "numeric", hour12: false }).format(new Date()));
+  if (new Date(hoje + "T12:00:00Z").getUTCDay() !== 0 || hora < 9 || perfil.lembrete_data === hoje) return false;
+  await admin.from("corrida_perfil").update({ lembrete_data: hoje }).eq("user_id", userId);
+  const [{ data: ck }, { data: cg }] = await Promise.all([
+    admin.from("corrida_checkin").select("data").eq("user_id", userId).order("data", { ascending: false }).limit(1),
+    admin.from("corrida_carga").select("data").eq("user_id", userId).order("data", { ascending: false }).limit(1),
+  ]);
+  const semCheckin = !ck?.[0] || ck[0].data < somarDias(hoje, -6);
+  const semPrint = !cg?.[0] || cg[0].data < somarDias(hoje, -6);
+  if (!semCheckin) return false; // o print é opcional: sozinho não justifica um aviso
+  await enviarPush(userId, { titulo: "☀️ Check-in da semana", corpo: `20 segundos: como estão o cansaço e alguma dor? Os treinos da semana se ajustam.${semPrint ? " Se puder, suba também o print do Foco de carga (opcional)." : ""}`, url: "./", tag: `checkin-${hoje}` });
+  return true;
+}
+
+// VDOT automático (regra em vdot-auto.js); avisa por push quando muda
+async function vdotAuto(userId: string, perfil: any) {
+  const hoje = hojeBR();
+  const desde = somarDias(hoje, -60);
+  const [{ data: treinos }, { data: ats }] = await Promise.all([
+    admin.from("corrida_treinos").select("id, tipo").eq("user_id", userId).gte("data", desde),
+    admin.from("corrida_atividades").select("id, data, treino_id, distancia_m, tempo_mov_s, corrida_feedbacks(nota, detalhes)").eq("user_id", userId).gte("data", desde),
+  ]);
+  const atividades = (ats || []).map((a: any) => ({ ...a, fb: Array.isArray(a.corrida_feedbacks) ? a.corrida_feedbacks[0] : a.corrida_feedbacks }));
+  const m: any = vdotAutomatico({ perfil, atividades, treinos: treinos || [], hoje });
+  if (!m) return null;
+  const campos: any = { vdot: m.vdot, vdot_data: m.data, vdot_fonte: m.fonte, vdot_motivo: m.motivo };
+  if (m.fonte === "prova") {
+    const ref = [3000, 5000, 10000, 21097, 42195].find((d) => Math.abs(Number(m.atividade.distancia_m) - d) <= d * 0.04);
+    if (ref) { campos.prova_ref_dist_m = ref; campos.prova_ref_tempo_s = Math.round(Number(m.atividade.tempo_mov_s) * ref / Number(m.atividade.distancia_m)); }
+  }
+  const { data: novo, error } = await admin.from("corrida_perfil").update(campos).eq("user_id", userId).select().single();
+  if (error) throw error;
+  const br = (x: number) => Number(x).toFixed(1).replace(".", ",");
+  try {
+    await enviarPush(userId, { titulo: `📈 VDOT subiu: ${br(perfil.vdot)} → ${br(m.vdot)}`, corpo: `Motivo: ${m.motivo}. Os ritmos dos próximos treinos já foram ajustados.`, url: "./#plano", tag: `vdot-${m.vdot}` });
+  } catch (e) { console.error("push vdot", e); }
+  return { perfil: novo, mudanca: { de: Number(perfil.vdot), para: m.vdot, motivo: m.motivo } };
+}
+
+// Próximo bloco de 4 semanas, criado sozinho na última semana do bloco atual
+async function blocoAutomatico(userId: string, perfil: any) {
+  const hoje = hojeBR();
+  const desde = somarDias(hoje, -150);
+  const [{ data: treinos }, { data: ats }, { data: cargas }] = await Promise.all([
+    admin.from("corrida_treinos").select("id, data, tipo, bloco").eq("user_id", userId).gte("data", desde),
+    admin.from("corrida_atividades").select("id, data, treino_id, distancia_m, tempo_mov_s, extras, corrida_feedbacks(detalhes)").eq("user_id", userId).gte("data", desde),
+    admin.from("corrida_carga").select("*").eq("user_id", userId).gte("data", somarDias(hoje, -10)).order("data", { ascending: false }).limit(1),
+  ]);
+  const atividades = (ats || []).map((a: any) => ({ ...a, fb: Array.isArray(a.corrida_feedbacks) ? a.corrida_feedbacks[0] : a.corrida_feedbacks }));
+  const pb: any = proximoBloco({ perfil, treinos: treinos || [], atividades, hoje });
+  if (pb.estado !== "criar") return null;
+  const cfg = provaDoPerfil(perfil);
+  const ts = gerarBloco({ vdot: Number(perfil.vdot), inicioSegunda: pb.inicio, bloco: pb.bloco, semanaTipo: perfil.semana_tipo,
+    tetoFc: perfil.fc_teto_longo || 152, fcZ2: perfil.fc_z2_max || 142, carga: cargas?.[0] || cargaEstimada(atividades, hoje), prova: cfg, teste: testeDoBloco(perfil) });
+  if (!ts.length) return null;
+  const { error } = await admin.from("corrida_treinos").insert(ts.map((t: any) => ({ ...t, user_id: userId })));
+  if (error) throw error;
+  const br = (iso: string) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
+  const fim = ts[ts.length - 1].data;
+  const meta = perfil.meta_tempo_s ? ` Rumo à meta de ${Math.floor(perfil.meta_tempo_s / 60)}:${String(perfil.meta_tempo_s % 60).padStart(2, "0")} nos ${cfg.nome}.` : "";
+  try {
+    await enviarPush(userId, { titulo: `📅 Bloco ${pb.bloco} criado`, corpo: `${ts.length} treinos de ${br(pb.inicio)} a ${br(fim)}, com base no bloco anterior.${meta} Toque para ver o plano.`, url: "./#plano", tag: `bloco-${pb.bloco}` });
+  } catch (e) { console.error("push bloco", e); }
+  return { bloco: pb.bloco, inicio: pb.inicio, fim, treinos: ts.length };
+}
+
+// feedbacks gerados por uma versão antiga do motor são refeitos com os dados já salvos
+async function refazerFeedbacks(userId: string, perfil: any) {
+  const desde = somarDias(hojeBR(), -120);
+  const { data: ats } = await admin.from("corrida_atividades").select("*, corrida_feedbacks(detalhes)").eq("user_id", userId).gte("data", desde);
+  const velhos = (ats || []).filter((a: any) => {
+    const fb = Array.isArray(a.corrida_feedbacks) ? a.corrida_feedbacks[0] : a.corrida_feedbacks;
+    return !fb || Number(fb.detalhes?.v || 0) < FB_VERSAO;
+  });
+  if (!velhos.length) return 0;
+  const ids = [...new Set(velhos.map((a: any) => a.treino_id).filter(Boolean))];
+  const { data: trs } = ids.length ? await admin.from("corrida_treinos").select("*").in("id", ids) : { data: [] };
+  for (const a of velhos) {
+    const { corrida_feedbacks: _, ...atividade } = a;
+    const treino = (trs || []).find((t: any) => t.id === a.treino_id) || null;
+    const fb = gerarFeedback({ treino, atividade, perfil });
+    await admin.from("corrida_feedbacks").upsert({ user_id: userId, atividade_id: a.id, treino_id: a.treino_id ?? null, ...fb }, { onConflict: "atividade_id" });
+  }
+  return velhos.length;
+}
+
+async function adaptarServidor(userId: string, perfil: any) {
+  const hoje = hojeBR();
+  const desde = somarDias(hoje, -60), recente = somarDias(hoje, -10);
+  const [{ data: treinos }, { data: ats }, { data: cargas }, { data: stats }, { data: bem }, { data: cks }] = await Promise.all([
+    admin.from("corrida_treinos").select("*").eq("user_id", userId).gte("data", desde),
+    admin.from("corrida_atividades").select("*, corrida_feedbacks(*)").eq("user_id", userId).gte("data", desde),
+    admin.from("corrida_carga").select("*").eq("user_id", userId).gte("data", recente).order("data", { ascending: false }).limit(1),
+    admin.from("corrida_status").select("*").eq("user_id", userId).gte("data", recente).order("data", { ascending: false }).limit(1),
+    admin.from("corrida_bemestar").select("*").eq("user_id", userId).gte("data", somarDias(hoje, -35)).order("data"),
+    admin.from("corrida_checkin").select("*").eq("user_id", userId).order("data", { ascending: false }).limit(1),
+  ]);
+  const atividades = (ats || []).map((a: any) => ({ ...a, fb: Array.isArray(a.corrida_feedbacks) ? a.corrida_feedbacks[0] : a.corrida_feedbacks }));
+  const mud = adaptarSemana({ treinos: treinos || [], atividades, perfil, carga: cargas?.[0] || cargaEstimada(atividades, hoje), status: stats?.[0] || null, hoje, checkin: cks?.[0] || null, bemestar: bem || [] });
+  for (const m of mud) {
+    await admin.from("corrida_treinos").update({
+      titulo: m.titulo, porque: m.porque, estrutura: m.estrutura, distancia_m: m.distancia_m,
+      referencia: m.referencia, ajuste: m.ajuste, adaptado_em: new Date().toISOString(), ...(m.tipo ? { tipo: m.tipo } : {}),
+    }).eq("id", m.id);
+  }
+  // reenvia ao Garmin o que já estava lá ou cai nos próximos 7 dias
+  const reenviar = mud.map((m: any) => (treinos || []).find((t: any) => t.id === m.id))
+    .filter((t: any) => t && (t.intervals_event_id || (perfil.envio_auto && t.data <= somarDias(hoje, 7))))
+    .map((t: any) => t.id);
+  if (reenviar.length) await enviarTreinos(userId, reenviar);
+  return mud.length;
+}
+
+// ---------------- notificações (Web Push) ----------------
+async function enviarPush(userId: string, payload: Record<string, unknown>, assinaturas?: any[]) {
+  const { data: sis } = await admin.from("corrida_sistema").select("vapid_publico, vapid_privado").eq("id", 1).single();
+  if (!sis?.vapid_privado) throw new Error("Chaves de notificação não configuradas.");
+  webpush.setVapidDetails("https://firemanbr.github.io/pace-treinos/", sis.vapid_publico, sis.vapid_privado);
+  const subs = assinaturas || (await admin.from("corrida_push").select("*").eq("user_id", userId)).data || [];
+  let ok = 0;
+  const falhas: string[] = [];
+  for (const s of subs) {
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 86400, urgency: "high" });
+      ok++;
+    } catch (e) {
+      const st = (e as any).statusCode;
+      falhas.push(`${st || "erro"}: ${String((e as any).body || (e as Error).message).slice(0, 120)}`);
+      if ((st === 404 || st === 410) && s.id) await admin.from("corrida_push").delete().eq("id", s.id);
+    }
+  }
+  return { ok, falhas };
+}
+
+// análise completa das corridas novas + notificação (só das feitas nos últimos 2 dias)
+async function analisarENotificar(userId: string, perfil: any, ids: string[]) {
+  const hoje = hojeBR();
+  const desde = somarDias(hoje, -120);
+  const [{ data: ats }, { data: treinos }, { data: cargas }, { data: bem }] = await Promise.all([
+    admin.from("corrida_atividades").select("*, corrida_feedbacks(*)").eq("user_id", userId).gte("data", desde).order("data", { ascending: false }).order("inicio", { ascending: false }),
+    admin.from("corrida_treinos").select("*").eq("user_id", userId).gte("data", desde),
+    admin.from("corrida_carga").select("*").eq("user_id", userId).gte("data", somarDias(hoje, -10)).order("data", { ascending: false }).limit(1),
+    admin.from("corrida_bemestar").select("data, fc_repouso").eq("user_id", userId).gte("data", desde),
+  ]);
+  const tipoDe = (x: any) => (treinos || []).find((t: any) => t.id === x.treino_id)?.tipo || x.fb?.detalhes?.tipo_inferido || "livre";
+  const lista = (ats || []).map((a: any) => ({ ...a, fb: Array.isArray(a.corrida_feedbacks) ? a.corrida_feedbacks[0] : a.corrida_feedbacks }))
+    .map((a: any) => ({ ...a, tipo: tipoDe(a) }));
+  const proximos = (treinos || []).slice().sort((p: any, q: any) => p.data.localeCompare(q.data));
+  const situacao = situacaoCarga(cargas?.[0] || cargaEstimada(lista, hoje));
+  let notificados = 0;
+  for (let i = 0; i < lista.length; i++) {
+    const a = lista[i];
+    if (!ids.includes(a.id) || !a.fb) continue;
+    const an = analisarAmplo({
+      atividade: a, fb: a.fb, perfil, treino: (treinos || []).find((t: any) => t.id === a.treino_id) || null,
+      anteriores: lista.slice(i + 1), proximos, situacao, bemestar: bem || [],
+    });
+    await admin.from("corrida_feedbacks").update({ detalhes: { ...(a.fb.detalhes || {}), analise: an } }).eq("id", a.fb.id);
+    if (a.data >= somarDias(hoje, -2) && !a.fb.notificado_em) {
+      const tx = textoNotificacao(an);
+      const r = await enviarPush(userId, { titulo: tx.titulo, corpo: tx.corpo, url: `./#atividade=${a.id}`, tag: `corrida-${a.id}` });
+      if (r.ok) { notificados++; await admin.from("corrida_feedbacks").update({ notificado_em: new Date().toISOString() }).eq("id", a.fb.id); }
+    }
+  }
+  return notificados;
+}
+
+async function pushTeste(userId: string) {
+  const { data: ult } = await admin.from("corrida_atividades").select("id, data, nome, corrida_feedbacks(nota, resumo)")
+    .eq("user_id", userId).order("data", { ascending: false }).order("inicio", { ascending: false }).limit(1).maybeSingle();
+  const fb: any = ult ? (Array.isArray(ult.corrida_feedbacks) ? ult.corrida_feedbacks[0] : ult.corrida_feedbacks) : null;
+  const r = await enviarPush(userId, {
+    titulo: "🔔 Teste do Pace",
+    corpo: fb ? `Assim chega o aviso de cada corrida. Última: ${fb.resumo || ult?.nome} (nota ${fb.nota ?? "—"}). Toque para abrir a análise.` : "Notificações funcionando.",
+    url: ult ? `./#atividade=${ult.id}` : "./", tag: "teste",
+  });
+  return { ok: true, enviados: r.ok, falhas: r.falhas };
+}
+
+// ---------------- envio de arquivos do Garmin (.fit/.zip) para o Intervals.icu ----------------
+async function enviarArquivos(userId: string, arquivos: File[]) {
+  const { chave, atleta } = await contexto(userId);
+  if (!chave || !atleta) throw new Error("Conecte o Intervals.icu no Perfil antes de enviar corridas.");
+  if (!arquivos.length) throw new Error("Nenhum arquivo recebido.");
+  let criadas = 0, repetidas = 0;
+  const erros: string[] = [];
+  for (const f of arquivos) {
+    const fd = new FormData();
+    fd.append("file", f, f.name);
+    const r = await fetch(`${API}/athlete/${atleta}/activities`, {
+      method: "POST", headers: { Authorization: "Basic " + btoa("API_KEY:" + chave) }, body: fd,
+    });
+    const txt = await r.text();
+    if (r.status === 201) criadas++;
+    else if (r.ok) repetidas++;
+    else erros.push(`${f.name}: ${r.status === 401 || r.status === 403 ? "chave recusada" : txt.slice(0, 120) || r.status}`);
+  }
+  const sync = await sincronizar(userId, 45);
+  return { ok: true, criadas, repetidas, erros, novas: sync.novas };
+}
+
+async function rotinaCron() {
+  const { data } = await admin.from("corrida_segredos").select("user_id");
+  const saida: Record<string, unknown> = {};
+  for (const r of data || []) {
+    try { saida[r.user_id] = await sincronizar(r.user_id, 7); } catch (e) { saida[r.user_id] = { erro: (e as Error).message }; }
+  }
+  return saida;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  try {
+    const cronHdr = req.headers.get("x-cron-secret");
+    if (cronHdr) {
+      const { data: sis } = await admin.from("corrida_sistema").select("cron_secret").eq("id", 1).single();
+      if (cronHdr !== (CRON_SECRET || sis?.cron_secret)) return resposta({ erro: "não autorizado" }, 401);
+      const corpo = await req.json().catch(() => ({}));
+      if (corpo.teste_push) return resposta(await enviarPush("", { titulo: "teste", corpo: "teste" }, [corpo.teste_push]));
+      return resposta(await rotinaCron());
+    }
+
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const { data: u } = await admin.auth.getUser(token);
+    if (!u?.user) return resposta({ erro: "Sessão expirada. Entre novamente." }, 401);
+    const uid = u.user.id;
+    if ((req.headers.get("content-type") || "").includes("multipart/form-data")) {
+      const fd = await req.formData();
+      const arquivos = fd.getAll("file").filter((x): x is File => x instanceof File);
+      return resposta(await enviarArquivos(uid, arquivos));
+    }
+    const body = await req.json().catch(() => ({}));
+
+    switch (body.action) {
+      case "salvar_intervals": return resposta(await salvarIntervals(uid, body.athlete_id, body.api_key));
+      case "desconectar": return resposta(await desconectar(uid));
+      case "enviar": return resposta(await enviarTreinos(uid, body.ids || []));
+      case "excluir": return resposta(await excluirTreinos(uid, body.ids || []));
+      case "sincronizar": return resposta(await sincronizar(uid, Number(body.dias) || 21));
+      case "push_teste": return resposta(await pushTeste(uid));
+      default: return resposta({ erro: "Ação desconhecida." }, 400);
+    }
+  } catch (e) {
+    return resposta({ erro: (e as Error).message || String(e) }, 400);
+  }
+});
