@@ -1,0 +1,34 @@
+# CODEOWNERS —— 谁必须审这个 PR（GitHub 会按下面第一条命中的模式自动请求评审）。
+#
+# 为什么有这份文件（backlog D12）：`CONTRIBUTING.md` 与 `CLAUDE.md` 一直说冻结文件的改动
+# 「先提给**协调者**」，但「协调者是谁」在人类向文档里从未指名。规则写在文档里、指不到人，
+# 等于没有规则 —— 这里把它落成机器可读的一份。
+#
+# 语法：**后面的模式优先于前面的**（不是合并）。故默认行放最上，逐条例外放下面。
+
+# 默认：本仓目前是单一维护者（§18 第 3 项「不发行正式版」，无发布流程、无第二维护者）。
+*                       @Ventus-Pluviam
+
+# ── 冻结面（改这些要先提出来，别夹在别的 PR 里 —— 见 CONTRIBUTING.md「改代码」）──
+/settings.gradle.kts            @Ventus-Pluviam   # 模块表（「N 个模块」计数的派生源，守护见 :domain ModuleGraphTest）
+/gradle/libs.versions.toml      @Ventus-Pluviam   # 版本目录
+/build.gradle.kts               @Ventus-Pluviam   # 根构建脚本
+/build-logic/                   @Ventus-Pluviam   # 约定插件 + 共享架构门/测试夹具源
+
+# ── 契约、台账与安全面 ──
+# 上面那条 `*` 已经覆盖全仓，下面这几行是**写明意图**（哪些面属于"要改先提出来"），
+# 不是扩大覆盖范围 —— 真正让 CODEOWNERS **强制生效**的开关在 ruleset `main-protect` 的
+# 「Require review from Code Owners」，不勾它这里只是自动请求评审。
+#
+# 整个 `docs/` 都归维护者，其中：
+#   · `docs/design/` 是**契约的单一事实来源**（改契约 = 改行为，必须与代码同批）；
+#   · `docs/log/`、`docs/design-status.md`、`docs/design-decisions.md`、`docs/backlog.md`
+#     是**只追加**台账 —— **不许删改既有条目**。2026-10-07 实测被删过：PR #44 的 a8ac99b
+#     把 `docs/log/2026-10-06.md` 里 main 的批 58–62 五条删了（−203 行）、把 README 的
+#     2026-10-07 整块删了 —— 而 `check-doc-links.sh` **抓不到**（它只验链接目标存在）。
+#     现在由 `ci.yml` 的 `frozen-paths` job（`check-frozen-paths.sh`）守着。
+# 列 `/docs/` 而不是逐条列那四份：反正 `*` 已全覆盖，逐条列只会变成"加了新文件忘了加这里"
+# 的第二处事实来源（本仓对"同一事实写两遍"的代价有惨痛先例）。
+/docs/                          @Ventus-Pluviam
+/.github/                       @Ventus-Pluviam   # 门禁本身（含上面那道冻结面门）
+/SECURITY.md                    @Ventus-Pluviam

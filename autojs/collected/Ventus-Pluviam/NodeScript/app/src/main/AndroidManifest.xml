@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- 精确闹钟（§8.6 守时契约）：用户/系统可在设置里收回，收回后走 setWindow 降级
+         并在能力中心标注「可能偏差」（AlarmSchedulerProvider.degradedTasks），不静默降级。 -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- 开机续排（§8.6 重启后排期重建）：重启清掉全部闹钟，不注册这个 receiver，
+         持久的注册表再完整也没人续排 —— Daily 任务重启后永久停排，且无任何报错。
+         这只是"进程起来"的触发器：续排/重投走 Application.onCreate 正常装配路径，
+         绝不在 receiver 里另起一套（并发撞车，见 BootReceiver KDoc）。 -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 唤醒锁 + specialUse FGS：见 §8.7。调用侧已接线（WakeLockLedger 取/放 +
+         ForegroundKeeper 起停 + 保活服务声明在下方 application 内）。 -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- 投屏前台类型（§9.2）：API 34+ 起 `getMediaProjection` 要求本进程**已有**一条
+         `mediaProjection` 类型的前台服务在跑，缺这条权限时 `startForeground(..., TYPE_MEDIA_PROJECTION)`
+         抛 SecurityException —— 表现是"用户同意了投屏，脚本却一条帧都拿不到"。
+         与 specialUse 那条并列声明：两条服务、两种类型、两套生命周期（见
+         ProjectionForegroundService 的 KDoc 说明为什么不合并）。 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+
+    <!-- 通知（§9.4 dialogs prompt/choose 的通知通道 + §9.5 三态门禁）：
+         targetSdk 35 下**必须声明**才可能被授予 —— 不声明时 `areNotificationsEnabled()`
+         在 API 33+ 恒为 false，`SystemDialogOps` 每次都在 `requireNotificationsEnabled`
+         抛 ERR_PERMISSION_DENIED，且应用通知设置页里连开关都不给（用户无路可授）：
+         dialogs 的 prompt/choose 就成了永久不可用，而不是"用户没开"。声明 ≠ 可用：
+         门禁仍在 SPI 侧（NotificationContracts「未开则抛 ERR_PERMISSION_DENIED，不是回 false」），
+         授予路径 = 能力中心 → GrantPage.NOTIFICATIONS（ACTION_APP_NOTIFICATION_SETTINGS）。
+         低版本（<33）本权限自动授予，声明无副作用。 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- npm 取包出网（§10.2 调用链的 registry 拉取 / tarball 下载）：**普通权限**，
+         安装即授、无需运行时申请，不入 §9.5 三态门禁（那是危险权限的事）。
+         缺它的症状不是崩溃而是**静默必败**：NpmRegistryVerifier 拉 packument、
+         npm CLI 下 tarball 全部超时/ENOTFOUND —— 即「自带引擎的 APK 能装能起、
+         `npm install` 必失败」（2026-10-02 核实三份 manifest 与合并报告均无此权限，
+         backlog B7）。脚本侧不受影响：桥走 abstract unix socket、auto.* 无 HTTP 面（§12.1），
+         这条权限卡的只是 npm 取包这一面。 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- 悬浮窗（§9.4）：普通通道 TYPE_APPLICATION_OVERLAY 需要本权限；
+         可信通道 TYPE_ACCESSIBILITY_OVERLAY 随 a11y 服务授权获得，不需要它。
+         两者都由能力中心三态门禁管（§9.5），声明权限 ≠ 直接可用。 -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- 前台包名查询（§9.3 auto.app.currentPackage）：特殊权限，用户在系统设置里授予。
+         未授权时 AndroidAppLauncher 如实回 null（不假装查到了、也不给空串）。 -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- P0 最小闭环宿主：精确闹钟/开机续排/保活 FGS 三件已接线（§8.6/§8.7） -->
+    <!--
+      allowBackup="false"（§11.2 T9）：本应用的本地状态**不是**可再生的用户数据，
+      而是信任锚与审计面 —— `files/.ns/` 下有 lock.sig（「这份 lock 是本机签过的」）、
+      审批台账、安装 journal/history、意图日志。默认（allowBackup 缺省 = true）它们会进
+      Auto Backup / 设备迁移，落到**另一个设备上下文**里：签名在那台机器上验不过（密钥不同），
+      审批台账却会以「已批准」的姿态跟着走 —— 恢复出来的状态既不可信也不可解释。
+      代价如实说：换机不再自动带走过往的审批与历史，需要重装/重批（这是有意的，不是遗漏）。
+    -->
+    <application
+        android:name=".AppShellApplication"
+        android:allowBackup="false"
+        android:label="AutoScript"
+        android:supportsRtl="true"
+        android:enableOnBackInvokedCallback="true">
+
+        <!--
+          闹钟接收器（§8.6「AlarmManager setExactAndAllowWhileIdle → receiver」）：
+          **静态注册**——精确闹钟响时进程可能已被 ROM 杀掉，registerReceiver 收不到。
+          ACTION_FIRE 是自家广播，无需 exported：Intent(context, cls) 构造时显式
+          component 已限定目标，外部应用无权也没有理由触发这条 action。
+        -->
+        <receiver
+            android:name="com.autoscript.shell.AlarmReceiver"
+            android:directBootAware="false"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.autoscript.shell.action.ALARM_FIRE" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+          开机接收器（§8.6 重启后排期重建）：与 AlarmReceiver 同一"静态注册 + 无判断"纪律。
+          exported=false：BOOT_COMPLETED 是系统保护广播，第三方发不进来。
+        -->
+        <receiver
+            android:name="com.autoscript.shell.BootReceiver"
+            android:directBootAware="false"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+          保活前台服务（§8.7 specialUse FGS：`onCreate` 即起、无超时）：
+          - **specialUse + PROPERTY_SPECIAL_USE_FGS_SUBTYPE**：自动化没有贴切的官方类型，
+            specialUse 是唯一能如实描述且不受 6h 超时限制的（API35 普通 FGS 有超时）。
+            subtype 值 `automation` 是 Play 审核要看的说明（"为什么需要长期前台"）。
+          - exported=false：服务只由本应用 startForegroundService 拉起，
+            外部应用没有理由也没有能力绑定它（onBind 恒 null）。
+          - foregroundServiceType 必须与代码侧 startForeground 的第三个参数一致
+            （API 34+ 两处不一致会抛 MissingForegroundServiceTypeException）。
+        -->
+        <service
+            android:name="com.autoscript.shell.AutoScriptForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="automation" />
+        </service>
+
+        <!--
+          投屏前台服务（§9.2 MediaProjection 会话）：**独立于保活服务**。
+          - foregroundServiceType 必须是 mediaProjection：API 34+ 要求开投影之前已有该类型的
+            前台服务在跑；
+          - **拆成两条服务的理由是生命周期独立，不是"类型互斥"**：FGS type 是**位掩码**，
+            一个服务同时声明/启动多种类型（`TYPE_MEDIA_PROJECTION or TYPE_SPECIAL_USE`）是合法的。
+            真正的理由：投屏随一次用户同意在跑、保活随脚本运行在跑 —— 并成一个服务后，
+            用户从通知栏停掉投屏会顺手把正在跑脚本的保活前台也撤掉；
+          - exported=false：只由本应用 startForegroundService 拉起。
+        -->
+        <service
+            android:name="com.autoscript.shell.ProjectionForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+    </application>
+</manifest>

@@ -1,0 +1,303 @@
+- [Follow skill instructions exactly](feedback_follow_skill_instructions.md) {always} — never abbreviate or skip steps in skills, even when output feels verbose
+- [Depersonalize memory content](feedback_depersonalize_memory.md) — frame saved memory as preferences/behaviors, not personal traits about the user (body + slug)
+- [Chart neighbour contrast](feedback_chart_neighbour_contrast.md) — categorical charts: adjacent-segment contrast beats even hue spreading; colour by sorted position, not fixed per-category hue
+- [Default cursor on non-interactive text](feedback_default_cursor_noninteractive.md) — brand wordmarks/labels use cursor:default (not I-beam/pointer); don't make decorative wordmarks clickable unless asked
+- [Fix failing skills](feedback_fix_skills.md) {always} — fix the skill definition instead of working around failures manually
+- [Reproduce tool failures early](feedback_reproduce_tool_failures_early.md) — when an external tool keeps failing through code-side fixes, inspect the real artifact + run the real command instead of theorizing
+- [Find a signal before proposing a fix](feedback_verify_gui_via_repro.md) — can't observe it? read the log or build a repro; never deploy-and-ask
+- [No unprompted skill edits](feedback_no_unprompted_skill_edits.md) — don't rewrite a working skill's guidance unasked; fixing applies when a skill fails during use
+- [Encode the determined answer](feedback_encode_the_determined_answer.md) — a skill asking what the file's path already decides: name the determinant, then encode it rather than answering again next run
+- [Codify conventions as single rules](feedback_codify_conventions_as_single_rules.md) — one unambiguous rule, no "or Y is also fine" escape hatch; sweep artifacts across repos, ship a detection command
+- [Glob safety for numeric filenames](feedback_glob_safety_windows.md) — `hex_4*.png` matches hex_40, hex_400, AND hex_441; use explicit ranges
+- [GitHub identity](user_github.md) — login is `AnotherSava`; distinct from git author `Oleg Savelyev`
+- [Prefer loud errors to silent fallback](feedback_loud_errors.md) {always} — surface failures in UI + log; never silently degrade; show status on the active view, prefer truthful "retrying" over a timeout that fakes a terminal result
+- [No defensive fallbacks](feedback_no_defensive_fallbacks.md) {always} — never substitute a plausible value for one you don't have; a gap keeps the wider answer or throws
+- [Eliminate the bug class, don't patch paths](feedback_eliminate_bug_class.md) — a bug recurring after a targeted patch means wrong altitude; remove the structural cause (e.g. push→pull) not the trigger path
+- [Fix the code, don't tell the user to rearrange their files](feedback_fix_the_code_not_the_layout.md) — a real layout that defeats a feature is a defect in it, not a caveat plus a manual workaround
+- [Pre-push hook rejects unsigned + Claude trailers](reference_push_hook.md) — resign ancestors with `git rebase --exec` before first push
+- [Multiline commit messages via -m flags](feedback_commit_message_m_flags.md) — use repeatable `git commit -m … -m …`, not PowerShell here-strings; Git Bash leaks `@'…'@` literally
+- [Can't pipe into heredoc-python](feedback_heredoc_python_stdin.md) — `cmd | python <<'EOF'` loses the pipe (heredoc overrides stdin, becomes the program); write to a temp file + read sys.argv instead
+- [Attribution style for inherited projects](feedback_attribution_style.md) — keep original LICENSE; "Initially based on…" in `docs/index.md` only
+- [Plan file timestamp format and lifecycle](feedback_plan_timestamp_format.md) — `docs/plans/YYYY-MM-DD_HH-MM-<slug>.md`; move to `docs/plans/completed/` after execution
+- [Claude dotfiles repo](reference_claude_dotfiles_repo.md) — ~/.claude/ + global git files symlinked from a shared repo; edits are version-controlled there
+- [macOS Claude Code daily re-login](macos_claude_code_daily_relogin.md) — keychain OAuth refresh bug forces /login ~daily; Windows plain-file creds unaffected; re-login / "Always Allow"
+- [Verify Node/platform fixes against official docs](feedback_verify_node_platform_docs.md) — check DEP list + child_process docs before defaulting to Stack Overflow workarounds
+- [Per-project plugin scoping](feedback_per_project_plugin_scoping.md) — globally enabled plugins bloat every session's context; prefer project-local settings for niche plugins
+- [Verify unpushed before rewriting history](feedback_verify_unpushed_before_rewrite.md) — check `git log @{upstream}..HEAD` before amending non-HEAD or rebasing; don't conflate "I have unpushed commits" with "recent history is rewritable"
+- [UI text sentence case](feedback_sentence_case_ui.md) — default to sentence case for user-facing UI labels; reserve Title Case for proper nouns and acronyms
+- [Pixel-precise CSS segmented bars](feedback_pixel_precise_css_segments.md) — repeating linear-gradient + overlay .fill div auto-retiles on resize with zero JS
+- [Tauri drag regions don't propagate through overlapping children](feedback_tauri_drag_region_stacking.md) — absolute-positioned overlays intercept drag unless tagged or pointer-events:none
+- [Warp cursor on drag clamp](feedback_drag_clamp_cursor_warp.md) — when a clamp pulls a drag-tracked element back, warp the cursor too to avoid an overshoot dead zone
+- [Run verification commands myself](feedback_user_run_commands_bang_prefix.md) — invoke `deploy`/`build`/`test` via Skill or Bash; never ask the user to run them
+- [Clean up safety backups proactively](feedback_clean_up_backups.md) — delete `*.bak` files/dirs once the new state is verified; don't leave them lingering
+- [Toolbox image-opt reference](reference_toolbox_image_opt.md) — canonical WebP/AVIF settings (method=6, quality=60); check toolbox before deriving fresh params
+- [Notion image format](reference_notion_image_format.md) — Notion-bound images are WebP, never AVIF; AVIF stores fine but shows no card/gallery thumbnail
+- [Recover context from jsonl logs](reference_recover_context_from_jsonl.md) — after forced /clear, parse `~/.claude/projects/<id>/*.jsonl` to reconstruct prior session
+- [Ship the ladder, not the goal](feedback_ship_the_ladder.md) — a spec's stated goal is the last rung; decompose into independently shippable layers and ship those
+- [Hold the stated objective](feedback_hold_the_stated_objective.md) — don't restate the goal weaker or call it optional once a fix exists; audit framing inherited from another agent
+- [No premature abstraction](feedback_no_premature_abstraction.md) — don't build interfaces/registries until 2-3 concrete instances reveal the pattern
+- [Ask before keeping for backcompat](feedback_ask_before_backcompat.md) — internal symbols going unused → ask the user before silently preserving "for backwards compatibility"
+- [CSS variant classes, not base-class overrides](feedback_css_variant_classes_not_overrides.md) — base class holds layout-agnostic styles; each view declares its own variant class with grid/flex shape
+- [No scratch paths in committed code](feedback_no_scratch_paths_in_committed_code.md) — committed docs/comments must not reference gitignored `tmp/`, `scratch/`, etc.; promote the file or rewrite the prose
+- [Verify log timing before transcript-based detection](feedback_verify_log_timing.md) — empirically check writer flush behavior; "unresolved X" probes fail silently if the writer buffers
+- [No bluffing external UIs or local internals](feedback_no_bluffing_external_uis.md) {always} — investigate (WebSearch or Bash/Read) before answering; don't guess at dashboards, hook timing, file contents
+- [Honor concrete example](feedback_honor_concrete_example.md) {always} — implement the user's literal example; ask before substituting a more general rule
+- [Reject what was proposed](feedback_reject_what_was_proposed.md) — restate the invariant you are about to refuse, then run the governing test on it; a version floor is not a currency check
+- [Removal scopes to the region](feedback_removal_scopes_to_the_region.md) {always} — "remove X from region R" means R; enumerate the region and ask what stays, don't delete X and wait
+- [Discuss before rewriting deliberate behavior](feedback_discuss_before_rewriting_design.md) {always} — don't rewrite considered design off a single offhand comment; propose, preview, confirm first
+- [A "why" question is not a doc request](feedback_why_question_is_not_a_doc_request.md) {always} — answer in chat and wait; writing the rationale into a file mid-disagreement entrenches a design being questioned
+- [Resolve symlinks before editing](feedback_resolve_symlinks_before_editing.md) — Write/Edit fail on symlinks; `readlink` first for anything under `~/.claude/`
+- [Match visuals by tracing, not memory](feedback_match_visual_by_tracing.md) — reproduce an icon/logo/reference by pixel-overlay tracing + iteration; see [[icon-tracing-pixel-overlay]] learning
+- [Don't cache cheap derivations](feedback_no_cache_cheap_derivations.md) — use plain @property for cheap derived values; reserve @cached_property for genuinely expensive computation
+- [Edit replace_all scope safety](feedback_edit_replace_all_scope.md) — replace_all is only safe when matches share indentation/scope; multi-line new_string will mis-indent across different blocks
+- [Side-panel actions refresh, don't navigate](feedback_actions_refresh_not_navigate.md) — explicit clicks navigate the host page; action consequences refresh in place to preserve user context
+- [Store raw data, derive display fields](feedback_store_raw_derive_display.md) — persist full/rich data; truncate or compute booleans at display time, not storage time
+- [Don't state assumptions as facts](feedback_assumptions_vs_facts.md) — label inferences explicitly, including one borrowed from a tool's own error text; verify before presenting a cause as a conclusion
+- [Stash-pop sides flipped](feedback_stash_pop_conflict_sides.md) — `--ours` = post-pull tree, `--theirs` = stash; checkout from a named ref when unsure
+- [Migrate, don't degrade persistence](feedback_migrate_dont_degrade_persistence.md) — fix stale persisted data with a one-time cleanup; don't switch compute-once/first-write-wins into recompute-every-time
+- [Fold by visual volume, not line count](feedback_fold_by_visual_volume.md) — budget folds by lines AND chars; expand control on its own line
+- [No unsolicited past-data fixes](feedback_no_unsolicited_data_fixes.md) {always} — fix going-forward code only; don't migrate stale data unasked or judge a feature by older records; fix a one-time import's defect in the data
+- [Check the source before deriving](feedback_check_the_source_before_deriving.md) — before writing a computed value over stored data, check whether the system that imported it already holds the right one
+- [Verify the symptom, not a proxy](feedback_verify_symptom_not_proxy.md) — confirm the symptom changed under the user's reported conditions (e.g. reboot), not a proxy signal or convenient test scenario
+- [Explicit keywords over positional defaults in APIs](feedback_api_explicit_over_positional.md) — context-dependent params are named keywords; make invalid chains fail by type; drop create() when chain ends are statically known
+- [Place metadata by content ownership](feedback_place_metadata_by_content.md) — product-describing files live next to the artifact they describe (cws-publish.json by manifest.json), not in .claude/
+- [Probe before declaring infeasible](feedback_probe_before_infeasible.md) — verify a data-driven feature is impossible by inspecting the runtime/library/data before asserting the gap or proposing a lesser workaround
+- [Response/writing style](feedback_response_style.md) — collection: authored text stays plain & factual; no sycophancy, don't echo the request back
+- [Overused phrases](feedback_overused_phrases.md) — live blocklist of verbal tics; the list itself is CLAUDE.md's **Overused Phrases** section, and grows as new ones surface
+- [Ask before touching local servers](feedback_ask_before_touching_servers.md) — announce when starting a dev server for verification; ask before stopping one you didn't clearly start this turn (the user may have their own)
+- [Perceptible state changes](feedback_perceptible_state_changes.md) — a hover/state change called "barely noticeable" needs a distinct shade token-swap, not a nudged brightness/opacity filter; verify visually
+- [Offer visual options](feedback_offer_visual_options.md) — for visual/UI design choices, render multiple labeled options at real target sizes on a representative bg and let the user pick
+- [No retry-poll for init races](feedback_avoid_poll_for_init_races.md) — don't mask a startup race with a poll; init producer first + one authoritative sequenced read (or a readiness barrier if wide/high-stakes)
+- [Microcopy names user-facing state](feedback_microcopy_user_facing_state.md) — tooltips/labels describe the state the user sees, not the internal/API condition ("No usage yet", not "No active window" mirroring resets_at:null)
+- [Understated UI affordances](feedback_understated_affordances.md) — small neutral icon over a bold colored pill; keep resting state muted, reserve brand color for hover/active
+- [Compact interval format](feedback_compact_interval_format.md) — elapsed time as largest unit only ("5m"/"3h"/"12d"), min "1m", no seconds, unbounded days; full spec + code
+- [Overlay legibility on artwork](feedback_overlay_legibility_on_art.md) — affordance over posters/photos: flat dark scrim + solid mark, not a spotlight gradient + translucent mark
+- [Confirm state ≠ completion glyph](feedback_confirm_state_not_completion_glyph.md) — a two-step confirm's armed state is a labeled CTA ("＋ Add" pill), not a ✓ that reads as already-done
+- [Never blind-splice a file region](feedback_no_blind_splice.md) {always} — read what lies between the anchors first; marker/index splices silently delete unrelated code with no error at edit time
+- [Find the override before stacking a setting](feedback_check_overrides_first.md) — a global setting that looks ignored is usually cancelled by a local rule; remove that rule instead of adding a redundant copy
+- [Specific, not categorical](feedback_specific_not_categorical.md) — a generated description must describe the item; a category statement repeats down the list or restates the name
+- [Fetch when history confuses](feedback_fetch_when_history_confuses.md) — local refs look exhaustive but exclude unfetched remote commits; `git fetch` before theorising about missing work
+- [Terminal width detection](reference_terminal_width_detection.md) — import `skills/shared/terminal_width.py`; every obvious probe answers 80, the real width comes off the nearest ancestor process's tty (PowerShell tool on Windows)
+- [Run the other platform's branch](feedback_cross_platform_scripts.md) — platform-branching scripts are tested only on the authoring OS; run the other branch, don't ship a print-only stub
+- [Memory scope by reuse, not origin](feedback_memory_scope_default_global.md) — "it came up here" doesn't make it project-scoped; test reuse in another repo, split mixed findings
+- [Branch features only a reporter can validate](feedback_branch_for_external_validation.md) — externally-verifiable feature goes on its own branch to test; unrelated bugs found on the way ship to main
+- [Draft external-facing text short](feedback_draft_external_text_short.md) — issue replies/PR bodies lead with the actionable thing; park secondary questions for a follow-up
+- [Overwatch needs a non-ViewSonic display](overwatch_needs_non_viewsonic_display.md) — 0xE0070100 in single-display mode: DXGI reports 0 modes for that panel; read the game log, keep the LG on
+- [Off state recedes, on state is plain](feedback_off_state_recedes.md) — parallel controls are one species; ON copies its always-on sibling, OFF dims the whole group (no colour, no strike-through)
+- [No back-compat for unshipped formats](feedback_no_unshipped_back_compat.md) — a shim for a format that never left this machine is dead code plus a false public promise; verify it shipped first
+- [Timezone is not a location](feedback_timezone_is_not_a_location.md) — an IANA zone spans half a continent; never render it where a place belongs, never infer a city from it
+- [Report time in the user's zone](feedback_time_in_user_timezone.md) — America/Los_Angeles (PDT/PST); convert server/UTC timestamps before quoting, and give `17:26 PDT` rather than "tonight"
+- [No negative from a partial probe](feedback_no_negative_from_partial_probe.md) — report which endpoints you tested and what they returned, not that the thing is impossible
+- [Check the network exists](feedback_check_the_network_exists.md) — a feature needing other users is worthless at launch; ask what it does with one user
+- [Rename the control, do not invert it](feedback_rename_dont_invert.md) — when a mechanism can only express one direction, name the control for what it does; no inverted wiring behind a label
+- [No manufactured distinctions](feedback_no_manufactured_distinctions.md) — don't invent a state, filter option or button the source doesn't require; fold optional actions into the routine one
+- [Validate edits to self-gating files](feedback_validate_self_gating_edits.md) — blocking hooks/git hooks/rc files: edit a temp copy, run the configured commands, then copy over; valid syntax ≠ working command
+- [spctl --assess blocks on a password dialog](macos_spctl_assess_blocks.md) — macOS 26 prompts via Touch ID and hangs subagents; use codesign/xattr instead, and ban prompt-raising commands by name
+- [Compare downsides to current state](feedback_compare_to_current_state.md) — judge a change against what ships today, not an ideal baseline; separate regressions from unchanged and improved
+- [Guard the input, not the output](feedback_guard_the_input_not_the_output.md) — a check after a transformation can't see what was missing before it; delete a guard to prove it does anything
+- [Re-read the whole procedure](feedback_reread_the_whole_procedure.md) — one moved file falsifies several steps; step-N's output is often step-M's baseline, so patching the flagged line alone breaks the comparison
+- [State an enforcement's reach](feedback_state_the_enforcement_reach.md) {always} — never conclude more broadly than the check you cite delivers; name what it cannot see, since that boundary is permanent
+- [Read the control point](feedback_read_the_control_point.md) {always} — read what gates an action before claiming nothing does; anchor new checks on that list
+- [A mirror carries the exceptions](feedback_mirror_carries_the_exceptions.md) — a rule's short form carries its carve-outs or it reads as absolute
+- [Rehearsals must not mimic the real signal](feedback_rehearsal_must_not_mimic.md) — a test must be unmistakable in the part read first (subject line), and must not consume the real alert's rate limit
+- [Name with a metaphor in a shared namespace](feedback_name_with_metaphor.md) — a vivid name is safer than a category word; nobody accidentally picks a metaphor, and `ingress` is already Docker Swarm's
+- [Local deploys come with a URL](feedback_local_deploy_give_url.md) — reporting a site runs locally without its address isn't a report; give scheme+host+port+path as a markdown link, never a bare URL, link the page that matters, and say whether it's still up
+- [Contribution ≠ mitigation](feedback_contribution_vs_mitigation.md) — label an upstream bug report/PR comment as helping the project; never list it under "what to do" about the user's own problem
+- [Guard input must survive the event](guard_input_must_survive_the_event.md) — a teardown guard can't key on a live-process signal; test an `unknown → permit` fallback against a *known* owner
+- [Sync watermark matches append order](sync_watermark_matches_append_order.md) — gate replication on an append `seq`, not event time, unless one sequential writer guarantees monotonic timestamps
+- [Model for the reader](feedback_model_for_the_reader.md) — enumerate a field only if the app computes on it; normalise an entity only if a screen reads it that way
+- [Track the plan in the repo](feedback_track_the_plan_in_repo.md) — multi-session work gets a living `docs/plan.md`, with `[x]` verified distinguished from `[~]` unverified
+- [Don't screenshot an openable page](feedback_dont_screenshot_openable_pages.md) — hand over the URL instead; screenshot only when they can't look (server down, not a page, asked for one)
+- [Cite the source, not the count](feedback_cite_the_source_not_the_count.md) — a document quoting a number that tracks a changing set is wrong on a schedule; cite how to read it
+- [Ask where the key must travel](feedback_encryption_key_travel.md) — encryption that sends a broad decryption key somewhere worse than the data is a net loss; trace every reader first
+- [Uncommitted is not delivered](feedback_uncommitted_is_not_delivered.md) — check `HEAD` and the upstream ref, not the file; a symlinked tool reaches other machines only when pushed
+- [A sanitised value is not evidence](feedback_sanitised_value_is_not_evidence.md) — clamping for one consumer blinds the guard reading the same variable; give the detector its own
+- [Surface the gap, don't fill it](feedback_surface_the_gap_dont_fill_it.md) {always} — never auto-fill a field a human must vouch for; leave it null, mark it, fill by hand
+- [Widen what a human dismisses](feedback_widen_what_a_human_dismisses.md) — a suggestion they can dismiss for good is tuned for coverage; a wrong one costs one click, one never made is unreachable
+- [A glyph, not capitals](feedback_glyph_not_caps.md) — caps inside grey text still read grey; use an icon carrying its own colour — but recolour an element already there before adding one
+- [Status colour vs the page](feedback_status_colour_vs_page.md) — a tinted badge passes ink contrast and is still invisible; measure the fill against the page too (1.09:1), fill it solid with inverting ink
+- [Re-read the lead after appending](feedback_reread_the_lead_after_appending.md) — an appended correction is true while the opening sentence it sits under has silently gone false
+- [Verify at the layer the user sees](feedback_verify_at_the_user_visible_layer.md) {always} — your write succeeding at every layer you own is not the outcome; read the value at the last consumer before saying it works
+- [Assert the syntax, not the spelling](feedback_assert_the_syntax_not_the_spelling.md) — an absence check must match a directive; the file's own warning against the thing contains the word, and a probe reporting an absence runs against a known positive first
+- [Don't re-check a known answer](feedback_dont_recheck_known_answers.md) — cite the earlier probe's result with its scope; re-run only if something changed that could change it
+- [ASCII paths, ordering in the manifest](feedback_ascii_repo_paths.md) — transliterate committed/served paths, keep the heading in its own script; no numeric filename prefixes
+- [Indicators must not over-claim certainty](feedback_indicator_certainty.md) — healthy/green needs confirmed evidence; unconfirmed gets its own pending rung, never green (false +) nor off (false −)
+- [Ask alongside, not before](feedback_ask_alongside_not_before.md) — don't gate a verified fix on a question whose answer wouldn't change what you build; ship it and ask in one message
+- [Match the manual shape](feedback_match_the_manual_shape.md) — automating what the user does by hand: invoke their own wrapper/function, not the binary with flags you picked; a lean equivalent drops the part they wanted
+- [Ask at first use](feedback_ask_at_first_use.md) — default an allowlist empty and design the ask, don't ship a config field; record the answer, and raise the prompt where it can actually be seen
+- [Circulate the document](feedback_circulate_the_document.md) — send the path, not a hand-typed restatement; and read the document before acting on one you receive — a paraphrase loses fidelity invisibly, carrying the original's authority
+- [Extend what you already built](feedback_extend_what_you_built.md) — before saying "can't", check the tool you just wrote / the API you already call; the limit is often real only for the path you're on
+- [A probe must not perturb what it measures](feedback_probe_must_not_perturb.md) — if a fast answer could mean "already there" or "asking made it happen", it is not evidence; check for a warm cache from an earlier probe
+- [Detach a wrapper that spawns a survivor](feedback_detach_long_wrappers.md) — nohup + disown, never a foreground call piped to tail; a task-kill takes the whole process group, spawned server included
+- [Drift-proof doc anchors](feedback_drift_proof_doc_anchors.md) — anchor a range on its stable end and let it run open ("X onward"); a line number or today's last item reads exhaustive after it stops being
+- [Derive, don't mirror](feedback_derive_dont_mirror.md) — before fixing when stored state is committed or synced, ask whether it's derivable and whether anything reads it
+- [Config field fits its family](feedback_config_field_fits_its_family.md) — copy the siblings' placement and on/off idiom; split a default by build channel, since yours is a stranger's surprise
+- [No personal data in examples](feedback_no_personal_data_in_examples.md) — placeholders, errors, docs and fixtures never reuse the user's own data; use a public place's
+- [Icon-scale colour separation](feedback_icon_colour_separation.md) — adjacent steps of a small scale separate on hue not shade, away from the opposite pole; render candidates at final size
+- [Scratch lives in the project's tmp/](feedback_scratch_lives_in_project_tmp.md) {always} — file tools can't read $TEMP back, so previews and contact sheets go in the repo's gitignored tmp/
+- [A subagent gets its own scratch dir](feedback_subagent_gets_its_own_scratch.md) — name tmp/<label>/ and forbid deleting anything else; "delete your scratch in tmp/" got the whole shared tmp/ rm -rf'd
+- [Audit existing instances](feedback_audit_existing_instances.md) — a skill's rules reach a repo only on scaffolding day; re-check an older one, and verify the deploy not the source
+- [Read-only review, then delete](feedback_read_only_review_loop.md) — collect findings with no edits; answer them by removing something, not by adding a gate
+- [Telegram has no send confirmation](telegram_no_send_confirmation.md) — bots cannot read their own sent messages; duplicate-on-timeout is mitigable, never eliminable
+- [5h resets_at jitters +/-1min](usage_five_hour_resets_at_jitter.md) — never use it as a reset signal; detect a reset by a percentage drop
+- [Peer register, not support](feedback_peer_register_not_support.md) — write to another dev as a peer, not support-to-user; four concrete swaps
+- [Use the tool you built](feedback_use_the_tool_you_built.md) — make the new instrument the ask, not a fallback; undo hand-done work so the tested path runs it instead
+- [A resolution is not a fix](feedback_a_resolution_is_not_a_fix.md) {always} — "next time I should X" reaches no later session; change the message, skill or gate it will read at that decision
+- [Sort keys live in metadata, not the name](feedback_sort_key_not_in_identifier.md) — an ordering baked into a filename costs a mass rename to change or extend; use a field
+- [Keep your half of the task](feedback_keep_your_half.md) {always} — hand back only what needs a human; reading the log and saying what it shows stays mine
+- [Do the prerequisite](feedback_do_the_prerequisite.md) {always} — an outcome implies the one step it cannot be reached without; do it and say so, don't ask the order
+- [Message a sibling agent](peer_messaging.md) {always} — invoke the `peer` skill before finding or messaging another session; no approval needed, but never send one just to chat, confirm or thank
+- [A shepherd /herd or /fold brief carries standing approval](feedback_herd_brief_standing_approval.md) {always} — the verified shepherd on either machine may have a session commit and push unless flagged; never deploy, publish, release or windows
+- [Rules without dated stories](feedback_rules_without_dated_stories.md) — consolidating rule docs: each rule plus a one-clause reason; drop dated "real case" narratives
+- [Verify the conclusion, not the quotes](feedback_verify_peer_conclusions.md) {always} — a peer's evidence and its inference fail independently; re-derive it
+- [Dashboard owns session names](feedback_dashboard_owns_session_names.md) — a `claude` wrapper sets behaviour, never `--name` or a title of its own; forwarding the dashboard's is fine
+- [Sweep the old wording](feedback_sweep_the_old_wording.md) — retiring a rule: grep the old behaviour's words, not the new rule's, then check the lists and gate enumerations that encode it with no words at all
+- [Guard on the version, not the artifact](feedback_guard_on_version_not_artifact.md) — a tool reading a format defined elsewhere checks the adopted version, not whether the old artifact is still there; sniffing it rots at the next migration
+- [Lead with the rule, not the value](feedback_lead_with_the_rule.md) — a request naming a value, answered with a rule: say the rule in the FIRST sentence or the number reads as hardcoded
+- [A threshold serves a decision](feedback_threshold_serves_the_decision.md) — derive it from the question it answers, defend it with the gap between the classes it separates; a new signal widens a match, never overturns one
+- [Read upward from the match](feedback_read_upward_from_the_match.md) — a grep shows what follows a definition, never what precedes it; read above it before calling a value unexplained or a list unaudited
+- [Mark the container, not every item](feedback_mark_the_container_not_every_item.md) — a scope marker says where the work must happen, not that every item inside is bound; don't withhold it because one part is portable
+- [Show the artifact with the ask](feedback_show_the_artifact_with_the_ask.md) — a choice between specific artifacts gets the passage that decides each, not only your one-line reading of them
+- [Build the variant sheet, don't iterate](feedback_variant_sheet_for_visual_choices.md) — second tweak to a colour/spacing means one HTML page of every candidate in real context, not another deploy
+- [A fixture must exceed the cap](feedback_fixture_must_exceed_the_cap.md) — sized below a threshold it never reaches the branch and still reports success; count the caps before picking the size
+- [Break the subject to prove the test](feedback_break_the_subject_to_prove_the_test.md) — a green suite proves nothing until a deliberate break fails specific cases; the silent ones aren't testing what they name
+- [Both sides of a comparison](feedback_comparison_you_supply_both_sides.md) — supply both and it has stopped comparing; a term removed for wrong units gets relocated, never dropped
+- [Drive the transition in tests](feedback_drive_the_transition_in_tests.md) — constructing the object at the state under test leaves the read field at its default, which is usually the value that hides the bug
+- [User GitHub account](user_github_account.md) — handle is `AnotherSava`; use to filter "my repos" vs third-party clones
+- [One session per folder](user_one_session_per_folder.md) — never two Claude Code sessions in one folder, no --fork-session; a second one is a fault
+- [Where supplied screenshots land](user_screenshot_location.md) {always} — "see the screenshot" with nothing attached means the newest PNG in `~/Desktop`, or `~/CropStage` on Windows; phone shots arrive by Taildrop in `~/Downloads`
+- [Russian keyboard layout](user_russian_keyboard_layout.md) {always} — a lone Cyrillic letter is the Latin key it sits on: "н" is "y", a yes
+- [Windows apps go in C:\Programs](user_windows_install_location.md) — install apps on the Windows desktop to `C:\Programs\<App>`: pass the installer's directory property, and ask first when it takes none
+- [Memos go through the wrapper and the skill](user_memo_access_paths.md) — `memo` only adds a memo or shows the backlog, everything else comes via `/memo` except `ready`, which `/refine` runs; `memos.py` is never typed by hand, so weight wrapper and SKILL.md over CLI ergonomics
+- [Always report images with a contact sheet](feedback_image_report_always.md) — reporting anything about screenshots means building the HTML sheet with the `docs-screenshot` skill and linking it; prose and transcript images are not substitutes
+- [Post-iteration cleanup audit](feedback_post_iteration_cleanup.md) {always} — before committing after a debug/optimize session, remove changes from disproven theories; don't leave cruft
+- [Verify before justifying legacy behavior](feedback_verify_before_justifying.md) — if explaining why old code/docs exist (especially defending keeping it), check the source before speculating; defensive guesses preserve cruft
+- [Captured the lesson, drop the code](feedback_research_to_production_cleanup.md) — when research code transitions to production, delete helpers whose rationale lives in docs; the memory that replaces a retired tool keeps the claim, not the apparatus
+- [No permanent surface for one-time tasks](feedback_no_permanent_logic_for_one_time.md) {always} — do one-offs (backfills, migrations, seeding) as throwaway scripts; no flag, helper, export or UI control kept for a single run
+- [Delete the copy, don't reconcile it](feedback_delete_the_copy_dont_reconcile.md) {always} — one value in two places: delete a copy, never add a comparator; then assert what replaced it
+- [Make the state settable, not a viewer](feedback_make_the_state_settable.md) — expose the input a view depends on; never build a scaffold that imitates the state
+- [Stay silent on user `!` commands](feedback_silent_on_bash_input.md) {always} — a bare `!`/bash-input result is the user's own action; return control immediately, no analysis or "looks good" filler, unless they ask
+- [Fix bugs at the source, not in callers](feedback_fix_at_source.md) {always} — a bug in code I can modify, vendored copies included, is fixed there, not worked around or suppressed
+- [Cover the unrecoverable cases](feedback_cover_the_unrecoverable_cases.md) — a kept copy or undo record is judged by which cases it reaches, ranked by the cost of redoing each; at one caller of a shared step it covers only that caller
+- [Generalize global skills, don't fork project-local](feedback_generalize_global_skills.md) — name collisions load the wrong SKILL body; but a skill whose domain IS one project belongs in its repo
+- [Recipes over one universal procedure](feedback_recipes_over_universal_procedure.md) — a skill serving varied stacks gets per-case recipes picked by an early step
+- [Check for a live sibling session](feedback_check_live_sibling_session.md) {always} — a question about another project likely belongs to its live session; route it there (the `peer` skill) and check its `git status` before editing
+- [Native dialogs render plain text — no clickable links](feedback_native_dialogs_no_links.md) — `tauri-plugin-dialog`/MessageBox/NSAlert can't embed `<a>`; build a custom Tauri webview window for About-style content with links
+- [About dialogs describe WHAT, not HOW](feedback_about_what_not_how.md) — About copy stays declarative ("Each session keeps a history"), not action-prescriptive ("Double-click to open")
+- [Review on the local server](feedback_review_on_the_local_server.md) — hand over the running dev server's URL; never publish to production just so the user can look at a change
+- [QR page for another device's link](feedback_qr_for_other_device_links.md) — a link meant for the phone or iPad also goes over as a published QR page; the user does not type URLs there
+- [Run the script, not the skill](feedback_deploy_script_not_skill.md) — once configured, run `bash scripts/<verb>.sh` directly for deploy/build/cleanup/publish; Skill is for first-time setup; a new shell fn needs a restart
+- [Use Doppler for secrets](feedback_doppler_secrets.md) {always} — **invoke `/doppler` before planning where a secret lives or writing any `doppler` command**; all 10 projects are taken, so a new app gets a shard config
+- [Text-control affordances](feedback_no_underline_links.md) — strip resting underlines; shape carries meaning (link=hover-underline for WCAG 1.4.1, toggle=chevron, action=`+`, unselected option=soft-fill hover, all icon/pill not underline; button labels unselectable; a button whose content is replaced keeps one size; text buttons on a page share one height; confirm only what cannot be undone on the spot)
+- [Private references](refs-private.secret.md) {always} — encrypted (transcrypt); coordinates for ad-hoc third-party credentials Claude uses — read it when a task needs one (decrypted locally; opaque without the key)
+- [Grep must survive markdown emphasis](feedback_grep_markdown_emphasis.md) — `grep "Node 22"` misses `Node **22 LTS**`; sweep with a separator-tolerant pattern and search concepts, not just the phrase
+- [Check a destination is not published](feedback_check_destination_visibility.md) {always} — check `gh repo view --json isPrivate` and `git check-ignore` first; redact live data, and weigh encrypting security-risk detail even when private
+- [Reword before allowlisting](feedback_reword_before_allowlisting.md) — a blocking privacy-scan finding: reword the text first; the allow-list entry is the last resort
+- [Rotate, don't abandon](feedback_rotate_dont_abandon.md) — a leaked credential makes one value worthless, not the access; propose replacing it, say what survives, verify the old one is dead
+- [Fork rather than carry patches](feedback_fork_over_carried_patches.md) — once a local patch to a third-party clone outlives its session, fork and branch it; a pull or reinstall drops it silently
+- [PR goes up with its issue](feedback_pr_with_the_issue.md) — a fix already written goes up as a PR right after its issue; don't wait for the maintainer's reply
+- [Never dump a secret-bearing config section](feedback_never_dump_secret_bearing_config.md) {always} — to check a setting, print only the named keys or masked values; a printed notifications block once leaked a bot token
+- [Classify a dumped secret file first](feedback_classify_before_rotating.md) — committed coordinates need no rotation or scrub; measure reach first
+- ["Not run" must not look like "passed"](feedback_not_run_is_not_pass.md) {always} — a check that can't tell success from never-ran turns an open problem into a closed-looking one; probe the precondition, assert the artifact, print NOT COVERED
+- [Exempt the safe value](feedback_exempt_the_safe_value.md) — a gate for a mandatory step enumerates what it exempts, never what triggers it, so an unknown value still takes the step
+- [A contradiction is the finding](feedback_contradiction_is_the_finding.md) — two instruments disagreeing names the next command; test the subject, don't re-run the liar
+- [Reproduce infra locally before asking](feedback_reproduce_infra_locally_before_asking.md) — a versioned binary plus a topology you can recreate is measurable here; don't ask to touch production for it
+- [Sampling a level misses an edge](feedback_sample_level_miss_edge.md) — polling "is it in state X" can't catch "did X happen"; a shorter interval narrows the blind window and never closes it — get an event, or state the limit
+- [Startup is not a poll](feedback_startup_is_not_a_poll.md) — a startup-only concern gets bounded retry-until-*answered*, not a timer; count the recurrence before defending it, and check what the "cheap" gate calls
+- [Check where it is consumed](feedback_check_where_it_is_consumed.md) — a session-start assertion is blind for the whole session; put a precondition check on the action that needs it
+- [Cache lives with what it caches](feedback_cache_lives_with_what_it_caches.md) — store derived data with its subject, not with the producer; the next consumer starts warm
+- [Reversible edit, not backup-and-restore](feedback_reversible_over_backup.md) — temp file mutations for a check: self-inverse sed; backups collide on basename and zsh `$var` in a for-list silently no-ops
+- [A probe command still writes](feedback_probe_command_still_writes.md) — re-running something to read its output performs every write it does; empty input made one re-render blank a full cache
+- [A settled design means build it](feedback_settled_design_means_build_it.md) — don't record the decision and resume the in-flight commit; pause the workflow, build it, then commit
+- [Write the procedure to find the missing artifact](feedback_write_the_procedure.md) — review asks "is this right", a runbook asks "does this exist"; run the commands a doc quotes rather than predicting their output
+- [No guessed facts](feedback_no_guessed_facts.md) {always} — don't state a guessed URL/path or capability claim as known, or widen a supplied fact; verify or flag it; record a cause only once research confirms it
+- [Cheap verification is not "unverified"](feedback_cheap_verification_is_not_unverified.md) — a public dataset or endpoint one fetch away gets fetched, and a behaviour one before/after reading away gets measured, not recorded as doubt nobody returns to
+- [Report the divergence](feedback_report_the_divergence.md) {always} — when what you shipped differs from what was approved, say so beside the outcome
+- [Measure the composite](feedback_measure_the_composite.md) — a measured unit times an assumed count is not a measurement; observe the whole from outside
+- [Measure what the optimisation serves](feedback_measure_what_the_optimisation_serves.md) — justify it by the size of the data it operates on, never the mechanism; an empty store with no writer saves nothing
+- [Dedupe before you compare](feedback_dedupe_before_you_compare.md) — a paginated source's record count isn't a count of distinct things; reduce both sides to sets on the identity key before comparing or reporting
+- [Read the evidence you have](feedback_read_the_evidence_you_have.md) {always} — a root cause is read, not constructed; print the output you captured and read the log the failing thing wrote before theorising
+- [Reading an email includes its attachments](feedback_read_email_means_attachments.md) — "check the original email" always means the whole message; the body alone answers a question nobody asked
+- [A verdict needs the act](feedback_verdict_needs_the_act.md) — calling something forbidden needs the command or the diff, never the author's summary verb; when the work is unreadable, ask instead of concluding
+- [Windows should never flash](feedback_no_flashing_windows.md) — no console window on the user's desktop, ever; `pythonw` + `CREATE_NO_WINDOW`, and beware the `cmd.exe` fix that undoes it
+- [Docs belong in git, data in the backup](feedback_docs_belong_in_git.md) — a file "protected by nothing" is usually mis-tiered; move it, don't widen the backup to reach it
+- [No invented rationale](feedback_no_invented_rationale.md) {always} — asked to add a rule, record the rule and its replacement; don't supply a "why" you guessed
+- [Check the limit is real](feedback_check_the_limit_is_real.md) {always} — check it isn't already handled: what the system or the acting component holds, a premise that fails here, a later step, a sibling project, a plan in docs/plans/
+- [Verify a limitation is reachable](feedback_verify_limitation_reachable.md) {always} — before reporting a gap/caveat, confirm its triggering state can occur in the flow it describes; one for an unreachable state misleads
+- [A denial is not an absence](feedback_denial_is_not_absence.md) — an auth refusal for a guessed identity can't say the host is closed; read the coordinates file's own command before reporting unreachable
+- [Live values = read the system](feedback_live_values_source_of_truth.md) {always} — rates/prices/config/deployed-state change without a commit; read the live source (DB/live page/doppler), never cite a doc snapshot as current
+- [Machine coordinates](machines-private.secret.md) {always} — encrypted (transcrypt); tailnet names and SSH logins both ways between the machines: inspect the other one yourself; never `*.local` or LAN IPs
+- [A marker must be distinct](feedback_marker_must_be_distinct.md) — a mark means something only by being unlike the others; reusing the nav marker for a notice made both meaningless
+- [Warnings lead with the instruction](feedback_warning_leads_with_instruction.md) — what to do first, why second, and the reason must be one the reader couldn't supply themselves
+- [Fix the part, not the whole](feedback_fix_the_part_not_the_whole.md) — an objection to one sentence is not licence to delete the construct around it
+- [Complexity may be self-imposed](feedback_complexity_may_be_self_imposed.md) — check a constraint is real before designing around it; judge a subagent's design against what the user actually asked for
+- [Check the record before building an observer](feedback_record_before_observer.md) — a definition phrased "after X happens" is an event the system already receives; find where it arrives before designing a poll
+- [Reserve space for async content](feedback_reserve_space_for_async_content.md) — nothing moves when a fetch fills, a mode switches or a status shows; hold the slot, anchor toggles
+- [Minimal UI chrome](feedback_minimal_ui_chrome.md) — no duplicate state signals, no field help text, no card blurbs; icon over text button; state in a badge, never a placeholder
+- [Item menus open on click, no submenus](feedback_click_menus_no_submenus.md) — no hover menus; states inline as a vertical toggle group; delete at the foot; an in-row selector may hover, fixed order
+- [Inline edit reads as the value](feedback_inline_edit_reads_as_value.md) — one-line field on a read page: aligned, border on hover/focus, saves on blur, Esc reverts, green flash
+- [Prompt messages list the items](feedback_prompt_messages_list_items.md) — at a terminal prompt: one sentence per line, items listed not counted, no script prefix
+- [Help text keeps its height](feedback_help_text_keeps_its_height.md) — a toggle's help text is the same in both states; a resizing dialog keeps its top-left fixed
+- [Long dropdowns open over a dialog](feedback_dropdown_over_dialog.md) — fixed to the window and capped to it, so the dialog never grows a second scroll bar
+- [Redrawn icons keep the original's identity](feedback_redrawn_icons_keep_identity.md) — keep the frame/facets that identify a host's component; drop only what smudges at icon size, and go bigger before going plainer
+- [Empty state names the filter](feedback_empty_state_names_the_filter.md) — say what the filter hid, never that nothing happened; "show everything" is one click away and disproves it
+- [A transient control is sticky for its mount](feedback_transient_control_sticky_for_mount.md) — hide a count-driven nav entry on arrival, never mid-interaction; render-phase state, not an effect
+- [A landing route chooses, never renders](feedback_landing_route_chooses_not_renders.md) — `/` redirects to a section; a nav told what the page rendered means that content has no URL
+- [Desktop first, phone later](feedback_desktop_first_then_phone.md) — no breakpoint tuning while the look is still moving; phone gets its own pass
+- [Deploy and publish are separate verbs](feedback_deploy_publish_separate_verbs.md) — `deploy` runs it here, `publish` ships it out; own script each, never `deploy publish`
+- [No per-prompt hooks](feedback_no_per_prompt_hooks.md) — never a hook on every prompt (worse if blocking); use an observable guideline or an on-demand check
+- [Fields earn their place, both ways](feedback_extend_schema_not_freetext.md) — data that doesn't fit gets a new field, priced honestly, not stuffed in a comment; a field no step reads yet doesn't get one
+- [Compound label hierarchy](feedback_compound_label_hierarchy.md) — a label made of several kinds of information gets a colour+weight per part, never one uniform run; a separator inside a part sits tighter than the gaps between parts
+- [Relative timestamps](feedback_relative_timestamps.md) — "3h ago" visible, stamp on hover; absolute when the ask names a precision; port `formatInterval`
+- [Report timestamps in local time](feedback_local_time_timestamps.md) — logs store UTC and these machines run hours behind it; convert before showing, or the quoted moment can't be matched to what the user saw
+- [Never weaken permissions in a subagent prompt](feedback_no_subagent_permission_bypass.md) {always} — approval for a task is never approval to disable approval gates; no `--dangerously-skip-permissions` in a subagent's instructions, ask first
+- [Route the output, don't ask for a paste](feedback_route_output_not_paste.md) {always} — a command only the user can run goes on their clipboard as a script that logs to `tmp/`; I read the log, never ask for a paste or a "done"
+- [Clipboard text for a form goes unwrapped](feedback_clipboard_text_unwrapped.md) — one line per paragraph, no markdown, when prose is copied for pasting into a web form
+- [No null-result lines](feedback_no_null_result_lines.md) {always} — leave a step out of a report when it had nothing to do; "nothing to watch" lines are noise
+- [Offer the mode switch](feedback_offer_the_mode_switch.md) — repeated classifier refusals in one task: offer switching to `manual`, not a third handed-over command; never `bypassPermissions`
+- [Fix the class, not the instance](feedback_fix_the_class_not_the_instance.md) {always} — a defect in one member of an already-enumerated set is a defect in the set; find the list and check all of it
+- [A gap in a gate is a fix, not a memo](feedback_gap_in_a_gate_is_a_fix.md) {always} — a blind spot in a check the project already runs gets that check extended; parking it re-files the same class every review
+- [Scope by location glob](feedback_scope_by_location_glob.md) — extending a check to newly found files uses location globs that also catch future files there, never a list of today's files
+- [Shared helpers need an owner](feedback_shared_resources_need_an_owner.md) — a machine-wide helper sessions start on demand gets one owner process (the dashboard), not whichever session asks first
+- [Do it, don't offer a memo](feedback_do_it_dont_offer_a_memo.md) {always} — a concrete item settleable now is done and reported on the surface being changed, offered as a fix on another; memos are for what cannot happen now
+- [A diagnosis that finds unbuilt work owes a plan](feedback_diagnosis_ends_with_a_plan.md) — "why is it like this?" answered by "never built" ends with the steps, not the findings
+- [A subagent calls the real function](feedback_subagent_calls_the_real_function.md) — never restate logic that exists as code — in a prompt, or by reading a rule's prose to prescribe a fix; run the real function against the candidate answer
+- [Don't open a sentence with code-formatted text](feedback_no_code_at_sentence_start.md) — in prose, lead with a real word; don't start a sentence or line with backtick-wrapped code when prose follows
+- [Link inside the question](feedback_link_inside_the_question.md) — a choice that needs a page opened first gets the link in the question box or plain text; the box covers the text above it
+- [Ask for the entry point](feedback_ask_for_the_entry_point.md) — can't find the surface a request names? ask how they reach it (chord, menu path, URL), not which candidate it is
+- [Commit gate contents](feedback_commit_gate_contents.md) — a repo's commit gate runs its build, lint and tests where each exists; draft from what's there, invent no linter; advisories go to Dependabot, not the gate
+- [Rate realism before hardening](feedback_realism_before_hardening.md) — a rare edge case a review found, harmless or cheap to handle by hand, is reported and gets a warning or a doc line, not code; a duplication is never such a case; an automated review-and-fix loop runs through the saved `review-auto` workflow, whose verify step rates who reaches each finding
+- [Base rate before a detector](feedback_base_rate_before_a_detector.md) — measure how often the condition already holds; a resting-state condition gets no detector, only the narrower predicate that tracks the harm
+- [Date split memos from the pickaxe](feedback_memo_split_dates_from_pickaxe.md) — v1 Path A split: recover each [x] close date with the pickaxe and offer dated done/ names
+- [Re-measure before concluding](feedback_remeasure_before_concluding.md) — shared state other sessions are changing goes stale in minutes; re-measure in the turn that states the verdict
+- [Issue replies lead with the feature](feedback_issue_reply_feature_first.md) — tell a reporter what they get, not the mechanism; a reason goes in the example or brackets
+- [Ask reporters only what they can answer](feedback_issue_reply_questions.md) — no questionnaire; scope is ours, close with "feedback and questions welcome"
+- [Amend the published comment](feedback_amend_the_published_comment.md) — a correction edits the text it corrects; a stacked follow-up leaves the wrong version as the one most people read
+- [Don't re-ask what you measured](feedback_dont_reask_what_you_measured.md) {always} — ask only about the undecided remainder, never from scratch
+- [Ask only what changes the build](feedback_ask_only_what_changes_the_build.md) — don't ask a reporter for a fact whose answer leaves the design the same
+- [Clear a provably stale blocker](feedback_clear_provably_stale_blockers.md) — state you can show is stale gets cleared by the operation itself, not refused with retry advice or waited out
+- [Minimal v1 first](feedback_minimal_v1_first.md) — design a feature's smallest end-to-end version first; enrichments go under "Later"
+- [A style rule applies forward, not backward](feedback_style_rule_no_history_sweep.md) — don't sweep existing files for a newly banned phrase, and don't offer to
+- [Don't quote a foreign heading](feedback_dont_quote_a_foreign_heading.md) — cite another repo's doc by file and fact, never heading text
+- [Clone folder matches the repo](feedback_clone_folder_matches_repo.md) — name local clones after their GitHub repo; fix a mismatch with /move-project, never relay aliasing
+- [Match the use, not the name](feedback_match_the_use_not_the_name.md) — a "does anything consume X" check must match the construct; a repo's own docs satisfy a grep for X
+- [Claude drawn at 80 columns](project_claude_80_column_frame.md) — open bug: a Claude pane at 80 cols in a wide tmux pane; read WSL `~/tmux-size.log` before resizing, record lives in the agwinterm repo
+- [Keep instrumentation while the bug is open](feedback_keep_instrumentation_while_open.md) — clean runs mean no trigger, not no bug; recommend keeping probes/hooks, never offer removal as equal
+- [Capture takes the pointer](feedback_capture_takes_the_pointer.md) — a capture script parks the pointer itself and restores it, instead of refusing; confirm the run right before it
+- [Survey a key for collisions](feedback_survey_key_uniqueness.md) — query stored data for values shared across records before matching on a field; ambiguity holds in every direction
+- [Wide tables go to an HTML page](feedback_wide_tables_as_html.md) — a findings/choice table too wide for the terminal is published as an HTML page with a Copy answer button
+- [Sort by what you show](feedback_sort_by_what_you_show.md) — a view that displays an override must order and pick "next" by it too; grep every comparator over the stored field
+- [Label example output](feedback_label_example_output.md) — illustrative output comes from the user's real data or says it is an example; a fixture's sentence shown bare reads as a finding
+- [Control names its reach](feedback_list_control_reach.md) — a multi-row action says its extent ("Copy to days below"), sits under the list it edits; cheap undo means overwrite, not guard
+- [Existing component first](feedback_existing_component_first.md) — survey existing components before hand-building a common widget; compose from the library already in use, with evidence
+- [claude-mermaid Windows bug](reference_mermaid_windows_bug.md) — plugin fails with "spawn npx ENOENT"; the fix and the plugin.json redirect workaround are in the learnings
+- [No project model pin](feedback_no_project_model_pin.md) — never pin a model in a project's .claude/settings.json; the user picks it per session, and ANTHROPIC_MODEL outranks it anyway
+- [Windows agents viewable on Windows](user_windows_agents_viewable_on_windows.md) — Windows-box agents must stay viewable from Windows Terminal; a Mac-only view (agterm-server) is a blocker
+- [agterm/agwinterm parity](feedback_agterm_agwinterm_parity.md) — before the dashboard adopts an agterm capability, check agwinterm has it; ask agwinterm for the same form
+- [A form asks only what the source lacks](feedback_form_asks_only_what_source_lacks.md) — derive and hide inputs the source supplies; a closed set is a preselected drop-down, not a text box
+- [React to failure in a loop](feedback_react_to_failure_in_a_loop.md) — hold the handle and re-check the surroundings only after a call fails, not on every pass
+- [Press the dialog yourself](feedback_press_the_dialog_yourself.md) — a button exposed to UI Automation is pressed with InvokePattern, no pointer; don't ask the user to click
+- [Batch replies when work runs in parallel](feedback_batch_replies_when_parallel.md) {always} — with several requests in flight, finish or block all of them, then answer in one reply
+- [User decisions live in config](feedback_user_decisions_in_config.md) — a value the user chose (time, priority, target level) goes in the committed editable config, not a code constant
+- [Drain a worker before restarting it](feedback_drain_before_restart.md) — pause so the running job requeues at a step boundary, then restart; never kill mid-job
+- [Settings pages save in one go](feedback_settings_page_save.md) — stage clicks on the page, show saved vs pending, send all on Save; no request per click

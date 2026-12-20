@@ -1,0 +1,96 @@
+name: Android CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          # cmdline-tools 16 起已移除 'tools' 包，默认会安装失败，这里只装 platform-tools。
+          packages: 'platform-tools'
+
+      # compileSdk 37.1 是硬要求（Compose 1.13 的 AAR 元数据），缺失会直接失败，
+      # 所以这里不再允许跳过，便于在安装阶段就暴露问题。
+      - name: Install Android SDK platform
+        run: sdkmanager --install "platforms;android-37.1"
+
+      - name: Install NDK and CMake
+        run: sdkmanager --install "ndk;27.1.12297006" "cmake;3.22.1"
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x ./gradlew
+
+      - name: Check version consistency
+        run: python3 scripts/check_versions.py
+
+      - name: Check documentation links
+        run: python3 scripts/check_docs.py
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Run lint
+        run: ./gradlew lintDebug --stacktrace
+
+      - name: Assemble debug APK
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lint-results
+          path: app/build/reports/lint-results-*.html
+          if-no-files-found: ignore
+
+  # 两个 Node 子项目不参与 Android 构建，但同样有测试；放在独立 job 并行执行，
+  # 避免只靠本地 `npm test` 导致回归漏网。
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install controller dependencies
+        working-directory: server
+        run: npm ci
+
+      - name: Test controller
+        working-directory: server
+        run: npm test
+
+      - name: Build controller
+        working-directory: server
+        run: npm run build
+
+      - name: Test Auto.js compat tool
+        working-directory: tools/autojs-compat
+        run: npm test

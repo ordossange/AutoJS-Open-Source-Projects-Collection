@@ -1,0 +1,246 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# 最小权限（2026-10-01 卫生补件）：本 workflow 只**读**仓库内容 —— 上传测试报告走 artifact
+# 的运行时令牌，不需要 contents: write。默认令牌权限过宽，这里显式收到只读。
+permissions:
+  contents: read
+
+concurrency:
+  # 同一分支重复触发时取消上一次（与 node-slice / image-native 同款纪律：串行等待没有信息量）。
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  jvm-tests:
+    name: JVM 单测（domain / bridge:java / runtime / scheduler / script-repo / permission-center / packager / npm / capabilities / platform:system / engine:node-process / ui / app）
+    runs-on: ubuntu-latest
+    timeout-minutes: 45       # 冷跑含 SDK 组件安装 + npm ci + 全量编译，实测 20 分钟级；留一倍余量
+    steps:
+      # actions 一律钉 commit SHA（2026-10-01 卫生补件）：tag 是可移动的，被改指即等于
+      # 在 CI 里跑了别人的代码。注释里的 vX 是对应的跟踪线，由 .github/dependabot.yml 定期提 PR。
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      # Android SDK：runner 自带 cmdline-tools（不用 android-actions/setup-android：
+      # 该 action 在 Google 新增 license 时卡交互确认挂掉，jumpy-porcupine 的 PR CI 已实测红在这步）。
+      # 直调 sdkmanager 非交互装 AGP 所需组件（compileSdk/targetSdk 36 系，见 gradle/libs.versions.toml）。
+      - name: 安装 Android SDK 组件（platform-36 + build-tools）
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: bridge/js/package-lock.json
+      - name: 构建 facade dist（dist 已出库 = 构建产物；bridgeDist 随包任务与 e2e 测试要它）
+        run: |
+          npm --prefix bridge/js ci
+          npm --prefix bridge/js run build
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        # 不写 gradle-version：版本的事实来源是仓库里的 gradlew wrapper（gradle-wrapper.properties
+        # 的 8.9，与 AGP 8.5.2 匹配）。写死在这里会变成第二个事实来源，迟早与 wrapper 漂移。
+      - name: JVM 单元测试
+        run: |
+          ./gradlew :domain:test :bridge:java:test :app-service:runtime:test :app-service:scheduler:test :app-service:script-repo:testDebugUnitTest :app-service:permission-center:test :app-service:packager:test :app-service:npm:test :platform:capabilities:testDebugUnitTest :platform:editor:testDebugUnitTest :platform:process:test :platform:system:testDebugUnitTest :engine:node-process:testDebugUnitTest :ui:testDebugUnitTest :app:testDebugUnitTest --stacktrace -PskipNpmE2E
+      # B6：覆盖率报告（只出报告不设阈值 —— 存量覆盖率未知，设门必红；本批只让盲区看得见）。
+      # 与测试同 job：报告读的是上一步刚写出的 .exec，换 job 就得把执行数据当 artifact 搬运。
+      - name: 覆盖率报告（jacoco，不设阈值）
+        if: always()
+        run: ./gradlew jacocoTestReport -PskipNpmE2E
+      # B8：静态分析（baseline + 新增即红）。detekt 任务与测试无依赖，放同一 job 省一次冷启动。
+      - name: 静态分析（detekt，baseline 之外的违规即红）
+        run: ./gradlew detekt
+      - name: 上传测试报告
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-reports
+          path: |
+            **/build/reports/tests/**
+            **/build/test-results/**
+            **/build/reports/jacoco/**
+  js-tests:
+    name: bridge/js facade 单测（tsc + node --test）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"   # 对齐 node-runtime-build/VERSIONS.env 的 Node 24 口径（审查步骤 7：22→24）
+          cache: npm
+          cache-dependency-path: bridge/js/package-lock.json
+      - name: wire 生成物同步门（schema → wire-types.ts / WireMethods.kt，漂移即红）
+        # 生成器零依赖，不需要 npm ci；git diff 必须在仓库根跑（两份生成物跨模块）。
+        run: |
+          npm --prefix bridge/js run gen:wire
+          git diff --exit-code
+      - name: 第三方许可声明同步门（VERSIONS.env → THIRD_PARTY_NOTICES.md，漂移即红）
+        # 生成器零依赖、不需要 npm ci，与上面 wire 门同一手法。放本 job 是因为这里已
+        # setup-node 24（生成器要 node ≥18 的 ESM），别处再开一个 job 只为跑一个
+        # 几百行的生成器不划算。版本事实来源是 node-runtime-build/VERSIONS.env ——
+        # 改版本没跑生成器 = 这里的 git diff 红（漏改的许可声明在分发时是法律问题）。
+        run: |
+          node node-runtime-build/licenses/gen-notices.mjs
+          git diff --exit-code
+      - name: 安装 facade 依赖（npm ci，供单测与 typedoc 用）
+        working-directory: bridge/js
+        run: npm ci
+      - name: 用户向 API 参考同步门（typedoc → docs/api/，漂移即红）
+        # 与上面两条生成物门同一条纪律：`docs/api/**` 是 **typedoc 生成物**，
+        # 手改它没意义（下次生成即被覆盖），改了 facade 注释不重跑生成器 = 这里红。
+        # 放本 job 的理由同 gen-notices：这里已有 node 24 + npm ci 过的 node_modules
+        # （typedoc 是 devDependency，装了就位）。生成器版本钉在 package-lock 里，
+        # 输出因此可复现；--emit none 之外不必再设，漂移由 git diff 判。
+        working-directory: bridge/js
+        run: |
+          npm run docs:api
+          git -C ../.. diff --exit-code
+      # B8：facade 静态分析（flat config，规则集首日即绿 = 此后新增违规即红）。
+      - name: facade ESLint
+        working-directory: bridge/js
+        run: npm run lint
+      - name: facade 单元测试
+        working-directory: bridge/js
+        run: npm test
+      # ── 供应链面（backlog B4，2026-10-02 批 10）────────────────────────────
+      # 两条都**不**依赖 GitHub 的 Dependency graph（那条 API 本仓未开、实测 404/403）：
+      #   · audit 打的是 registry 的实时漏洞库（本 job 有网、npm ci 已装树）；
+      #   · sbom 从已装的 node_modules + lock 出 CycloneDX，artifact 供下载核验。
+      # 原本这里放的是 actions/dependency-review-action —— 实测红在
+      # 「Dependency review is not supported on this repository. Please ensure that
+      # Dependency graph is enabled」：开依赖图是**维护者侧的仓库开关**（admin 权限，
+      # 本仓令牌 403），与 C4 那类「只剩维护者动作」同型，登记在 backlog B4 行。
+      - name: 依赖漏洞扫描（npm audit，对 registry 实时漏洞库）
+        working-directory: bridge/js
+        # low 就挡：依赖面很小（facade 的 devDependencies），挡得住才有意义。
+        run: npm audit --audit-level=low
+      # 落 $RUNNER_TEMP 不落仓库：生成物进工作区会变成未跟踪文件，与「生成物必须入库或
+      # 被忽略」的纪律打架（且本 job 里前后都有 git diff 类门，少一个脏文件少一类误红）。
+      - name: 生成 SBOM（CycloneDX，从已装的 node_modules + lock）
+        working-directory: bridge/js
+        run: npm sbom --sbom-format cyclonedx > "$RUNNER_TEMP/bridge-js-sbom.cdx.json"
+      - name: 上传 SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bridge-js-sbom
+          path: ${{ runner.temp }}/bridge-js-sbom.cdx.json
+          if-no-files-found: error
+
+  docs-check:
+    name: 文档链接门（*.md 的相对链接必须存在）
+    runs-on: ubuntu-latest
+    timeout-minutes: 5        # 纯文件存在性检查，秒级
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: 检查文档相对链接（脚本自带规则说明；本机同一条命令可跑）
+        run: bash .github/scripts/check-doc-links.sh
+  # ── 冻结面门（2026-10-07；出处：PR #44 外审，见 docs/log/2026-10-07.md 批 65）──────
+  # 挡下游/协作者改契约面与台账面（删 `docs/log/` 既有条目、改 `docs/design/`、改门禁脚本……）。
+  # `check-doc-links.sh` 抓不到这类改动 —— 它只验链接目标存在，删条目不影响任何链接。
+  #
+  # **只审下游 PR**：维护者自己的 PR（`author_association` 是 OWNER/MEMBER）不审 —— 维护者改
+  # 冻结面是合法的（与 ruleset `main-protect` 的 bypass list「Repository admin」同一条口径）。
+  # fork PR 的 association 是 CONTRIBUTOR / FIRST_TIME_CONTRIBUTOR / NONE，照审。
+  #
+  # **刻意不在 job 级用 `if` 跳过**：本仓纪律是「skipped ≠ 绿」（`TestGuard` 就是为此存在的），
+  # 而 `skipped` 的 required check 在 ruleset 里算不算通过有歧义 —— 本 job **永远跑、永远给出
+  # 明确结论**，不审时在日志里写明「为什么没审」，不给「看起来绿」留缝。
+  #
+  # 为什么下游删不掉这道门：`pull_request` 事件跑的是**基线分支**里的 workflow 文件，不是 PR
+  # 里那份；改 main 上的它又会被本门自己拦（`.github/` 在冻结面里）。
+  frozen-paths:
+    name: 冻结面门（下游 PR 不许改契约面/台账面）
+    runs-on: ubuntu-latest
+    timeout-minutes: 5        # 纯 git 比对，秒级
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # merge-base 要历史：浅克隆拿不到共同祖先，门会退化成「拿不到 merge-base」而红。
+          fetch-depth: 0
+      - name: 检查冻结面与只追加面（脚本自带规则说明；本机同一条命令可跑）
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
+          # 基线取**基线分支**（不是 PR 的 head）—— 与 `git merge-base` 配成一对才是「本 PR 的净改动」。
+          BASE_REF: origin/${{ github.base_ref }}
+          HEAD_REF: refs/remotes/origin/pr-head
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "非 PR 触发（$EVENT_NAME）—— 本门只审 PR 的净改动，此处无对象可审。"
+            exit 0
+          fi
+          case "$AUTHOR_ASSOCIATION" in
+            OWNER|MEMBER)
+              echo "维护者本人（author_association=$AUTHOR_ASSOCIATION）—— 冻结面门不审。"
+              echo "**这是有意不审，不是门没跑**：维护者改冻结面属合法（与 ruleset bypass 同口径）。"
+              exit 0
+              ;;
+          esac
+          # 显式取 PR 的 head ref：不能拿 checkout 给的 HEAD（fork PR 上那是**合并提交**，
+          # 基线一旦落后于 main，`git diff` 会把 main 的新文件读成「被本 PR 删了」—— 假红）。
+          git fetch --no-tags origin "+refs/pull/${{ github.event.pull_request.number }}/head:$HEAD_REF"
+          bash .github/scripts/check-frozen-paths.sh
+  # ── Android 构建与全模块 Lint（B1）─────────────────────────────────────────
+  # 2026-10-01 之前 APK 构建与 lint **不在任何 workflow 里**（旧注见 docs/backlog.md B1）。
+  # assembleDebug 与 lintDebug 合一个 job：两者共用同一套冷启动开销（SDK 组件 + npm ci +
+  # Gradle 缓存），拆两个 job 等于把这份开销付两遍；步骤名分开红，信号不混。
+  # 引擎三件 / libopencv / npm 素材都不在 git：装配期按「缺位只 warn」放行（`autoscript.
+  # engine-natives`），所以 CI 出的是**无引擎二进制**的 APK —— 这是如实交付，不是漏项：
+  # 真机红测走 node-slice artifact（见 docs/backlog.md B1 后续）。
+  android-build:
+    name: Android 构建与 Lint（assembleDebug + 全模块 lintDebug）
+    runs-on: ubuntu-latest
+    timeout-minutes: 60       # 冷跑含 SDK 组件安装 + npm ci + 全量 Kotlin 编译；实测分钟级，留足
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: 安装 Android SDK 组件（platform-36 + build-tools）
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: bridge/js/package-lock.json
+      # dist 是构建产物（不在 git），而 `prepareBridgeDistAssets` 缺件**直接红**（空 dist
+      # = 没跑过 npm build），所以这一步是 assemble/lint 的前置，不是可选优化。
+      - name: 构建 facade dist（随包资产 prepareBridgeDistAssets 的输入）
+        run: |
+          npm --prefix bridge/js ci
+          npm --prefix bridge/js run build
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      # 先 lint 后 assemble：lint 快（全模块增量实测 3~6s）且抓的是会**静默**错的那类
+      # （NewApi 调了高版本 API、NotificationPermission 没声明权限就发通知）——早失败早看见。
+      # 不加模块前缀（`./gradlew lintDebug`）= 跑**所有**带 lint 的模块：`:app` 一个模块的
+      # 报告看不见库模块的 NewApi（`checkDependencies` 缺省 false），而线上崩的恰恰是库模块里
+      # 那几处 —— 首次全量跑就抓出 13 处真错（`Stream#toList` API34、`getMainExecutor` API28…），
+      # 全是 minSdk 26 设备上的 NoSuchMethodError 级问题。
+      - name: Android Lint（全模块；NewApi / NotificationPermission 默认即 error）
+        run: ./gradlew lintDebug --stacktrace
+      - name: 构建 Debug APK（§19 交付轨）
+        run: ./gradlew :app:assembleDebug --stacktrace
+      - name: 上传 APK 与 Lint 报告
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-debug
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/reports/lint-results-debug.*

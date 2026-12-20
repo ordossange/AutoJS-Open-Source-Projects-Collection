@@ -1,0 +1,25 @@
+# Memory index
+
+- [Project memory versioning](project-memory-versioning.md) — project memory is version-controlled via a per-project symlink into the repo; why that won over centralized/sync/global alternatives
+- [Telegram notification dismissal gaps](project_telegram_dismissal_gaps.md) — UserPromptSubmit-only dismissal misses approvals, cross-project, and manual argv-path notifications
+- [Essential-traffic mode hides gated commands](essential-traffic-hides-gated-commands.md) — the disable-nonessential-traffic flag stays by choice; gated slash commands read as "Unknown command", don't re-offer removing it
+- [Memory index is one source, generated](memory-index-single-source.md) — CLAUDE.md's list is rendered from MEMORY.md's `{always}` entries; why `@`-import and a drift checker were rejected
+- [Adoption is prose, not scripts](adoption-prose-over-scripts.md) — the three facts that let a source-destroying migration drop its scripted per-item assertion, and the incident that argued against it
+- [v1's assertion is directory-blind](v1-assertion-is-directory-blind.md) — it checks a checklist line reached some file, not which of `memos/` and `done/`; an open item filed as addressed passes
+- [Untracked checklists block the split](untracked-checklists-block-the-split.md) — two repos hold an uncommitted `.claude/memos.md`; commit it before `/adopt` runs there or v1 destroys every marker
+- [Settings writes dirty this repo](settings-writes-dirty-this-repo.md) — any Claude Code settings write lands here through the symlink; `effortLevel: high` (reaches only older models, medium on Opus 5.5 is accepted) and `viewMode: focus` are committed defaults; `model` and `modelSettings` stay out (`ANTHROPIC_MODEL` and a hook guard them) and `ultracode` must not come back
+- [Remote session diagnostics](remote-session-diagnostics.md) — "remote session" means the tmux feature, not Remote Control; the four read-only commands for its live state, and why an attach can work while the conversation is new
+- [Docs stay text-only](docs-stay-text-only.md) — why there are no images here (2026-09-24); the switch is `SCREENSHOTS=no` in `.claude/repo-flags`
+- [v9 stock-take is inventory only](v9-stocktake-inventory-only.md) — nothing runs before the commit-gate question; running candidates was rejected 2026-09-26, don't re-propose it
+- [/commit removed, /yolo and /wrap-up share steps](commit-wrapup-stay-separate.md) — decided 2026-10-31, superseding the 2026-09-30 keep-separate call; no top-level skill calls another to commit or push
+- [Port uniqueness is not a rule](port-uniqueness-not-a-rule.md) — it lives in this repo's gate because three port-claiming repos have no gate at all; v15 does the per-repo replacement instead
+- [Registry prose audited against repos](registry-prose-audited-against-repos.md) — 2026-10-05: 29 claims read against their owning repos, numbers all held; a v15 adoption falsifies a note and nothing here reports it
+- [The memo backlog never surfaces unasked](memo-backlog-never-surfaces.md) — the session-start status bar was removed 2026-11-19 for its 2 s refresh cost; a count and a task-completion listing were declined, don't re-propose any of them
+- [wrap-up keeps its deploy and publish entries](wrap-up-keeps-deploy-publish-entries.md) — `bash scripts/publish.sh` and the deploy run.sh stay in allowed-tools, kept 2026-10-09; the grant ends with the invoking turn, so step 9's runs after the gate's answer are checked like any other call
+- [Tailnet id stays in history](tailnet-id-history-stays.md) — the real id is in pre-2026-09-12 commits; a rewrite was declined 2026-10-09, don't re-propose it
+- [Remote tabs always recreate](remote-tabs-always-recreate.md) — decided 2026-10-13, no confirmation, except a session ended by a clean exit (2026-10-20); attach-only reconnects, an Enter prompt and picker-side creation were rejected
+- [Auth module is vendored, not packaged](auth-module-vendored-not-packaged.md) — the sign-in module is copied into each app from the skill; a package needs a registry or git and credentials in every Docker build, accepted 2026-11-12
+- [review-auto keeps whole revert and default agents](review-auto-revert-and-agent-type.md) — per-file polish revert declined, slimmer agentType deferred, 2026-11-18; re-raise only with a new measurement
+- [Repo flags: the value decides](repo-flags-value-decides.md) — a `.claude/repo-flags` key decides by its value, never a default from repo properties; unset asks, or keeps an existing offer and records the answer after a decline (`RELEASES`)
+- [Model shown by terminal tint](model-shown-by-terminal-tint.md) — non-default model = dashboard tints the terminal row purple; a model status line was tried and dropped 2026-11-23, do not re-propose
+- [/memo has no model line](memo-skill-no-model-line.md) — removed `model: haiku` 2026-12-18 so the page hands /refine and start a full model; do not re-add it to cut capture cost

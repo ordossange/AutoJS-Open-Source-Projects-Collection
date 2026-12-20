@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+   自动备份规则（API 31 以下使用；API 31+ 见 data_extraction_rules.xml）。
+
+   密钥类字段（AI API Key / OCR 密钥等）经 Android Keystore 加密后写入 SharedPreferences，
+   而 Keystore 密钥不可备份。若把这些密文备份到新设备，恢复后会因无法解密而静默变为空串，
+   造成「配置看似已恢复、密钥却失效」的困扰。因此这里排除承载密文的 prefs，
+   跨设备迁移请改用应用内的「配置导出 / 导入」（导出为明文 JSON，导入时会重新加密）。
+-->
+<full-backup-content>
+    <exclude domain="sharedpref" path="izukijs_ai.xml" />
+    <exclude domain="sharedpref" path="izukijs_ocr.xml" />
+    <exclude domain="sharedpref" path="izukijs_unlock.xml" />
+    <!-- 脚本根目录是设备相关的绝对路径，跨设备恢复可能指向不存在的目录。 -->
+    <exclude domain="sharedpref" path="izukijs_script_storage.xml" />
+</full-backup-content>

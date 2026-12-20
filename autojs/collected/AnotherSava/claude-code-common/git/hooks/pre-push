@@ -1,0 +1,198 @@
+#!/usr/bin/env bash
+#
+# pre-push — reject commits that are Claude-attributed, unsigned, or carry a message breaking the
+# conventions, then upload Git LFS objects.
+#
+# Checks every NEW commit (held by none of the destination remote's tracking refs, or of any remote's
+# when the push names a URL rather than a remote) for:
+#   1. Author/committer name or email containing "claude" or "anthropic"
+#   2. Co-Authored-By trailer mentioning "claude" or "anthropic"
+#   3. Missing good GPG signature (only "G" status passes)
+#   4. A message failing ~/.claude/scripts/check-commit-message.py, in a repo holding a
+#      .claude/conventions record — a third-party clone keeps its own style, and core.hooksPath
+#      points every repo on the machine at this hook
+#   5. A blocking finding from ~/.claude/scripts/scan-commit-confidentiality.py in the lines those
+#      commits add, gated on the same record
+#
+# In a fork (origin ours, upstream someone else's, as ~/.claude/conventions/engine.py decides it),
+# commits reachable from the upstream remote are not checked: a rebase onto upstream pushes the
+# upstream author's commits to origin, and they carry that author's signature and message style.
+# Only `upstream` is exempted, never every remote: a commit some third remote holds is still checked,
+# except on a push to a URL, where every remote's tracking refs count as published.
+# A commit the destination already holds on any branch is not new, so a ref moving over published work
+# (the review bookmark passing main) checks none of it again
+# (~/.claude/learnings/git-rev-list-new-commits.md).
+#
+# Git LFS installs its own hooks wherever core.hooksPath points, and stops at this non-LFS pre-push,
+# so no LFS hook runs anywhere and a push would send LFS pointers without their objects, silently.
+# So this hook calls `git lfs pre-push` itself, wherever the push can carry LFS content: the repo has a
+# local LFS object store, `lfs.storage` moves that store elsewhere, or a pushed commit's root
+# .gitattributes routes files through the LFS filter.
+# Anywhere else the call has nothing to check, and costs the push an SSH handshake and a locks
+# request (~/.claude/learnings/git-lfs-with-global-hookspath.md).
+
+set -euo pipefail
+
+# A refusal prints several lines, and a caller that stops reading early (`git push 2>&1 | head -1`)
+# kills a shell with SIGPIPE at its next write. Git for Windows reads a hook killed by a signal as
+# success and pushes anyway. With the signal ignored, that write fails instead, and `set -e` ends the
+# script there with a non-zero status, which blocks the push.
+trap '' PIPE
+
+CLAUDE_PATTERN="claude|anthropic"
+errors=0
+declares_lfs=0
+new_commits=""
+MSG_CHECKER="$HOME/.claude/scripts/check-commit-message.py"
+ENGINE="$HOME/.claude/conventions/engine.py"
+SCANNER="$HOME/.claude/scripts/scan-commit-confidentiality.py"
+
+# The null object id is 40 zeros under SHA-1 and 64 under SHA-256; blank counts as null too.
+is_null() {
+    case "$1" in *[!0]*) return 1 ;; esac
+}
+
+# Commits the destination's remote-tracking refs hold are already published there. A push naming a URL
+# rather than a remote has no tracking refs of its own, so every remote's count instead.
+if git remote | grep -qxF -- "$1"; then
+    published="--remotes=$1"
+else
+    published="--remotes"
+fi
+
+# Git gives the refs on stdin once, and `git lfs pre-push` needs them as well.
+input=$(cat)
+
+# A bare repo has no top level and is never a fork, so it checks everything.
+upstream_exempt=""
+top=$(git rev-parse --show-toplevel 2>/dev/null || true)
+if [ -z "$top" ]; then
+    :
+elif [ -f "$ENGINE" ]; then
+    if [ -n "$(python3 "$ENGINE" fork "$top")" ]; then
+        # No --not of its own: the rev-list call puts it after the one that excludes the destination's
+        # refs, and a second --not would flip these refs back to included.
+        upstream_exempt="--remotes=upstream"
+    fi
+else
+    echo "WARNING: $ENGINE is missing, so a fork's upstream commits are checked as if they were ours." >&2
+fi
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+    # Skip the blank line an empty push leaves, and delete pushes
+    if is_null "$local_sha"; then
+        continue
+    fi
+
+    attributes=$(git cat-file -p "$local_sha:.gitattributes" 2>/dev/null || true)
+    case "$attributes" in *filter=lfs*) declares_lfs=1 ;; esac
+
+    # Determine range of new commits: whatever the destination's remote-tracking branches do not hold,
+    # so a ref moving over commits another branch there already published (the review bookmark
+    # passing main) re-checks none of them. Only the destination's refs count: another remote's
+    # commits are exempt solely through upstream_exempt, except on a push to a URL, where $published
+    # is every remote's refs. A remote sha this clone has never fetched
+    # cannot bound a range, as for a new branch.
+    if is_null "$remote_sha" || ! git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+        range="$local_sha"
+    else
+        range="$remote_sha..$local_sha"
+    fi
+
+    # Assigned first so a failing rev-list stops the push, rather than checking nothing and passing
+    commits=$(git rev-list $range --not $published $upstream_exempt)
+
+    new_commits="$new_commits $commits"
+
+    for commit in $commits; do
+        short=$(git rev-parse --short "$commit")
+
+        # Check signature — only "G" (good) is acceptable
+        sig_status=$(git log -1 --format='%G?' "$commit")
+        if [ "$sig_status" != "G" ]; then
+            echo "REJECTED [$short]: not GPG-signed (status: ${sig_status:-none})"
+            errors=$((errors + 1))
+            continue
+        fi
+
+        # Check author name/email
+        author=$(git log -1 --format='%an <%ae>' "$commit")
+        if echo "$author" | grep -qiE "$CLAUDE_PATTERN"; then
+            echo "REJECTED [$short]: author is Claude ($author)"
+            errors=$((errors + 1))
+            continue
+        fi
+
+        # Check committer name/email
+        committer=$(git log -1 --format='%cn <%ce>' "$commit")
+        if echo "$committer" | grep -qiE "$CLAUDE_PATTERN"; then
+            echo "REJECTED [$short]: committer is Claude ($committer)"
+            errors=$((errors + 1))
+            continue
+        fi
+
+        # Check Co-Authored-By trailers
+        trailers=$(git log -1 --format='%(trailers:key=Co-Authored-By)' "$commit")
+        if echo "$trailers" | grep -qiE "$CLAUDE_PATTERN"; then
+            echo "REJECTED [$short]: has Claude Co-Authored-By trailer"
+            errors=$((errors + 1))
+            continue
+        fi
+    done
+done <<< "$input"
+
+# Commit-message rules apply only where the repo has adopted this machine's conventions. A
+# third-party clone keeps its own style, and `core.hooksPath` points every repo at this hook.
+if [ -n "$new_commits" ] && [ -f "$(git rev-parse --show-toplevel)/.claude/conventions" ]; then
+    if [ ! -f "$MSG_CHECKER" ]; then
+        echo "WARNING: $MSG_CHECKER is missing, so commit messages were NOT checked." >&2
+        echo "         Signature and attribution were. Reinstall the claude dotfiles to restore it." >&2
+    elif ! msg_output=$(python3 "$MSG_CHECKER" $new_commits 2>&1); then
+        echo "$msg_output"
+        echo ""
+        echo "Push blocked: the message rules in commit-message-rules.md are not met."
+        echo "Fix with /reset to bring these commits back into the tree, then /yolo or /wrap-up."
+        echo "To push anyway: git push --no-verify (which also skips the signature and"
+        echo "attribution checks, so prefer fixing the messages)."
+        exit 1
+    fi
+fi
+
+# The privacy scan reads only the lines the new commits add, and blocks only on its blocking kind, which the docstring
+# of scan-commit-confidentiality.py lists. Gated on the conventions record like the message check, for the same reason. A scan that could not run blocks too: an unmeasured
+# push is not a clean one.
+if [ -n "${new_commits// /}" ] && [ -f "$(git rev-parse --show-toplevel)/.claude/conventions" ]; then
+    if [ ! -f "$SCANNER" ]; then
+        echo "WARNING: $SCANNER is missing, so the pushed commits were NOT scanned for private content." >&2
+    else
+        scan_status=0
+        scan_output=$(python3 "$SCANNER" --repo "$(git rev-parse --show-toplevel)" --range "--no-walk $new_commits" 2>&1) || scan_status=$?
+        if [ "$scan_status" -ne 0 ]; then
+            echo "$scan_output" | sed -n '/^CONTROL FAILED/,$p;/^blocking:/,$p'
+            echo ""
+            if [ "$scan_status" -eq 1 ]; then
+                echo "Push blocked: a pushed commit adds content that must not be published."
+                echo "The scanner's advice above says how to clear it; rewording a pushed commit means /reset and re-commit."
+            else
+                echo "Push blocked: the privacy scan could not run, so nothing says this push is clean."
+            fi
+            exit 1
+        fi
+    fi
+fi
+
+if [ "$errors" -gt 0 ]; then
+    echo ""
+    echo "Push blocked: $errors commit(s) failed validation."
+    echo "All pushed commits must be GPG-signed and not attributed to Claude."
+    exit 1
+fi
+
+if [ -n "$input" ] && { [ "$declares_lfs" = 1 ] || [ -d "$(git rev-parse --git-common-dir)/lfs/objects" ] ||
+    git config --get lfs.storage >/dev/null; }; then
+    if ! command -v git-lfs >/dev/null 2>&1; then
+        echo "Push blocked: this push can carry Git LFS objects, but git-lfs is not on PATH to upload them."
+        exit 1
+    fi
+    printf '%s\n' "$input" | git lfs pre-push "$@"
+fi

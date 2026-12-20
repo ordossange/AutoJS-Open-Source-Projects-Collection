@@ -1,0 +1,220 @@
+package com.autoscript.ui.state
+
+import com.autoscript.domain.host.HostSummary
+import com.autoscript.domain.npm.NpmCacheReclaimReport
+import com.autoscript.domain.npm.NpmMaintenanceAction
+import com.autoscript.domain.npm.NpmTargetScope
+import kotlinx.coroutines.CancellationException
+
+/**
+ * 依赖维护动作（§10.9 第 5 条那几颗按钮 + 缓存回收）的写操作（挂起；**顶层函数**）。
+ *
+ * 搬出 `MainActivity` 的理由与 [loadRegistry] 逐字相同：Activity 的函数数
+ * 贴着 detekt 的 `TooManyFunctions` 线，且这段是"拿读口算下一份状态"的纯逻辑 ——
+ * 放这里能用 `FakeHost` 直接测（`:ui` 的单测门跑 JVM，`MainActivity` 构造不出来）。
+ *
+ * 三落点（未接线原文透传 / 抛了原文透传 / 成功现取）不另立口径：
+ * - 未接线 → `opError` 原文（**不冒充**「已清理」）；
+ * - 抛（`ci` 的验签拒绝、磁盘/配额预检）→ `opError` 原文、**不清依赖清单**；
+ * - 成功 → `opNotice` 回执 + 现取一次（清单变没变是宿主的账，界面不许自己先抹掉）。
+ *
+ * **失败原文原样透传**（与 [runConsoleCmd] 同一条纪律）：`ci` 的 `lock.sig` 缺失那句里
+ * 已经写清了为什么拒，界面再译一遍就是第二份判据，而漂掉的那份正好是用户看到的那份。
+ */
+
+/**
+ * 跑一个维护动作。
+ *
+ * `ci` 会在宿主侧**先验 lock 签名**（`InstallCoordinator.ci` 第一行）—— 界面不预判、
+ * 也不为它另编话术：验签失败是一条 `ERR_PERMISSION_DENIED` 原文，与别的失败走同一条路。
+ *
+ * 回执说**完成式**（与 `noticeForPanel` 同一条账，批 17-41）：`runNpmMaintenance`
+ * 是协程内联执行，挂到会话跑完才返回 —— 构造回执那一刻动作已经结束、清单也已
+ * 现取过，说「已入队」才是撒谎（用户会把「已完成」读成「还在跑」，干等或连点）。
+ *
+ * 「清理依赖」（`PRUNE`）与「按 lock 重装」（`CI`）走通用路；「依赖去重」在当前作用域
+ * 去重后，再把与全局版本兼容的直接依赖真正迁移到全局，版本冲突的项目依赖保留。
+ */
+internal suspend fun runNpmMaintenanceOp(
+    host: HostSummary?,
+    state: NpmState,
+    action: NpmMaintenanceAction,
+): NpmState {
+    if (action == NpmMaintenanceAction.DEDUPE) return runDedupeAndPromoteOp(host, state)
+    val projectId = state.selectedProjectId
+        ?: return state.withOpAccount("还没有选中的作用域：依赖维护跑在某一棵 node_modules 上", null)
+    if (host == null) {
+        return state.withOpAccount("宿主摘要未接线（Application 未实现 HostSummary）", null)
+    }
+    val busy = state.withMaintenanceInFlight(action)
+    return try {
+        host.runNpmMaintenance(projectId, action)
+        loadNpmSnapshot(host, busy).copy(
+            maintenance = null,
+        ).withOpAccount(null, noticeFor(action))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (t: Exception) {
+        busy.copy(maintenance = null).withOpAccount(t.message ?: t.javaClass.simpleName, null)
+    }
+}
+
+/**
+ * 依赖去重 + 兼容迁移到全局。
+ *
+ * 宿主侧按 lock 的精确版本处理：全局缺包先安装后再移除项目直依赖；全局已有不同版本
+ * 则两边都保留，绝不覆盖。前段失败不进入迁移，避免把未整理的依赖树带到全局。
+ */
+internal suspend fun runDedupeAndPromoteOp(host: HostSummary?, state: NpmState): NpmState {
+    val projectId = state.selectedProjectId
+        ?: return state.copy(maintenance = null)
+            .withOpAccount("还没有选中的作用域：依赖维护跑在某一棵 node_modules 上", null)
+    if (host == null) {
+        return state.copy(maintenance = null)
+            .withOpAccount("宿主摘要未接线（Application 未实现 HostSummary）", null)
+    }
+    val busy = state.withMaintenanceInFlight(NpmMaintenanceAction.DEDUPE)
+    return try {
+        host.runNpmMaintenance(projectId, NpmMaintenanceAction.DEDUPE)
+        var migrationError: String? = null
+        if (!NpmTargetScope.isGlobal(projectId)) {
+            try {
+                host.promoteNpmToGlobal(projectId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Exception) {
+                migrationError = t.message ?: t.javaClass.simpleName
+            }
+        }
+        val refreshed = loadNpmSnapshot(host, busy).copy(maintenance = null)
+        if (migrationError != null) {
+            return refreshed.withOpAccount("兼容依赖迁移失败：$migrationError", null)
+        }
+        if (!refreshed.load.isLoaded) return refreshed.withOpAccount(null, null)
+        val notice = if (NpmTargetScope.isGlobal(projectId)) {
+            "npm dedupe 已完成：当前作用域就是全局"
+        } else {
+            "npm dedupe 已完成；兼容依赖迁移结果见日志，版本冲突或非 registry 项保留在当前作用域"
+        }
+        refreshed.withOpAccount(null, notice)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (t: Exception) {
+        busy.copy(maintenance = null).withOpAccount(t.message ?: t.javaClass.simpleName, null)
+    }
+}
+
+/**
+ * 按 lock 闭包回收缓存（§10.9 第 5 条那颗 cache clean）。
+ *
+ * 与三颗维护按钮的两处不同，都写在这里免得被"统一"掉：
+ * - **不占安装会话**（不动依赖树，只是删几个缓存文件），所以没有"排队中"这一段，
+ *   回执是**一次算出来的读数**而不是"入队了"；
+ * - 回执要带上**删了多少 / 留了多少**：这个动作的产物是「磁盘上少了东西」，
+ *   一句「已清理」在用户那里等于什么都没说（他按下去就是为了看那个数字变没变）。
+ */
+internal suspend fun reclaimNpmCacheOp(host: HostSummary?, state: NpmState): NpmState {
+    if (host == null) {
+        return state.withOpAccount("宿主摘要未接线（Application 未实现 HostSummary）", null)
+    }
+    val busy = state.withCacheReclaimInFlight()
+    return try {
+        val report = host.reclaimNpmCache()
+        // 回收之后**必须**再取一次读数：配额条上那个数字就是用户按这颗按钮的原因，
+        // 不回读的话屏幕上还是旧值，看起来像"没生效"。
+        loadNpmSnapshot(host, busy).copy(
+            reclaimingCache = false,
+        ).withOpAccount(null, reclaimNotice(report))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (t: Exception) {
+        busy.copy(reclaimingCache = false).withOpAccount(t.message ?: t.javaClass.simpleName, null)
+    }
+}
+
+/** 三颗按钮各自的完成式回执（调用点已是动作跑完之后；清单在回执前已现取）。 */
+private fun noticeFor(action: NpmMaintenanceAction): String = when (action) {
+    NpmMaintenanceAction.PRUNE -> "npm prune 已完成：lock 未声明的包已移除，清单已更新"
+    NpmMaintenanceAction.DEDUPE -> "npm dedupe 已完成：当前作用域的重复依赖已合并，清单已更新"
+    NpmMaintenanceAction.CI -> "npm ci 已完成：已按 lock 重建 node_modules（lock 签名已校验）"
+}
+
+/**
+ * 「维护动作发生」那一刻的在途写回（修，与 [runNpmPanelCommand]
+ * 同一条账）：`runNpmMaintenance` 与安装是同一条挂起语义 —— `enqueueHeavy`
+ * 协程内联、跑完才返回。提交时若不先把在途写回，三颗维护按钮会停留在可点状态、
+ * 界面没有任何「在跑」的指示，连点就堆出一串排队会话。
+ */
+internal fun NpmState.withMaintenanceInFlight(action: NpmMaintenanceAction): NpmState = copy(
+    maintenance = action,
+).withOpAccount(null, null)
+
+/**
+ * 「回收缓存发生」那一刻的在途写回：回收虽然不占安装会话，
+ * 也一样是挂起调用 —— 提交时不置位，`canReclaimCache` 的防连点判据就永远
+ * 不生效，「按下去没反应还能再按」。
+ */
+internal fun NpmState.withCacheReclaimInFlight(): NpmState = copy(
+    reclaimingCache = true,
+).withOpAccount(null, null)
+
+/**
+ * 回收回执。
+ *
+ * 「留了多少」是**主句**、「删了多少」是副句：用户按下去是为了腾地方，但缓存不是越空越好
+ * （§10 的离线能力全建在它上面），所以留下来的那部分要说得像是**结果**而不是**残留**。
+ */
+internal fun reclaimNotice(r: NpmCacheReclaimReport): String = buildString {
+    append("缓存回收完成：删除 ").append(r.removedEntries).append(" 项（")
+    append(r.removedBytes / 1024 / 1024).append("MB）")
+    append("；保留 ").append(r.keptEntries).append(" 项（").append(r.keptBytes / 1024 / 1024).append("MB）")
+    if (r.keptEntries == 0) {
+        append("；缓存已空，下次安装需联网")
+    } else {
+        append("；离线重装不受影响")
+    }
+    if (r.indexRebuilt) append("；缓存索引悬空引用已清除")
+}
+
+/**
+ * 现取一轮依赖面板读数 + 日志大框那一段（[loadNpmMaintenanceOp] 用）。
+ *
+ * **为什么复制 `reloadNpm` 那段而不是让 `:ui` 去够 `MainActivity` 的私有方法**：
+ * 那段逻辑住在 Activity 里（它要写 `mutableStateOf` 字段），而本文件是顶层函数、
+ * 拿不到那个字段。抽成这个纯函数后两边读的是同一份三落点口径 —— 复制的那份只做
+ * 「调用读口 + 算下一份状态」，失败语义仍在 [NpmState.failed] 里（唯一一份）。
+ *
+ * **日志那一段跟着一起现取**：
+ * 凡是"刷新一下这一屏"的路径（进页面 / 点刷新 / 安装轮询的每一跳 / 维护与回收之后）
+ * 都走这里 —— 于是装依赖时那个框是**活的**：npm 说什么、什么时候说的，跟着进度条一起走。
+ */
+internal suspend fun loadNpmSnapshot(host: HostSummary, previous: NpmState): NpmState = try {
+    loadNpmLog(host, NpmState.of(host.npmSnapshot(), previous))
+} catch (e: CancellationException) {
+    throw e
+} catch (t: Exception) {
+    // 操作已经成功了，只是回读失败：保留旧清单 + 把失败如实挂上（与 reloadNpm 同）。
+    NpmState.failed(t, previous)
+}
+
+/**
+ * 拉一段这个项目的 npm 输出进日志大框。
+ *
+ * 三条纪律（与控制台页 [loadConsoleCmd] 那份累积同源，各写各的一条）：
+ * - **失败不动已有的行与游标**：一次瞬时失败把用户刚看到的输出抹掉，比报错更糟；
+ *   游标清零下次还会把环里最旧那批重放一遍。
+ * - **读不到日志 ≠ 这次操作失败**：它不进 [NpmState.opError] —— 那是两条账
+ *   （输出是装饰性的读数，成败在事件流与清单里）。
+ * - **没有选中的项目就没有日志可拉**（不是失败）：如实返回原状态。
+ */
+private suspend fun loadNpmLog(host: HostSummary, state: NpmState): NpmState {
+    val projectId = state.selectedProjectId ?: return state
+    return try {
+        NpmState.withConsole(state, host.consoleOutput(projectId, state.consoleSeq, LOG_PAGE))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        // 异常对象刻意不接（`_`）：这句里没有它的位置 —— 接了只是为了 detekt 闭嘴。
+        state
+    }
+}

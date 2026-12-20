@@ -1,0 +1,52 @@
+# Android
+build/
+# 上面这条按目录名任意深度匹配 —— build-logic 的 Kotlin 包目录恰好叫 build
+# （com.autoscript.build：TestGuard/Catalogs），是源码不是产物，放行。
+!build-logic/src/main/kotlin/com/autoscript/build/
+.gradle/
+local.properties
+.idea/
+*.iml
+captures/
+
+# Node
+node_modules/
+*.log
+# tsc 产物 = 构建产物（审查步骤 7 出库；CI jvm-tests 前置 npm build，本机 npm run build）
+bridge/js/dist/
+
+# node-runtime-build 构建产物（大体积二进制）
+node-runtime-build/work/
+# libnode.so / node / npm 素材（14MB 级）—— **注释必须独占一行**：gitignore 的行内注释
+# 只在行首 `#` 生效，`out/   # 注释` 会被当成**字面模式**（含那一串空格与中文），
+# 于是这条规则**从来没生效过**（2026-10-06 实测 `git check-ignore` 不匹配）。
+node-runtime-build/out/
+node-runtime-build/out-opencv/
+
+# misc
+.DS_Store
+.kotlin/
+
+# 交付产物落点（本机出包用：`out/` 放 assembleDebug 出来的 APK，见 README/CLAUDE.local）。
+# 不入库：APK 是构建产物，体积大且与源码不同源。
+/out/
+
+# 本机私人配置（机器路径等；CLAUDE.md 指过来的那份）
+CLAUDE.local.md
+
+# 密钥库（SECURITY.md 密钥管理：绝不提交）
+*.jks
+*.keystore
+# 例外：**开发用固定签名密钥**（2026-10-14 用户令「不要每次编译出来的安装包签名都不一样」）。
+# AGP 默认的 ~/.android/debug.keystore 是每台机器各自生成的 —— 本机与 CI 各一把，于是 CI 出的
+# 包盖不上本机装的包，每次都要卸载重装。仓库里这一把让两端同签名、可覆盖升级。
+# **不是发行密钥**（本仓不发行正式版，§18 第 3 项）：公开在仓库里，用途只有"开发期互相覆盖"。
+# 真做发行签名时另起一把、别用这把（见 app/build.gradle.kts 的 signingConfigs 注释）。
+!keystore/autoscript-dev.keystore
+
+# Telegram 安卓客户端源码（DrKLO/Telegram，`git clone --depth 1` 下来的本地副本）。
+# 用途：抄它的**配色键值**（`TMessagesProj/src/main/assets/{day,night}.attheme`、
+# `ui/ActionBar/ThemeColors.java`）与**日夜切换动画**（`ui/LaunchActivity.java`
+# 的 needSetDayNightTheme 分支、`ui/Components/Easings.java`），见 docs/log 同日条目。
+# 384MB 级、且是别人的仓库（自带 .git），**不入库**；要更新自己进去 git pull。
+/Telegram/
