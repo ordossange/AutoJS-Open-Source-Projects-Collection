@@ -1,0 +1,244 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
+@{
+    var swaggerEnabled = HostEnvironment.IsDevelopment() || Configuration.GetValue("Swagger:Enabled", false);
+    var clientDownloadUrl = ViewData["ClientDownloadUrl"] as string ?? "/download/client/windows/latest";
+    var clientDownloadVersion = ViewData["ClientDownloadVersion"] as string;
+    var clientDownloadSize = ViewData["ClientDownloadSize"] as string;
+    var githubRepositoryUrl = "https://github.com/cwj19851010/codemasterai";
+    var giteeRepositoryUrl = "https://gitee.com/cwj19851010/codemasterai";
+    var clientVersionLabel = string.IsNullOrWhiteSpace(clientDownloadVersion)
+        ? L["home.version.pending"]
+        : (ViewData["ClientDownloadIsMilestone"] as bool? ?? false)
+            ? L.T("home.version.milestone", clientDownloadVersion)
+            : L.T("home.version.latest", clientDownloadVersion);
+    var clientVersionMeta = string.IsNullOrWhiteSpace(clientDownloadSize) || (ViewData["ClientDownloadIsMilestone"] as bool? ?? false)
+        ? clientVersionLabel
+        : $"{clientVersionLabel} · {clientDownloadSize}";
+
+    ViewData["Title"] = L["home.title"];
+    ViewData["Description"] = L["home.description"];
+    ViewData["Keywords"] = L["home.keywords"];
+}
+
+@section Head {
+    <script type="application/ld+json">
+    {
+      "@@context": "https://schema.org",
+      "@@type": "SoftwareApplication",
+      "name": "CodeMaster",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Windows, Linux, macOS",
+      "softwareVersion": "@(clientDownloadVersion ?? "preview")",
+      "description": "Self-hosted AI-native .NET 10 and Vue 3 development platform with clean template export, dynamic APIs, EF migrations, full Element Plus visual design, MCP workflows and a built-in Agent.",
+      "programmingLanguage": ["C#", ".NET", "Vue", "JavaScript"],
+      "sameAs": [
+        "@githubRepositoryUrl",
+        "@giteeRepositoryUrl"
+      ],
+      "featureList": [
+        "Convention-based dynamic API generation",
+        "Automatic menu and permission generation",
+        "EF Core migrations and seed data generation",
+        "Full and incremental .NET and Vue code generation",
+        "Clean framework template export from the current CodeMaster source",
+        "Visual entity and page designer",
+        "MCP workflows for Codex and Claude Code",
+        "Built-in approval-based CodeMaster Agent",
+        "Multi-tenant enterprise application foundation",
+        "Private deployment"
+      ],
+      "downloadUrl": "@clientDownloadUrl",
+      "offers": { "@@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    }
+    </script>
+}
+
+<section class="hero home-hero">
+    <div class="hero-ambient" aria-hidden="true">
+        <i class="ambient-orb orb-blue"></i>
+        <i class="ambient-orb orb-cyan"></i>
+        <i class="ambient-orb orb-violet"></i>
+    </div>
+    <div class="hero-copy">
+        <p class="eyebrow">@L["home.eyebrow"]</p>
+        <h1>CodeMaster</h1>
+        <p class="hero-slogan">@L["home.slogan"]</p>
+        <p class="hero-lead">
+            @L["home.lead"]
+        </p>
+        <div class="hero-actions">
+            <a class="button primary" href="/register">@L["home.cta.start"]</a>
+            <a class="button secondary" href="@clientDownloadUrl">@L["home.cta.download"]</a>
+            <span class="client-version-pill">@clientVersionMeta</span>
+            <a class="button repo github-repo" href="@githubRepositoryUrl" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a class="button repo gitee-repo" href="@giteeRepositoryUrl" target="_blank" rel="noopener noreferrer">Gitee</a>
+            @if (swaggerEnabled)
+            {
+                <a class="button ghost" href="/swagger">@L["home.cta.api"]</a>
+            }
+        </div>
+        <dl class="hero-stats">
+            <div><dt>@L["home.stats.metadata.dt"]</dt><dd>@L["home.stats.metadata.dd"]</dd></div>
+            <div><dt>@L["home.stats.mode.dt"]</dt><dd>@L["home.stats.mode.dd"]</dd></div>
+            <div><dt>@L["home.stats.code.dt"]</dt><dd>@L["home.stats.code.dd"]</dd></div>
+            <div><dt>@L["home.stats.private.dt"]</dt><dd>@L["home.stats.private.dd"]</dd></div>
+        </dl>
+    </div>
+</section>
+
+<section class="section data-core" id="workflow">
+    <div class="section-head wide">
+        <p class="eyebrow">@L["home.blueprint.eyebrow"]</p>
+        <h2>@L["home.blueprint.title"]</h2>
+        <p>@L["home.blueprint.lead"]</p>
+    </div>
+    <div class="data-flow">
+        <div class="data-source">
+            <h3>@L["home.blueprint.source.title"]</h3>
+            <p>@L["home.blueprint.source.desc"]</p>
+            <div class="data-tokens">
+                <span>@L["home.token.project"]</span><span>@L["home.token.module"]</span><span>@L["home.token.entity"]</span><span>@L["home.token.field"]</span><span>@L["home.token.relation"]</span><span>@L["home.token.template"]</span>
+            </div>
+        </div>
+        <div class="data-engine">
+            <strong>@L["home.blueprint.engine"]</strong>
+            <span>@L["home.blueprint.engine.desc"]</span>
+        </div>
+        <ul class="data-outputs">
+            <li><strong>@L["home.blueprint.out1.title"]</strong><p>@L["home.blueprint.out1.desc"]</p></li>
+            <li><strong>@L["home.blueprint.out2.title"]</strong><p>@L["home.blueprint.out2.desc"]</p></li>
+            <li><strong>@L["home.blueprint.out3.title"]</strong><p>@L["home.blueprint.out3.desc"]</p></li>
+            <li><strong>@L["home.blueprint.out4.title"]</strong><p>@L["home.blueprint.out4.desc"]</p></li>
+        </ul>
+    </div>
+</section>
+
+<section class="section agent-contrast" id="agent">
+    <div class="section-head wide">
+        <p class="eyebrow">@L["home.agent.eyebrow"]</p>
+        <h2>@L["home.agent.title"]</h2>
+        <p>@L["home.agent.lead"]</p>
+    </div>
+    <table class="agent-table">
+        <thead>
+            <tr>
+                <th scope="col">@L["home.agent.table.dimension"]</th>
+                <th scope="col">@L["home.agent.table.legacy"]</th>
+                <th scope="col">@L["home.agent.table.cm"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (var i = 1; i <= 5; i++)
+            {
+                <tr>
+                    <td>@L[$"home.agent.row{i}.k"]</td>
+                    <td>@L[$"home.agent.row{i}.legacy"]</td>
+                    <td>@L[$"home.agent.row{i}.cm"]</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <div class="agent-flow">
+        @for (var i = 1; i <= 5; i++)
+        {
+            if (i > 1)
+            {
+                <i aria-hidden="true">→</i>
+            }
+            <span>@L[$"home.agent.flow.{i}"]</span>
+        }
+    </div>
+    <figure class="product-shot product-shot-wide agent-workspace-shot">
+        <img src="/site/images/product-agent-workspace.png" alt="@L["home.agent.shot.alt"]" loading="lazy" />
+    </figure>
+</section>
+
+<section class="section capabilities-section" id="features">
+    <div class="feature-grid">
+        <article>
+            <strong>@L["home.features.export.title"]</strong>
+            <p>@L["home.features.export.desc"]</p>
+        </article>
+        <article>
+            <strong>@L["home.features.designer.title"]</strong>
+            <p>@L["home.features.designer.desc"]</p>
+        </article>
+        <article>
+            <strong>@L["home.agent.card.title"]</strong>
+            <p>@L["home.agent.card.desc"]</p>
+        </article>
+        <article>
+            <strong>@L["home.features.enterprise.title"]</strong>
+            <p>@L["home.features.enterprise.desc"]</p>
+        </article>
+    </div>
+</section>
+
+<section class="section product-section">
+    <div class="product-gallery">
+        <figure class="product-shot product-shot-wide">
+            <img src="/site/images/product-template-config.png" alt="@L["home.gallery.template.alt"]" loading="lazy" />
+            <figcaption><strong>@L["home.gallery.template.title"]</strong><span>@L["home.gallery.template.caption"]</span></figcaption>
+        </figure>
+        <figure class="product-shot">
+            <img src="/site/images/product-entity-designer.png" alt="@L["home.gallery.designer.alt"]" loading="lazy" />
+            <figcaption><strong>@L["home.gallery.designer.title"]</strong><span>@L["home.gallery.designer.caption"]</span></figcaption>
+        </figure>
+        <figure class="product-shot">
+            <img src="/site/images/product-project-list.png" alt="@L["home.gallery.entity.alt"]" loading="lazy" />
+            <figcaption><strong>@L["home.gallery.entity.title"]</strong><span>@L["home.gallery.entity.caption"]</span></figcaption>
+        </figure>
+    </div>
+</section>
+
+<section class="section capabilities-section" id="architecture">
+    <div class="section-head wide">
+        <p class="eyebrow">@L["home.arch.eyebrow"]</p>
+        <h2>@L["home.arch.title"]</h2>
+        <p>@L["home.arch.lead"]</p>
+    </div>
+    <div class="feature-grid">
+        <article>
+            <strong>@L["home.arch.backend.title"]</strong>
+            <p>@L["home.arch.backend.desc"]</p>
+        </article>
+        <article>
+            <strong>@L["home.arch.frontend.title"]</strong>
+            <p>@L["home.arch.frontend.desc"]</p>
+        </article>
+        <article>
+            <strong>@L["home.arch.data.title"]</strong>
+            <p>@L["home.arch.data.desc"]</p>
+        </article>
+        <article>
+            <strong>@L["home.arch.integration.title"]</strong>
+            <p>@L["home.arch.integration.desc"]</p>
+        </article>
+    </div>
+</section>
+
+<section class="section faq">
+    <div class="section-head">
+        <p class="eyebrow">@L["home.faq.eyebrow"]</p>
+        <h2>@L["home.faq.title"]</h2>
+    </div>
+    <details open><summary>@L["home.faq.q1"]</summary><p>@L["home.faq.a1"]</p></details>
+    <details><summary>@L["home.faq.q2"]</summary><p>@L["home.faq.a2"]</p></details>
+    <details><summary>@L["home.faq.q3"]</summary><p>@L["home.faq.a3"]</p></details>
+    <details><summary>@L["home.faq.q4"]</summary><p>@L["home.faq.a4"]</p></details>
+</section>
+
+<section class="home-cta">
+    <div>
+        <p class="eyebrow">@L["home.cta.eyebrow"]</p>
+        <h2>@L["home.cta.title"]</h2>
+        <p>@L["home.cta.lead"]</p>
+    </div>
+    <div class="hero-actions">
+        <a class="button primary" href="/register">@L["home.cta.create"]</a>
+        <a class="button secondary" href="/download">@L["home.cta.download.client"]</a>
+        <a class="button repo github-repo" href="@githubRepositoryUrl" target="_blank" rel="noopener noreferrer">@L["home.cta.github"]</a>
+        <a class="button repo gitee-repo" href="@giteeRepositoryUrl" target="_blank" rel="noopener noreferrer">@L["home.cta.gitee"]</a>
+    </div>
+</section>

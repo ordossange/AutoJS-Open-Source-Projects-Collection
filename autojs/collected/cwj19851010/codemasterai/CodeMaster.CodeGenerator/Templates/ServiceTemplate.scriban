@@ -1,0 +1,535 @@
+using Mapster;
+using {{ entity.project_name }}.Core.Exceptions;
+using {{ entity.project_name }}.Core.DynamicApi;
+using {{ entity.project_name }}.Core.Dtos;
+using {{ entity.project_name }}.Core.Repositories;
+using {{ entity.project_name }}.Core.Services;
+using {{ entity.project_name }}.Application.Dtos.{{ entity.module_name }};
+using {{ entity.project_name }}.Domain.Entities.{{ entity.module_name }};
+using GeneratedEntity = {{ entity.project_name }}.Domain.Entities.{{ entity.module_name }}.{{ entity.name }};
+using SqlSugar;
+
+namespace {{ entity.project_name }}.Application.Services.{{ entity.module_name }};
+
+/// <summary>
+/// {{ entity.description }}服务实现
+/// </summary>
+{{~ if entity.is_read_only ~}}
+{{~ if entity.is_tree ~}}
+public class {{ entity.name }}Service : ReadOnlyTreeApplicationService<GeneratedEntity, {{ entity.name }}Dto, {{ entity.name }}Dto, {{ entity.name }}QueryDto>, I{{ entity.name }}Service
+{{~ else if entity.has_primary_key ~}}
+public class {{ entity.name }}Service : ReadOnlyApplicationService<GeneratedEntity, {{ entity.name }}Dto, {{ entity.name }}Dto, {{ entity.name }}QueryDto>, I{{ entity.name }}Service
+{{~ else ~}}
+public class {{ entity.name }}Service : QueryApplicationService<GeneratedEntity, {{ entity.name }}Dto, {{ entity.name }}QueryDto>, I{{ entity.name }}Service
+{{~ end ~}}
+{
+{{~ if entity.has_remote_select ~}}
+    private readonly ISqlSugarClient _remoteDb;
+{{~ end ~}}
+{{~ if entity.is_tree ~}}
+    public {{ entity.name }}Service(IReadOnlyRepository<GeneratedEntity> repository, ISqlSugarClient db, IExcelService? excelService = null, global::{{ entity.project_name }}.Core.Services.ICacheService? cacheService = null) : base(repository, db, excelService, cacheService)
+{{~ else ~}}
+    public {{ entity.name }}Service(IReadOnlyRepository<GeneratedEntity> repository{{ if entity.has_remote_select }}, ISqlSugarClient db{{ end }}, IExcelService? excelService = null, global::{{ entity.project_name }}.Core.Services.ICacheService? cacheService = null) : base(repository, excelService, cacheService)
+{{~ end ~}}
+    {
+{{~ if entity.has_remote_select ~}}
+        _remoteDb = db;
+{{~ end ~}}
+    }
+
+    protected override async Task<ISugarQueryable<GeneratedEntity>> CreateFilteredQueryAsync({{ entity.name }}QueryDto input)
+    {
+        var query = Repository.GetQueryable();
+{{~ for field in entity.fields ~}}
+{{~ if field.show_in_search ~}}
+{{~ if field.form_control_type == "date" ~}}
+        query = query.WhereIF(input.{{ field.name }}Start.HasValue, e => e.{{ field.name }} >= input.{{ field.name }}Start.Value);
+        query = query.WhereIF(input.{{ field.name }}End.HasValue, e => e.{{ field.name }} < input.{{ field.name }}End.Value.AddDays(1));
+{{~ else if field.form_control_type == "datetime" ~}}
+        query = query.WhereIF(input.{{ field.name }}Start.HasValue, e => e.{{ field.name }} >= input.{{ field.name }}Start.Value);
+        query = query.WhereIF(input.{{ field.name }}End.HasValue, e => e.{{ field.name }} < input.{{ field.name }}End.Value.AddDays(1));
+{{~ else if field.is_multiple && field.data_type == "string" ~}}
+        if (!string.IsNullOrEmpty(input.{{ field.name }}))
+        {
+            var {{ field.name_lower }}Values = input.{{ field.name }}.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if ({{ field.name_lower }}Values.Length > 0)
+            {
+                var {{ field.name_lower }}Expression = Expressionable.Create<GeneratedEntity>();
+                foreach (var value in {{ field.name_lower }}Values)
+                {
+                    var current = value;
+                    {{ field.name_lower }}Expression.Or(e => e.{{ field.name }} != null && ("," + e.{{ field.name }} + ",").Contains("," + current + ","));
+                }
+                query = query.Where({{ field.name_lower }}Expression.ToExpression());
+            }
+        }
+{{~ else if field.data_type == "string" ~}}
+        query = query.WhereIF(!string.IsNullOrEmpty(input.{{ field.name }}), e => e.{{ field.name }}!.Contains(input.{{ field.name }}!));
+{{~ else ~}}
+        query = query.WhereIF(input.{{ field.name }}.HasValue, e => e.{{ field.name }} == input.{{ field.name }});
+{{~ end ~}}
+{{~ end ~}}
+{{~ end ~}}
+        return await Task.FromResult(query);
+    }
+{{~ if entity.has_primary_key ~}}
+
+    protected override ISugarQueryable<GeneratedEntity> ApplySorting(ISugarQueryable<GeneratedEntity> queryable, {{ entity.name }}QueryDto input)
+    {
+        return queryable.OrderBy(e => e.Id);
+    }
+{{~ end ~}}
+{{~ else if entity.is_tree ~}}
+public class {{ entity.name }}Service : TreeApplicationService<GeneratedEntity, {{ entity.name }}Dto, {{ entity.name }}Dto, {{ entity.name }}QueryDto, Create{{ entity.name }}Dto, Update{{ entity.name }}Dto>, I{{ entity.name }}Service
+{
+{{~ if entity.has_remote_select ~}}
+    private readonly ISqlSugarClient _remoteDb;
+{{~ end ~}}
+    public {{ entity.name }}Service(IRepository<GeneratedEntity> repository, ISqlSugarClient db, IExcelService? excelService = null, global::{{ entity.project_name }}.Core.Services.ICacheService? cacheService = null) : base(repository, excelService, db, cacheService)
+    {
+{{~ if entity.has_remote_select ~}}
+        _remoteDb = db;
+{{~ end ~}}
+    }
+
+    protected override async Task<ISugarQueryable<GeneratedEntity>> CreateFilteredQueryAsync({{ entity.name }}QueryDto input)
+    {
+        var query = (ISugarQueryable<GeneratedEntity>)Repository.GetQueryable();
+{{~ for field in entity.fields ~}}
+{{~ if field.show_in_search ~}}
+{{~ if field.form_control_type == "date" ~}}
+        query = query.WhereIF(input.{{ field.name }}Start.HasValue, e => e.{{ field.name }} >= input.{{ field.name }}Start.Value);
+        query = query.WhereIF(input.{{ field.name }}End.HasValue, e => e.{{ field.name }} < input.{{ field.name }}End.Value.AddDays(1));
+{{~ else if field.form_control_type == "datetime" ~}}
+        query = query.WhereIF(input.{{ field.name }}Start.HasValue, e => e.{{ field.name }} >= input.{{ field.name }}Start.Value);
+        query = query.WhereIF(input.{{ field.name }}End.HasValue, e => e.{{ field.name }} < input.{{ field.name }}End.Value.AddDays(1));
+{{~ else if field.is_multiple && field.data_type == "string" ~}}
+        if (!string.IsNullOrEmpty(input.{{ field.name }}))
+        {
+            var {{ field.name_lower }}Values = input.{{ field.name }}.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if ({{ field.name_lower }}Values.Length > 0)
+            {
+                var {{ field.name_lower }}Expression = Expressionable.Create<GeneratedEntity>();
+                foreach (var value in {{ field.name_lower }}Values)
+                {
+                    var current = value;
+                    {{ field.name_lower }}Expression.Or(e => e.{{ field.name }} != null && ("," + e.{{ field.name }} + ",").Contains("," + current + ","));
+                }
+                query = query.Where({{ field.name_lower }}Expression.ToExpression());
+            }
+        }
+{{~ else if field.data_type == "string" ~}}
+        query = query.WhereIF(!string.IsNullOrEmpty(input.{{ field.name }}), e => e.{{ field.name }}!.Contains(input.{{ field.name }}!));
+{{~ else ~}}
+        query = query.WhereIF(input.{{ field.name }}.HasValue, e => e.{{ field.name }} == input.{{ field.name }});
+{{~ end ~}}
+{{~ end ~}}
+{{~ end ~}}
+        return await Task.FromResult(query);
+    }
+{{~ else ~}}
+public class {{ entity.name }}Service : CrudApplicationService<GeneratedEntity, {{ entity.name }}Dto, {{ entity.name }}Dto, {{ entity.name }}QueryDto, Create{{ entity.name }}Dto, Update{{ entity.name }}Dto>, I{{ entity.name }}Service
+{
+{{~ if entity.has_aggregate_relations ~}}
+    private readonly ISqlSugarClient _db;
+    public {{ entity.name }}Service(IRepository<GeneratedEntity> repository, ISqlSugarClient db, IExcelService? excelService = null, global::{{ entity.project_name }}.Core.Services.ICacheService? cacheService = null) : base(repository, excelService, cacheService)
+    {
+        _db = db;
+    }
+{{~ else ~}}
+{{~ if entity.has_remote_select ~}}
+    private readonly ISqlSugarClient _remoteDb;
+    public {{ entity.name }}Service(IRepository<GeneratedEntity> repository, ISqlSugarClient db, IExcelService? excelService = null, global::{{ entity.project_name }}.Core.Services.ICacheService? cacheService = null) : base(repository, excelService, cacheService)
+{{~ else ~}}
+    public {{ entity.name }}Service(IRepository<GeneratedEntity> repository, IExcelService? excelService = null, global::{{ entity.project_name }}.Core.Services.ICacheService? cacheService = null) : base(repository, excelService, cacheService)
+{{~ end ~}}
+    {
+{{~ if entity.has_remote_select ~}}
+        _remoteDb = db;
+{{~ end ~}}
+    }
+{{~ end ~}}
+
+    protected override async Task<ISugarQueryable<GeneratedEntity>> CreateFilteredQueryAsync({{ entity.name }}QueryDto input)
+    {
+        var query = (ISugarQueryable<GeneratedEntity>)Repository.GetQueryable();
+{{~ for field in entity.fields ~}}
+{{~ if field.show_in_search ~}}
+{{~ if field.form_control_type == "date" ~}}
+        query = query.WhereIF(input.{{ field.name }}Start.HasValue, e => e.{{ field.name }} >= input.{{ field.name }}Start.Value);
+        query = query.WhereIF(input.{{ field.name }}End.HasValue, e => e.{{ field.name }} < input.{{ field.name }}End.Value.AddDays(1));
+{{~ else if field.form_control_type == "datetime" ~}}
+        query = query.WhereIF(input.{{ field.name }}Start.HasValue, e => e.{{ field.name }} >= input.{{ field.name }}Start.Value);
+        query = query.WhereIF(input.{{ field.name }}End.HasValue, e => e.{{ field.name }} < input.{{ field.name }}End.Value.AddDays(1));
+{{~ else if field.is_multiple && field.data_type == "string" ~}}
+        if (!string.IsNullOrEmpty(input.{{ field.name }}))
+        {
+            var {{ field.name_lower }}Values = input.{{ field.name }}.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if ({{ field.name_lower }}Values.Length > 0)
+            {
+                var {{ field.name_lower }}Expression = Expressionable.Create<GeneratedEntity>();
+                foreach (var value in {{ field.name_lower }}Values)
+                {
+                    var current = value;
+                    {{ field.name_lower }}Expression.Or(e => e.{{ field.name }} != null && ("," + e.{{ field.name }} + ",").Contains("," + current + ","));
+                }
+                query = query.Where({{ field.name_lower }}Expression.ToExpression());
+            }
+        }
+{{~ else if field.data_type == "string" ~}}
+        query = query.WhereIF(!string.IsNullOrEmpty(input.{{ field.name }}), e => e.{{ field.name }}!.Contains(input.{{ field.name }}!));
+{{~ else ~}}
+        query = query.WhereIF(input.{{ field.name }}.HasValue, e => e.{{ field.name }} == input.{{ field.name }});
+{{~ end ~}}
+{{~ end ~}}
+{{~ end ~}}
+        return await Task.FromResult(query);
+    }
+
+    protected override ISugarQueryable<GeneratedEntity> ApplySorting(ISugarQueryable<GeneratedEntity> queryable, {{ entity.name }}QueryDto input)
+    {
+        return queryable.OrderBy(e => e.Id);
+    }
+{{~ end ~}}
+
+{{~ if entity.has_remote_select && !entity.has_aggregate_relations ~}}
+    public override async Task<long> CreateAsync(Create{{ entity.name }}Dto input)
+    {
+        var entity = input.Adapt<GeneratedEntity>();
+        await ValidateRemoteReferencesAsync(entity);
+        return await base.CreateAsync(input);
+    }
+
+    public override async Task<int> UpdateAsync(long id, Update{{ entity.name }}Dto input)
+    {
+        var entity = input.Adapt<GeneratedEntity>();
+        await ValidateRemoteReferencesAsync(entity);
+        return await base.UpdateAsync(id, input);
+    }
+{{~ end ~}}
+
+{{~ if entity.has_aggregate_relations ~}}
+    /// <summary>
+    /// 获取详情（含子表数据）
+    /// </summary>
+    public override async Task<{{ entity.name }}Dto> GetByIdAsync(long id)
+    {
+        var entity = await _db.Queryable<GeneratedEntity>()
+{{~ for relation in entity.one_to_many_relations ~}}
+            .Includes(e => e.{{ relation.child_entity_name }}s)
+{{~ end ~}}
+            .Where(e => e.Id == id)
+            .FirstAsync();
+
+        if (entity == null)
+            throw new Exception("数据不存在");
+
+{{~ for relation in entity.owned_one_relations ~}}
+        entity.{{ relation.relation_name }} = await _db.Queryable<global::{{ entity.project_name }}.Domain.Entities.{{ relation.target_module_name }}.{{ relation.target_entity_name }}>()
+            .Where(item => item.{{ relation.target_field }} == entity.{{ relation.source_field }})
+            .FirstAsync();
+{{~ end ~}}
+
+        return entity.Adapt<{{ entity.name }}Dto>();
+    }
+
+{{~ if entity.has_owned_one ~}}
+    public override async Task<PagedResultDto<{{ entity.name }}Dto>> GetPagedListAsync({{ entity.name }}QueryDto input)
+    {
+        var result = await base.GetPagedListAsync(input);
+        await LoadOwnedRelationsAsync(result.Items);
+        return result;
+    }
+
+    public override async Task<List<{{ entity.name }}Dto>> GetListAsync({{ entity.name }}QueryDto input)
+    {
+        var result = await base.GetListAsync(input);
+        await LoadOwnedRelationsAsync(result);
+        return result;
+    }
+
+    private async Task LoadOwnedRelationsAsync(List<{{ entity.name }}Dto> items)
+    {
+        if (items.Count == 0)
+            return;
+
+{{~ for relation in entity.owned_one_relations ~}}
+        var {{ relation.relation_name_lower }}SourceValues = items
+            .Select(item => item.{{ relation.source_field }})
+            .Distinct()
+            .ToList();
+        var {{ relation.relation_name_lower }}Rows = await _db.Queryable<global::{{ entity.project_name }}.Domain.Entities.{{ relation.target_module_name }}.{{ relation.target_entity_name }}>()
+            .Where(item => {{ relation.relation_name_lower }}SourceValues.Contains(item.{{ relation.target_field }}))
+            .ToListAsync();
+        var {{ relation.relation_name_lower }}Map = {{ relation.relation_name_lower }}Rows
+            .GroupBy(item => item.{{ relation.target_field }})
+            .ToDictionary(group => group.Key, group => group.First());
+        foreach (var item in items)
+        {
+            if ({{ relation.relation_name_lower }}Map.TryGetValue(item.{{ relation.source_field }}, out var owned))
+                item.{{ relation.relation_name }} = owned.Adapt<global::{{ entity.project_name }}.Application.Dtos.{{ relation.target_module_name }}.{{ relation.target_entity_name }}Dto>();
+        }
+{{~ end ~}}
+    }
+
+{{~ end ~}}
+
+    /// <summary>
+    /// 创建（含子表）
+    /// </summary>
+    public override async Task<long> CreateAsync(Create{{ entity.name }}Dto input)
+    {
+{{~ if entity.has_owned_one ~}}
+        _db.Ado.BeginTran();
+        try
+        {
+{{~ end ~}}
+        var entity = new GeneratedEntity();
+        input.Adapt(entity);
+{{~ if entity.has_remote_select ~}}
+        await ValidateRemoteReferencesAsync(entity);
+{{~ end ~}}
+{{~ for relation in entity.one_to_many_relations ~}}
+        entity.{{ relation.child_entity_name }}s = null!;
+{{~ end ~}}
+{{~ for relation in entity.owned_one_relations ~}}
+        entity.{{ relation.relation_name }} = null;
+{{~ end ~}}
+        var id = await _db.Insertable(entity).ExecuteReturnSnowflakeIdAsync();
+{{~ for relation in entity.one_to_many_relations ~}}
+        if (input.{{ relation.child_entity_name }}s != null)
+        {
+            foreach (var item in input.{{ relation.child_entity_name }}s)
+            {
+                var child = item.Adapt<global::{{ entity.project_name }}.Domain.Entities.{{ relation.child_module_name }}.{{ relation.child_entity_name }}>();
+                child.{{ relation.child_foreign_key }} = id;
+                await _db.Insertable(child).ExecuteReturnSnowflakeIdAsync();
+            }
+        }
+{{~ end ~}}
+{{~ for relation in entity.owned_one_relations ~}}
+        if (input.{{ relation.relation_name }} != null)
+        {
+            var owned{{ relation.relation_name }} = input.{{ relation.relation_name }}.Adapt<global::{{ entity.project_name }}.Domain.Entities.{{ relation.target_module_name }}.{{ relation.target_entity_name }}>();
+            owned{{ relation.relation_name }}.{{ relation.target_field }} = {{ relation.create_source_expression }};
+            await _db.Insertable(owned{{ relation.relation_name }}).ExecuteReturnSnowflakeIdAsync();
+        }
+{{~ if relation.is_required ~}}
+        else
+        {
+            throw new InvalidOperationException("{{ relation.target_entity_description }}不能为空");
+        }
+{{~ end ~}}
+{{~ end ~}}
+{{~ if entity.has_owned_one ~}}
+            _db.Ado.CommitTran();
+            return id;
+        }
+        catch
+        {
+            _db.Ado.RollbackTran();
+            throw;
+        }
+{{~ else ~}}
+        return id;
+{{~ end ~}}
+    }
+
+    /// <summary>
+    /// 更新（含子表增删改，不查库直接更新）
+    /// </summary>
+    public override async Task<int> UpdateAsync(long id, Update{{ entity.name }}Dto input)
+    {
+{{~ if entity.has_owned_one ~}}
+        _db.Ado.BeginTran();
+        try
+        {
+{{~ end ~}}
+        var entity = new GeneratedEntity();
+        input.Adapt(entity);
+{{~ if entity.has_remote_select ~}}
+        await ValidateRemoteReferencesAsync(entity);
+{{~ end ~}}
+{{~ for relation in entity.one_to_many_relations ~}}
+        entity.{{ relation.child_entity_name }}s = null!;
+{{~ end ~}}
+{{~ for relation in entity.owned_one_relations ~}}
+        entity.{{ relation.relation_name }} = null;
+{{~ end ~}}
+        entity.Id = id;
+        await _db.Updateable(entity).ExecuteCommandAsync();
+
+{{~ for relation in entity.one_to_many_relations ~}}
+        if (input.{{ relation.child_entity_name }}s != null)
+            await Save{{ relation.child_entity_name }}sAsync(id, input.{{ relation.child_entity_name }}s);
+{{~ end ~}}
+{{~ for relation in entity.owned_one_relations ~}}
+        await Save{{ relation.relation_name }}Async(entity.{{ relation.source_field }}, input.{{ relation.relation_name }});
+{{~ end ~}}
+{{~ if entity.has_owned_one ~}}
+            _db.Ado.CommitTran();
+            return 1;
+        }
+        catch
+        {
+            _db.Ado.RollbackTran();
+            throw;
+        }
+{{~ else ~}}
+        return 1;
+{{~ end ~}}
+    }
+
+{{~ for relation in entity.one_to_many_relations ~}}
+    private async Task Save{{ relation.child_entity_name }}sAsync(long masterId, List<global::{{ entity.project_name }}.Application.Dtos.{{ relation.child_module_name }}.Update{{ relation.child_entity_name }}Dto> items)
+    {
+        foreach (var item in items)
+        {
+            switch (item.RowStatus)
+            {
+                case RowStatus.Added:
+                    var newChild = item.Adapt<global::{{ entity.project_name }}.Domain.Entities.{{ relation.child_module_name }}.{{ relation.child_entity_name }}>();
+                    newChild.{{ relation.child_foreign_key }} = masterId;
+                    await _db.Insertable(newChild).ExecuteReturnSnowflakeIdAsync();
+                    break;
+                case RowStatus.Modified:
+                    await _db.Updateable(item.Adapt<global::{{ entity.project_name }}.Domain.Entities.{{ relation.child_module_name }}.{{ relation.child_entity_name }}>()).ExecuteCommandAsync();
+                    break;
+                case RowStatus.Deleted:
+                    await _db.Deleteable<global::{{ entity.project_name }}.Domain.Entities.{{ relation.child_module_name }}.{{ relation.child_entity_name }}>().Where(c => c.Id == item.Id).ExecuteCommandAsync();
+                    break;
+            }
+        }
+    }
+{{~ end ~}}
+{{~ for relation in entity.owned_one_relations ~}}
+    private async Task Save{{ relation.relation_name }}Async(
+        {{ relation.source_data_type }} sourceValue,
+        global::{{ entity.project_name }}.Application.Dtos.{{ relation.target_module_name }}.Update{{ relation.target_entity_name }}Dto? input)
+    {
+        if (input == null)
+        {
+{{~ if relation.is_required ~}}
+            throw new InvalidOperationException("{{ relation.target_entity_description }}不能为空");
+{{~ else if relation.delete_when_null ~}}
+{{~ if relation.target_has_soft_delete ~}}
+            await _db.Updateable<global::{{ entity.project_name }}.Domain.Entities.{{ relation.target_module_name }}.{{ relation.target_entity_name }}>()
+                .SetColumns(item => item.IsDeleted == true)
+                .SetColumns(item => item.DeleteTime == DateTime.UtcNow)
+                .Where(item => item.{{ relation.target_field }} == sourceValue)
+                .ExecuteCommandAsync();
+{{~ else ~}}
+            await _db.Deleteable<global::{{ entity.project_name }}.Domain.Entities.{{ relation.target_module_name }}.{{ relation.target_entity_name }}>()
+                .Where(item => item.{{ relation.target_field }} == sourceValue)
+                .ExecuteCommandAsync();
+{{~ end ~}}
+{{~ end ~}}
+            return;
+        }
+
+        var existing = await _db.Queryable<global::{{ entity.project_name }}.Domain.Entities.{{ relation.target_module_name }}.{{ relation.target_entity_name }}>()
+            .Where(item => item.{{ relation.target_field }} == sourceValue)
+            .FirstAsync();
+        var owned = input.Adapt<global::{{ entity.project_name }}.Domain.Entities.{{ relation.target_module_name }}.{{ relation.target_entity_name }}>();
+        owned.{{ relation.target_field }} = sourceValue;
+        if (existing == null)
+        {
+            await _db.Insertable(owned).ExecuteReturnSnowflakeIdAsync();
+            return;
+        }
+
+        owned.Id = existing.Id;
+        await _db.Updateable(owned).ExecuteCommandAsync();
+    }
+
+{{~ end ~}}
+{{~ end ~}}
+{{~ if entity.has_remote_select && !entity.is_read_only ~}}
+    private async Task ValidateRemoteReferencesAsync(GeneratedEntity entity)
+    {
+{{~ for field in entity.remote_select_fields ~}}
+        await Validate{{ field.name }}ReferenceAsync(entity.{{ field.name }});
+{{~ end ~}}
+        await Task.CompletedTask;
+    }
+
+{{~ for field in entity.remote_select_fields ~}}
+    private async Task Validate{{ field.name }}ReferenceAsync(object? rawValue)
+    {
+        var text = Convert.ToString(rawValue);
+        if (string.IsNullOrWhiteSpace(text) || string.Equals(text, "0", StringComparison.Ordinal))
+            return;
+
+        foreach (var rawItem in text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (string.Equals(rawItem, "0", StringComparison.Ordinal))
+                continue;
+
+            {{ field.source_value_type }} value;
+            try
+            {
+                value = ({{ field.source_value_type }})Convert.ChangeType(rawItem, typeof({{ field.source_value_type }}));
+            }
+            catch (Exception)
+            {
+                throw new BusinessException(400, "{{ field.name }} has an invalid reference value.");
+            }
+
+            var exists = await {{ entity.remote_db_variable }}.Queryable<{{ field.source_namespace }}>()
+                .AnyAsync(item => item.{{ field.source_value_field }} == value{{ if field.source_has_soft_delete }} && !item.IsDeleted{{ end }});
+            if (!exists)
+                throw new BusinessException(400, "{{ field.name }} references a missing {{ field.source_entity_name }} record.");
+        }
+    }
+
+{{~ end ~}}
+{{~ end ~}}
+{{~ for field in entity.remote_select_fields ~}}
+    /// <summary>
+    /// Gets the options for the remote select field {{ field.name }}. The optional
+    /// parent value is used for cascading selects.
+    /// </summary>
+    public async Task<List<Dictionary<string, object?>>> {{ field.options_method_name }}(string? parentValue = null)
+    {
+        var query = {{ entity.remote_db_variable }}.Queryable<{{ field.source_namespace }}>();
+{{~ if field.has_parent ~}}
+        if (!string.IsNullOrWhiteSpace(parentValue))
+        {
+            var typedParentValue = ({{ field.source_parent_type }})Convert.ChangeType(parentValue, typeof({{ field.source_parent_type }}));
+            query = query.Where(item => item.{{ field.source_parent_field }} == typedParentValue);
+        }
+{{~ end ~}}
+        var rows = await query.ToListAsync();
+        return rows.Select(item => new Dictionary<string, object?>
+        {
+            ["value"] = item.{{ field.source_value_field }},
+            ["label"] = Convert.ToString(item.{{ field.source_label_field }}) ?? string.Empty
+        }).ToList();
+    }
+
+    /// <summary>Batch-resolves labels for values already present in a list or detail response.</summary>
+    [DynamicApi(HttpMethod = "POST")]
+    public async Task<Dictionary<string, string>> {{ field.labels_method_name }}(List<string> values)
+    {
+        if (values == null || values.Count == 0)
+            return new Dictionary<string, string>();
+
+        var typedValues = values
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Select(value => ({{ field.source_value_type }})Convert.ChangeType(value, typeof({{ field.source_value_type }})))
+            .Distinct()
+            .ToList();
+        if (typedValues.Count == 0)
+            return new Dictionary<string, string>();
+
+        var rows = await {{ entity.remote_db_variable }}.Queryable<{{ field.source_namespace }}>()
+            .Where(item => typedValues.Contains(item.{{ field.source_value_field }}))
+            .ToListAsync();
+        return rows
+            .GroupBy(item => item.{{ field.source_value_field }})
+            .ToDictionary(group => Convert.ToString(group.Key) ?? string.Empty,
+                group => Convert.ToString(group.First().{{ field.source_label_field }}) ?? string.Empty);
+    }
+
+{{~ end ~}}
+}
