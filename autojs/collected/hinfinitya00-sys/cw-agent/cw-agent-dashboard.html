@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CW Agent — CrowdWorks自動エージェント</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+        --bg0:#070b14;--bg1:#0d1220;--bg2:#121929;--bg3:#1a2235;
+        --border:#1e2d45;--border2:#253550;
+        --text:#e2eaf5;--text2:#8ba0bc;--text3:#4d6480;
+        --blue:#3b82f6;--blue-b:#60a5fa;--blue-d:#1d3461;
+        --teal:#14b8a6;--teal-d:#0d4a43;
+        --amber:#f59e0b;--amber-d:#3d2a08;
+        --red:#ef4444;--red-d:#3b1010;
+        --green:#22c55e;--green-d:#0d3520;
+        --purple:#a855f7;--purple-d:#2e1060;
+        --r:10px;
+        --font:'Noto Sans JP',sans-serif;
+        --mono:'JetBrains Mono',monospace;
+        --en:'Space Grotesk',sans-serif;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg0);color:var(--text);font-family:var(--font);font-size:13px;line-height:1.6;min-height:100vh}
+    .app{display:grid;grid-template-columns:220px 1fr;grid-template-rows:52px 1fr;min-height:100vh}
+
+    /* Header */
+    .header{grid-column:1/-1;background:var(--bg1);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:14px;position:sticky;top:0;z-index:100}
+    .logo{display:flex;align-items:center;gap:10px;font-family:var(--en);font-weight:700;font-size:16px;letter-spacing:-.02em}
+    .logo-icon{width:28px;height:28px;background:linear-gradient(135deg,var(--blue),var(--teal));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px}
+    .hsp{flex:1}
+    .status-badge{display:flex;align-items:center;gap:8px;padding:5px 14px;border-radius:20px;font-size:12px;font-weight:500;border:1px solid var(--border2);background:var(--bg2);transition:.3s}
+    .status-badge.running{border-color:var(--teal);background:var(--teal-d);color:var(--teal)}
+    .status-badge.paused{border-color:var(--amber);background:var(--amber-d);color:var(--amber)}
+    .status-badge.stopped{color:var(--text3)}
+    .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+    .dot.pulse{animation:pulse 1.5s ease-in-out infinite}
+    @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+    .hbtn{width:36px;height:36px;border-radius:8px;border:1px solid var(--border);background:var(--bg2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;transition:.2s;position:relative}
+    .hbtn:hover{border-color:var(--border2);background:var(--bg3)}
+    .badge-red{position:absolute;top:-4px;right:-4px;width:16px;height:16px;border-radius:50%;background:var(--red);font-size:9px;font-weight:700;display:none;align-items:center;justify-content:center}
+    .badge-red.show{display:flex}
+
+    /* Sidebar */
+    .sidebar{background:var(--bg1);border-right:1px solid var(--border);padding:14px 10px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+    .nav-sec{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;padding:8px 8px 4px;margin-top:8px}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;color:var(--text2);font-size:13px;transition:.15s;border:1px solid transparent}
+    .nav-item:hover{background:var(--bg2);color:var(--text)}
+    .nav-item.active{background:var(--blue-d);color:var(--blue-b);border-color:rgba(59,130,246,.3)}
+    .nav-icon{font-size:15px;width:20px;text-align:center}
+    .nav-cnt{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;display:none}
+    .nav-cnt.show{display:block}
+    .agent-ctrl{margin-top:auto;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+
+    /* Buttons */
+    .btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 16px;border-radius:8px;border:none;cursor:pointer;font-family:var(--font);font-size:13px;font-weight:500;transition:.2s}
+    .btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{background:#2563eb}
+    .btn-success{background:var(--teal);color:#fff}.btn-success:hover{background:#0d9488}
+    .btn-danger{background:var(--red-d);color:var(--red);border:1px solid rgba(239,68,68,.3)}.btn-danger:hover{background:rgba(239,68,68,.2)}
+    .btn-ghost{background:var(--bg2);color:var(--text2);border:1px solid var(--border)}.btn-ghost:hover{background:var(--bg3);color:var(--text);border-color:var(--border2)}
+    .btn-amber{background:var(--amber-d);color:var(--amber);border:1px solid rgba(245,158,11,.3)}.btn-amber:hover{background:rgba(245,158,11,.2)}
+    .btn-sm{padding:5px 12px;font-size:12px}
+    .btn:disabled{opacity:.4;cursor:not-allowed}
+
+    /* Main */
+    .main{overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:18px}
+    .panel{display:none;flex-direction:column;gap:18px;animation:fadeIn .2s ease}
+    .panel.active{display:flex}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+    /* Stats */
+    .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+    .stat-card{background:var(--bg1);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px}
+    .stat-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+    .stat-value{font-family:var(--en);font-size:28px;font-weight:700;line-height:1;margin-bottom:4px}
+    .stat-sub{font-size:11px;color:var(--text3)}
+
+    /* Card */
+    .card{background:var(--bg1);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+    .card-header{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+    .card-title{font-weight:600;font-size:14px}
+    .csp{flex:1}
+    .card-body{padding:16px 18px}
+
+    /* Pipeline */
+    .pipeline{display:grid;grid-template-columns:repeat(4,1fr)}
+    .pcol{border-right:1px solid var(--border);min-height:280px}
+    .pcol:last-child{border-right:none}
+    .phead{padding:11px 14px;border-bottom:1px solid var(--border);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center;gap:8px}
+    .pcnt{background:var(--bg3);border-radius:10px;padding:1px 7px;font-size:10px;font-weight:600}
+    .pitems{padding:8px;display:flex;flex-direction:column;gap:7px}
+    .job-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:11px;cursor:pointer;transition:.15s}
+    .job-card:hover{border-color:var(--border2);background:var(--bg3)}
+    .jc-title{font-size:12px;font-weight:500;margin-bottom:5px;line-height:1.4}
+    .jc-meta{display:flex;flex-wrap:wrap;gap:4px}
+
+    /* Tags */
+    .tag{font-size:10px;padding:2px 7px;border-radius:4px;font-weight:500}
+    .tag-blue{background:var(--blue-d);color:var(--blue-b)}
+    .tag-teal{background:var(--teal-d);color:var(--teal)}
+    .tag-amber{background:var(--amber-d);color:var(--amber)}
+    .tag-green{background:var(--green-d);color:var(--green)}
+    .tag-red{background:var(--red-d);color:var(--red)}
+    .tag-gray{background:var(--bg3);color:var(--text2)}
+
+    /* Log */
+    .log-area{background:var(--bg0);border-radius:8px;padding:14px;height:280px;overflow-y:auto;font-family:var(--mono);font-size:11px;display:flex;flex-direction:column;gap:4px}
+    .log-entry{display:flex;gap:10px;line-height:1.5}
+    .log-time{color:var(--text3);flex-shrink:0;width:58px}
+    .log-level{flex-shrink:0;width:40px;font-weight:600}
+    .log-level.info{color:var(--blue-b)}
+    .log-level.ok{color:var(--green)}
+    .log-level.warn{color:var(--amber)}
+    .log-level.err{color:var(--red)}
+    .log-level.ai{color:var(--purple)}
+    .log-msg{color:var(--text2)}
+
+    /* Notifications */
+    .notif-list{display:flex;flex-direction:column;gap:10px}
+    .notif-item{background:var(--bg2);border:1px solid var(--amber);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px}
+    .notif-item.resolved{border-color:var(--border);opacity:.6}
+    .notif-header{display:flex;align-items:center;gap:10px}
+    .notif-icon{font-size:18px}
+    .notif-title{font-weight:600;font-size:13px}
+    .notif-time{margin-left:auto;font-size:11px;color:var(--text3)}
+    .notif-body{font-size:12px;color:var(--text2);line-height:1.7;background:var(--bg0);border-radius:6px;padding:10px}
+    .notif-actions{display:flex;gap:8px}
+
+    /* Settings */
+    .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .form-group{display:flex;flex-direction:column;gap:6px}
+    .form-group.full{grid-column:1/-1}
+    .form-label{font-size:12px;font-weight:500;color:var(--text2)}
+    .form-input{background:var(--bg0);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-family:var(--font);font-size:13px;transition:.2s;width:100%}
+    .form-input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(59,130,246,.15)}
+    textarea.form-input{resize:vertical;min-height:80px}
+    .form-hint{font-size:11px;color:var(--text3)}
+    select.form-input{cursor:pointer}
+
+    /* Toggle */
+    .toggle-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+    .toggle-row:last-child{border-bottom:none}
+    .toggle-info{flex:1}
+    .toggle-name{font-size:13px;font-weight:500}
+    .toggle-desc{font-size:11px;color:var(--text3);margin-top:2px}
+    .toggle{position:relative;width:38px;height:21px;flex-shrink:0}
+    .toggle input{opacity:0;width:0;height:0}
+    .toggle-slider{position:absolute;inset:0;background:var(--bg3);border-radius:11px;cursor:pointer;transition:.25s;border:1px solid var(--border2)}
+    .toggle-slider:before{content:'';position:absolute;width:15px;height:15px;left:2px;top:2px;background:var(--text3);border-radius:50%;transition:.25s}
+    .toggle input:checked+.toggle-slider{background:var(--blue);border-color:var(--blue)}
+    .toggle input:checked+.toggle-slider:before{transform:translateX(17px);background:#fff}
+
+    /* Tabs */
+    .tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:16px}
+    .tab{padding:9px 16px;font-size:12px;font-weight:500;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:.15s;margin-bottom:-1px}
+    .tab:hover{color:var(--text2)}
+    .tab.active{color:var(--blue-b);border-bottom-color:var(--blue)}
+    .tab-panel{display:none}.tab-panel.active{display:block}
+
+    /* Modal */
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:200;display:none;align-items:center;justify-content:center}
+    .modal-overlay.open{display:flex}
+    .modal{background:var(--bg1);border:1px solid var(--border2);border-radius:14px;width:600px;max-width:94vw;max-height:85vh;overflow-y:auto}
+    .modal-header{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+    .modal-title{font-size:16px;font-weight:600}
+    .modal-close{margin-left:auto;background:none;border:none;color:var(--text3);cursor:pointer;font-size:20px;line-height:1;padding:4px}
+    .modal-close:hover{color:var(--text)}
+    .modal-body{padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+    .modal-footer{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end}
+
+    /* Progress bar */
+    .progress-bar{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden}
+    .progress-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--teal));border-radius:2px;transition:width .5s}
+
+    /* Empty state */
+    .empty{padding:40px;text-align:center;color:var(--text3);font-size:13px;display:flex;flex-direction:column;align-items:center;gap:8px}
+    .empty-icon{font-size:32px;opacity:.4}
+
+    /* AI thinking indicator */
+    .ai-thinking{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--purple-d);border:1px solid rgba(168,85,247,.3);border-radius:8px;font-size:12px;color:var(--purple)}
+    .ai-dots span{display:inline-block;animation:aiDot 1.2s infinite;font-size:18px;line-height:1}
+    .ai-dots span:nth-child(2){animation-delay:.2s}
+    .ai-dots span:nth-child(3){animation-delay:.4s}
+    @keyframes aiDot{0%,80%,100%{opacity:.2;transform:scale(.7)}40%{opacity:1;transform:scale(1)}}
+
+    /* Scrollbar */
+    ::-webkit-scrollbar{width:5px;height:5px}
+    ::-webkit-scrollbar-track{background:transparent}
+    ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+    /* Table */
+    .table{width:100%;border-collapse:collapse}
+    .table th{text-align:left;padding:9px 14px;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border)}
+    .table td{padding:10px 14px;border-bottom:1px solid var(--border);font-size:12px;vertical-align:middle}
+    .table tr:last-child td{border-bottom:none}
+    .table tr:hover td{background:var(--bg2)}
+    </style>
+  <script src="js/crowdworks-live.js"></script>
+  <script src="js/claude-api-live.js"></script>
+  <script src="js/auto-submit.js"></script>
+  </head>
+  <body>
+    <div class="app">
+
+      <!-- Header -->
+      <header class="header">
+          <div class="logo">
+                <div class="logo-icon">🤖</div>
+                <span>CW Agent</span>
+          </div>
+        <span style="color:var(--text3);font-size:12px">CrowdWorks 自動エージェント</span>
+        <div class="hsp"></div>
+        <div class="status-badge stopped" id="statusBadge">
+            <div class="dot" id="statusDot"></div>
+            <span id="statusText">停止中</span>
+        </div>
+        <div class="hbtn" onclick="openPanel('notifications')" title="要判断の通知">
+            🔔<div class="badge-red" id="notifBadge">0</div>
+        </div>
+        <div class="hbtn" onclick="openPanel('settings')" title="設定">⚙️</div>
+      </header>
+    
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <div class="nav-sec">メイン</div>
+      <div class="nav-item active" onclick="openPanel('dashboard')">
+          <span class="nav-icon">📊</span> ダッシュボード
+      </div>
+      <div class="nav-item" onclick="openPanel('pipeline')">
+          <span class="nav-icon">🔄</span> 案件パイプライン
+          <span class="nav-cnt" id="pipelineBadge"></span>
+      </div>
+      <div class="nav-item" onclick="openPanel('notifications')">
+          <span class="nav-icon">🔔</span> 要確認通知
+          <span class="nav-cnt" id="notifNavBadge"></span>
+      </div>
+    
+      <div class="nav-sec">AI設定</div>
+      <div class="nav-item" onclick="openPanel('job-settings')">
+          <span class="nav-icon">🎯</span> 応募条件
+      </div>
+      <div class="nav-item" onclick="openPanel('work-settings')">
+          <span class="nav-icon">⚡</span> 作業スキル
+      </div>
+    
+      <div class="nav-sec">ログ</div>
+      <div class="nav-item" onclick="openPanel('activity')">
+          <span class="nav-icon">📋</span> 活動ログ
+      </div>
+      <div class="nav-item" onclick="openPanel('earnings')">
+          <span class="nav-icon">💰</span> 収益レポート
+      </div>
+    
+      <div class="nav-sec">通知</div>
+      <div class="nav-item" onclick="openPanel('settings')">
+          <span class="nav-icon">⚙️</span> 設定
+      </div>
+    
+      <!-- Agent Control -->
+      <div class="agent-ctrl">
+          <button class="btn btn-success" id="startBtn" onclick="startAgent()">▶ エージェント起動</button>
+          <button class="btn btn-amber" id="pauseBtn" onclick="pauseAgent()" disabled>⏸ 一時停止</button>
+          <button class="btn btn-danger" id="stopBtn" onclick="stopAgent()" disabled>⏹ 停止</button>
+      </div>
+    </nav>
+    
+    <!-- Main -->
+    <main class="main">
+    
+      <!-- ダッシュボード -->
+      <div class="panel active" id="panel-dashboard">
+          <div class="stats-row">
+                <div class="stat-card">
+                        <div class="stat-label">今月の応募数</div>
+                        <div class="stat-value" style="color:var(--blue-b)" id="st-applied">0</div>
+                        <div class="stat-sub" id="st-applied-sub">今日 0件</div>
+                </div>
+                <div class="stat-card">
+                        <div class="stat-label">受注中</div>
+                        <div class="stat-value" style="color:var(--teal)" id="st-active">0</div>
+                        <div class="stat-sub">作業中の案件</div>
+                </div>
+                <div class="stat-card">
+                        <div class="stat-label">今月の収益</div>
+                        <div class="stat-value" style="color:var(--green)" id="st-earnings">¥0</div>
+                        <div class="stat-sub" id="st-earnings-sub">完了 0件</div>
+                </div>
+                <div class="stat-card">
+                        <div class="stat-label">要確認</div>
+                        <div class="stat-value" style="color:var(--amber)" id="st-pending">0</div>
+                        <div class="stat-sub">あなたの判断が必要</div>
+                </div>
+          </div>
+      
+          <!-- AI思考中 -->
+          <div class="ai-thinking" id="aiThinking" style="display:none">
+                <div class="ai-dots"><span>●</span><span>●</span><span>●</span></div>
+                <span id="aiThinkingText">AIが案件を分析中...</span>
+          </div>
+      
+          <div class="card">
+                <div class="card-header">
+                        <span>📊</span>
+                        <span class="card-title">最新の活動</span>
+                        <div class="csp"></div>
+                        <button class="btn btn-ghost btn-sm" onclick="openPanel('activity')">すべて見る</button>
+                </div>
+                <div class="log-area" id="dashLog">
+                        <div class="log-entry">
+                                  <span class="log-time">--:--:--</span>
+                                  <span class="log-level info">INFO</span>
+                                  <span class="log-msg">CWエージェント起動待機中。「エージェント起動」ボタンを押してください。</span>
+                        </div>
+                </div>
+          </div>
+      
+          <div class="card">
+                <div class="card-header">
+                        <span>🔄</span>
+                        <span class="card-title">現在の案件状況</span>
+                </div>
+                <div class="pipeline" id="dashPipeline">
+                        <div class="pcol">
+                                  <div class="phead" style="color:var(--blue-b)">🔍 スキャン中 <span class="pcnt" id="cnt-scan">0</span></div>
+                                  <div class="pitems" id="col-scan"><div class="empty"><div class="empty-icon">📭</div>案件スキャン待ち</div></div>
+                        </div>
+                        <div class="pcol">
+                                  <div class="phead" style="color:var(--amber)">📤 応募済み <span class="pcnt" id="cnt-applied">0</span></div>
+                                  <div class="pitems" id="col-applied"><div class="empty"><div class="empty-icon">📬</div>応募待ち</div></div>
+                        </div>
+                        <div class="pcol">
+                                  <div class="phead" style="color:var(--teal)">⚙️ 作業中 <span class="pcnt" id="cnt-working">0</span></div>
+                                  <div class="pitems" id="col-working"><div class="empty"><div class="empty-icon">🛠️</div>受注待ち</div></div>
+                        </div>
+                        <div class="pcol">
+                                  <div class="phead" style="color:var(--green)">✅ 完了 <span class="pcnt" id="cnt-done">0</span></div>
+                                  <div class="pitems" id="col-done"><div class="empty"><div class="empty-icon">🎉</div>納品待ち</div></div>
+                        </div>
+                </div>
+          </div>
+      </div>
+    
+      <!-- 設定パネル（簡略版） -->
+      <div class="panel" id="panel-settings">
+          <div class="card">
+                <div class="card-header"><span>⚙️</span><span class="card-title">API・通知設定</span></div>
+                <div class="card-body">
+                        <div class="settings-grid">
+                                  <div class="form-group full">
+                                              <label class="form-label">🔑 Anthropic API Key</label>
+                                              <input class="form-input" type="password" id="cfg-api-key" placeholder="sk-ant-...">
+                                              <span class="form-hint">ClaudeのAPIキー</span>
+                                  </div>
+                                  <div class="form-group full">
+                                              <label class="form-label">🔑 CrowdWorks セッションCookie</label>
+                                              <input class="form-input" type="password" id="cfg-cw-session" placeholder="_crowdworks_session=...">
+                                              <span class="form-hint">CrowdWorksのセッションCookie</span>
+                                  </div>
+                                  <div class="form-group">
+                                              <label class="form-label">⏱ スキャン間隔（分）</label>
+                                              <input class="form-input" type="number" id="cfg-interval" value="15" min="5" max="120">
+                                  </div>
+                                  <div class="form-group">
+                                              <label class="form-label">🤖 使用モデル</label>
+                                              <select class="form-input" id="cfg-model">
+                                                            <option value="claude-opus-4-6">Claude Opus 4.6（推奨）</option>
+                                                            <option value="claude-sonnet-4-6">Claude Sonnet 4.6</option>
+                                                            <option value="claude-haiku-4-5">Claude Haiku 4.5（高速）</option>
+                                              </select>
+                                  </div>
+                                  <div class="form-group">
+                                              <label class="form-label">🖥 AI サーバー URL</label>
+                                              <input class="form-input" type="text" id="cfg-server-url" placeholder="http://localhost:3456">
+                                              <span class="form-hint">server.js の起動アドレス（デフォルト: http://localhost:3456）</span>
+                                  </div>
+                                  <div class="form-group full">
+                                              <label class="form-label">👤 フリーランサープロフィール（提案文生成に使用）</label>
+                                              <textarea class="form-input" id="cfg-profile" placeholder="例: AI開発・業務自動化専門のフリーランスエンジニア。Claude/GPT-4/Python歴3年以上。RAG・LangChain・API統合が得意。CrowdWorks月収100万円を継続達成中。"></textarea>
+                                              <span class="form-hint">Claude が提案文を生成する際の自己紹介文として使用します</span>
+                                  </div>
+                        </div>
+                        <div style="margin-top:16px;display:flex;gap:10px">
+                                  <button class="btn btn-primary" onclick="saveSettings()">💾 設定を保存</button>
+                                  <button class="btn btn-ghost" onclick="testApi()">🤖 API接続テスト</button>
+                                  <button class="btn btn-ghost" onclick="testCwScan()">🔍 CWスキャンテスト</button>
+                        </div>
+                </div>
+          </div>
+      </div>
+    
+      <!-- 通知パネル -->
+      <div class="panel" id="panel-notifications">
+          <div class="card">
+                <div class="card-header">
+                        <span>🔔</span>
+                        <span class="card-title">要確認通知</span>
+                </div>
+                <div class="card-body">
+                        <div class="notif-list" id="notifList">
+                                  <div class="empty"><div class="empty-icon">✅</div>現在、判断が必要な通知はありません</div>
+                        </div>
+                </div>
+          </div>
+      </div>
+    
+      <!-- その他のパネル（省略版） -->
+      <div class="panel" id="panel-pipeline">
+          <div class="card">
+                <div class="card-header"><span>🔄</span><span class="card-title">案件パイプライン</span></div>
+                <div class="card-body"><p>パイプライン詳細表示エリア</p></div>
+          </div>
+      </div>
+    
+      <div class="panel" id="panel-job-settings">
+          <div class="card">
+                <div class="card-header"><span>🎯</span><span class="card-title">応募条件設定</span></div>
+                <div class="card-body"><p>応募条件設定エリア</p></div>
+          </div>
+      </div>
+    
+      <div class="panel" id="panel-work-settings">
+          <div class="card">
+                <div class="card-header"><span>⚡</span><span class="card-title">作業スキル設定</span></div>
+                <div class="card-body"><p>作業スキル設定エリア</p></div>
+          </div>
+      </div>
+    
+      <div class="panel" id="panel-activity">
+          <div class="card">
+                <div class="card-header"><span>📋</span><span class="card-title">活動ログ</span></div>
+                <div class="log-area" id="fullLog" style="height:500px"></div>
+          </div>
+      </div>
+    
+      <div class="panel" id="panel-earnings">
+          <div class="card">
+                <div class="card-header"><span>💰</span><span class="card-title">収益レポート</span></div>
+                <div class="card-body"><p>収益レポート表示エリア</p></div>
+          </div>
+      </div>
+    
+    </main>
+    </div>
+
+    <!-- 応募確認モーダル -->
+    <div class="modal-overlay" id="applyConfirmModal">
+      <div class="modal" style="width:680px">
+        <div class="modal-header">
+          <span>📤</span>
+          <span class="modal-title">応募確認</span>
+          <button class="modal-close" onclick="applyConfirmReject()">✕</button>
+        </div>
+        <div class="modal-body">
+          <div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:8px">
+            <div style="font-size:12px;color:var(--text3);margin-bottom:4px">案件</div>
+            <div style="font-weight:600;font-size:14px" id="confirmJobTitle">—</div>
+            <div style="font-size:12px;color:var(--text2);margin-top:4px" id="confirmJobMeta">—</div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px" id="confirmEvalRow">
+            <div style="background:var(--bg2);border-radius:8px;padding:10px;text-align:center">
+              <div style="font-size:11px;color:var(--text3)">スコア</div>
+              <div style="font-size:22px;font-weight:700;color:var(--teal)" id="confirmScore">—</div>
+            </div>
+            <div style="background:var(--bg2);border-radius:8px;padding:10px;text-align:center">
+              <div style="font-size:11px;color:var(--text3)">獲得確率</div>
+              <div style="font-size:22px;font-weight:700;color:var(--blue-b)" id="confirmWinProb">—</div>
+            </div>
+            <div style="background:var(--bg2);border-radius:8px;padding:10px;text-align:center">
+              <div style="font-size:11px;color:var(--text3)">実時給（AI活用後）</div>
+              <div style="font-size:18px;font-weight:700;color:var(--amber)" id="confirmHourly">—</div>
+            </div>
+          </div>
+          <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:6px">✍️ 提案文（編集可）</div>
+          <textarea class="form-input" id="confirmProposalText" style="min-height:200px;font-size:12px;line-height:1.7"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" onclick="applyConfirmReject()">⏭ スキップ</button>
+          <button class="btn btn-primary" onclick="applyConfirmApprove()">📤 この提案文で応募する</button>
+        </div>
+      </div>
+    </div>
+
+  <script>
+    // ════════════════════════════════════════
+    // STATE MANAGEMENT
+    // ════════════════════════════════════════
+    let state = {
+        agentStatus: 'stopped', // stopped | running | paused
+        jobs: [],       // 全案件
+        notifications: [], // 要確認通知
+        logs: [],
+        stats: { applied:0, todayApplied:0, active:0, earnings:0, completedCount:0, pending:0, totalApplied:0 },
+        earnings: [],
+        scanTimer: null,
+        config: {
+              apiKey: '', cwSession: '', interval: 15, model: 'claude-opus-4-6',
+              serverUrl: 'http://localhost:3456',
+              profile: '',
+              autoApply: true, autoWork: true, autoDeliver: true
+        }
+    };
+
+    // ════════════════════════════════════════
+    // INITIALIZATION
+    // ════════════════════════════════════════
+    function init() {
+        loadConfig();
+        loadState();
+        renderAll();
+        log('INFO', 'CWエージェント初期化完了。設定を確認してエージェントを起動してください。');
+    }
+
+    function loadConfig() {
+        const saved = localStorage.getItem('cw-agent-config');
+        if (saved) state.config = { ...state.config, ...JSON.parse(saved) };
+        applyConfigToUI();
+    }
+
+    function applyConfigToUI() {
+        const c = state.config;
+        setVal('cfg-api-key', c.apiKey);
+        setVal('cfg-cw-session', c.cwSession);
+        setVal('cfg-interval', c.interval);
+        setVal('cfg-model', c.model);
+        setVal('cfg-server-url', c.serverUrl || 'http://localhost:3456');
+        setVal('cfg-profile', c.profile || '');
+    }
+
+    function loadState() {
+        const saved = localStorage.getItem('cw-agent-state');
+        if (saved) {
+              const s = JSON.parse(saved);
+              state.jobs = s.jobs || [];
+              state.notifications = s.notifications || [];
+              state.stats = s.stats || state.stats;
+              state.earnings = s.earnings || [];
+        }
+    }
+
+    function saveState() {
+        localStorage.setItem('cw-agent-state', JSON.stringify({
+              jobs: state.jobs, notifications: state.notifications,
+              stats: state.stats, earnings: state.earnings
+        }));
+    }
+
+    // ════════════════════════════════════════
+    // UTILITY FUNCTIONS
+    // ════════════════════════════════════════
+    function setVal(id, v) { const el = document.getElementById(id); if(el && v !== undefined) el.value = v; }
+    function getVal(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    // ════════════════════════════════════════
+    // NAVIGATION
+    // ════════════════════════════════════════
+    function openPanel(name) {
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        const panel = document.getElementById('panel-' + name);
+        if (panel) panel.classList.add('active');
+        event.target.closest('.nav-item')?.classList.add('active');
+        renderAll();
+    }
+
+    // ════════════════════════════════════════
+    // AGENT CONTROL
+    // ════════════════════════════════════════
+    function startAgent() {
+        if (!state.config.apiKey) {
+              alert('APIキーが設定されていません。⚙️設定画面でAnthropicのAPIキーを入力してください。');
+              openPanel('settings');
+              return;
+        }
+        state.agentStatus = 'running';
+        updateStatusUI();
+        log('OK', 'エージェント起動！自動スキャン・応募・作業を開始します。');
+        log('INFO', `スキャン間隔: ${state.config.interval}分 / モデル: ${state.config.model}`);
+        runAgentCycle();
+        state.scanTimer = setInterval(runAgentCycle, state.config.interval * 60 * 1000);
+        document.getElementById('startBtn').disabled = true;
+        document.getElementById('pauseBtn').disabled = false;
+        document.getElementById('stopBtn').disabled = false;
+    }
+
+    function pauseAgent() {
+        state.agentStatus = 'paused';
+        clearInterval(state.scanTimer);
+        updateStatusUI();
+        log('WARN', 'エージェントを一時停止しました。');
+        document.getElementById('startBtn').disabled = false;
+        document.getElementById('pauseBtn').disabled = true;
+    }
+
+    function stopAgent() {
+        state.agentStatus = 'stopped';
+        clearInterval(state.scanTimer);
+        updateStatusUI();
+        log('WARN', 'エージェントを停止しました。');
+        document.getElementById('startBtn').disabled = false;
+        document.getElementById('pauseBtn').disabled = true;
+        document.getElementById('stopBtn').disabled = true;
+        hideAiThinking();
+    }
+
+    function updateStatusUI() {
+        const badge = document.getElementById('statusBadge');
+        const dot = document.getElementById('statusDot');
+        const txt = document.getElementById('statusText');
+        badge.className = 'status-badge ' + state.agentStatus;
+        dot.className = 'dot' + (state.agentStatus === 'running' ? ' pulse' : '');
+        txt.textContent = state.agentStatus === 'running' ? '稼働中' : state.agentStatus === 'paused' ? '一時停止' : '停止中';
+    }
+
+    // ════════════════════════════════════════
+    // MAIN AGENT CYCLE
+    // ════════════════════════════════════════
+    async function runAgentCycle() {
+        if (state.agentStatus !== 'running') return;
+        log('INFO', '─── エージェントサイクル開始 ───');
+
+        // 1. 案件スキャン（シミュレーション）
+        await scanCrowdWorks();
+
+        // 2. 応募処理（シミュレーション）
+        await processJobs();
+
+        // 3. 収益シミュレーション
+        await simulateEarnings();
+
+        log('OK', '─── サイクル完了 ───');
+        renderAll();
+        saveState();
+    }
+
+    async function scanCrowdWorks() {
+        log('INFO', 'CrowdWorksの案件をスキャン中...');
+        showAiThinking('CrowdWorksから案件を取得中...');
+
+        try {
+              const keywords = ['AI Claude', 'ChatGPT 自動化', 'Python AI', 'LLM 開発'];
+              let rawJobs = [];
+
+              // 実スキャン（server.js が起動していれば）
+              try {
+                    if (window.CrowdWorksFetcher) {
+                          rawJobs = await CrowdWorksFetcher.fetchJobs(keywords);
+                    } else {
+                          throw new Error('CrowdWorksFetcher 未ロード');
+                    }
+              } catch (fetchErr) {
+                    log('WARN', `実スキャン失敗: ${fetchErr.message} — モック案件を使用`);
+                    rawJobs = generateMockJobs();
+              }
+
+              // フィルタリング（週18時間・時給3000円基準）
+              const filtered = window.CrowdWorksFetcher
+                    ? CrowdWorksFetcher.filterJobs(rawJobs, { minHourly: 3000, maxWeeklyHours: 18 })
+                    : rawJobs;
+
+              let newCount = 0;
+              for (const job of filtered) {
+                      if (!state.jobs.find(j => j.id === job.id)) {
+                                const aiScore = window.CrowdWorksFetcher
+                                      ? CrowdWorksFetcher.scoreAiUtilization(job) : 50;
+                                state.jobs.push({
+                                      ...job,
+                                      status: 'scanned',
+                                      scannedAt: new Date().toISOString(),
+                                      aiScore
+                                });
+                                newCount++;
+                      }
+              }
+
+              log('OK', `スキャン完了: ${mockJobs.length}件取得、うち新着${newCount}件`);
+        } catch (e) {
+              log('ERR', `スキャンエラー: ${e.message}`);
+        } finally {
+              hideAiThinking();
+        }
+    }
+
+    function generateMockJobs() {
+        const titles = [
+              '【急募】商品説明文の作成（50商品）',
+              '英語→日本語 技術文書翻訳',
+              'Webサイトのお問い合わせデータ整理',
+              'LP制作（HTML/CSS）',
+              'Twitter運用代行（週3投稿）',
+              'SEO記事ライティング（3000字×10本）',
+              'Python スクレイピングスクリプト作成',
+              'ECサイト商品登録作業'
+            ];
+
+        const count = Math.floor(Math.random() * 3) + 1;
+        return Array.from({length:count}, (_, i) => ({
+              id: 'job_' + Date.now() + '_' + i,
+              title: titles[Math.floor(Math.random() * titles.length)],
+              category: 'ライティング',
+              price: (Math.floor(Math.random() * 10) + 3) * 1000,
+              description: '詳細な案件説明がここに入ります。要件・条件・納期などが記載されています。',
+              deadline: new Date(Date.now() + Math.random() * 14 * 86400000).toLocaleDateString('ja-JP'),
+              url: 'https://crowdworks.jp/public/jobs/' + Math.floor(Math.random()*9999999)
+        }));
+    }
+
+    // ── 応募確認モーダルの Promise ハンドラ ──
+    let _applyResolve = null;
+
+    function showApplyConfirmModal(job, proposalText, evaluation) {
+        return new Promise(function (resolve) {
+              _applyResolve = resolve;
+
+              document.getElementById('confirmJobTitle').textContent = job.title;
+              document.getElementById('confirmJobMeta').textContent =
+                    `¥${(job.budget_max || 0).toLocaleString()} / 推定${job.estimated_hours || '?'}h / AI活用スコア: ${job.aiScore || '?'}`;
+
+              if (evaluation) {
+                    document.getElementById('confirmScore').textContent = evaluation.score + '/100';
+                    document.getElementById('confirmWinProb').textContent = (evaluation.win_probability || '?') + '%';
+                    document.getElementById('confirmHourly').textContent =
+                          '¥' + (evaluation.hourly_rate_actual || 0).toLocaleString() + '/h';
+              } else {
+                    document.getElementById('confirmScore').textContent = '—';
+                    document.getElementById('confirmWinProb').textContent = '—';
+                    document.getElementById('confirmHourly').textContent = '—';
+              }
+
+              document.getElementById('confirmProposalText').value = proposalText || '';
+              document.getElementById('applyConfirmModal').classList.add('open');
+        });
+    }
+
+    function applyConfirmApprove() {
+        const text = document.getElementById('confirmProposalText').value;
+        document.getElementById('applyConfirmModal').classList.remove('open');
+        if (_applyResolve) { _applyResolve({ confirmed: true, proposalText: text }); _applyResolve = null; }
+    }
+
+    function applyConfirmReject() {
+        document.getElementById('applyConfirmModal').classList.remove('open');
+        if (_applyResolve) { _applyResolve({ confirmed: false }); _applyResolve = null; }
+    }
+
+    async function processJobs() {
+        const scannedJobs = state.jobs.filter(j => j.status === 'scanned');
+        const serverUrl = state.config.serverUrl || 'http://localhost:3456';
+
+        for (const job of scannedJobs.slice(0, 2)) {
+              if (state.agentStatus !== 'running') break;
+
+              const shortTitle = job.title ? job.title.slice(0, 24) + '…' : '(案件)';
+              showAiThinking(`「${shortTitle}」をAIが評価中...`);
+
+              let evaluation = null;
+
+              // Claude 評価
+              try {
+                    if (window.ClaudeEvaluator && state.config.apiKey) {
+                          evaluation = await ClaudeEvaluator.evaluateJob(job, state.config.apiKey);
+                          job.evaluation = evaluation;
+                          log('AI', `評価: ${shortTitle} — スコア ${evaluation.score}/100 推奨:${evaluation.recommendation}`);
+                    }
+              } catch (evalErr) {
+                    log('WARN', `Claude評価エラー: ${evalErr.message}`);
+              }
+
+              // 応募判定
+              const shouldApply = evaluation
+                    ? (evaluation.recommendation === 'apply' && evaluation.score >= 65)
+                    : (Math.random() > 0.3);
+
+              if (shouldApply && state.config.autoApply) {
+
+                    if (state.config.cwSession && window.AutoSubmitter && window.ClaudeEvaluator) {
+                          // 実応募フロー
+                          try {
+                                showAiThinking(`「${shortTitle}」の提案文を生成中...`);
+
+                                const profile = { summary: state.config.profile || undefined };
+                                const proposalText = await ClaudeEvaluator.generateProposal(
+                                      job, profile, 'technical', state.config.apiKey
+                                );
+
+                                hideAiThinking();
+
+                                // 確認モーダルを表示
+                                const answer = await showApplyConfirmModal(job, proposalText, evaluation);
+
+                                if (answer.confirmed) {
+                                      showAiThinking('CrowdWorksへ応募送信中...');
+                                      try {
+                                            const result = await AutoSubmitter.submitApplication(
+                                                  job.id, answer.proposalText, job.budget_max, state.config.cwSession
+                                            );
+                                            if (result.success) {
+                                                  job.status = 'applied';
+                                                  job.appliedAt = new Date().toISOString();
+                                                  job.proposalText = answer.proposalText;
+                                                  state.stats.applied++;
+                                                  state.stats.todayApplied++;
+                                                  state.stats.totalApplied++;
+                                                  log('OK', `✅ 実応募完了: ${shortTitle} ¥${(job.budget_max || 0).toLocaleString()}`);
+                                            } else {
+                                                  job.status = 'skipped';
+                                                  job.skipReason = result.message;
+                                                  log('WARN', `応募結果: ${result.message}`);
+                                            }
+                                      } catch (applyErr) {
+                                            log('ERR', `応募送信失敗: ${applyErr.message}`);
+                                            job.status = 'skipped';
+                                            job.skipReason = applyErr.message;
+                                      }
+                                } else {
+                                      job.status = 'skipped';
+                                      job.skipReason = '手動スキップ';
+                                      log('INFO', `スキップ（手動）: ${shortTitle}`);
+                                }
+
+                          } catch (proposalErr) {
+                                log('WARN', `提案文生成エラー: ${proposalErr.message} — スキップ`);
+                                job.status = 'skipped';
+                                job.skipReason = proposalErr.message;
+                          }
+
+                    } else {
+                          // セッション未設定 or モジュール未ロード → ログ記録のみ
+                          job.status = 'applied';
+                          job.appliedAt = new Date().toISOString();
+                          state.stats.applied++;
+                          state.stats.todayApplied++;
+                          state.stats.totalApplied++;
+                          const note = !state.config.cwSession ? '（CWセッション未設定 — ログのみ）' : '';
+                          log('OK', `応募完了${note}: ${shortTitle} ¥${(job.budget_max || job.price || 0).toLocaleString()}`);
+                    }
+
+              } else if (evaluation && evaluation.recommendation === 'watch') {
+                    job.status = 'watching';
+                    log('INFO', `ウォッチ: ${shortTitle}`);
+              } else {
+                    job.status = 'skipped';
+                    job.skipReason = evaluation?.key_reasons?.[0] || '条件不一致';
+                    log('INFO', `スキップ: ${shortTitle} (${job.skipReason})`);
+              }
+
+              renderAll();
+              await sleep(300);
+        }
+
+        hideAiThinking();
+    }
+
+    async function simulateEarnings() {
+        // 応募済みの20%が受注、作業完了をシミュレート
+        const appliedJobs = state.jobs.filter(j => j.status === 'applied');
+
+        for (const job of appliedJobs) {
+              if (Math.random() < 0.2) { // 20%の確率で受注
+                      if (state.config.autoWork) {
+                                job.status = 'delivered';
+                                job.deliveredAt = new Date().toISOString();
+                                const income = job.budget_max || job.price || 0;
+                                state.stats.earnings += income;
+                                state.stats.completedCount++;
+                                state.earnings.push({ ...job, completedAt: new Date().toLocaleString('ja-JP') });
+                                log('OK', `✅ 作業完了・納品: ${job.title} (¥${income.toLocaleString()})`);
+
+                                // ブラウザ通知
+                                if ('Notification' in window && Notification.permission === 'granted') {
+                                            new Notification('CW Agent', {
+                                                          body: `✅ 納品完了: ${job.title} — ¥${income.toLocaleString()} 獲得`,
+                                                          icon: '🤖'
+                                            });
+                                }
+                      }
+              }
+        }
+    }
+
+    // ════════════════════════════════════════
+    // CLAUDE API
+    // ════════════════════════════════════════
+    async function callClaudeApi(prompt) {
+        const apiKey = state.config.apiKey;
+        if (!apiKey) throw new Error('APIキーが設定されていません');
+
+        const resp = await fetch('https://api.anthropic.com/v1/messages', {
+              method: 'POST',
+              headers: {
+                      'Content-Type': 'application/json',
+                      'x-api-key': apiKey,
+                      'anthropic-version': '2023-06-01'
+              },
+              body: JSON.stringify({
+                      model: state.config.model || 'claude-opus-4-6',
+                      max_tokens: 1000,
+                      messages: [{ role: 'user', content: prompt }]
+              })
+        });
+
+        if (!resp.ok) {
+              const err = await resp.json();
+              throw new Error(err.error?.message || `API Error ${resp.status}`);
+        }
+
+        return resp.json();
+    }
+
+    // ════════════════════════════════════════
+    // SETTINGS
+    // ════════════════════════════════════════
+    function saveSettings() {
+        state.config.apiKey = getVal('cfg-api-key');
+        state.config.cwSession = getVal('cfg-cw-session');
+        state.config.interval = parseInt(getVal('cfg-interval')) || 15;
+        state.config.model = getVal('cfg-model');
+        state.config.serverUrl = getVal('cfg-server-url') || 'http://localhost:3456';
+        state.config.profile = getVal('cfg-profile');
+        localStorage.setItem('cw-agent-config', JSON.stringify(state.config));
+        log('OK', '設定を保存しました');
+        showToast('設定を保存しました ✅');
+    }
+
+    async function testApi() {
+        if (!state.config.apiKey) { showToast('APIキーを入力してください ❌'); return; }
+        log('INFO', 'API接続テスト中...');
+        showAiThinking('API接続を確認中...');
+
+        try {
+              const resp = await callClaudeApi('「接続テスト成功」とだけ返してください。');
+              const text = resp.content?.[0]?.text || '';
+              log('OK', `API接続成功: ${text}`);
+              showToast('API接続成功 ✅');
+        } catch(e) {
+              log('ERR', `API接続失敗: ${e.message}`);
+              showToast('API接続失敗 ❌ ' + e.message);
+        } finally {
+              hideAiThinking();
+        }
+    }
+
+    async function testCwScan() {
+        log('INFO', 'CWスキャンテスト開始...');
+        showAiThinking('CrowdWorksから案件を取得中...');
+        try {
+              if (!window.CrowdWorksFetcher) throw new Error('crowdworks-live.js が読み込まれていません');
+              const jobs = await CrowdWorksFetcher.fetchJobs(['AI Claude', 'ChatGPT']);
+              const filtered = CrowdWorksFetcher.filterJobs(jobs, { minHourly: 3000, maxWeeklyHours: 18 });
+              log('OK', `スキャン成功: ${jobs.length}件取得 → フィルター後${filtered.length}件`);
+              filtered.slice(0, 3).forEach(function(j) {
+                    log('INFO', `  • ${j.title} — ¥${(j.budget_max||0).toLocaleString()} (AI活用スコア:${CrowdWorksFetcher.scoreAiUtilization(j)})`);
+              });
+              showToast(`CWスキャン成功: ${filtered.length}件取得 ✅`);
+        } catch(e) {
+              log('ERR', `CWスキャンテスト失敗: ${e.message}`);
+              showToast('CWスキャン失敗 ❌ ' + e.message);
+        } finally {
+              hideAiThinking();
+        }
+    }
+
+    // ════════════════════════════════════════
+    // UI HELPERS
+    // ════════════════════════════════════════
+    function log(level, msg) {
+        const now = new Date();
+        const time = now.toTimeString().slice(0, 8);
+        const lvl = level.toLowerCase();
+        const entry = { time, level: lvl, msg };
+        state.logs.unshift(entry);
+        if (state.logs.length > 500) state.logs.length = 500;
+
+        const html = `<div class="log-entry">
+            <span class="log-time">${time}</span>
+            <span class="log-level ${lvl}">${level}</span>
+            <span class="log-msg">${escHtml(msg)}</span>
+        </div>`;
+
+        ['dashLog', 'fullLog'].forEach(function (id) {
+              const el = document.getElementById(id);
+              if (!el) return;
+              el.insertAdjacentHTML('afterbegin', html);
+              // keep max 200 entries in DOM
+              while (el.children.length > 200) el.removeChild(el.lastChild);
+        });
+    }
+
+    function escHtml(s) {
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function showAiThinking(msg) {
+        const el = document.getElementById('aiThinking');
+        const txt = document.getElementById('aiThinkingText');
+        if (el) el.style.display = 'flex';
+        if (txt) txt.textContent = msg || 'AIが処理中...';
+    }
+
+    function hideAiThinking() {
+        const el = document.getElementById('aiThinking');
+        if (el) el.style.display = 'none';
+    }
+
+    function showToast(msg) {
+        let t = document.getElementById('cwToast');
+        if (!t) {
+              t = document.createElement('div');
+              t.id = 'cwToast';
+              t.style.cssText = 'position:fixed;bottom:24px;right:24px;background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:12px 20px;font-size:13px;color:var(--text);z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.5);transition:opacity .3s';
+              document.body.appendChild(t);
+        }
+        t.textContent = msg;
+        t.style.opacity = '1';
+        clearTimeout(t._tid);
+        t._tid = setTimeout(function () { t.style.opacity = '0'; }, 3000);
+    }
+
+    function renderAll() {
+        // Stats
+        setTextById('st-applied',      state.stats.totalApplied || state.stats.applied);
+        setTextById('st-applied-sub',  '今日 ' + (state.stats.todayApplied || 0) + '件');
+        setTextById('st-active',       state.stats.active);
+        setTextById('st-earnings',     '¥' + (state.stats.earnings || 0).toLocaleString('ja-JP'));
+        setTextById('st-earnings-sub', '完了 ' + (state.stats.completedCount || 0) + '件');
+        setTextById('st-pending',      state.stats.pending || state.notifications.length);
+
+        // Pipeline columns
+        const scanned   = state.jobs.filter(function(j){ return j.status === 'scanned' || j.status === 'watching'; });
+        const applied   = state.jobs.filter(function(j){ return j.status === 'applied'; });
+        const working   = state.jobs.filter(function(j){ return j.status === 'working' || j.status === 'inprogress'; });
+        const done      = state.jobs.filter(function(j){ return j.status === 'delivered' || j.status === 'completed'; });
+
+        setTextById('cnt-scan',    scanned.length);
+        setTextById('cnt-applied', applied.length);
+        setTextById('cnt-working', working.length);
+        setTextById('cnt-done',    done.length);
+
+        renderJobCol('col-scan',    scanned,  'tag-blue');
+        renderJobCol('col-applied', applied,  'tag-amber');
+        renderJobCol('col-working', working,  'tag-teal');
+        renderJobCol('col-done',    done,     'tag-green');
+
+        // Pipeline badge in nav
+        const active = scanned.length + applied.length;
+        const pBadge = document.getElementById('pipelineBadge');
+        if (pBadge) { pBadge.textContent = active; pBadge.className = 'nav-cnt' + (active > 0 ? ' show' : ''); }
+
+        // Notifications badge
+        const pending = state.notifications.filter(function(n){ return !n.resolved; }).length;
+        const nbRed = document.getElementById('notifBadge');
+        const nbNav = document.getElementById('notifNavBadge');
+        if (nbRed) { nbRed.textContent = pending; nbRed.className = 'badge-red' + (pending > 0 ? ' show' : ''); }
+        if (nbNav) { nbNav.textContent = pending; nbNav.className = 'nav-cnt' + (pending > 0 ? ' show' : ''); }
+    }
+
+    function setTextById(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+    }
+
+    function renderJobCol(colId, jobs, tagClass) {
+        const el = document.getElementById(colId);
+        if (!el) return;
+        if (jobs.length === 0) {
+              el.innerHTML = '<div class="empty"><div class="empty-icon">📭</div>案件なし</div>';
+              return;
+        }
+        el.innerHTML = jobs.slice(0, 10).map(function(j) {
+              const budget = j.budget_max || j.price || 0;
+              const score  = j.evaluation ? j.evaluation.score : (j.aiScore || '');
+              const scoreTag = score !== '' ? `<span class="tag ${tagClass}">${score}点</span>` : '';
+              return `<div class="job-card" onclick="window.open('${escHtml(j.url || '')}','_blank')" title="${escHtml(j.title)}">
+                <div class="jc-title">${escHtml((j.title || '').slice(0, 36))}${j.title && j.title.length > 36 ? '…' : ''}</div>
+                <div class="jc-meta">
+                  <span class="tag tag-gray">¥${budget.toLocaleString()}</span>
+                  ${scoreTag}
+                  ${j.keyword ? `<span class="tag tag-blue">${escHtml(j.keyword)}</span>` : ''}
+                </div>
+              </div>`;
+        }).join('');
+    }
+
+    // ════════════════════════════════════════
+    // BOOT
+    // ════════════════════════════════════════
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
