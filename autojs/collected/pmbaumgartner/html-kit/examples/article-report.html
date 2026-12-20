@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Parser benchmark report</title>
+  <link rel="stylesheet" href="../kit.css">
+  <link rel="stylesheet" href="../report.css">
+  <script type="module" src="../references/auto.js"></script>
+</head>
+<body data-kit>
+  <main class="kit-shell kit-shell--narrow">
+    <header class="kit-report-header">
+      <div class="kit-report-header__main">
+        <span class="kit-kicker">Benchmark report</span>
+        <h1 class="kit-report-title">Incremental parser performance</h1>
+        <p class="kit-report-summary">Comparison of three parser implementations across representative source files, measured on the same machine and revision.</p>
+        <div class="kit-report-meta">
+          <span>2026-07-31</span>
+          <span>linux-x86_64</span>
+          <span>5 measured iterations</span>
+          <span>commit 6e1a9c7</span>
+        </div>
+      </div>
+      <div class="kit-report-header__actions"><span class="kit-badge" data-kit-tone="success">Passed</span></div>
+    </header>
+
+    <section class="kit-section">
+      <div class="kit-metrics">
+        <article class="kit-metric"><span class="kit-metric__label">Best median</span><strong class="kit-metric__value">12.8 ms</strong><span class="kit-metric__meta">incremental-rust</span></article>
+        <article class="kit-metric"><span class="kit-metric__label">Peak memory</span><strong class="kit-metric__value">84 MiB</strong><span class="kit-metric__meta">full-js</span></article>
+        <article class="kit-metric"><span class="kit-metric__label">Files tested</span><strong class="kit-metric__value">48</strong><span class="kit-metric__meta">1.2M source lines</span></article>
+      </div>
+    </section>
+
+    <section class="kit-section">
+      <div class="kit-callout" data-kit-tone="warning">
+        <span class="kit-callout__mark" aria-hidden="true">!</span>
+        <div><strong class="kit-callout__title">Interpretation note</strong>The JavaScript implementation includes UTF-16 conversion time; the Rust implementations operate on UTF-8 input directly.</div>
+      </div>
+    </section>
+
+    <section class="kit-section" aria-labelledby="findings-title">
+      <div class="kit-section__header"><div><h2 id="findings-title">Findings</h2><p class="kit-section__description">The conclusions below are based only on the measured corpus and environment.</p></div></div>
+      <div class="kit-stack" style="--kit-stack-gap: var(--kit-space-5);">
+        <p>The incremental Rust parser has the lowest median latency on edited files and the narrowest tail. The full Rust parser remains competitive for cold parses, while the JavaScript parser has the highest memory use and the most variable p95.</p>
+        <blockquote>The most important result is not the absolute winner; it is that incremental parsing removes most of the file-size penalty after the initial parse.</blockquote>
+        <ul>
+          <li>Incremental updates are 2.7–4.1× faster than full reparses on the tested edit patterns.</li>
+          <li>Cold-start differences are smaller than steady-state differences.</li>
+          <li>All implementations produced equivalent syntax trees for the validation corpus.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="kit-section" aria-labelledby="results-title">
+      <div class="kit-section__header"><div><h2 id="results-title">Measured results</h2><p class="kit-section__description">Click a column heading to sort. Numeric cells use tabular figures and explicit alignment.</p></div></div>
+      <div class="kit-table-wrap">
+          <table class="kit-table kit-table--hover kit-table--striped" data-kit-sortable>
+            <thead>
+              <tr>
+                <th data-sort="string">Implementation</th>
+                <th data-sort="number" data-kit-align="number" data-sort-default="ascending">Median (ms)</th>
+                <th data-sort="number" data-kit-align="number">p95 (ms)</th>
+                <th data-sort="number" data-kit-align="number">Memory (MiB)</th>
+                <th data-sort="string">Validation</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>incremental-rust</td><td class="kit-num">12.8</td><td class="kit-num">18.4</td><td class="kit-num">51</td><td><span class="kit-badge" data-kit-tone="success">Equivalent</span></td></tr>
+              <tr><td>full-rust</td><td class="kit-num">31.7</td><td class="kit-num">39.2</td><td class="kit-num">46</td><td><span class="kit-badge" data-kit-tone="success">Equivalent</span></td></tr>
+              <tr><td>full-js</td><td class="kit-num">44.3</td><td class="kit-num">71.8</td><td class="kit-num">84</td><td><span class="kit-badge" data-kit-tone="success">Equivalent</span></td></tr>
+            </tbody>
+          </table>
+      </div>
+    </section>
+
+    <section class="kit-section" aria-labelledby="method-title">
+      <div class="kit-section__header"><div><h2 id="method-title">Method</h2></div></div>
+      <article class="kit-panel">
+        <header class="kit-panel__header"><div class="kit-panel__heading"><h3 class="kit-panel__title">Execution environment</h3><p class="kit-panel__subtitle">Pinned for every candidate</p></div></header>
+        <div class="kit-panel__body"><dl class="kit-kv kit-kv--rows"><dt>CPU</dt><dd>16 logical cores</dd><dt>Memory</dt><dd>32 GiB</dd><dt>Kernel</dt><dd>Linux 6.12</dd><dt>Rust</dt><dd>1.89.0</dd><dt>Node</dt><dd>22.16.0</dd></dl></div>
+      </article>
+      <details>
+        <summary>Show benchmark command</summary>
+        <div class="kit-code-block" style="margin-top: var(--kit-space-4);">
+          <div class="kit-code-block__header"><span>shell</span><button class="kit-button kit-button--small" data-kit-copy="#benchmakit-command" type="button">Copy</button></div>
+          <pre id="benchmakit-command"><code>./bench --corpus fixtures/source --warmup 1 --iterations 5 --format json</code></pre>
+        </div>
+      </details>
+      <details>
+        <summary>Show raw configuration</summary>
+        <pre><code>{
+  "warmup": 1,
+  "iterations": 5,
+  "verify_trees": true,
+  "capture_peak_memory": true
+}</code></pre>
+      </details>
+    </section>
+
+    <section class="kit-section" aria-labelledby="recommendation-title">
+      <div class="kit-section__header"><div><h2 id="recommendation-title">Recommendation</h2></div></div>
+      <div class="kit-callout" data-kit-tone="success">
+        <span class="kit-callout__mark" aria-hidden="true">✓</span>
+        <div><strong class="kit-callout__title">Adopt incremental-rust for interactive editing.</strong>Keep full-rust as the simpler batch path until the incremental implementation has equivalent observability and recovery behavior.</div>
+      </div>
+    </section>
+
+    <footer class="kit-report-footer"><span>Generated by bench-report</span><span>All values are synthetic example data.</span></footer>
+  </main>
+</body>
+</html>
