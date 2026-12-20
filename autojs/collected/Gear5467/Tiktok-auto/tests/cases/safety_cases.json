@@ -1,0 +1,349 @@
+{
+  "_comment": "Shared by Python (tests/test_safety.py) and the AutoJs6 JS port (Task 4). price \"NaN\" means float NaN. reason is a prefix match. check_detail = gate before tapping ซื้อเลย (kill, max_orders, keyword — NO price, NO armed); check_order = gate before the final order tap; check_tap_point = gate for the coordinate tap on the card.",
+  "config": {
+    "keywords": [
+      "iPad",
+      "ไอแพด"
+    ],
+    "max_price": 100,
+    "max_orders": 1
+  },
+  "base": {
+    "price": 9.0,
+    "title": "iPad Gen 10 ราคาพิเศษ",
+    "orders_done": 0,
+    "killed": false
+  },
+  "check_order": [
+    {
+      "name": "armed and safe",
+      "armed": true,
+      "override": {},
+      "ok": true,
+      "reason": "armed_and_safe"
+    },
+    {
+      "name": "dry run default",
+      "armed": false,
+      "override": {},
+      "ok": false,
+      "reason": "dry_run"
+    },
+    {
+      "name": "price unreadable",
+      "armed": true,
+      "override": {
+        "price": null
+      },
+      "ok": false,
+      "reason": "price_unreadable"
+    },
+    {
+      "name": "price just over",
+      "armed": true,
+      "override": {
+        "price": 100.01
+      },
+      "ok": false,
+      "reason": "price_over_ceiling"
+    },
+    {
+      "name": "full price ipad",
+      "armed": true,
+      "override": {
+        "price": 35900.0
+      },
+      "ok": false,
+      "reason": "price_over_ceiling"
+    },
+    {
+      "name": "negative price",
+      "armed": true,
+      "override": {
+        "price": -1.0
+      },
+      "ok": false,
+      "reason": "price_invalid"
+    },
+    {
+      "name": "nan price",
+      "armed": true,
+      "override": {
+        "price": "NaN"
+      },
+      "ok": false,
+      "reason": "price_invalid"
+    },
+    {
+      "name": "wrong product",
+      "armed": true,
+      "override": {
+        "title": "AirPods Pro"
+      },
+      "ok": false,
+      "reason": "keyword_mismatch"
+    },
+    {
+      "name": "no title",
+      "armed": true,
+      "override": {
+        "title": null
+      },
+      "ok": false,
+      "reason": "keyword_mismatch"
+    },
+    {
+      "name": "already ordered",
+      "armed": true,
+      "override": {
+        "orders_done": 1
+      },
+      "ok": false,
+      "reason": "max_orders_reached"
+    },
+    {
+      "name": "kill switch",
+      "armed": true,
+      "override": {
+        "killed": true
+      },
+      "ok": false,
+      "reason": "kill_switch"
+    },
+    {
+      "name": "price equal to ceiling",
+      "armed": true,
+      "override": {
+        "price": 100.0
+      },
+      "ok": true,
+      "reason": "armed_and_safe"
+    },
+    {
+      "name": "dry run beats over price",
+      "armed": false,
+      "override": {
+        "price": 35900.0
+      },
+      "ok": false,
+      "reason": "price_over_ceiling"
+    }
+  ],
+  "keyword_match": [
+    {
+      "title": "ipad air",
+      "keywords": [
+        "iPad"
+      ],
+      "expected": "iPad"
+    },
+    {
+      "title": "ไอแพด 9 บาท",
+      "keywords": [
+        "iPad",
+        "ไอแพด"
+      ],
+      "expected": "ไอแพด"
+    },
+    {
+      "title": "ＩＰＡＤ",
+      "keywords": [
+        "iPad"
+      ],
+      "expected": "iPad"
+    },
+    {
+      "title": "Galaxy Tab",
+      "keywords": [
+        "iPad"
+      ],
+      "expected": null
+    }
+  ],
+  "check_detail": [
+    {
+      "name": "detail ok even when not armed",
+      "armed": false,
+      "override": {},
+      "ok": true,
+      "reason": "detail_ok"
+    },
+    {
+      "name": "detail ok armed",
+      "armed": true,
+      "override": {},
+      "ok": true,
+      "reason": "detail_ok"
+    },
+    {
+      "name": "wrong product on detail",
+      "armed": true,
+      "override": {
+        "title": "AirPods Pro"
+      },
+      "ok": false,
+      "reason": "keyword_mismatch"
+    },
+    {
+      "name": "no title on detail",
+      "armed": true,
+      "override": {
+        "title": null
+      },
+      "ok": false,
+      "reason": "keyword_mismatch"
+    },
+    {
+      "name": "empty title on detail",
+      "armed": true,
+      "override": {
+        "title": ""
+      },
+      "ok": false,
+      "reason": "keyword_mismatch"
+    },
+    {
+      "name": "thai keyword on detail",
+      "armed": false,
+      "override": {
+        "title": "ไอแพด 10.9 นิ้ว"
+      },
+      "ok": true,
+      "reason": "detail_ok"
+    },
+    {
+      "name": "detail already ordered",
+      "armed": true,
+      "override": {
+        "orders_done": 1
+      },
+      "ok": false,
+      "reason": "max_orders_reached"
+    },
+    {
+      "name": "detail kill switch",
+      "armed": true,
+      "override": {
+        "killed": true
+      },
+      "ok": false,
+      "reason": "kill_switch"
+    },
+    {
+      "name": "kill beats keyword",
+      "armed": true,
+      "override": {
+        "killed": true,
+        "title": "AirPods"
+      },
+      "ok": false,
+      "reason": "kill_switch"
+    }
+  ],
+  "detail_base": {
+    "title": "iPad Gen 10 ราคาพิเศษ",
+    "orders_done": 0,
+    "killed": false
+  },
+  "tap_point_base": {
+    "screen": [
+      1260,
+      2800
+    ],
+    "expected_screen": [
+      1260,
+      2800
+    ],
+    "zone_y": [
+      2220,
+      2500
+    ],
+    "no_tap_rects": [
+      [
+        900,
+        2220,
+        1260,
+        2330
+      ]
+    ]
+  },
+  "check_tap_point": [
+    {
+      "name": "product image center",
+      "x": 180,
+      "y": 2360,
+      "override": {},
+      "ok": true,
+      "reason": "tap_ok"
+    },
+    {
+      "name": "X close button",
+      "x": 1200,
+      "y": 2260,
+      "override": {},
+      "ok": false,
+      "reason": "no_tap_zone"
+    },
+    {
+      "name": "no-tap rect top-left corner inclusive",
+      "x": 900,
+      "y": 2220,
+      "override": {},
+      "ok": false,
+      "reason": "no_tap_zone"
+    },
+    {
+      "name": "just left of no-tap rect",
+      "x": 899,
+      "y": 2260,
+      "override": {},
+      "ok": true,
+      "reason": "tap_ok"
+    },
+    {
+      "name": "toolbar below card",
+      "x": 180,
+      "y": 2550,
+      "override": {},
+      "ok": false,
+      "reason": "outside_card_zone"
+    },
+    {
+      "name": "zone bottom edge exclusive",
+      "x": 180,
+      "y": 2500,
+      "override": {},
+      "ok": false,
+      "reason": "outside_card_zone"
+    },
+    {
+      "name": "chat above card",
+      "x": 180,
+      "y": 2100,
+      "override": {},
+      "ok": false,
+      "reason": "outside_card_zone"
+    },
+    {
+      "name": "different phone resolution",
+      "x": 180,
+      "y": 2360,
+      "override": {
+        "screen": [
+          1080,
+          2400
+        ]
+      },
+      "ok": false,
+      "reason": "screen_mismatch"
+    },
+    {
+      "name": "off screen",
+      "x": 1300,
+      "y": 2360,
+      "override": {},
+      "ok": false,
+      "reason": "off_screen"
+    }
+  ]
+}

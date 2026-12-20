@@ -1,0 +1,678 @@
+/* =========================================================
+   Portal Almenar — sistema neo-brutalista en clave clara
+   Reglas del sistema:
+   - Borde negro de 3px en TODO lo que sea un objeto.
+   - Sombra dura sin difuminar (6px 6px 0). Nunca blur.
+   - Radio 0. La única curva permitida es en los chips (999px).
+   - Color plano de fondo. Nada de degradados.
+   ========================================================= */
+
+:root {
+  color-scheme: light;
+
+  /* Base */
+  --papel:        #FDFCF7;
+  --papel-hueso:  #F4F1E6;
+  --tinta:        #16130F;
+  --tinta-suave:  #55504A;
+
+  /* Acentos claros */
+  --amarillo:     #FFE45C;
+  --celeste:      #A5D8FF;
+  --menta:        #A7E8C4;
+  --rosa:         #FFB3B3;
+  --durazno:      #FFD8A8;
+  --lila:         #D8C9FF;
+
+  /* Sistema */
+  --borde:        3px solid var(--tinta);
+  --borde-fino:   2px solid var(--tinta);
+  --sombra:       6px 6px 0 var(--tinta);
+  --sombra-sm:    4px 4px 0 var(--tinta);
+  --sombra-lg:    10px 10px 0 var(--tinta);
+
+  --paso: 8px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--papel);
+  background-image:
+    linear-gradient(var(--papel-hueso) 1px, transparent 1px),
+    linear-gradient(90deg, var(--papel-hueso) 1px, transparent 1px);
+  background-size: 32px 32px;
+  color: var(--tinta);
+  font-family: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { line-height: 1.05; margin: 0; text-transform: uppercase; letter-spacing: -0.02em; }
+h1 { font-size: clamp(2rem, 6vw, 3.4rem); font-weight: 700; }
+h2 { font-size: clamp(1.4rem, 3.6vw, 2.1rem); font-weight: 700; }
+h3 { font-size: 1.05rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
+p  { margin: 0 0 calc(var(--paso) * 1.5); }
+a  { color: var(--tinta); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+/* Foco siempre visible y grueso: el estilo no puede comerse la accesibilidad */
+:focus-visible {
+  outline: 4px solid var(--tinta);
+  outline-offset: 3px;
+}
+
+.envoltura { max-width: 1100px; margin: 0 auto; padding: 0 calc(var(--paso) * 2); }
+
+/* ---------------- Encabezado ---------------- */
+.cabecera {
+  border-bottom: var(--borde);
+  background: var(--amarillo);
+  padding: calc(var(--paso) * 4) 0 calc(var(--paso) * 3);
+}
+.cabecera__marca { display: flex; align-items: baseline; gap: var(--paso); flex-wrap: wrap; }
+.cabecera__sub { margin: var(--paso) 0 0; font-weight: 500; max-width: 60ch; }
+.cabecera__meta {
+  margin-top: calc(var(--paso) * 2);
+  display: flex; gap: var(--paso); flex-wrap: wrap; align-items: center;
+}
+
+.placa {
+  display: inline-block;
+  background: var(--papel);
+  border: var(--borde-fino);
+  box-shadow: var(--sombra-sm);
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Se pinta cuando el proceso automático lleva más de 30 h sin correr, o cuando
+   nunca dejó latido. Es la única señal de que n8n se cayó: sin esto el portal
+   se ve igual que en un día tranquilo. */
+.placa--alerta { background: var(--rosa); }
+
+
+/* ---------------- Navegación ---------------- */
+.navegacion {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--papel);
+  border-bottom: var(--borde);
+}
+.navegacion__lista {
+  display: flex; gap: 0; list-style: none; margin: 0; padding: 0;
+  overflow-x: auto;
+}
+.navegacion__lista a {
+  display: block;
+  padding: 14px 20px;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  border-right: var(--borde-fino);
+  white-space: nowrap;
+}
+.navegacion__lista a:hover { background: var(--amarillo); }
+
+/* ---------------- Filtro de curso ---------------- */
+.filtro {
+  display: flex; gap: var(--paso); flex-wrap: wrap; align-items: center;
+  padding: calc(var(--paso) * 2.5) 0;
+}
+.filtro__etiqueta { font-weight: 700; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.06em; }
+.filtro__boton {
+  font: inherit; font-weight: 700;
+  cursor: pointer;
+  background: var(--papel);
+  border: var(--borde);
+  box-shadow: var(--sombra-sm);
+  padding: 8px 16px;
+  transition: transform .08s ease, box-shadow .08s ease;
+}
+.filtro__boton:hover { transform: translate(-2px, -2px); box-shadow: var(--sombra); }
+.filtro__boton:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--tinta); }
+.filtro__boton[aria-pressed="true"] { background: var(--tinta); color: var(--papel); }
+
+/* ---------------- Secciones ---------------- */
+.seccion { padding: calc(var(--paso) * 5) 0; border-bottom: var(--borde); }
+.seccion__encabezado { display: flex; align-items: center; gap: calc(var(--paso) * 1.5); flex-wrap: wrap; margin-bottom: calc(var(--paso) * 3); }
+.seccion__conteo {
+  background: var(--tinta); color: var(--papel);
+  font-size: 0.8rem; font-weight: 700; padding: 4px 10px;
+}
+.seccion__nota { max-width: 65ch; color: var(--tinta-suave); font-size: 0.95rem; margin-top: calc(var(--paso) * -1.5); margin-bottom: calc(var(--paso) * 3); }
+
+/* ---------------- Cuenta regresiva ---------------- */
+.regresiva { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: calc(var(--paso) * 2.5); }
+.regresiva__tarjeta {
+  border: var(--borde);
+  box-shadow: var(--sombra-lg);
+  padding: calc(var(--paso) * 2.5);
+  background: var(--papel);
+  display: flex; flex-direction: column; gap: var(--paso);
+}
+.regresiva__dias { font-size: clamp(2.6rem, 8vw, 4rem); font-weight: 700; line-height: 0.9; letter-spacing: -0.04em; }
+.regresiva__unidad { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+.regresiva__titulo { font-size: 1.15rem; font-weight: 700; }
+.regresiva__fecha { font-size: 0.9rem; font-weight: 500; }
+
+/* ---------------- Tarjetas de agenda ---------------- */
+.lista { display: grid; gap: calc(var(--paso) * 2.5); list-style: none; margin: 0; padding: 0; }
+
+.evento {
+  border: var(--borde);
+  box-shadow: var(--sombra);
+  background: var(--papel);
+  display: grid;
+  grid-template-columns: 110px 1fr;
+}
+.evento__fecha {
+  border-right: var(--borde);
+  padding: calc(var(--paso) * 2);
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  text-align: center;
+  gap: 2px;
+}
+.evento__dia { font-size: 2.2rem; font-weight: 700; line-height: 0.9; }
+.evento__mes { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+.evento__semana { font-size: 0.72rem; font-weight: 500; text-transform: uppercase; }
+.evento__cuerpo { padding: calc(var(--paso) * 2.5); }
+.evento__titulo { margin-bottom: var(--paso); }
+.evento__detalle { font-size: 0.95rem; margin-bottom: calc(var(--paso) * 1.5); }
+.evento__chips { display: flex; gap: var(--paso); flex-wrap: wrap; margin-bottom: calc(var(--paso) * 1.5); }
+.evento__accion {
+  border: var(--borde-fino);
+  background: var(--menta);
+  padding: 8px 12px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  display: inline-block;
+}
+.evento__origen { font-size: 0.78rem; color: var(--tinta-suave); margin-top: calc(var(--paso) * 1.5); }
+.evento__hasta { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; }
+.evento--pasado { opacity: 0.55; }
+/* Un feriado no es una tarea pendiente: se ve como un aviso, no como algo
+   que la familia tenga que hacer. */
+.evento--sinclases .evento__fecha { background: var(--papel-hueso); }
+.evento--sinclases .evento__titulo { text-transform: uppercase; letter-spacing: 0.04em; }
+.evento--sinfecha .evento__fecha { background: var(--papel-hueso); }
+.evento--sinfecha .evento__dia { font-size: 1.6rem; }
+
+/* ---------------- Chips ---------------- */
+.chip {
+  display: inline-block;
+  border: var(--borde-fino);
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--papel);
+}
+.chip--celeste  { background: var(--celeste); }
+.chip--amarillo { background: var(--amarillo); }
+.chip--menta    { background: var(--menta); }
+.chip--rosa     { background: var(--rosa); }
+.chip--durazno  { background: var(--durazno); }
+.chip--lila     { background: var(--lila); }
+
+/* ---------------- Recordatorios ---------------- */
+.recordatorio {
+  border: var(--borde);
+  box-shadow: var(--sombra);
+  background: var(--papel);
+  padding: calc(var(--paso) * 2);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: calc(var(--paso) * 2);
+  align-items: start;
+}
+.recordatorio--urgente { background: var(--rosa); }
+.recordatorio--alta    { background: var(--durazno); }
+.recordatorio__caja {
+  appearance: none;
+  width: 30px; height: 30px;
+  border: var(--borde);
+  background: var(--papel);
+  cursor: pointer;
+  display: grid; place-content: center;
+  flex-shrink: 0;
+  margin: 0;
+}
+.recordatorio__caja::after {
+  content: '';
+  width: 16px; height: 9px;
+  border-left: 4px solid var(--tinta);
+  border-bottom: 4px solid var(--tinta);
+  transform: rotate(-45deg) translateY(-2px) scale(0);
+  transition: transform .12s ease;
+}
+.recordatorio__caja:checked { background: var(--menta); }
+.recordatorio__caja:checked::after { transform: rotate(-45deg) translateY(-2px) scale(1); }
+.recordatorio__texto { font-weight: 700; }
+.recordatorio__nota { font-size: 0.9rem; margin-top: 4px; }
+.recordatorio__origen { font-size: 0.78rem; color: var(--tinta-suave); margin-top: var(--paso); }
+.recordatorio__caja:checked ~ .recordatorio__contenido .recordatorio__texto {
+  text-decoration: line-through;
+  text-decoration-thickness: 3px;
+  opacity: 0.6;
+}
+.recordatorio__meta { display: flex; gap: var(--paso); flex-wrap: wrap; margin-top: var(--paso); }
+/* Mismo atenuado que .evento--pasado: el pasado se ve igual en todo el portal. */
+.recordatorio--vencido { opacity: 0.55; }
+
+.lista__separador {
+  border-top: 3px dashed var(--tinta);
+  padding-top: calc(var(--paso) * 1.5);
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tinta-suave);
+}
+
+/* ---------------- Evaluaciones ---------------- */
+.fuente {
+  border: var(--borde);
+  box-shadow: var(--sombra);
+  background: var(--lila);
+  padding: calc(var(--paso) * 2.5);
+  margin-bottom: calc(var(--paso) * 3.5);
+}
+.fuente__titulo { margin-bottom: var(--paso); }
+
+.tabla-envoltura { overflow-x: auto; border: var(--borde); box-shadow: var(--sombra); background: var(--papel); }
+table { border-collapse: collapse; width: 100%; min-width: 720px; }
+caption { text-align: left; padding: calc(var(--paso) * 2); font-weight: 700; border-bottom: var(--borde); background: var(--papel-hueso); }
+th, td { padding: 14px 16px; text-align: left; border-bottom: var(--borde-fino); font-size: 0.92rem; vertical-align: top; }
+thead th { background: var(--celeste); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: var(--borde); }
+tbody tr:last-child td { border-bottom: none; }
+tr.evaluacion--realizada td { opacity: 0.6; }
+
+/* ---------------- Estado vacío ---------------- */
+.vacio {
+  border: 3px dashed var(--tinta);
+  padding: calc(var(--paso) * 4);
+  text-align: center;
+  font-weight: 700;
+  background: var(--papel-hueso);
+}
+
+/* ---------------- Pie ---------------- */
+.pie { padding: calc(var(--paso) * 5) 0; font-size: 0.88rem; }
+.pie__aviso {
+  border: var(--borde);
+  background: var(--durazno);
+  box-shadow: var(--sombra-sm);
+  padding: calc(var(--paso) * 2);
+  margin-bottom: calc(var(--paso) * 3);
+}
+
+/* ---------------- Responsive ---------------- */
+@media (max-width: 620px) {
+  body { font-size: 16px; }
+  .evento { grid-template-columns: 1fr; }
+  .evento__fecha {
+    border-right: none;
+    border-bottom: var(--borde);
+    flex-direction: row; gap: var(--paso); justify-content: flex-start;
+  }
+  .evento__dia { font-size: 1.6rem; }
+  :root { --sombra: 4px 4px 0 var(--tinta); --sombra-lg: 6px 6px 0 var(--tinta); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+  .filtro__boton:hover { transform: none; }
+}
+
+@media print {
+  .navegacion, .filtro, .pie__aviso { display: none; }
+  .evento, .recordatorio, .tabla-envoltura, .fuente { box-shadow: none; break-inside: avoid; }
+  body { background-image: none; }
+}
+
+/* Solo para lectores de pantalla (anuncios de filtro) */
+.visually-hidden {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Hora y lugar de un evento */
+.evento__cuando {
+  display: inline-block;
+  border: var(--borde-fino);
+  background: var(--celeste);
+  padding: 4px 10px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  margin-bottom: calc(var(--paso) * 1.5);
+}
+
+/* Aclaración sobre un dato que cambió o que falta */
+.evento__nota {
+  border-left: 6px solid var(--tinta);
+  background: var(--papel-hueso);
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  margin-bottom: calc(var(--paso) * 1.5);
+}
+
+/* =========================================================
+   Vista de calendario de evaluaciones
+   ========================================================= */
+
+.vistas {
+  display: flex; gap: var(--paso); flex-wrap: wrap; align-items: center;
+  margin-bottom: calc(var(--paso) * 3);
+}
+
+.cal__barra {
+  display: flex; gap: var(--paso); align-items: center; flex-wrap: wrap;
+  margin-bottom: calc(var(--paso) * 2);
+}
+
+.cal {
+  border: var(--borde);
+  box-shadow: var(--sombra);
+  background: var(--papel);
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.cal__cabecera {
+  background: var(--celeste);
+  border-bottom: var(--borde);
+  border-right: var(--borde-fino);
+  padding: 8px 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+.cal__cabecera:last-of-type { border-right: none; }
+
+/* Cada día es un botón: se puede tabular y activar con teclado */
+.cal__dia {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: var(--papel);
+  border: none;
+  border-right: var(--borde-fino);
+  border-bottom: var(--borde-fino);
+  padding: 8px 7px;
+  min-height: 104px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: background .08s ease;
+}
+.cal__dia:nth-child(7n + 7) { border-right: none; }
+.cal__dia:hover { background: var(--papel-hueso); }
+
+.cal__num { font-size: 1.15rem; font-weight: 700; line-height: 1; }
+.cal__mes {
+  font-size: 0.66rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--tinta-suave);
+}
+
+.cal__dia--fuera { opacity: 0.4; }
+.cal__dia--pasado { background: repeating-linear-gradient(45deg, var(--papel), var(--papel) 6px, var(--papel-hueso) 6px, var(--papel-hueso) 12px); }
+.cal__dia--hoy { box-shadow: inset 0 0 0 3px var(--tinta); }
+/* Feriados y vacaciones. Se marcan pero NO se bloquean: en vacaciones igual
+   se puede estudiar en casa, asi que siguen siendo elegibles. */
+.cal__dia--sinclases { background: var(--durazno); }
+.cal__dia--sinclases:hover { background: var(--durazno); }
+.cal__libre {
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Día marcado para estudiar */
+.cal__dia[aria-pressed="true"] { background: var(--menta); }
+.cal__dia[aria-pressed="true"] .cal__num::after {
+  content: ' ✓';
+  font-size: 0.9rem;
+}
+
+.cal__ev {
+  border: var(--borde-fino);
+  padding: 2px 5px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.cal__ev--celeste  { background: var(--celeste); }
+.cal__ev--amarillo { background: var(--amarillo); }
+.cal__ev--realizada { opacity: 0.5; text-decoration: line-through; }
+.cal__ev-corto { display: none; }
+
+/* ---------------- Plan de estudio ---------------- */
+
+.plan {
+  border: var(--borde);
+  box-shadow: var(--sombra);
+  background: var(--papel);
+  padding: calc(var(--paso) * 2.5);
+  margin-top: calc(var(--paso) * 3);
+}
+.plan__titulo { margin-bottom: calc(var(--paso) * 1.5); }
+.plan__resumen { display: flex; gap: var(--paso); flex-wrap: wrap; margin-bottom: calc(var(--paso) * 2); }
+
+.plan__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--paso); }
+.plan__fila {
+  border: var(--borde-fino);
+  padding: 10px 12px;
+  display: flex; justify-content: space-between; gap: var(--paso); flex-wrap: wrap; align-items: center;
+}
+.plan__fila--sinestudio { background: var(--rosa); }
+.plan__que { font-weight: 700; }
+.plan__cuando { font-size: 0.85rem; }
+
+.boton-pdf {
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  background: var(--amarillo);
+  border: var(--borde);
+  box-shadow: var(--sombra);
+  padding: 14px 22px;
+  margin-top: calc(var(--paso) * 3);
+  transition: transform .08s ease, box-shadow .08s ease;
+}
+.boton-pdf:hover { transform: translate(-2px, -2px); box-shadow: var(--sombra-lg); }
+.boton-pdf:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--tinta); }
+.pdf-ayuda { font-size: 0.85rem; color: var(--tinta-suave); margin-top: var(--paso); }
+
+/* ---------------- Versión imprimible ---------------- */
+
+.plan-print { display: none; }
+
+@media (max-width: 700px) {
+  .cal__dia { min-height: 76px; padding: 6px 4px; }
+  .cal__num { font-size: 0.95rem; }
+  .cal__ev { font-size: 0.62rem; padding: 1px 3px; text-align: center; }
+  .cal__ev-largo { display: none; }
+  .cal__ev-corto { display: inline; }
+  .cal__cabecera { font-size: 0.6rem; padding: 6px 2px; }
+}
+
+@media print {
+  @page { size: A4 portrait; margin: 14mm; }
+
+  /* Al imprimir el plan, el resto del portal desaparece */
+  body.modo-plan .cabecera,
+  body.modo-plan .navegacion,
+  body.modo-plan main,
+  body.modo-plan .pie { display: none !important; }
+  body.modo-plan .plan-print { display: block !important; }
+  body.modo-plan { background: #fff; }
+
+  .plan-print h1 { font-size: 1.6rem; margin-bottom: 6px; }
+  .plan-print .sub { font-size: 0.85rem; color: #444; margin-bottom: 16px; }
+  .plan-print h2 { font-size: 1rem; margin: 18px 0 8px; }
+
+  .plan-print .cal { box-shadow: none; border: 2px solid #000; break-inside: avoid; }
+  .plan-print .cal__dia { min-height: 70px; }
+
+  /* En blanco y negro el color no sirve: el día de estudio se marca con fondo
+     más oscuro y una barra lateral, además del ✓ que ya trae. */
+  .plan-print .cal__dia[aria-pressed="true"] {
+    background: #cfcfcf !important;
+    box-shadow: inset 4px 0 0 #000;
+  }
+  .plan-print .cal__dia--pasado { background: #f6f6f6 !important; }
+
+  .plan-print table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  .plan-print th, .plan-print td { border: 1px solid #000; padding: 6px 8px; text-align: left; }
+  .plan-print thead th { background: #eee; }
+
+  /* Que la tabla se pueda cortar entre páginas sin perder el encabezado
+     ni partir una fila por la mitad. */
+  .plan-print thead { display: table-header-group; }
+  .plan-print tr { break-inside: avoid; }
+  .plan-print h2 { break-after: avoid; }
+  .plan-print .nota { font-size: 0.75rem; color: #444; margin-top: 14px; }
+}
+
+.plan__aclaracion {
+  font-size: 0.85rem;
+  color: var(--tinta-suave);
+  margin-bottom: calc(var(--paso) * 2);
+  max-width: 70ch;
+}
+
+/* ---------------- Selector de evaluación (paso 1) ---------------- */
+
+.paso__titulo {
+  display: flex; align-items: center; gap: var(--paso);
+  margin: calc(var(--paso) * 3) 0 calc(var(--paso) * 1.5);
+  font-size: 1.05rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.paso__num {
+  display: grid; place-content: center;
+  width: 28px; height: 28px;
+  background: var(--tinta); color: var(--papel);
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+
+.sel { display: flex; gap: var(--paso); flex-wrap: wrap; }
+
+.sel__ev {
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+  background: var(--papel);
+  border: var(--borde);
+  box-shadow: var(--sombra-sm);
+  padding: 8px 12px;
+  display: flex; flex-direction: column; gap: 2px;
+  min-width: 120px;
+  transition: transform .08s ease, box-shadow .08s ease;
+}
+.sel__ev:hover { transform: translate(-2px, -2px); box-shadow: var(--sombra); }
+.sel__ev--celeste  { background: var(--celeste); }
+.sel__ev--amarillo { background: var(--amarillo); }
+
+/* La activa se invierte: es la única que está recibiendo los clics */
+.sel__ev[aria-pressed="true"] {
+  background: var(--tinta);
+  color: var(--papel);
+  box-shadow: var(--sombra);
+}
+
+.sel__asig  { font-weight: 700; font-size: 0.92rem; }
+.sel__fecha { font-size: 0.78rem; font-weight: 500; }
+.sel__conteo {
+  font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.sel__conteo--cero { opacity: 0.65; }
+
+.asignando {
+  border-left: 6px solid var(--tinta);
+  background: var(--papel-hueso);
+  padding: 10px 14px;
+  font-size: 0.9rem;
+  margin: 0 0 calc(var(--paso) * 2);
+}
+
+/* ---------------- Calendario en modo asignación ---------------- */
+
+/* Fuera del rango hoy → día de la prueba no se puede asignar nada.
+   Se atenúa solo el número del día: si se atenuara la celda entera se
+   apagarían también los chips de las otras evaluaciones y se perdería la
+   vista general de cuándo son. */
+.cal__dia--bloqueado { cursor: default; }
+/* Un <button disabled> pinta de gris a TODOS sus hijos, incluidos los chips
+   de evaluación. Se fuerza el color para que sigan legibles. */
+.cal__dia:disabled,
+.cal__dia:disabled .cal__ev,
+.cal__dia:disabled .cal__marca { color: var(--tinta); }
+.cal__dia--bloqueado .cal__num,
+.cal__dia--bloqueado .cal__mes { opacity: 0.4; }
+.cal__dia--bloqueado:hover { background: var(--papel); }
+.cal__dia--bloqueado.cal__dia--pasado:hover { background: transparent; }
+
+.cal__asignaciones { display: flex; gap: 3px; flex-wrap: wrap; margin-top: auto; }
+.cal__marca {
+  border: 1px solid var(--tinta);
+  background: var(--menta);
+  padding: 0 4px;
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.plan__dias { font-size: 0.82rem; margin-top: 4px; }
+.plan__fila--activa { box-shadow: inset 4px 0 0 var(--tinta); }
+
+@media print {
+  .plan-print .cal__dia--bloqueado { opacity: 1; }
+  .plan-print .cal__marca { background: #e4e4e4 !important; }
+}
+
+/* La barra de navegación es sticky: sin esto el destino del scroll queda
+   escondido debajo. */
+.seccion, .paso__titulo { scroll-margin-top: 68px; }
+
+/* Un chip que además es un botón */
+.chip--accion { text-decoration: none; cursor: pointer; }
+.chip--accion:hover { background: var(--tinta); color: var(--papel); }
+
+/* ---------------- Qué hacer (foco de la página) ---------------- */
+.resumen { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--paso) * 1.5); margin-bottom: calc(var(--paso) * 3); }
+.resumen__caja {
+  border: var(--borde);
+  box-shadow: var(--sombra-sm);
+  padding: calc(var(--paso) * 1.5);
+  color: var(--tinta);
+  text-decoration: none;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.resumen__caja--cero { opacity: 0.5; }
+.resumen__num { font-size: clamp(1.8rem, 6vw, 2.6rem); font-weight: 700; line-height: 1; }
+.resumen__txt { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+.lista__separador { scroll-margin-top: 68px; }
+.lista__separador--ahora { color: var(--tinta); }
+@media (max-width: 420px) {
+  .resumen { gap: var(--paso); }
+  .resumen__caja { padding: var(--paso); }
+}
