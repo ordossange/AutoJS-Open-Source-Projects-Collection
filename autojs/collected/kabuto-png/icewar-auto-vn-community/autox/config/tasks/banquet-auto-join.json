@@ -1,0 +1,58 @@
+{
+  "id": "banquet-auto-join",
+  "name": "Tự tham gia Yến tiệc đồng minh",
+  "description": "Watches for the 15-minute alliance-banquet entry icon, opens the current banquet list, chooses the first available banquet (the game lists the highest tier first), and sends one march to attend. It never opens 'Thêm yến tiệc' or any purchase flow.",
+  "risk": "free",
+  "max_taps": 4,
+  "steps": [
+    {
+      "id": "open-banquet-list",
+      "group": "banquet",
+      "gate": "banquet-window-closed",
+      "guard": [{"template": "banquet-event-icon.png", "region": [0, 100, 1080, 2250], "threshold": 0.76}],
+      "target_template": {"template": "banquet-event-icon.png", "region": [0, 100, 1080, 2250], "threshold": 0.76},
+      "settle_ms": 1800,
+      "expect": [{"template": "banquet-list-title.png", "region": [250, 430, 830, 580], "threshold": 0.78}],
+      "note": "The meat icon countdown is the short enrollment window; matching excludes the changing timer text."
+    },
+    {
+      "id": "open-highest-banquet",
+      "group": "banquet",
+      "gate": "no-open-banquet",
+      "guard": [{"template": "banquet-list-join.png", "region": [700, 600, 1040, 820], "threshold": 0.78}],
+      "target_template": {"template": "banquet-list-join.png", "region": [700, 600, 1040, 820], "threshold": 0.78},
+      "settle_ms": 1800,
+      "expect": [{"template": "banquet-attend.png", "region": [250, 760, 620, 1000], "threshold": 0.78}],
+      "note": "The game lists the highest available tier first; the shared attendance button proves the detail card opened."
+    },
+    {
+      "id": "attend-banquet",
+      "group": "banquet",
+      "goal": true,
+      "target_template": {"template": "banquet-attend.png", "region": [250, 760, 620, 1000], "threshold": 0.78},
+      "settle_ms": 3000,
+      "expect": [{"template": "banquet-attended-status.png", "region": [250, 1150, 900, 1500], "threshold": 0.76}],
+      "note": "Sends one march and proves the world-map status says the account attended."
+    },
+    {
+      "id": "close-banquet-detail-on-miss",
+      "target_coords": [80, 1200],
+      "settle_ms": 800,
+      "guard": [{"template": "banquet-attend.png", "region": [250, 760, 620, 1000], "threshold": 0.78}],
+      "note": "Dismiss an unjoinable detail card without touching any action button."
+    },
+    {
+      "id": "close-banquet-list-on-miss",
+      "target_coords": [1000, 500],
+      "settle_ms": 800,
+      "guard": [{"template": "banquet-list-title.png", "region": [250, 430, 830, 580], "threshold": 0.78}],
+      "note": "Close the list if no open banquet is available."
+    },
+    {
+      "id": "return-city",
+      "target_template": {"template": "thanh-tran-label.png", "region": [820, 2280, 1080, 2400], "threshold": 0.78},
+      "settle_ms": 1800,
+      "note": "Return from the world map so normal city tasks can continue."
+    }
+  ]
+}
