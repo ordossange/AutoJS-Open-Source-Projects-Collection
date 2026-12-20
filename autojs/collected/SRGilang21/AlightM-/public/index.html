@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AM Activate</title>
+  <style>
+    :root {
+      --bg: #0a0a0b;
+      --panel: #111113;
+      --line: #232326;
+      --txt: #e8e8ea;
+      --dim: #8a8a91;
+      --acc: #5ec269;
+      --acc-dim: #2c4a30;
+      --red: #e05252;
+      --blue: #5b8def;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box }
+    body {
+      background: var(--bg);
+      color: var(--txt);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 40px 16px;
+    }
+    .wrap { width: 100%; max-width: 520px }
+    h1 { font-size: 22px; font-weight: 600; margin-bottom: 6px }
+    h1 span { color: var(--dim); font-weight: 400 }
+    .sub { color: var(--dim); font-size: 13px; margin-bottom: 28px }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card h2 { font-size: 15px; margin-bottom: 8px }
+    .card p { color: var(--dim); font-size: 12px; line-height: 1.5; margin-bottom: 14px }
+    label { display: block; font-size: 11px; color: var(--dim); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em }
+    input {
+      width: 100%;
+      background: #0c0c0e;
+      border: 1px solid var(--line);
+      color: var(--txt);
+      padding: 12px 14px;
+      border-radius: 8px;
+      font: inherit;
+      font-size: 13px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    input:focus { border-color: var(--acc) }
+    button {
+      width: 100%;
+      background: var(--acc);
+      color: #0a0a0b;
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .15s;
+    }
+    button:hover { opacity: .9 }
+    button:disabled { opacity: .5; cursor: not-allowed }
+    button.ghost {
+      background: transparent;
+      color: var(--dim);
+      border: 1px solid var(--line);
+      margin-top: 8px;
+    }
+    .msg { font-size: 12px; margin-top: 10px; min-height: 18px }
+    .msg.ok { color: var(--acc) }
+    .msg.err { color: var(--red) }
+    .steps { display: flex; gap: 8px; margin-bottom: 16px }
+    .steps div {
+      flex: 1;
+      text-align: center;
+      font-size: 11px;
+      padding: 8px;
+      border-radius: 6px;
+      background: #0c0c0e;
+      color: var(--dim);
+      border: 1px solid var(--line);
+    }
+    .steps div.on { color: var(--acc); border-color: var(--acc-dim); background: var(--acc-dim) }
+    .steps div.done { color: var(--txt) }
+    .hide { display: none }
+    .kv { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; padding: 6px 0; border-bottom: 1px solid var(--line) }
+    .kv:last-child { border-bottom: none }
+    .kv b { color: var(--dim); font-weight: 400 }
+    .kv span { word-break: break-all; text-align: right }
+    .log { font-size: 11px; color: var(--dim); max-height: 180px; overflow-y: auto; margin-top: 12px }
+    .log .entry { padding: 4px 0; border-bottom: 1px solid #1a1a1c }
+    .log .step { color: var(--acc) }
+    .log .step.err { color: var(--red) }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px }
+    .tabs button {
+      flex: 1;
+      background: #0c0c0e;
+      color: var(--dim);
+      border: 1px solid var(--line);
+    }
+    .tabs button.on { background: var(--acc-dim); color: var(--acc); border-color: var(--acc) }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>am <span>/</span> activate</h1>
+    <p class="sub">alight motion premium — magic link</p>
+
+    <div class="tabs">
+      <button type="button" id="tab-manual" class="on">Manual</button>
+      <button type="button" id="tab-auto">Auto</button>
+    </div>
+
+    <!-- MANUAL -->
+    <div id="panel-manual">
+      <div class="steps">
+        <div id="n1" class="on">01 email</div>
+        <div id="n2">02 link</div>
+        <div id="n3">03 done</div>
+      </div>
+
+      <div id="p1" class="card">
+        <h2>masukkan email</h2>
+        <p>link login dikirim ke email, tanpa password.</p>
+        <label>email</label>
+        <input id="em" type="email" placeholder="nama@email.com" autocomplete="email">
+        <button type="button" id="b1">kirim link →</button>
+        <div id="m1" class="msg"></div>
+      </div>
+
+      <div id="p2" class="card hide">
+        <h2>paste magic link</h2>
+        <p>link terkirim ke <span id="w-em" style="color:var(--txt)">-</span>. copy dari email.</p>
+        <label>magic link / oobCode</label>
+        <input id="lk" type="text" placeholder="https://... atau oobCode">
+        <button type="button" id="b3">verifikasi + premium →</button>
+        <button type="button" id="b2" class="ghost">← ganti email</button>
+        <div id="m2" class="msg"></div>
+      </div>
+
+      <div id="p3" class="card hide">
+        <h2 style="color:var(--acc)">premium aktif</h2>
+        <div class="kv"><b>email</b><span id="r-em">-</span></div>
+        <div class="kv"><b>uid</b><span id="r-uid">-</span></div>
+        <div class="kv"><b>order</b><span id="r-ord">-</span></div>
+        <div class="kv"><b>token</b><span id="r-tok" style="font-size:10px">-</span></div>
+        <button type="button" id="b4" style="margin-top:14px">copy idToken</button>
+        <button type="button" id="b5" class="ghost">aktivasi lagi</button>
+      </div>
+    </div>
+
+    <!-- AUTO -->
+    <div id="panel-auto" class="hide">
+      <div class="card">
+        <h2>auto premium</h2>
+        <p>generate temp email → kirim link → ambil dari inbox → verifikasi → premium. satu klik.</p>
+        <button type="button" id="autoBtn">▶ jalankan otomatis</button>
+        <div id="autoProg" class="hide">
+          <div id="autoLog" class="log"></div>
+        </div>
+        <div id="autoResult" class="hide" style="margin-top:14px">
+          <div class="kv"><b>email</b><span id="ar-em">-</span></div>
+          <div class="kv"><b>uid</b><span id="ar-uid">-</span></div>
+          <div class="kv"><b>order</b><span id="ar-ord">-</span></div>
+          <button type="button" id="ar-copy" style="margin-top:12px">copy idToken</button>
+          <button type="button" id="ar-again" class="ghost">ulangi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id)
+
+    // tabs
+    $('tab-manual').onclick = () => {
+      $('tab-manual').classList.add('on')
+      $('tab-auto').classList.remove('on')
+      $('panel-manual').classList.remove('hide')
+      $('panel-auto').classList.add('hide')
+    }
+    $('tab-auto').onclick = () => {
+      $('tab-auto').classList.add('on')
+      $('tab-manual').classList.remove('on')
+      $('panel-auto').classList.remove('hide')
+      $('panel-manual').classList.add('hide')
+    }
+
+    const step = n => {
+      for (let i = 1; i <= 3; i++) {
+        $('p' + i).classList.toggle('hide', i !== n)
+        $('n' + i).className = i < n ? 'done' : (i === n ? 'on' : '')
+      }
+    }
+    const say = (id, txt, ok) => {
+      const m = $(id)
+      m.textContent = txt
+      m.className = 'msg ' + (ok ? 'ok' : 'err')
+    }
+    const busy = (b, on, t) => { b.disabled = on; if (t) b.textContent = t }
+
+    // manual step 1
+    $('b1').onclick = async () => {
+      const em = $('em').value.trim()
+      if (!em.includes('@')) return say('m1', 'email gak valid', 0)
+      const b = $('b1'); busy(b, true, 'mengirim...')
+      try {
+        const r = await fetch('/api/send-link', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ email: em })
+        })
+        const j = await r.json()
+        if (j.success) {
+          say('m1', 'link terkirim, cek email', 1)
+          $('w-em').textContent = em
+          setTimeout(() => step(2), 600)
+        } else say('m1', j.message || 'gagal', 0)
+      } catch { say('m1', 'server gak nyambung', 0) }
+      busy(b, false); b.textContent = 'kirim link →'
+    }
+
+    $('b2').onclick = () => step(1)
+
+    // manual step 2
+    $('b3').onclick = async () => {
+      const raw = $('lk').value.trim()
+      if (!raw) return say('m2', 'link kosong', 0)
+      const b = $('b3'); busy(b, true, 'verifikasi...')
+      try {
+        const r = await fetch('/api/activate', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ email: $('w-em').textContent, magicLink: raw })
+        })
+        const j = await r.json()
+        if (j.success) {
+          $('r-em').textContent = j.email
+          $('r-uid').textContent = j.uid
+          $('r-ord').textContent = j.orderId || '-'
+          $('r-tok').textContent = j.idToken
+          window.__tok = j.idToken
+          step(3)
+        } else say('m2', j.message || 'gagal', 0)
+      } catch { say('m2', 'server gak nyambung', 0) }
+      busy(b, false); b.textContent = 'verifikasi + premium →'
+    }
+
+    $('b4').onclick = () => {
+      navigator.clipboard.writeText(window.__tok || '')
+      $('b4').textContent = 'copied'
+      setTimeout(() => $('b4').textContent = 'copy idToken', 1500)
+    }
+    $('b5').onclick = () => { $('lk').value = ''; step(1) }
+
+    // auto
+    const addLog = (step, msg, isErr) => {
+      const log = $('autoLog')
+      const entry = document.createElement('div')
+      entry.className = 'entry'
+      entry.innerHTML = `<span class="step${isErr ? ' err' : ''}">${isErr ? '✘' : '✔'} ${step}</span> — ${msg}`
+      log.appendChild(entry)
+      log.scrollTop = log.scrollHeight
+    }
+
+    $('autoBtn').onclick = async () => {
+      const btn = $('autoBtn')
+      const prog = $('autoProg')
+      const log = $('autoLog')
+      const result = $('autoResult')
+
+      btn.disabled = true
+      btn.textContent = 'berjalan...'
+      prog.classList.remove('hide')
+      result.classList.add('hide')
+      log.innerHTML = ''
+      addLog('init', 'memulai otomasi...')
+
+      try {
+        const r = await fetch('/api/auto', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: '{}'
+        })
+        const j = await r.json()
+        if (j.log) j.log.forEach(l => addLog(l.step, l.message, l.step === 'error'))
+
+        if (j.success) {
+          const d = j.data
+          $('ar-em').textContent = d.email
+          $('ar-uid').textContent = d.uid
+          $('ar-ord').textContent = d.orderId || '-'
+          window.__autoTok = d.idToken
+          result.classList.remove('hide')
+          btn.textContent = '✔ selesai'
+        } else {
+          addLog('error', j.message || 'gagal', true)
+          btn.textContent = '✘ gagal — coba lagi'
+        }
+      } catch {
+        addLog('error', 'server gak nyambung', true)
+        btn.textContent = '✘ error'
+      }
+      btn.disabled = false
+      setTimeout(() => { btn.textContent = '▶ jalankan otomatis' }, 2500)
+    }
+
+    $('ar-copy').onclick = () => {
+      navigator.clipboard.writeText(window.__autoTok || '')
+      $('ar-copy').textContent = 'copied'
+      setTimeout(() => $('ar-copy').textContent = 'copy idToken', 1500)
+    }
+    $('ar-again').onclick = () => {
+      $('autoResult').classList.add('hide')
+      $('autoLog').innerHTML = ''
+      $('autoProg').classList.add('hide')
+    }
+  </script>
+</body>
+</html>
