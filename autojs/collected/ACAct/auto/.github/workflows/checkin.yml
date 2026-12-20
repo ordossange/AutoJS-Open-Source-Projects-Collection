@@ -1,0 +1,77 @@
+name: checkin
+
+# ✅ schedule 已开启：2026-09-28 实测 GitHub Actions runner 能连通 yzsxg.fzu.edu.cn:443
+#   16 档覆盖 GitHub 调度延迟（cron 可能晚几分钟触发），Preflight 自动探测连不上就 Early Exit
+# cron 是 UTC 时间，北京时间 = UTC + 8
+# v3: force re-register schedule (2026-09-28 22:00)
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: "30 8 * * *"     # BJ 16:30
+    - cron: "0 9 * * *"      # BJ 17:00
+    - cron: "30 9 * * *"     # BJ 17:30
+    - cron: "0 10 * * *"     # BJ 18:00
+    - cron: "30 10 * * *"    # BJ 18:30
+    - cron: "0 11 * * *"     # BJ 19:00
+    - cron: "30 11 * * *"    # BJ 19:30
+    - cron: "0 12 * * *"     # BJ 20:00
+    - cron: "30 12 * * *"    # BJ 20:30
+    - cron: "0 13 * * *"     # BJ 21:00
+    - cron: "30 13 * * *"    # BJ 21:30
+    - cron: "0 14 * * *"     # BJ 22:00
+    - cron: "30 14 * * *"    # BJ 22:30
+    - cron: "0 15 * * *"     # BJ 23:00
+    - cron: "30 15 * * *"    # BJ 23:30
+    - cron: "55 15 * * *"    # BJ 23:55 末班
+
+jobs:
+  checkin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # ===== Preflight：runner 能不能连到福大签到服务器？=====
+      - name: Preflight — TCP 443 to yzsxg.fzu.edu.cn
+        run: |
+          echo "=== DNS ==="
+          getent hosts yzsxg.fzu.edu.cn || nslookup yzsxg.fzu.edu.cn || true
+          echo "=== TCP 443 ==="
+          timeout 10 bash -c '</dev/tcp/yzsxg.fzu.edu.cn/443' && {
+            echo "✅ TCP 443 OK — runner 能连福大签到服务器"
+            echo "NEED_RUN=true" >> $GITHUB_ENV
+          } || {
+            echo "❌ TCP 443 FAILED — runner 连不上 yzsxg.fzu.edu.cn"
+            echo "NEED_RUN=false" >> $GITHUB_ENV
+          }
+
+      - name: Early exit if runner can't reach server
+        if: env.NEED_RUN == 'false'
+        run: |
+          echo "⛔ Runner 无法连通福大签到服务器，跳过签到步骤。"
+          echo "   结论：GitHub Actions 云端跑不通这个项目。"
+          exit 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: pip install -r requirements.txt
+
+      # 认证配置两种来源，优先级：CONFIG_YAML secret > 仓库内已提交的 config.yaml（私密库场景）
+      # secret 内容 = 完整的 config.yaml，两种认证方式任选：
+      #   1) user.token: "<免登token>"           （token 方式）
+      #   2) user.username / user.password       （学号密码自动登录，token 留空）
+      - name: Prepare config (secret overrides committed config)
+        env:
+          CONFIG_YAML: ${{ secrets.CONFIG_YAML }}
+        run: |
+          if [ -n "$CONFIG_YAML" ]; then
+            echo "$CONFIG_YAML" > config.yaml
+            echo "config from CONFIG_YAML secret"
+          else
+            test -s config.yaml && echo "config from committed config.yaml"
+          fi
+
+      - name: Run checkin
+        run: python main.py

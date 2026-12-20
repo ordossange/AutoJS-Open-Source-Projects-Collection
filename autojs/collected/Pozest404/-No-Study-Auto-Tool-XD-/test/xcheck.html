@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>全卷校验 · 题序与题号错位</title>
+<style>
+body{font:14px/1.7 system-ui,sans-serif;margin:24px;max-width:860px}
+.q{border:1px solid #e3e6ea;border-radius:8px;padding:12px;margin:14px 0}
+.q h3{margin:0 0 8px;font-size:15px}
+.opts{list-style:none;padding:0;margin:6px 0}
+.opts li{padding:4px 0}
+</style></head>
+<body>
+<h2>全卷校验按题干定位（DOM 顺序 ≠ 题干里的题号）</h2>
+
+<!-- DOM 第 1 题，题干自带题号 7 -->
+<div class="q" id="qa">
+  <h3>7.（单选题）社会主义核心价值观的“底色”是：</h3>
+  <ul class="opts">
+    <li><label><input type="radio" name="qa" value="A"> A. 集体主义</label></li>
+    <li><label><input type="radio" name="qa" value="B"> B. 社会主义</label></li>
+    <li><label><input type="radio" name="qa" value="C"> C. 中华文明</label></li>
+    <li><label><input type="radio" name="qa" value="D"> D. 世界文明</label></li>
+  </ul>
+</div>
+
+<!-- DOM 第 2 题，题干自带题号 2（顺序恰好一致） -->
+<div class="q" id="qb">
+  <h3>2.（单选题）HTTP 状态码 404 表示：</h3>
+  <ul class="opts">
+    <li><label><input type="radio" name="qb" value="A"> A. 服务器内部错误</label></li>
+    <li><label><input type="radio" name="qb" value="B"> B. 资源未找到</label></li>
+    <li><label><input type="radio" name="qb" value="C"> C. 需要认证</label></li>
+    <li><label><input type="radio" name="qb" value="D"> D. 永久重定向</label></li>
+  </ul>
+</div>
+
+<!-- DOM 第 3 题：与第 1 题共享长串，模型给的题号会指到这里 -->
+<div class="q" id="qc">
+  <h3>4.（判断题）“社会主义”是社会主义核心价值观的底色。</h3>
+  <ul class="opts">
+    <li><label><input type="radio" name="qc" value="A"> A. 对</label></li>
+    <li><label><input type="radio" name="qc" value="B"> B. 错</label></li>
+  </ul>
+</div>
+
+<div class="q" id="qd">
+  <h3>9.（单选题）TCP 三次握手中，第二次握手发送的标志位是：</h3>
+  <ul class="opts">
+    <li><label><input type="radio" name="qd" value="A"> A. SYN</label></li>
+    <li><label><input type="radio" name="qd" value="B"> B. SYN+ACK</label></li>
+    <li><label><input type="radio" name="qd" value="C"> C. ACK</label></li>
+    <li><label><input type="radio" name="qd" value="D"> D. FIN</label></li>
+  </ul>
+</div>
+
+<script>
+window.__sel = {};
+function harvest() {
+  document.querySelectorAll('.q').forEach(function (q) {
+    var on = [];
+    q.querySelectorAll('input:checked').forEach(function (i) { on.push(i.value); });
+    window.__sel[q.id] = on.length ? on.join('') : '';
+  });
+}
+document.addEventListener('change', harvest, true);
+document.addEventListener('click', harvest, true);
+window.__harvest = harvest;
+</script>
+<script src="study-auto.user.js"></script>
+</body>
+</html>

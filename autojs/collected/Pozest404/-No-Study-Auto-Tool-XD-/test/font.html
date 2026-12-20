@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>字体反爬 · 真字形还原</title>
+<style>
+/* 真正的字体反爬：cmap 里把生僻字的码位指向常用字的字形。
+   obf.ttf 由 tools/mkfont.py 生成，和平台用的是同一套手法。 */
+@font-face{font-family:ObfTest;src:url('/obf.ttf') format('truetype');font-display:block;}
+body{font:15px/1.75 system-ui,"Noto Sans CJK SC",sans-serif;margin:24px;max-width:860px;color:#1f2328}
+.question{border:1px solid #e3e6ea;border-radius:10px;padding:14px 16px;margin:16px 0}
+.stem{font-weight:600;margin-bottom:8px;font-size:15px}
+.g{font-family:ObfTest,"Noto Sans CJK SC",sans-serif;}
+.list>div{padding:8px 12px;border:1px solid #e3e6ea;border-radius:8px;margin:6px 0;cursor:pointer;font-size:14px}
+.list>div.sel{background:#e8f0fe;border-color:#1f6feb;color:#1f4fb8;font-weight:600}
+</style></head>
+<body>
+<h2>字体反爬：DOM 是怪字，屏幕是真字</h2>
+
+<div class="question" id="q1">
+  <div class="stem">1.（单选题）<span class="g">埏堚埉墋峊彁埪壛奡弢，怣恷埪惽埏堚埉墋峊掱暃栐梥榃墋檵墋殢。</span></div>
+  <div class="list">
+    <div>坐等机会自己到来</div>
+    <div>脚踏实地去实践</div>
+    <div>只做空想不做实事</div>
+    <div>遇到困难就放弃</div>
+  </div>
+</div>
+
+<div class="question" id="q2">
+  <div class="stem">2.（单选题）HTTP 状态码 404 表示：</div>
+  <div class="list">
+    <div>服务器内部错误</div>
+    <div>资源未找到</div>
+    <div>需要认证</div>
+    <div>永久重定向</div>
+  </div>
+</div>
+
+<script>
+window.__sel = {};
+document.querySelectorAll('.list>div').forEach(function (el) {
+  el.addEventListener('mousedown', function () {
+    var q = el.closest('.question');
+    if (!q) return;
+    q.querySelectorAll('.list>div').forEach(function (x) { x.classList.remove('sel'); });
+    el.classList.add('sel');
+    window.__sel[q.id] = { t: el.textContent.trim() };
+  });
+});
+</script>
+<script src="study-auto.user.js"></script>
+</body>
+</html>

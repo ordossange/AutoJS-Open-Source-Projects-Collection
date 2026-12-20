@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>四种选项形态</title>
+<style>
+body{font:14px/1.7 system-ui,sans-serif;margin:24px;max-width:820px}
+.q{border:1px solid #e3e6ea;border-radius:8px;padding:12px;margin:14px 0}
+.answerList,.opts{list-style:none;padding:0;margin:6px 0}
+.answerBg{padding:6px 10px;border:1px solid #dfe3e8;border-radius:6px;margin:5px 0;cursor:pointer}
+.answerBg.on{background:#e8f0fe;border-color:#1f6feb;color:#1f4fb8}
+.opts li{padding:5px 0}
+.opts3 .opt{display:inline-block;padding:6px 10px;border:1px solid #dfe3e8;border-radius:6px;margin:4px 6px 4px 0;cursor:pointer}
+.opts3 input{position:absolute;width:0;height:0;opacity:0}
+</style></head>
+<body>
+<h2>选项形态覆盖测试</h2>
+
+<div class="q" id="q1">
+  <h3>1.（单选题）下列哪个是私有地址？</h3>
+  <div class="answerList">
+    <div class="answerBg">A. 8.8.8.8</div>
+    <div class="answerBg">B. 192.168.1.1</div>
+    <div class="answerBg">C. 1.1.1.1</div>
+    <div class="answerBg">D. 223.5.5.5</div>
+  </div>
+</div>
+
+<div class="q" id="q2">
+  <h3>2.（单选题）TCP 三次握手中，第二次握手发送的标志位是：</h3>
+  <ul class="opts">
+    <li><label><input type="radio" name="q2" value="A"> A. SYN</label></li>
+    <li><label><input type="radio" name="q2" value="B"> B. SYN+ACK</label></li>
+    <li><label><input type="radio" name="q2" value="C"> C. ACK</label></li>
+    <li><label><input type="radio" name="q2" value="D"> D. FIN</label></li>
+  </ul>
+</div>
+
+<div class="q" id="q3">
+  <h3>3.（单选题）HTTP 状态码 404 表示：</h3>
+  <div class="opts3">
+    <span class="opt"><input type="radio" name="q3" value="A"><i></i> A. 服务器内部错误</span>
+    <span class="opt"><input type="radio" name="q3" value="B"><i></i> B. 需要认证</span>
+    <span class="opt"><input type="radio" name="q3" value="C"><i></i> C. 资源未找到</span>
+    <span class="opt"><input type="radio" name="q3" value="D"><i></i> D. 永久重定向</span>
+  </div>
+</div>
+
+<div class="q" id="q4">
+  <h3>4.（多选题）以下哪些属于传输层协议？</h3>
+  <ul class="opts">
+    <li><label><input type="checkbox" name="q4" value="A"> A. TCP</label></li>
+    <li><label><input type="checkbox" name="q4" value="B"> B. UDP</label></li>
+    <li><label><input type="checkbox" name="q4" value="C"> C. IP</label></li>
+    <li><label><input type="checkbox" name="q4" value="D"> D. ICMP</label></li>
+  </ul>
+</div>
+
+<script>
+window.__sel = {};
+
+// q1：纯 div 选项，只认 mousedown（很多平台就是这么写的）
+document.querySelectorAll('#q1 .answerBg').forEach(function (el, i) {
+  el.addEventListener('mousedown', function () {
+    document.querySelectorAll('#q1 .answerBg').forEach(function (x) { x.classList.remove('on'); });
+    el.classList.add('on');
+    window.__sel.q1 = i;
+  });
+});
+
+// q2：隐藏 input + label，input 的 click 被拦，只有 label 的 mousedown 生效
+document.querySelectorAll('#q2 label').forEach(function (lab) {
+  lab.addEventListener('mousedown', function () {
+    var inp = lab.querySelector('input');
+    inp.checked = true;
+    window.__sel.q2 = inp.value;
+  });
+  lab.querySelector('input').addEventListener('click', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  });
+});
+
+// q3：受控组件，click 被拦，只认 change
+document.querySelectorAll('#q3 input').forEach(function (inp) {
+  inp.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); });
+  inp.addEventListener('change', function () { window.__sel.q3 = inp.value; });
+});
+
+// q4：原生 checkbox，记录已勾选集合
+document.querySelectorAll('#q4 input').forEach(function (inp) {
+  inp.addEventListener('change', function () {
+    window.__sel.q4 = [].map.call(document.querySelectorAll('#q4 input:checked'), function (x) { return x.value; });
+  });
+});
+</script>
+<script src="study-auto.user.js"></script>
+</body>
+</html>

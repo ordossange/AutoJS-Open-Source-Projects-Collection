@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>暂停与浮层作用域用例</title>
+<style>
+  body{font:14px/1.6 -apple-system,"PingFang SC",sans-serif;margin:0;background:#f6f8fa;color:#1f2328}
+  .wrap{max-width:720px;margin:0 auto;padding:20px}
+  video{width:100%;background:#000;border-radius:8px}
+  button{padding:6px 14px;border:1px solid #d0d7de;border-radius:6px;background:#fff;cursor:pointer}
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;z-index:900}
+  .mask.on{display:block}
+  .popup{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:440px;background:#fff;
+         border-radius:12px;padding:16px;z-index:1000;display:none}
+  .popup.on{display:block}
+  ul{list-style:none;padding:0;margin:8px 0}
+  li{padding:6px 8px;border:1px solid #e1e4e8;border-radius:6px;margin-bottom:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <video id="v" controls loop preload="metadata"
+    src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"></video>
+
+  <!-- 页面正文里的普通「确定」按钮：脚本绝对不能点它 -->
+  <div style="margin-top:14px">
+    <button id="strayOk">确定</button>
+    <button id="strayClose">关闭</button>
+  </div>
+</div>
+
+<div class="mask" id="mask"></div>
+<div class="popup" id="popup">
+  <h4 style="margin:0 0 8px">（单选题）HTTP 默认端口是？</h4>
+  <ul class="answerList">
+    <li><label><input type="radio" name="qp" value="A"> A. 80</label></li>
+    <li><label><input type="radio" name="qp" value="B"> B. 443</label></li>
+  </ul>
+  <div style="margin-top:10px;text-align:right"><button id="popupOk">继续播放</button></div>
+</div>
+
+<script>
+  window.__clicks = [];
+  document.getElementById('strayOk').onclick = () => window.__clicks.push('STRAY_OK');
+  document.getElementById('strayClose').onclick = () => window.__clicks.push('STRAY_CLOSE');
+  document.getElementById('popupOk').onclick = () => {
+    window.__clicks.push('POPUP_OK');
+    document.getElementById('popup').classList.remove('on');
+    document.getElementById('mask').classList.remove('on');
+  };
+  // 2 秒后弹题并暂停视频
+  setTimeout(() => {
+    document.getElementById('mask').classList.add('on');
+    document.getElementById('popup').classList.add('on');
+    try { document.getElementById('v').pause(); } catch (e) {}
+  }, 2000);
+</script>
+<script src="../study-auto.user.js"></script>
+</body>
+</html>
