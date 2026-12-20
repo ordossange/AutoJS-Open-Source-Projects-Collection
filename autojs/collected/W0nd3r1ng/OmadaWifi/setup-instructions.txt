@@ -1,0 +1,328 @@
+================================================================================
+OMADA WIFI CAPTIVE PORTAL - GCASH PAYMENT SYSTEM
+Complete Setup Instructions
+================================================================================
+
+This guide will walk you through deploying the complete GCash payment system
+for your Omada WiFi captive portal (EAP110-Outdoor controller).
+
+================================================================================
+PREREQUISITES
+================================================================================
+
+1. Omada Controller (EAP110-Outdoor) with captive portal enabled
+2. Web hosting with PHP support (recommended: InfinityFree, 000webhost, etc.)
+3. GitHub account (for GitHub Pages - optional, for static files)
+4. Android phone with GCash app installed
+5. AutoJs app installed on Android phone
+
+================================================================================
+STEP 1: PREPARE GCASH QR CODES
+================================================================================
+
+1. Open your GCash app on your phone
+2. Go to "QR" or "My QR Code"
+3. Generate/save your personal QR code
+4. Create three separate QR codes for different amounts:
+   - qr-10.png (for ₱10 payments)
+   - qr-50.png (for ₱50 payments)
+   - qr-100.png (for ₱100 payments)
+
+   NOTE: GCash allows you to set a specific amount when generating QR codes.
+   Make sure each QR code is set to the exact amount (₱10, ₱50, ₱100).
+
+5. Save these three PNG images
+6. Replace the placeholder files (qr-10.png, qr-50.png, qr-100.png) in your
+   project directory with your actual GCash QR codes
+
+================================================================================
+STEP 2: DEPLOY PHP FILES TO WEB HOSTING
+================================================================================
+
+RECOMMENDED: InfinityFree (https://www.infinityfree.net) - Free PHP hosting
+
+1. Sign up for a free account at InfinityFree (or your preferred hosting)
+
+2. Create a new website/hosting account
+
+3. Upload the following files via FTP or File Manager:
+   - notify.php
+   - generate.php
+
+4. Create a "sessions" directory in the same folder:
+   - This directory will store session JSON files
+   - Set permissions to 755 (readable/writable by PHP)
+
+5. Test your PHP files:
+   - Visit: https://yourdomain.epizy.com/notify.php?action=register
+   - Should return JSON response (may show error, that's OK for testing)
+
+6. Note your server URL - you'll need it for:
+   - index.html (update the fetch URLs)
+   - autojs-script.js (update SERVER_URL)
+
+================================================================================
+STEP 3: DEPLOY HTML/STATIC FILES
+================================================================================
+
+OPTION A: GitHub Pages (Recommended for free hosting)
+
+1. Create a new GitHub repository (e.g., "omada-portal")
+
+2. Upload these files to the repository:
+   - index.html
+   - qr-10.png
+   - qr-50.png
+   - qr-100.png
+
+3. Go to repository Settings > Pages
+4. Enable GitHub Pages
+5. Select branch (usually "main")
+6. Your portal will be available at:
+   https://yourusername.github.io/omada-portal/
+
+7. IMPORTANT: Update index.html fetch URLs:
+   - Open index.html
+   - Find all instances of 'notify.php' and 'generate.php'
+   - Replace with your full PHP server URL:
+     Example: 'https://yourdomain.epizy.com/notify.php?action=register'
+     Example: 'https://yourdomain.epizy.com/generate.php?session='
+
+OPTION B: Same server as PHP files
+
+1. Upload index.html and QR images to same directory as PHP files
+2. Access via: https://yourdomain.epizy.com/index.html
+3. No need to update URLs in index.html
+
+================================================================================
+STEP 4: CONFIGURE OMADA CAPTIVE PORTAL
+================================================================================
+
+1. Log into your Omada Controller (usually http://192.168.1.1 or similar)
+
+2. Navigate to: Settings > Wireless > Portal
+
+3. Configure Portal Settings:
+   - Portal Type: External Portal
+   - Portal URL: Your index.html URL
+     Example: https://yourusername.github.io/omada-portal/
+   - Enable "Pass client MAC address"
+   - Portal Timeout: 300 seconds (5 minutes)
+
+4. Save settings
+
+5. Test portal:
+   - Connect a device to your WiFi
+   - Should redirect to your portal page
+
+================================================================================
+STEP 5: SETUP AUTOJS ON ANDROID PHONE
+================================================================================
+
+1. Install AutoJs app:
+   - Download from Play Store: "AutoJs" or
+   - Download from GitHub: https://github.com/hyb1996/AutoJs/releases
+   - Install the APK
+
+2. Grant Permissions:
+   - Open AutoJs app
+   - Go to Settings
+   - Enable "Accessibility Service" (required for notification access)
+   - Grant "Notification Access" permission
+   - Grant "Display over other apps" permission
+
+3. Import Script:
+   - Open AutoJs app
+   - Tap "+" to create new script
+   - Name it "GCash Payment Monitor"
+   - Copy the contents of autojs-script.js
+   - Paste into the script editor
+
+4. Configure Script:
+   - Find the line: const SERVER_URL = 'https://yourdomain.epizy.com/notify.php?action=notify';
+   - Replace with your actual PHP server URL
+
+5. Save and Run:
+   - Save the script
+   - Tap "Run" button
+   - Script will start monitoring GCash notifications
+   - Keep AutoJs running in background (don't force close)
+
+6. Test:
+   - Send yourself a test payment via GCash
+   - Check AutoJs console/logs for notification detection
+   - Check your PHP server sessions directory for new files
+
+================================================================================
+STEP 6: INTEGRATE OMADA API (REPLACE PLACEHOLDER)
+================================================================================
+
+The current system uses a placeholder function for voucher generation.
+You need to replace it with actual Omada API integration.
+
+1. Open notify.php
+
+2. Find the function: generateOmadaVoucher($duration)
+
+3. Replace with your Omada API call:
+
+   Example structure:
+   ```php
+   function generateOmadaVoucher($duration) {
+       // Omada API endpoint (adjust to your controller)
+       $apiUrl = 'http://your-omada-controller-ip:8043/api/voucher/generate';
+       
+       // API credentials
+       $username = 'your-omada-username';
+       $password = 'your-omada-password';
+       
+       // Prepare request
+       $data = [
+           'duration' => $duration * 3600, // Convert hours to seconds
+           'type' => 'time',
+           'count' => 1
+       ];
+       
+       // Make API call (using cURL)
+       $ch = curl_init($apiUrl);
+       curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+       curl_setopt($ch, CURLOPT_POST, true);
+       curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
+       curl_setopt($ch, CURLOPT_HTTPHEADER, [
+           'Content-Type: application/json',
+           'Authorization: Basic ' . base64_encode("$username:$password")
+       ]);
+       
+       $response = curl_exec($ch);
+       $result = json_decode($response, true);
+       curl_close($ch);
+       
+       // Extract voucher code from response
+       return $result['data']['code'] ?? null;
+   }
+   ```
+
+4. Adjust API endpoint, credentials, and response parsing based on your
+   Omada controller's actual API documentation.
+
+================================================================================
+STEP 7: TESTING THE COMPLETE SYSTEM
+================================================================================
+
+1. Test Session Registration:
+   - Connect to WiFi
+   - Portal should load
+   - Select a plan (e.g., ₱10)
+   - Enter GCash number (09xxxxxxxxx)
+   - Click "Generate Payment QR"
+   - Check PHP server: sessions/ directory should have new JSON file
+
+2. Test Payment Flow:
+   - Scan QR code with GCash app
+   - Send exact amount (₱10, ₱50, or ₱100)
+   - Check AutoJs console - should detect notification
+   - Check PHP server: session file should update with voucher code
+
+3. Test Voucher Delivery:
+   - Portal should poll every 5 seconds
+   - After payment, voucher code should appear
+   - Click "Connect to WiFi"
+   - Should redirect to Omada and authenticate
+
+4. Test Multiple Users:
+   - Have 2 users pay simultaneously (same or different amounts)
+   - System should differentiate by GCash number + amount
+   - Each should get their own voucher code
+
+================================================================================
+TROUBLESHOOTING
+================================================================================
+
+ISSUE: Portal not loading
+- Check Omada portal URL configuration
+- Verify index.html is accessible via browser
+- Check browser console for errors
+
+ISSUE: Payment not detected
+- Verify AutoJs is running and has notification access
+- Check AutoJs console for errors
+- Verify SERVER_URL in autojs-script.js is correct
+- Test by manually sending POST request to notify.php
+
+ISSUE: Voucher not generating
+- Check PHP error logs on server
+- Verify sessions/ directory exists and is writable
+- Test generateOmadaVoucher() function directly
+- Check Omada API credentials and endpoint
+
+ISSUE: Multiple payments not differentiating
+- Verify GCash number matching logic in notify.php
+- Check that gcashNum is correctly extracted from notification
+- Ensure time window (10 minutes) is appropriate
+
+ISSUE: CORS errors
+- Verify Access-Control-Allow-Origin headers in PHP files
+- If using GitHub Pages, ensure PHP server allows cross-origin requests
+
+ISSUE: QR codes not showing
+- Verify QR image files exist and are in correct location
+- Check file names match: qr-10.png, qr-50.png, qr-100.png
+- Verify image paths in index.html
+
+================================================================================
+SECURITY NOTES
+================================================================================
+
+1. Sessions Directory:
+   - Keep sessions/ directory outside web root if possible
+   - Or add .htaccess to prevent direct access:
+     Deny from all
+
+2. API Credentials:
+   - Never commit Omada API credentials to version control
+   - Use environment variables or secure config files
+
+3. Rate Limiting:
+   - Consider adding rate limiting to prevent abuse
+   - Limit session creation per IP address
+
+4. Session Cleanup:
+   - Implement cron job to delete old session files (>24 hours)
+   - Prevents disk space issues
+
+================================================================================
+FILE STRUCTURE
+================================================================================
+
+After deployment, your structure should be:
+
+WEB SERVER (PHP):
+├── notify.php
+├── generate.php
+└── sessions/
+    ├── (session files created automatically)
+
+STATIC HOSTING (GitHub Pages or same server):
+├── index.html
+├── qr-10.png
+├── qr-50.png
+└── qr-100.png
+
+ANDROID PHONE:
+└── AutoJs app with autojs-script.js
+
+================================================================================
+SUPPORT & CUSTOMIZATION
+================================================================================
+
+- Modify plan prices/durations in index.html (plan-grid section)
+- Adjust polling interval in index.html (currently 5000ms = 5 seconds)
+- Change session timeout in notify.php (currently 600 seconds = 10 minutes)
+- Customize design colors/fonts in index.html <style> section
+
+================================================================================
+END OF SETUP INSTRUCTIONS
+================================================================================
+
+Good luck with your capstone demo! 🚀
+

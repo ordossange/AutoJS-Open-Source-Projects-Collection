@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Omada WiFi Portal - GCash Payment</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Orbitron', monospace;
+            background: linear-gradient(135deg, #0a0e1a 0%, #1a1f2e 100%);
+            color: #0ff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated background particles */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(0, 255, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(255, 0, 255, 0.1) 0%, transparent 50%);
+            animation: pulse 4s ease-in-out infinite;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+            z-index: 1;
+            position: relative;
+        }
+
+        .card {
+            background: rgba(10, 14, 26, 0.8);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(0, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 
+                0 0 30px rgba(0, 255, 255, 0.3),
+                inset 0 0 30px rgba(0, 255, 255, 0.1);
+            animation: glow 3s ease-in-out infinite;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: scale(1.02);
+            box-shadow: 
+                0 0 50px rgba(0, 255, 255, 0.5),
+                inset 0 0 40px rgba(0, 255, 255, 0.15);
+        }
+
+        @keyframes glow {
+            0%, 100% {
+                box-shadow: 
+                    0 0 30px rgba(0, 255, 255, 0.3),
+                    inset 0 0 30px rgba(0, 255, 255, 0.1);
+            }
+            50% {
+                box-shadow: 
+                    0 0 50px rgba(0, 255, 255, 0.5),
+                    inset 0 0 40px rgba(0, 255, 255, 0.15);
+            }
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5em;
+            font-weight: 900;
+            margin-bottom: 10px;
+            text-shadow: 
+                0 0 10px rgba(0, 255, 255, 0.8),
+                0 0 20px rgba(0, 255, 255, 0.5),
+                0 0 30px rgba(0, 255, 255, 0.3);
+            background: linear-gradient(90deg, #0ff, #f0f);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: rgba(0, 255, 255, 0.7);
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+
+        .plan-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .plan-card {
+            background: rgba(0, 0, 0, 0.4);
+            border: 2px solid rgba(255, 0, 255, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .plan-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 0, 255, 0.2) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .plan-card:hover::before {
+            opacity: 1;
+        }
+
+        .plan-card:hover {
+            transform: translateY(-5px) scale(1.05);
+            border-color: rgba(255, 0, 255, 0.8);
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.5);
+        }
+
+        .plan-card.selected {
+            border-color: #0ff;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.6);
+            background: rgba(0, 255, 255, 0.1);
+        }
+
+        .plan-price {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #0ff;
+            margin-bottom: 5px;
+        }
+
+        .plan-duration {
+            font-size: 0.9em;
+            color: rgba(0, 255, 255, 0.7);
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            color: #0ff;
+            font-weight: 700;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(0, 255, 255, 0.3);
+            border-radius: 10px;
+            color: #0ff;
+            font-family: 'Orbitron', monospace;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #0ff;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+            background: rgba(0, 0, 0, 0.7);
+        }
+
+        input::placeholder {
+            color: rgba(0, 255, 255, 0.4);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #0ff 0%, #f0f 100%);
+            border: none;
+            border-radius: 10px;
+            color: #0a0e1a;
+            font-family: 'Orbitron', monospace;
+            font-size: 1.1em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.8);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .qr-section {
+            display: none;
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid rgba(0, 255, 255, 0.3);
+        }
+
+        .qr-section.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .qr-image {
+            max-width: 300px;
+            width: 100%;
+            border: 3px solid rgba(0, 255, 255, 0.5);
+            border-radius: 15px;
+            margin: 20px auto;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.4);
+            animation: pulse-border 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-border {
+            0%, 100% { border-color: rgba(0, 255, 255, 0.5); }
+            50% { border-color: rgba(0, 255, 255, 0.9); }
+        }
+
+        .status-message {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 255, 255, 0.1);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 10px;
+            color: #0ff;
+            text-align: center;
+            font-size: 0.9em;
+            display: none;
+        }
+
+        .status-message.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .status-message.success {
+            background: rgba(0, 255, 0, 0.1);
+            border-color: rgba(0, 255, 0, 0.5);
+            color: #0f0;
+        }
+
+        .voucher-section {
+            display: none;
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid rgba(0, 255, 255, 0.3);
+        }
+
+        .voucher-section.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .voucher-code {
+            font-size: 2em;
+            font-weight: 700;
+            color: #0ff;
+            text-align: center;
+            padding: 20px;
+            background: rgba(0, 255, 255, 0.1);
+            border: 2px solid rgba(0, 255, 255, 0.5);
+            border-radius: 10px;
+            margin-bottom: 20px;
+            letter-spacing: 5px;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.8);
+        }
+
+        .time-remaining-container {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: rgba(255, 0, 255, 0.1);
+            border: 2px solid rgba(255, 0, 255, 0.5);
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .time-remaining {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 5px;
+            font-family: 'Orbitron', monospace;
+        }
+
+        .time-value {
+            font-size: 2.5em;
+            font-weight: 900;
+            color: #f0f;
+            text-shadow: 
+                0 0 10px rgba(255, 0, 255, 0.8),
+                0 0 20px rgba(255, 0, 255, 0.5),
+                0 0 30px rgba(255, 0, 255, 0.3);
+            min-width: 60px;
+            display: inline-block;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px 15px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 0, 255, 0.3);
+        }
+
+        .time-separator {
+            font-size: 2.5em;
+            font-weight: 700;
+            color: #f0f;
+            text-shadow: 0 0 10px rgba(255, 0, 255, 0.8);
+            margin: 0 5px;
+        }
+
+        .time-remaining.warning .time-value {
+            color: #ff0;
+            text-shadow: 
+                0 0 10px rgba(255, 255, 0, 0.8),
+                0 0 20px rgba(255, 255, 0, 0.5);
+            border-color: rgba(255, 255, 0, 0.5);
+            animation: pulse-warning 1s ease-in-out infinite;
+        }
+
+        .time-remaining.expired .time-value {
+            color: #f00;
+            text-shadow: 
+                0 0 10px rgba(255, 0, 0, 0.8),
+                0 0 20px rgba(255, 0, 0, 0.5);
+            border-color: rgba(255, 0, 0, 0.5);
+        }
+
+        @keyframes pulse-warning {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(0, 255, 255, 0.3);
+            border-top-color: #0ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .card {
+                padding: 25px;
+            }
+
+            .plan-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>OMADA WIFI</h1>
+            <p class="subtitle">Secure High-Speed Internet Access</p>
+
+            <!-- Plan Selection -->
+            <div class="plan-grid" id="planGrid">
+                <div class="plan-card" data-plan="1" data-duration="1" data-amount="1">
+                    <div class="plan-price">₱1</div>
+                    <div class="plan-duration">1 Hour</div>
+                </div>
+                <div class="plan-card" data-plan="2" data-duration="8" data-amount="2">
+                    <div class="plan-price">₱2</div>
+                    <div class="plan-duration">8 Hours</div>
+                </div>
+                <div class="plan-card" data-plan="3" data-duration="24" data-amount="3">
+                    <div class="plan-price">₱3</div>
+                    <div class="plan-duration">24 Hours</div>
+                </div>
+            </div>
+
+            <!-- GCash Number Input -->
+            <div class="form-group">
+                <label for="gcashNum">GCash Number</label>
+                <input 
+                    type="tel" 
+                    id="gcashNum" 
+                    placeholder="09xxxxxxxxx" 
+                    maxlength="11"
+                    pattern="09[0-9]{9}"
+                >
+            </div>
+
+            <!-- Initial Pay Button -->
+            <button class="btn" id="payBtn" onclick="initiatePayment()">
+                Generate Payment QR
+            </button>
+
+            <!-- QR Code Section -->
+            <div class="qr-section" id="qrSection">
+                <h3 style="margin-bottom: 15px; color: #0ff;">Scan QR Code to Pay</h3>
+                <img id="qrImage" class="qr-image" src="" alt="GCash QR Code" onerror="handleQRImageError(this)">
+                <div id="qrError" style="display: none; padding: 20px; background: rgba(255, 0, 0, 0.1); border: 2px solid rgba(255, 0, 0, 0.5); border-radius: 10px; color: #f00; text-align: center; margin: 20px 0;">
+                    <strong>QR Code Missing!</strong><br>
+                    Please replace qr-<span id="missingQRPlan">10</span>.png with your actual GCash QR code.<br>
+                    See CREATE-QR-CODES.txt for instructions.
+                </div>
+                <p style="margin-top: 15px; color: rgba(0, 255, 255, 0.7); font-size: 0.9em;">
+                    Amount: <strong id="paymentAmount">₱0</strong>
+                </p>
+                <div class="status-message" id="statusMessage">
+                    <span class="loading"></span>
+                    Waiting for payment confirmation...
+                </div>
+            </div>
+
+            <!-- Voucher Section -->
+            <div class="voucher-section" id="voucherSection">
+                <h3 style="margin-bottom: 15px; color: #0ff; text-align: center;">Payment Confirmed!</h3>
+                <div class="voucher-code" id="voucherCode">ABC123</div>
+                
+                <!-- Time Remaining Display -->
+                <div class="time-remaining-container" id="timeRemainingContainer">
+                    <label style="display: block; margin-bottom: 10px; color: #0ff; font-weight: 700; font-size: 0.9em; text-transform: uppercase; letter-spacing: 1px; text-align: center;">Time Remaining</label>
+                    <div class="time-remaining" id="timeRemaining">
+                        <span class="time-value" id="timeHours">00</span>
+                        <span class="time-separator">:</span>
+                        <span class="time-value" id="timeMinutes">00</span>
+                        <span class="time-separator">:</span>
+                        <span class="time-value" id="timeSeconds">00</span>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="voucherInput">Voucher Code</label>
+                    <input 
+                        type="text" 
+                        id="voucherInput" 
+                        readonly
+                        style="text-align: center; font-size: 1.2em; letter-spacing: 3px;"
+                    >
+                </div>
+                <button class="btn" id="connectBtn" onclick="connectToWiFi()">
+                    Connect to WiFi
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let selectedPlan = null;
+        let currentSession = null;
+        let pollingInterval = null;
+        let countdownInterval = null;
+        let sessionStartTime = null;
+        let sessionDuration = null; // in hours
+
+        // Get client MAC from URL parameter (Omada passes this)
+        const urlParams = new URLSearchParams(window.location.search);
+        const clientMac = urlParams.get('clientMac') || '00:00:00:00:00:00';
+
+        // Plan selection handler
+        document.querySelectorAll('.plan-card').forEach(card => {
+            card.addEventListener('click', function() {
+                document.querySelectorAll('.plan-card').forEach(c => c.classList.remove('selected'));
+                this.classList.add('selected');
+                selectedPlan = {
+                    amount: parseInt(this.dataset.amount),
+                    duration: parseInt(this.dataset.duration),
+                    plan: this.dataset.plan
+                };
+            });
+        });
+
+        // Generate unique session ID (10 characters)
+        function generateSessionId() {
+            return Math.random().toString(36).substring(2, 12);
+        }
+
+        // Validate GCash number
+        function validateGCashNumber(num) {
+            const pattern = /^09[0-9]{9}$/;
+            return pattern.test(num);
+        }
+
+        // Handle QR image loading error
+        function handleQRImageError(img) {
+            const qrError = document.getElementById('qrError');
+            const missingQRPlan = document.getElementById('missingQRPlan');
+            if (qrError && missingQRPlan && selectedPlan) {
+                missingQRPlan.textContent = selectedPlan.plan;
+                qrError.style.display = 'block';
+                img.style.display = 'none';
+            }
+        }
+
+        // Initiate payment process
+        async function initiatePayment() {
+            // Validate selection
+            if (!selectedPlan) {
+                alert('Please select a plan first!');
+                return;
+            }
+
+            // Get and validate GCash number
+            const gcashNum = document.getElementById('gcashNum').value.trim();
+            if (!validateGCashNumber(gcashNum)) {
+                alert('Please enter a valid GCash number (09xxxxxxxxx)');
+                return;
+            }
+
+            // Generate session ID
+            currentSession = generateSessionId();
+
+            // Prepare registration data
+            const registrationData = {
+                session: currentSession,
+                plan: selectedPlan.plan,
+                duration: selectedPlan.duration,
+                amount: selectedPlan.amount,
+                gcashNum: gcashNum,
+                clientMac: clientMac,
+                timestamp: new Date().toISOString()
+            };
+
+            try {
+                // Pre-register session on server
+                const response = await fetch('notify.php?action=register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(registrationData)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // Show QR code
+                    document.getElementById('qrImage').src = `qr-${selectedPlan.amount}.png`;
+                    document.getElementById('paymentAmount').textContent = `₱${selectedPlan.amount}`;
+                    document.getElementById('qrSection').classList.add('active');
+                    document.getElementById('statusMessage').classList.add('active');
+                    document.getElementById('payBtn').disabled = true;
+
+                    // Start polling for voucher
+                    startPolling();
+                } else {
+                    alert('Error: ' + (result.message || 'Failed to register session'));
+                }
+            } catch (error) {
+                console.error('Registration error:', error);
+                alert('Error connecting to server. Please try again.');
+            }
+        }
+
+        // Poll server for voucher status
+        function startPolling() {
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+            }
+
+            pollingInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`generate.php?session=${currentSession}`);
+                    const data = await response.json();
+
+                    if (data.ready) {
+                        // Payment confirmed, voucher ready
+                        clearInterval(pollingInterval);
+                        showVoucher(data.code);
+                    }
+                } catch (error) {
+                    console.error('Polling error:', error);
+                }
+            }, 5000); // Poll every 5 seconds
+        }
+
+        // Display voucher code
+        function showVoucher(code) {
+            document.getElementById('qrSection').classList.remove('active');
+            document.getElementById('statusMessage').classList.remove('active');
+            document.getElementById('voucherCode').textContent = code;
+            document.getElementById('voucherInput').value = code;
+            document.getElementById('voucherSection').classList.add('active');
+            
+            // Start countdown timer
+            if (selectedPlan) {
+                sessionStartTime = new Date();
+                sessionDuration = selectedPlan.duration; // hours
+                startCountdown();
+            }
+        }
+
+        // Start countdown timer
+        function startCountdown() {
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+            }
+
+            // Update immediately
+            updateCountdown();
+
+            // Update every second
+            countdownInterval = setInterval(() => {
+                updateCountdown();
+            }, 1000);
+        }
+
+        // Update countdown display
+        function updateCountdown() {
+            if (!sessionStartTime || !sessionDuration) {
+                return;
+            }
+
+            const now = new Date();
+            const elapsed = (now - sessionStartTime) / 1000; // seconds elapsed
+            const totalSeconds = sessionDuration * 3600; // total seconds in plan
+            const remaining = Math.max(0, totalSeconds - elapsed);
+
+            // Calculate hours, minutes, seconds
+            const hours = Math.floor(remaining / 3600);
+            const minutes = Math.floor((remaining % 3600) / 60);
+            const seconds = Math.floor(remaining % 60);
+
+            // Update display
+            document.getElementById('timeHours').textContent = String(hours).padStart(2, '0');
+            document.getElementById('timeMinutes').textContent = String(minutes).padStart(2, '0');
+            document.getElementById('timeSeconds').textContent = String(seconds).padStart(2, '0');
+
+            // Add warning class when less than 10% remaining
+            const timeRemainingEl = document.getElementById('timeRemaining');
+            const percentRemaining = remaining / totalSeconds;
+
+            if (remaining <= 0) {
+                timeRemainingEl.classList.add('expired');
+                timeRemainingEl.classList.remove('warning');
+                clearInterval(countdownInterval);
+            } else if (percentRemaining <= 0.1) {
+                timeRemainingEl.classList.add('warning');
+                timeRemainingEl.classList.remove('expired');
+            } else {
+                timeRemainingEl.classList.remove('warning', 'expired');
+            }
+        }
+
+        // Connect to WiFi (redirect to Omada)
+        function connectToWiFi() {
+            const code = document.getElementById('voucherInput').value;
+            if (!code) {
+                alert('Voucher code is required!');
+                return;
+            }
+
+            // Redirect to Omada login action
+            // Omada expects: username=code, password=code, clientMac
+            const omadaUrl = `/loginaction?username=${encodeURIComponent(code)}&password=${encodeURIComponent(code)}&clientMac=${encodeURIComponent(clientMac)}`;
+            window.location.href = omadaUrl;
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+            }
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+            }
+        });
+    </script>
+</body>
+</html>
+
