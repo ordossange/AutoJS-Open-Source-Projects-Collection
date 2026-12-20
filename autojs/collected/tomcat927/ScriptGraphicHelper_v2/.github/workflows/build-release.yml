@@ -1,0 +1,70 @@
+name: Build and Release
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release tag，例如 v2.0.1'
+        required: true
+        default: 'v2.0.1'
+      release_name:
+        description: 'Release 名称'
+        required: true
+        default: 'ScriptGraphicHelper v2.0.1'
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout 源码
+        uses: actions/checkout@v4
+
+      - name: 安装 .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: 还原依赖
+        run: dotnet restore ./ScriptGraphicHelper.sln
+
+      - name: 编译
+        run: dotnet build ./ScriptGraphicHelper.sln -c Release --no-restore
+
+      - name: 发布
+        run: dotnet publish ./ScriptGraphicHelper/ScriptGraphicHelper.csproj -c Release -r win-x64 --self-contained true -o ./publish
+
+      - name: 压缩发布产物
+        run: Compress-Archive -Path ./publish/* -DestinationPath ./ScriptGraphicHelper-win-x64.zip
+        shell: pwsh
+
+      - name: 为 push 到 main 设置 Release 信息
+        if: github.event_name == 'push'
+        run: |
+          $tag = "main-build-$(Get-Date -Format 'yyyyMMdd')-${{ github.run_number }}"
+          $name = "Main Build $tag"
+          echo "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
+          echo "RELEASE_NAME=$name" >> $env:GITHUB_ENV
+        shell: pwsh
+
+      - name: 为手动触发设置 Release 信息
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          echo "RELEASE_TAG=${{ github.event.inputs.tag_name }}" >> $env:GITHUB_ENV
+          echo "RELEASE_NAME=${{ github.event.inputs.release_name }}" >> $env:GITHUB_ENV
+        shell: pwsh
+
+      - name: 创建 Release 并上传附件
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: ${{ env.RELEASE_NAME }}
+          files: ./ScriptGraphicHelper-win-x64.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
