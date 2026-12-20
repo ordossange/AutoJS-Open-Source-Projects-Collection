@@ -1,0 +1,680 @@
+name: Build APK Builder Template Plugin from Runtime Kit
+
+on:
+  repository_dispatch:
+    types:
+      - autojs6_runtime_kit_released
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: AutoJs6 release tag, for example v6.8.0
+        required: true
+      source_repo:
+        description: AutoJs6 source repository
+        required: false
+        default: SuperMonster003/AutoJs6
+      runtime_kit_repo:
+        description: Repository whose Release with the same tag stores the Runtime Kit archives
+        required: false
+        default: SuperMonster003/AutoJs6-Runtime-Kits
+      source_run_id:
+        description: AutoJs6 Actions run ID containing the Runtime Kit candidate artifact
+        required: false
+      expected_source_sha:
+        description: Exact Runtime Kit source commit required for candidate-only builds
+        required: false
+      source_artifact:
+        description: Runtime Kit artifact name in source_run_id
+        required: false
+        default: autojs6-runtime-kit
+      candidate_only:
+        description: Preserve signed APKs as an Actions artifact without creating a Release or updating the compatibility matrix
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  # AutoJs6 Releases carry only the host APKs. Runtime Kit archives live in the same-tag Release of this repository.
+  DEFAULT_RUNTIME_KIT_REPO: SuperMonster003/AutoJs6-Runtime-Kits
+
+# Releases are serialized: PLUGIN_RELEASE_SEQ / compat-matrix.json advance per run
+# and must not race between concurrent workflow runs.
+concurrency:
+  group: build-from-runtime-kit
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout plugin repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Resolve build inputs
+        id: vars
+        env:
+          DISPATCH_TAG: ${{ github.event.client_payload.tag }}
+          DISPATCH_SOURCE_REPO: ${{ github.event.client_payload.source_repo }}
+          DISPATCH_RUNTIME_KIT_REPO: ${{ github.event.client_payload.runtime_kit_repo }}
+          DISPATCH_SOURCE_RUN_ID: ${{ github.event.client_payload.source_run_id }}
+          DISPATCH_EXPECTED_SOURCE_SHA: ${{ github.event.client_payload.expected_source_sha }}
+          DISPATCH_SOURCE_ARTIFACT: ${{ github.event.client_payload.source_artifact }}
+          DISPATCH_CANDIDATE_ONLY: ${{ github.event.client_payload.candidate_only }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_SOURCE_REPO: ${{ inputs.source_repo }}
+          INPUT_RUNTIME_KIT_REPO: ${{ inputs.runtime_kit_repo }}
+          INPUT_SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          INPUT_EXPECTED_SOURCE_SHA: ${{ inputs.expected_source_sha }}
+          INPUT_SOURCE_ARTIFACT: ${{ inputs.source_artifact }}
+          INPUT_CANDIDATE_ONLY: ${{ inputs.candidate_only }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "repository_dispatch" ]; then
+            tag="$DISPATCH_TAG"
+            source_repo="$DISPATCH_SOURCE_REPO"
+            # Hosts released before the move dispatch no runtime_kit_repo.
+            runtime_kit_repo="${DISPATCH_RUNTIME_KIT_REPO:-$DEFAULT_RUNTIME_KIT_REPO}"
+            source_run_id="$DISPATCH_SOURCE_RUN_ID"
+            expected_source_sha="$DISPATCH_EXPECTED_SOURCE_SHA"
+            source_artifact="${DISPATCH_SOURCE_ARTIFACT:-autojs6-runtime-kit}"
+            candidate_only="${DISPATCH_CANDIDATE_ONLY:-false}"
+          else
+            tag="$INPUT_TAG"
+            source_repo="$INPUT_SOURCE_REPO"
+            runtime_kit_repo="${INPUT_RUNTIME_KIT_REPO:-$DEFAULT_RUNTIME_KIT_REPO}"
+            source_run_id="$INPUT_SOURCE_RUN_ID"
+            expected_source_sha="$INPUT_EXPECTED_SOURCE_SHA"
+            source_artifact="${INPUT_SOURCE_ARTIFACT:-autojs6-runtime-kit}"
+            candidate_only="${INPUT_CANDIDATE_ONLY:-false}"
+          fi
+
+          case "$tag" in
+            v[0-9A-Za-z._-]*) ;;
+            *) echo "Invalid source tag label: $tag" >&2; exit 1 ;;
+          esac
+          [[ "$source_repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || {
+            echo "Invalid source repository identity." >&2
+            exit 1
+          }
+          [[ "$runtime_kit_repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || {
+            echo "Invalid Runtime Kit repository identity." >&2
+            exit 1
+          }
+          [[ "$source_artifact" =~ ^[A-Za-z0-9_.-]+$ ]] || {
+            echo "Invalid source artifact name." >&2
+            exit 1
+          }
+          if [ -n "$expected_source_sha" ] && [[ ! "$expected_source_sha" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            echo "Invalid expected source commit." >&2
+            exit 1
+          fi
+          case "$candidate_only" in
+            true|false) ;;
+            *) echo "candidate_only must be true or false." >&2; exit 1 ;;
+          esac
+
+          {
+            echo "tag=$tag"
+            echo "source_repo=$source_repo"
+            echo "runtime_kit_repo=$runtime_kit_repo"
+            echo "source_run_id=$source_run_id"
+            echo "expected_source_sha=$expected_source_sha"
+            echo "source_artifact=$source_artifact"
+            echo "candidate_only=$candidate_only"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Validate execution mode
+        env:
+          CANDIDATE_ONLY: ${{ steps.vars.outputs.candidate_only }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          EXPECTED_SOURCE_SHA: ${{ steps.vars.outputs.expected_source_sha }}
+          SOURCE_RUN_ID: ${{ steps.vars.outputs.source_run_id }}
+          TAG: ${{ steps.vars.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ "$CANDIDATE_ONLY" = "true" ]; then
+            test "$GITHUB_EVENT_NAME" = "workflow_dispatch" || {
+              echo "candidate_only is allowed only for workflow_dispatch." >&2
+              exit 1
+            }
+            [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]] || {
+              echo "candidate_only requires a numeric source_run_id." >&2
+              exit 1
+            }
+            [[ "$EXPECTED_SOURCE_SHA" =~ ^[0-9a-fA-F]{40}$ ]] || {
+              echo "candidate_only requires an exact expected_source_sha commit." >&2
+              exit 1
+            }
+            case "$TAG" in
+              v*-rc*|v*-candidate*) ;;
+              *) echo "candidate_only requires an RC/candidate tag label." >&2; exit 1 ;;
+            esac
+          else
+            test "$GITHUB_REF_NAME" = "$DEFAULT_BRANCH" || {
+              echo "Formal publication must run from the default branch." >&2
+              exit 1
+            }
+            test -z "$SOURCE_RUN_ID" || {
+              echo "Formal publication must download Runtime Kits from the Runtime Kit repository Release." >&2
+              exit 1
+            }
+            test -z "$EXPECTED_SOURCE_SHA" || {
+              echo "expected_source_sha is reserved for candidate_only builds." >&2
+              exit 1
+            }
+          fi
+
+      - name: Download Runtime Kit
+        env:
+          GH_TOKEN: ${{ secrets.AUTOJS6_MAIN_REPO_TOKEN || github.token }}
+          RUNTIME_KIT_REPO: ${{ steps.vars.outputs.runtime_kit_repo }}
+          SOURCE_ARTIFACT: ${{ steps.vars.outputs.source_artifact }}
+          SOURCE_REPO: ${{ steps.vars.outputs.source_repo }}
+          SOURCE_RUN_ID: ${{ steps.vars.outputs.source_run_id }}
+          SOURCE_TAG: ${{ steps.vars.outputs.tag }}
+        run: bash .github/scripts/download-runtime-kits.sh
+
+      - name: Verify Runtime Kit variant set
+        env:
+          EXPECTED_SOURCE_SHA: ${{ steps.vars.outputs.expected_source_sha }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          kit_dirs=("$RUNTIME_KITS_DIR"/*)
+          for kit_dir in "${kit_dirs[@]}"; do
+            python3 scripts/verify_runtime_kit.py "$kit_dir"
+          done
+
+          manifest="$RUNNER_TEMP/autojs6-runtime-kit-variants.json"
+          python3 scripts/verify_runtime_kit_set.py "$RUNTIME_KITS_DIR" --output "$manifest"
+          if [ -n "$EXPECTED_SOURCE_SHA" ]; then
+            python3 - "$manifest" "$EXPECTED_SOURCE_SHA" <<'PY'
+          import json
+          import sys
+
+          manifest = json.load(open(sys.argv[1], encoding="utf-8"))
+          actual = str((manifest.get("host") or {}).get("gitSha") or "").lower()
+          expected = sys.argv[2].lower()
+          if actual != expected:
+              raise SystemExit(f"Runtime Kit source SHA mismatch: expected={expected}, actual={actual}")
+          print(f"Runtime Kit source SHA verified: {actual}")
+          PY
+          fi
+          universal_kit="$(
+            python3 - "$manifest" <<'PY'
+          import json
+          import sys
+
+          manifest = json.load(open(sys.argv[1], encoding="utf-8"))
+          print(next(item["runtimeKitDir"] for item in manifest["variants"] if item["variant"] == "inrt-universal"))
+          PY
+          )"
+          test -n "$universal_kit"
+          echo "RUNTIME_KIT_VARIANTS_MANIFEST=$manifest" >> "$GITHUB_ENV"
+          echo "UNIVERSAL_RUNTIME_KIT_DIR=$universal_kit" >> "$GITHUB_ENV"
+
+      - name: Verify source and generated documentation
+        run: |
+          python3 .python/check_repository.py
+          python3 .python/generate_markdown.py --check
+          python3 -m unittest discover -s .python -p 'test_*.py'
+          python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+
+      - name: Sync plugin version
+        run: python3 scripts/sync_version_from_runtime_kit.py "$UNIVERSAL_RUNTIME_KIT_DIR"
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build and validate Android tests with the verified universal kit
+        run: >-
+          ./gradlew --no-daemon --max-workers=2
+          :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug
+          :app:verifyDebugNativePageAlignment
+          "-Pautojs.apkBuilder.templatePlugin.runtimeKitDir=$UNIVERSAL_RUNTIME_KIT_DIR"
+          --stacktrace
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Execute Binder contract on 4096 byte pages
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          avd-name: template-4096
+          disable-animations: true
+          script: bash .github/scripts/verify-binder.sh 4096
+
+      - name: Execute Binder contract on 16384 byte pages
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis_ps16k
+          avd-name: template-16384
+          disable-animations: true
+          script: bash .github/scripts/verify-binder.sh 16384
+
+      - name: Prepare release signing keystore
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+          SIGNING_KEY_STORE_PASSWORD: ${{ secrets.SIGNING_KEY_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          SIGNING_CERT_SHA256: ${{ secrets.SIGNING_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          required=(SIGNING_KEY_BASE64 SIGNING_KEY_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD SIGNING_CERT_SHA256)
+          for name in "${required[@]}"; do
+            test -n "${!name-}" || { echo "Missing required Actions secret: $name" >&2; exit 1; }
+          done
+          umask 077
+          keystore="$RUNNER_TEMP/autojs6-release-signing.jks"
+          printf '%s' "$SIGNING_KEY_BASE64" | tr -d '\r\n' | base64 --decode > "$keystore"
+          test -s "$keystore"
+          keytool -list -keystore "$keystore" -storepass:env SIGNING_KEY_STORE_PASSWORD -alias "$SIGNING_KEY_ALIAS" >/dev/null
+          echo "SIGNING_KEY_STORE_FILE=$keystore" >> "$GITHUB_ENV"
+
+      - name: Build signed plugin APK variants
+        env:
+          SIGNING_KEY_STORE_PASSWORD: ${{ secrets.SIGNING_KEY_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apk_dir="$RUNNER_TEMP/autojs6-plugin-apks"
+          rm -rf "$apk_dir"
+          mkdir -p "$apk_dir"
+
+          while IFS=$'\t' read -r variant kit_dir; do
+            echo "Building $variant from $kit_dir"
+            rm -rf app/build/outputs/apk/release
+            ./gradlew :app:assembleRelease \
+              "-Pautojs.apkBuilder.templatePlugin.runtimeKitDir=$kit_dir"
+            report_dir="build/reports/native-alignment/$variant"
+            mkdir -p "$report_dir"
+            cp app/build/reports/native-alignment/*.json "$report_dir/"
+            zipalign="$(find "${ANDROID_HOME:?}/build-tools" -mindepth 2 -maxdepth 2 -type f -name zipalign -print | sort -V | tail -n 1)"
+            test -x "$zipalign"
+            # The ELF/ZIP gate above is authoritative. Record the SDK's second opinion.
+            "$zipalign" -c -P 16 -v 4 "$kit_dir/template.apk" > "$report_dir/zipalign.txt" 2>&1 || true
+            # SDK 37 roadmap P5.2: the packaged template must target the level this plugin declares.
+            aapt="$(find "${ANDROID_HOME:?}/build-tools" -mindepth 2 -maxdepth 2 -type f -name aapt -print | sort -V | tail -n 1)"
+            test -x "$aapt"
+            expected_target_sdk="$(sed -n 's/^TARGET_SDK_VERSION=//p' version.properties | head -n 1)"
+            template_badging="$("$aapt" dump badging "$kit_dir/template.apk")"
+            grep -F "targetSdkVersion:'$expected_target_sdk'" <<< "$template_badging"
+            outputs=(app/build/outputs/apk/release/*.apk)
+            if [ "${#outputs[@]}" -ne 1 ]; then
+              printf 'Expected one APK for %s, found %d.\n' "$variant" "${#outputs[@]}" >&2
+              exit 1
+            fi
+            cp "${outputs[0]}" "$apk_dir/"
+          done < <(
+            python3 - "$RUNTIME_KIT_VARIANTS_MANIFEST" <<'PY'
+          import json
+          import sys
+
+          for item in json.load(open(sys.argv[1], encoding="utf-8"))["variants"]:
+              print(f'{item["variant"]}\t{item["runtimeKitDir"]}')
+          PY
+          )
+
+          expected_count="$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["variants"]))' "$RUNTIME_KIT_VARIANTS_MANIFEST")"
+          staged=("$apk_dir"/*.apk)
+          test "${#staged[@]}" -eq "$expected_count"
+          echo "PLUGIN_APK_DIR=$apk_dir" >> "$GITHUB_ENV"
+
+      - name: Upload native alignment verification
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-alignment
+          path: |
+            build/reports/native-alignment/
+            app/build/reports/native-alignment/
+
+      - name: Verify release APK signatures and add CRC32 suffixes
+        env:
+          SIGNING_CERT_SHA256: ${{ secrets.SIGNING_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=("$PLUGIN_APK_DIR"/*.apk)
+          test "${#apks[@]}" -gt 0
+          apksigner="$(command -v apksigner || true)"
+          if [ -z "$apksigner" ]; then
+            apksigner="$(find "${ANDROID_HOME:?}/build-tools" -mindepth 2 -maxdepth 2 -type f -name apksigner -print | sort -V | tail -n 1)"
+          fi
+          test -x "$apksigner"
+          aapt="$(dirname "$apksigner")/aapt"
+          test -x "$aapt"
+          expected_sha256="$(printf '%s' "$SIGNING_CERT_SHA256" | tr '[:upper:]' '[:lower:]' | tr -d ':[:space:]')"
+          plugin_version="$(sed -n 's/^PLUGIN_VERSION_NAME=//p' version.properties | head -n 1)"
+          plugin_seq="$(sed -n 's/^PLUGIN_RELEASE_SEQ=//p' version.properties | head -n 1)"
+          host_version="$(sed -n 's/^HOST_VERSION_NAME=//p' version.properties | head -n 1)"
+          host_code="$(sed -n 's/^HOST_VERSION_BUILD=//p' version.properties | head -n 1)"
+          host_slug="$(printf '%s' "$host_version" | tr '[:upper:] ' '[:lower:]-')"
+          expected_version_code="$((host_code * 100 + plugin_seq))"
+          expected_version_name="${plugin_version}+autojs6-${host_slug}"
+          for apk in "${apks[@]}"; do
+            verification="$($apksigner verify --verbose --print-certs "$apk")"
+            printf '%s\n' "$verification"
+            actual_sha256="$(
+              printf '%s\n' "$verification" \
+                | grep -E 'certificate SHA-256 digest:' \
+                | head -n 1 \
+                | sed 's/.*digest: //' \
+                | tr '[:upper:]' '[:lower:]' \
+                | tr -d ':[:space:]'
+            )"
+            echo "Expected signer certificate SHA-256: $expected_sha256"
+            echo "Actual signer certificate SHA-256:   $actual_sha256"
+            test "$actual_sha256" = "$expected_sha256"
+
+            badging="$("$aapt" dump badging "$apk" | head -n 1)"
+            printf '%s\n' "$badging"
+            grep -F "versionCode='$expected_version_code'" <<< "$badging"
+            grep -F "versionName='$expected_version_name'" <<< "$badging"
+
+            crc32="$(
+              python3 - "$apk" <<'PY'
+          import sys
+          import zlib
+          from pathlib import Path
+
+          digest = 0
+          with Path(sys.argv[1]).open("rb") as stream:
+              while chunk := stream.read(4096):
+                  digest = zlib.crc32(chunk, digest)
+          print(f"{digest & 0xffffffff:08x}")
+          PY
+            )"
+            apk_with_crc="${apk%.apk}-$crc32.apk"
+            mv "$apk" "$apk_with_crc"
+            echo "$(basename "$apk_with_crc"): CRC32=$crc32"
+          done
+
+      - name: Verify plugin APK variant assets
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=("$PLUGIN_APK_DIR"/*.apk)
+          for apk in "${apks[@]}"; do
+            python3 scripts/check_apk_assets.py --plugin-apk "$apk"
+
+            embedded_archives="$(
+              unzip -Z1 "$apk" \
+                | grep -E '^assets/runtime-kit/(.*/)?autojs6-runtime-kit-.*\.zip$' \
+                || true
+            )"
+            if [ -n "$embedded_archives" ]; then
+              echo "Plugin APK contains an unexpected embedded Runtime Kit archive: $apk" >&2
+              printf '  %s\n' "$embedded_archives" >&2
+              exit 1
+            fi
+          done
+
+      - name: Create release evidence manifest
+        env:
+          CANDIDATE_ONLY: ${{ steps.vars.outputs.candidate_only }}
+          RUNTIME_KIT_REPO: ${{ steps.vars.outputs.runtime_kit_repo }}
+          SIGNING_CERT_SHA256: ${{ secrets.SIGNING_CERT_SHA256 }}
+          SOURCE_REPO: ${{ steps.vars.outputs.source_repo }}
+          SOURCE_RUN_ID: ${{ steps.vars.outputs.source_run_id }}
+          SOURCE_TAG: ${{ steps.vars.outputs.tag }}
+        run: |
+          set -euo pipefail
+          plugin_version="$(sed -n 's/^PLUGIN_VERSION_NAME=//p' version.properties | head -n 1)"
+          plugin_seq="$(sed -n 's/^PLUGIN_RELEASE_SEQ=//p' version.properties | head -n 1)"
+          host_version="$(sed -n 's/^HOST_VERSION_NAME=//p' version.properties | head -n 1)"
+          host_code="$(sed -n 's/^HOST_VERSION_BUILD=//p' version.properties | head -n 1)"
+          host_slug="$(printf '%s' "$host_version" | tr '[:upper:] ' '[:lower:]-')"
+          plugin_version_code="$((host_code * 100 + plugin_seq))"
+          evidence_file="$RUNNER_TEMP/autojs6-apk-builder-template-v${plugin_version}-autojs6-v${host_slug}-vc${plugin_version_code}-release-evidence.json"
+          released_at="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+
+          evidence_args=(
+            --runtime-kits-manifest "$RUNTIME_KIT_VARIANTS_MANIFEST"
+            --version-properties version.properties
+            --apk-dir "$PLUGIN_APK_DIR"
+            --repository "$GITHUB_REPOSITORY"
+            --release-tag "$SOURCE_TAG"
+            --source-repository "$SOURCE_REPO"
+            --source-tag "$SOURCE_TAG"
+            --signer-certificate-sha256 "$SIGNING_CERT_SHA256"
+            --released-at "$released_at"
+            --workflow-run-url "https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            --output "$evidence_file"
+          )
+          if [ "$CANDIDATE_ONLY" = "true" ]; then
+            evidence_args+=(
+              --candidate-only
+              --source-workflow-run-url "https://github.com/$SOURCE_REPO/actions/runs/$SOURCE_RUN_ID"
+            )
+          else
+            evidence_args+=(--runtime-kit-repository "$RUNTIME_KIT_REPO")
+          fi
+          python3 scripts/create_release_evidence.py "${evidence_args[@]}"
+
+          echo "RELEASED_AT=$released_at" >> "$GITHUB_ENV"
+          echo "RELEASE_EVIDENCE_FILE=$evidence_file" >> "$GITHUB_ENV"
+
+      - name: Preserve release evidence as workflow artifact
+        if: ${{ steps.vars.outputs.candidate_only != 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: apk-builder-template-release-evidence
+          path: ${{ env.RELEASE_EVIDENCE_FILE }}
+          if-no-files-found: error
+
+      - name: Preserve signed candidate bundle
+        if: ${{ steps.vars.outputs.candidate_only == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: apk-builder-template-signed-candidate
+          path: |
+            ${{ env.PLUGIN_APK_DIR }}/*.apk
+            ${{ env.RELEASE_EVIDENCE_FILE }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove release signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/autojs6-release-signing.jks"
+
+      # The release tag must point at the commit that carries the released version.properties and
+      # compat matrix, because the official plugin index reads the plugin identity from the tag.
+      - name: Persist released plugin version and compat matrix
+        id: persist
+        if: ${{ steps.vars.outputs.candidate_only != 'true' }}
+        env:
+          RELEASE_TAG: ${{ steps.vars.outputs.tag }}
+          TARGET_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          identity_keys=(HOST_VERSION_NAME HOST_VERSION_BUILD PLUGIN_VERSION_NAME PLUGIN_RELEASE_SEQ)
+          read_identity() {
+            for key in "${identity_keys[@]}"; do
+              printf '%s=%s\n' "$key" "$(sed -n "s/^$key=//p" version.properties | head -n 1)"
+            done
+          }
+          built_identity="$(read_identity)"
+
+          git fetch --no-tags origin \
+            "+refs/heads/$TARGET_BRANCH:refs/remotes/origin/$TARGET_BRANCH"
+          git reset --hard "origin/$TARGET_BRANCH"
+          python3 scripts/sync_version_from_runtime_kit.py "$UNIVERSAL_RUNTIME_KIT_DIR"
+          persisted_identity="$(read_identity)"
+          if [ "$persisted_identity" != "$built_identity" ]; then
+            echo "The default branch moved to a different plugin identity while the APKs were built." >&2
+            printf 'Built:\n%s\nPersisted:\n%s\n' "$built_identity" "$persisted_identity" >&2
+            exit 1
+          fi
+
+          released_at="${RELEASED_AT:?Release evidence timestamp was not recorded}"
+          while IFS=$'\t' read -r variant slug kit_dir; do
+            matches=("$PLUGIN_APK_DIR"/*-"$slug"-????????.apk)
+            if [ "${#matches[@]}" -ne 1 ]; then
+              printf 'Expected one staged APK for %s, found %d.\n' "$variant" "${#matches[@]}" >&2
+              exit 1
+            fi
+            apk="${matches[0]}"
+            python3 scripts/update_compat_matrix.py add \
+              --matrix compat-matrix.json \
+              --runtime-kit "$kit_dir" \
+              --version-properties version.properties \
+              --apk "$apk" \
+              --apk-name "$(basename "$apk")" \
+              --tag "$RELEASE_TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --released-at "$released_at"
+          done < <(
+            python3 - "$RUNTIME_KIT_VARIANTS_MANIFEST" <<'PY'
+          import json
+          import sys
+
+          for item in json.load(open(sys.argv[1], encoding="utf-8"))["variants"]:
+              print(f'{item["variant"]}\t{item["slug"]}\t{item["runtimeKitDir"]}')
+          PY
+          )
+
+          version_build="$(sed -n 's/^VERSION_BUILD=//p' version.properties | head -n 1)"
+          version_name="$(sed -n 's/^VERSION_NAME=//p' version.properties | head -n 1)"
+          plugin_version="$(sed -n 's/^PLUGIN_VERSION_NAME=//p' version.properties | head -n 1)"
+          plugin_build="$(sed -n 's/^PLUGIN_VERSION_BUILD=//p' version.properties | head -n 1)"
+          plugin_seq="$(sed -n 's/^PLUGIN_RELEASE_SEQ=//p' version.properties | head -n 1)"
+          test -n "$version_build"
+          test -n "$version_name"
+          test -n "$plugin_version"
+          test -n "$plugin_build"
+          test -n "$plugin_seq"
+
+          git add version.properties compat-matrix.json
+          if git diff --cached --quiet; then
+            echo "version.properties and compat-matrix.json already match release $RELEASE_TAG."
+          else
+            git diff --cached --check
+            git diff --cached -- version.properties compat-matrix.json
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore: sync plugin version and compat matrix for $RELEASE_TAG"
+            git push origin "HEAD:$TARGET_BRANCH"
+          fi
+          echo "release_commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+          echo "Persisted VERSION_BUILD=$version_build"
+          echo "Persisted VERSION_NAME=$version_name"
+          echo "Persisted PLUGIN_VERSION_NAME=$plugin_version"
+          echo "Persisted PLUGIN_VERSION_BUILD=$plugin_build"
+          echo "Persisted PLUGIN_RELEASE_SEQ=$plugin_seq"
+
+      - name: Publish plugin release
+        if: ${{ steps.vars.outputs.candidate_only != 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_COMMIT: ${{ steps.persist.outputs.release_commit }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_COMMIT" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "The persisted release commit was not recorded." >&2
+            exit 1
+          }
+          tag="${{ steps.vars.outputs.tag }}"
+          release_version="${tag#v}"
+          release_version="${release_version#V}"
+          release_date="$(TZ=Asia/Shanghai date '+%Y/%m/%d')"
+          release_title="$release_version @ $release_date"
+
+          plugin_version="$(sed -n 's/^PLUGIN_VERSION_NAME=//p' version.properties | head -n 1)"
+          plugin_build="$(sed -n 's/^PLUGIN_VERSION_BUILD=//p' version.properties | head -n 1)"
+          plugin_seq="$(sed -n 's/^PLUGIN_RELEASE_SEQ=//p' version.properties | head -n 1)"
+          host_version="$(sed -n 's/^HOST_VERSION_NAME=//p' version.properties | head -n 1)"
+          host_code="$(sed -n 's/^HOST_VERSION_BUILD=//p' version.properties | head -n 1)"
+          plugin_version_code="$((host_code * 100 + plugin_seq))"
+          release_notes="$(cat <<EOF
+          APK Builder Template v$plugin_version built from AutoJs6 Runtime Kit $tag.
+
+          - Plugin: $plugin_version (build $plugin_build, Android versionCode $plugin_version_code)
+          - Paired host: AutoJs6 $host_version (versionCode $host_code)
+          - Assets: universal + arm64-v8a + armeabi-v7a + x86_64 + x86
+          - Remote build: experimental and disabled by default
+          - Evidence: $(basename "$RELEASE_EVIDENCE_FILE")
+
+          The APK includes the 10-language changelog and usage documentation.
+          EOF
+          )"
+
+          # A rerun for the same host tag replaces the release, so the tag follows the new commit.
+          tagged_commit="$(git ls-remote origin "refs/tags/$tag^{}" | cut -f1)"
+          if [ -z "$tagged_commit" ]; then
+            tagged_commit="$(git ls-remote origin "refs/tags/$tag" | cut -f1)"
+          fi
+          if [ -n "$tagged_commit" ] && [ "$tagged_commit" != "$RELEASE_COMMIT" ]; then
+            echo "Moving tag $tag from $tagged_commit to $RELEASE_COMMIT."
+            git tag -f "$tag" "$RELEASE_COMMIT"
+            git push --force origin "refs/tags/$tag"
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --title "$release_title" --notes "$release_notes"
+          else
+            gh release create "$tag" --target "$RELEASE_COMMIT" --title "$release_title" --notes "$release_notes"
+          fi
+          shopt -s nullglob
+          apks=("$PLUGIN_APK_DIR"/*.apk)
+          gh release upload "$tag" "${apks[@]}" "$RELEASE_EVIDENCE_FILE" --clobber
+
+          # Earlier uploads under the same tag (other CRC32 or versionCode) would otherwise stay
+          # next to the new files and no longer match the tagged source.
+          uploaded_names="$(for file in "${apks[@]}" "$RELEASE_EVIDENCE_FILE"; do basename "$file"; done)"
+          while IFS= read -r asset_name; do
+            case "$asset_name" in
+              autojs6-apk-builder-template-*) ;;
+              *) continue ;;
+            esac
+            if ! grep -Fxq -- "$asset_name" <<< "$uploaded_names"; then
+              echo "Removing stale release asset $asset_name."
+              gh release delete-asset "$tag" "$asset_name" --yes
+            fi
+          done < <(gh release view "$tag" --json assets --jq '.assets[].name')
+
+      - name: Record candidate-only result
+        if: ${{ steps.vars.outputs.candidate_only == 'true' }}
+        env:
+          EXPECTED_SOURCE_SHA: ${{ steps.vars.outputs.expected_source_sha }}
+          SOURCE_REPO: ${{ steps.vars.outputs.source_repo }}
+          SOURCE_RUN_ID: ${{ steps.vars.outputs.source_run_id }}
+          SOURCE_TAG: ${{ steps.vars.outputs.tag }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## Signed APK Builder candidate"
+            echo
+            echo "- Label: \`$SOURCE_TAG\`"
+            echo "- Runtime Kit source: \`$SOURCE_REPO@$EXPECTED_SOURCE_SHA\` run \`$SOURCE_RUN_ID\`"
+            echo "- Distribution: Actions artifact only (14-day retention)"
+            echo "- GitHub Release created: no"
+            echo "- Compatibility matrix updated: no"
+            echo "- Remote build enabled by default: no"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,154 @@
+{
+  "$name": "Français",
+  "synopsis": "Un déclencheur de compatibilité d'accessibilité minimal en matière de confidentialité pour les applications prises en charge",
+  "language_notice": "Langue de cette page: français",
+  "h3_languages": "Langues",
+  "h3_status": "État du projet",
+  "p_status": "3-Adapt A11y est un APK compagnon expérimental et autonome. Il tente d'aider les applications couvertes par des profils de support publiés à exposer leurs arbres de contrôles au service d'accessibilité AutoJs6. Ce n'est pas un moteur d'automatisation général et il ne remplace jamais AutoJs6 pour lire ou actionner les contrôles.",
+  "p_experimental": "La compatibilité dépend de la version, de la page, de l'appareil et de la configuration distante de chaque application cible. Le projet ne peut garantir le résultat dans tous les environnements. Effectuez une validation A-B-A avant de l'utiliser dans un script.",
+  "h3_architecture": "Architecture compagnon no-op",
+  "p_architecture": "Le projet isole les profils de compatibilité des applications dans un APK séparé et ne modifie ni le nom ni le comportement général du service principal AutoJs6:",
+  "architecture_points": [
+    "Le service d'accessibilité AutoJs6 reste le seul composant qui lit, interroge et actionne les noeuds.",
+    "Le compagnon enregistre un nom de classe de service observé dans des expériences publiques, tandis que son ID d'application, son icône, ses libellés, sa description et sa signature identifient honnêtement 3-Adapt A11y.",
+    "Les rappels du service de compatibilité sont no-op. Ils ne lisent jamais `event.source`, `event.text`, `rootInActiveWindow`, les captures d'écran ou le contenu de la page.",
+    "Cette version n'est ni un proxy de noeuds ni un pont Binder. Elle tente uniquement de déclencher l'exposition conditionnelle des noeuds documentée par ses profils de support."
+  ],
+  "h3_install": "Installation et utilisation",
+  "install_steps": [
+    "Vérifiez que l'appareil utilise {{ minimum_android }} ou une version ultérieure et qu'AutoJs6 porte au moins le numéro de build interne {{ required_host_build }}.",
+    "Installez l'APK uniquement depuis les [Releases]({{ repo_url }}/releases) du projet ou une entrée de plugin AutoJs6 de confiance.",
+    "Ouvrez 3-Adapt A11y, vérifiez son nom et son objectif réels, puis touchez la carte d'état pour ouvrir le gestionnaire du service de compatibilité. La politique par défaut, suivre AutoJs6, garde le service activé uniquement tant que le service d'accessibilité AutoJs6 est activé.",
+    "Sans root, WRITE_SECURE_SETTINGS ni Shizuku, activez manuellement le service d'accessibilité affiché sous 3-Adapt A11y dans les paramètres Android; l'avertissement de risque d'Android est normal. Si vous accordez volontairement l'un d'eux, l'application applique elle-même la politique choisie sans toucher à aucun autre réglage.",
+    "Laissez aussi le service d'accessibilité AutoJs6 actif, rouvrez une page cible indiquée dans un profil de support, puis inspectez les noeuds avec l'analyseur de disposition AutoJs6 ou un script."
+  ],
+  "p_disable": "L'installation seule de l'APK n'a aucun effet. Choisissez la politique désactivé ou désactivez le service dans les paramètres Android lorsqu'il est inutile, ou désinstallez l'application après usage.",
+  "h3_settings": "Paramètres et contrôle du service",
+  "p_settings": "L'écran des paramètres regroupe des options générales qui peuvent suivre AutoJs6, et le gestionnaire du service de compatibilité décide quand le service fonctionne:",
+  "settings_points": [
+    "La langue, le mode sombre et la couleur du thème suivent AutoJs6 par défaut et sont lus depuis le contrat de paramètres d'AutoJs6; sans AutoJs6, ils reviennent aux valeurs du système ou intégrées.",
+    "La politique de contrôle offre trois choix: suivre AutoJs6 (par défaut), activé ou désactivé. Suivre AutoJs6 maintient le service de compatibilité dans le même état que le service d'accessibilité AutoJs6 et le revérifie lorsqu'AutoJs6 signale un changement, lorsque la liste système des services activés change et à l'ouverture de l'application.",
+    "Les changements automatiques passent par root, WRITE_SECURE_SETTINGS (accordé avec `adb shell pm grant`) ou Shizuku, et chaque méthode peut être désactivée. Sans aucune d'elles, l'application ouvre seulement les paramètres d'accessibilité du système.",
+    "Le gestionnaire affiche l'état en direct des deux services et de chaque méthode, copie un rapport de diagnostic et ouvre la page des paramètres Android du service.",
+    "Unifier les réglages avec des groupes plats, des lignes cohérentes et des dialogues arrondis centrés. La langue, le mode nuit, la couleur et l'icône ne changent qu'après validation; Annuler conserve les valeurs enregistrées. La couleur suit AutoJs6 par défaut et propose une palette commune, une saisie HEX/RGB et un aperçu local. Les fonds neutres restent stables et les contrôles suivent le thème. L'icône utilise le mode adaptatif automatique par défaut, tout en préservant les choix explicites lors des mises à jour."
+  ],
+  "h3_validation": "Validation A-B-A sur appareil",
+  "p_validation": "Ne prenez pas un seul dump réussi pour une preuve. Comparez A-B-A sur la même page statique avant d'attribuer un changement au service:",
+  "validation_points": [
+    "A: gardez AutoJs6 actif et le service de compatibilité inactif, puis recueillez au moins 5 échantillons anonymisés.",
+    "B: activez uniquement le service de compatibilité, revenez à la même page et recueillez au moins 5 autres échantillons.",
+    "A2: désactivez de nouveau le service et répétez la collecte. Le changement doit s'inverser afin d'écarter le chargement et le cache.",
+    "Notez le nombre de noeuds, les champs text/desc/resource-id non vides, les éléments clickable et un hash de structure. Ne conservez jamais de messages, contacts ou captures d'écran."
+  ],
+  "text_validation_link": "Lire le protocole complet de validation A-B-A",
+  "h3_verified_device_result": "Résultat vérifié sur appareil",
+  "p_verified_device_result": "Le 2026-09-02, un essai A-B-A réversible a été effectué sur le Sony XQ-AT72 autorisé avec Android 12/API 31, WeChat 8.0.72 code 3085 et AutoJs6 6.8.0 code 5277. Les 6 services d'accessibilité préexistants sont restés inchangés. Chaque phase a forcé l'arrêt puis relancé WeChat LauncherUI, attendu plus de 5 secondes, puis pris 7 échantillons via AutoJs6 lui-même:",
+  "verified_device_points": [
+    "A avec la compatibilité désactivée: nodes 1, text 0, desc 0, id 0, clickable 0, avec le même hash de structure dans les 7 échantillons.",
+    "B avec la compatibilité activée et les deux services cibles bound: nodes 244, text 31, desc 13, id 157, clickable 38, avec le même hash de structure dans les 7 échantillons.",
+    "A2 avec la compatibilité de nouveau désactivée: retour exact à nodes 1 et 0 pour chaque autre mesure, avec le même hash de structure dans les 7 échantillons. Les paramètres système d'accessibilité ont ensuite été restaurés exactement."
+  ],
+  "p_verified_device_scope": "Ce résultat vérifie le déclencheur pour cette combinaison d'appareil, de version WeChat et de page LauncherUI. Il ne peut pas être généralisé à d'autres versions, comptes, appareils, Mini Programs, XWeb ou pages Canvas.",
+  "text_verified_device_report": "Lire le rapport QV710AF65F complet et expurgé",
+  "h3_limits": "Limites connues",
+  "limit_points": [
+    "Les profils actuels ne contiennent que WeChat (`{{ supported_packages }}`). Il s'agit d'un ensemble de support explicite et non d'une affirmation de compatibilité universelle.",
+    "WebView, les mini-applications, Canvas et les contrôles dessinés sur mesure peuvent ne posséder aucun noeud sémantique natif. Le plugin ne peut inventer un `text` ou `content-desc` absent.",
+    "Même lorsqu'une racine revient, certaines pages peuvent exposer des attributs vides, des noeuds obsolètes, des arbres aléatoires ou seulement des limites géométriques.",
+    "Une mise à jour ou une configuration distante de l'application cible peut invalider un profil à tout moment. Le retour de version, l'OCR et les coordonnées ont aussi des coûts de sécurité et de stabilité.",
+    "Le plugin ne traite que l'observabilité. Il ne contourne pas la connexion, les contrôles de risque, les captchas, les permissions, les restrictions de compte ou les mécanismes anti-abus.",
+    "La protection avancée Android 17 peut restreindre les services qui ne sont pas des outils d'accessibilité, y compris ce service de compatibilité. Le mode global ne suffit pas à établir si ce service est bloqué. Vérifiez son état réel et les paramètres d'accessibilité Android. Le droit de modifier les paramètres sécurisés ne contourne pas les restrictions système."
+  ],
+  "h3_privacy": "Limite de confidentialité",
+  "privacy_points": [
+    "Les rappels de compatibilité ne lisent ni la source ni le texte des événements, ni la racine de la fenêtre active, ni l'image de l'écran.",
+    "L'application ne téléverse, ne stocke et ne journalise pas le contenu des pages des applications cibles, et ne contient aucune fonction réseau ou analytique.",
+    "L'application ne demande aucune permission de stockage, de superposition, de caméra, de microphone ou de média. Elle déclare WRITE_SECURE_SETTINGS et la permission Shizuku uniquement pour le contrôle optionnel du service, et les deux restent inactives tant que vous ne les accordez pas.",
+    "Le Binder d'informations rapporte seulement les métadonnées de version, d'identité et de capacités. Il ne transfère jamais d'arbre de noeuds.",
+    "Le service de compatibilité ne change que selon la politique de contrôle que vous avez choisie, via root, les paramètres sécurisés ou Shizuku lorsque vous les avez autorisés. L'application ne modifie jamais un autre réglage système et n'active jamais le service AutoJs6."
+  ],
+  "h3_ethics": "Éthique et conformité",
+  "p_ethics": "La compatibilité d'accessibilité doit uniquement aider un utilisateur à automatiser une interface qu'il est autorisé à utiliser. L'utilisateur reste responsable du script et des conséquences pour son compte.",
+  "ethics_points": [
+    "Utilisez le projet uniquement sur vos propres appareil et compte, dans des processus explicitement autorisés.",
+    "Ne l'utilisez pas pour harceler, envoyer du spam, collecter des données sans consentement, surveiller autrui ou contourner un contrôle de sécurité.",
+    "Respectez la loi, les règles de la plateforme cible et les politiques de votre organisation, avec confirmation humaine et conditions d'arrêt en cas de changement d'interface ou d'erreur.",
+    "Ne partagez que des statistiques agrégées et des structures anonymisées. Ne publiez jamais de conversations, contacts, tokens, APK ou fichiers dex bruts."
+  ],
+  "h3_compatibility": "Informations de compatibilité",
+  "p_compatibility": "Le composant de service contient un nom de classe utilisé par des expériences publiques. Il ne s'agit pas de Google Select to Speak, il ne fournit aucune synthèse vocale et n'imite ni une application ni une signature Google. L'identité réelle reste visible dans l'ID, les libellés, l'icône, la page d'information et la signature du projet.",
+  "h3_faq": "Questions fréquentes",
+  "faq": [
+    {
+      "q": "Le projet imite-t-il une application Google?",
+      "a": "Non. Seul le nom de la classe d'implémentation du service sert à l'expérience de compatibilité. Le paquet, les libellés, l'icône, la documentation et la signature restent honnêtes, et le projet précise qu'il ne s'agit pas de Google Select to Speak."
+    },
+    {
+      "q": "Pourquoi rien ne change après l'installation?",
+      "a": "Sans root, WRITE_SECURE_SETTINGS ni Shizuku, Android interdit à une application d'activer elle-même son service d'accessibilité: activez alors le service de compatibilité et AutoJs6 dans les paramètres. Si l'un d'eux est disponible, le gestionnaire du service de compatibilité applique la politique choisie pour vous. Si rien ne change, utilisez le protocole A-B-A pour tester la version et la page actuelles de l'application cible."
+    },
+    {
+      "q": "Le service de compatibilité est activé dans les paramètres système: pourquoi la page d'accueil indique-t-elle qu'il ne s'exécute pas?",
+      "a": "Après l'arrêt forcé du processus du service de compatibilité (par exemple par une application de nettoyage ou un mode d'économie d'énergie), Android peut cesser de l'exécuter alors que les paramètres système l'affichent toujours comme activé. Avec root, WRITE_SECURE_SETTINGS ou Shizuku, ouvrir la page d'accueil ou lancer une synchronisation le désactive puis le réactive automatiquement. Sans aucun d'eux, la page d'accueil affiche un avis avec un bouton vers les paramètres système: désactivez puis réactivez 3-Adapt A11y dans les paramètres d'accessibilité du système."
+    },
+    {
+      "q": "Pourquoi les noeuds texte manquent-ils encore sur une page prise en charge?",
+      "a": "Une page WebView, une mini-application, Canvas ou un rendu personnalisé peut ne posséder aucun noeud sémantique Android. Le service peut seulement tenter de restaurer un arbre masqué conditionnellement. Il ne peut pas créer une information que la page n'expose pas."
+    },
+    {
+      "q": "Le plugin garantit-il la sécurité du compte?",
+      "a": "Non. Il ne contourne pas les contrôles de risque de la plateforme cible et ne peut promettre qu'une automatisation est sûre. Utilisez des scripts à faible risque, auditables et confirmés par une personne, puis respectez les règles de la plateforme."
+    }
+  ],
+  "h3_research": "Base de recherche",
+  "p_research": "La note de recherche couvre AutoJs6 #289, #382, #432, #463, #520 et #521, GKD `47267c7` et des preuves statiques anonymisées de WeChat 8.0.72 sur l'appareil de test. Elle sépare les faits publics, les expériences reproductibles et les déductions sans présenter le fonctionnement interne de WeChat comme une garantie publique.",
+  "text_research_link": "Lire la note sur la compatibilité d'identité des services d'accessibilité",
+  "h3_release_history": "Historique des versions",
+  "text_full_changelog": "Lire l'historique complet",
+  "h3_build": "Compilation et contrôle de la documentation",
+  "p_build": "Les utilisateurs ordinaires doivent installer l'APK précompilé des Releases. Les développeurs peuvent compiler et vérifier le projet avec le Gradle Wrapper du dépôt:",
+  "p_generate": "Les README et changelog sont générés depuis des sources JSON. Après une modification de `.readme/lang_*.json`, `.changelog/lang_*.json` ou d'un modèle, exécutez:",
+  "h3_license": "Licence",
+  "p_license": "Le code du projet est sous [Mozilla Public License 2.0]({{ license_url }}). Les noms WeChat, Google et Select to Speak appartiennent à leurs propriétaires. Le projet n'est ni affilié à ces sociétés ni approuvé par elles.",
+  "h3_links": "Liens",
+  "instruction_p_what": "3-Adapt A11y est un compagnon de compatibilité facultatif pour AutoJs6: il active un service d'accessibilité qui ne traite aucun événement, ce qui aide AutoJs6 à obtenir davantage de nœuds d'accessibilité normaux dans les applications couvertes par les profils de prise en charge publiés. L'automatisation reste assurée par le service d'accessibilité d'AutoJs6, et le plugin ne lit pas le contenu de l'écran ni n'utilise le réseau.",
+  "instruction_h3_start": "Prise en main",
+  "instruction_start_steps": [
+    "Installez AutoJs6 et 3-Adapt A11y, ouvrez le plugin et touchez la carte d'état \"Service de compatibilité\" pour ouvrir \"Gestionnaire du service de compatibilité\".",
+    "La \"Politique de contrôle\" par défaut, \"Suivre AutoJs6\", active le service de compatibilité dès que le service d'accessibilité d'AutoJs6 est activé; choisissez \"Désactivé\" lorsqu'il n'est pas utile.",
+    "Sans accès root, WRITE_SECURE_SETTINGS ni Shizuku, touchez \"Paramètres d'accessibilité du système\" dans \"Paramètres\" et activez à la main le service d'AutoJs6 et 3-Adapt A11y.",
+    "Quittez complètement puis rouvrez une application cible répertoriée dans \"Applications actuellement compatibles\", puis lisez les nœuds de la page avec AutoJs6."
+  ],
+  "instruction_h3_features": "Fonctionnalités principales",
+  "instruction_features": [
+    "**Gestionnaire du service de compatibilité**: consultez l'état actuel du service de compatibilité et du service d'AutoJs6 dans \"État\", et choisissez \"Suivre AutoJs6\", \"Activé\" ou \"Désactivé\" dans \"Politique de contrôle\".",
+    "**Contrôle automatique**: après avoir accordé l'accès root, WRITE_SECURE_SETTINGS ou Shizuku, activez l'option correspondante dans \"Contrôle automatique\" et le plugin active ou désactive le service selon la politique choisie, en ne modifiant que la liste des services d'accessibilité activés.",
+    "**Réparation du service arrêté**: lorsque les paramètres système affichent le service comme activé alors qu'il ne s'exécute plus, le plugin le désactive puis le réactive de la même façon; s'il ne le peut pas, la page d'accueil affiche \"Le service de compatibilité ne s'exécute pas\" avec un bouton \"Paramètres système\".",
+    "**Profils de prise en charge**: \"Applications actuellement compatibles\" sur la page d'accueil liste les applications vérifiées, uniquement WeChat dans cette version; un profil ne s'applique qu'aux versions et pages documentées et ne couvre pas tous les environnements.",
+    "**Confidentialité**: le rappel du service ne fait rien et ignore tous les événements d'accessibilité; le plugin ne lit ni le contenu des événements, ni les nœuds racines, ni les captures d'écran, ni le contenu de l'utilisateur, ne stocke et n'envoie aucune donnée et n'a pas accès au réseau.",
+    "**Apparence et informations**: dans \"Paramètres\", réglez \"Langue\", \"Mode sombre\", \"Couleur du thème\" et \"Icône du lanceur\", et consultez \"Mécanisme de compatibilité\", \"Confidentialité\", \"Limites\" et \"Historique des versions\"."
+  ],
+  "instruction_h3_requirements": "Prérequis",
+  "instruction_requirements": [
+    "{{ minimum_android }} ou version ultérieure, et AutoJs6 {{ required_host_version_name }} ou version ultérieure; le service d'accessibilité d'AutoJs6 lit les nœuds et effectue les actions.",
+    "Le service d'accessibilité de ce plugin n'est activé que comme identifiant de compatibilité; il ne reçoit que les événements des applications des profils de prise en charge et ne les traite pas.",
+    "L'accès root, WRITE_SECURE_SETTINGS et Shizuku sont facultatifs et ne servent qu'à activer ou désactiver le service automatiquement; WRITE_SECURE_SETTINGS s'accorde par ADB ou un shell root.",
+    "L'autorisation d'interroger le mode Protection avancée vérifie si la \"Protection avancée\" d'Android 17 restreint ce service; le résultat s'affiche dans \"Paramètres\"."
+  ],
+  "instruction_h3_faq": "Questions fréquentes",
+  "instruction_faq": [
+    {
+      "q": "Les nœuds ne changent pas une fois le service activé",
+      "a": "Vérifiez d'abord que le service d'AutoJs6 et 3-Adapt A11y sont activés, puis quittez complètement et rouvrez l'application cible. Le résultat dépend de la version de l'application, de la page, de l'appareil et du système et n'est pas garanti; les commandes dans WebView, Canvas et les interfaces dessinées sur mesure peuvent rester inaccessibles."
+    },
+    {
+      "q": "Le service est activé dans les paramètres système, mais la page d'accueil affiche \"Le service de compatibilité ne s'exécute pas\"",
+      "a": "Android ne relance pas le service après l'arrêt de son processus. Avec l'accès root, WRITE_SECURE_SETTINGS ou Shizuku, le plugin le répare automatiquement; sinon, touchez \"Paramètres système\" et désactivez puis réactivez 3-Adapt A11y."
+    },
+    {
+      "q": "Le nom de classe du service est celui de Google Sélectionner pour prononcer",
+      "a": "Certaines applications décident d'exposer ou non des nœuds normaux d'après le nom de classe d'un service activé, et le plugin n'utilise ce nom de classe que comme identifiant de compatibilité déclaré. Ce plugin n'est pas Google Sélectionner pour prononcer, n'est pas affilié à Google et n'utilise aucun identifiant d'application, signature, nom ni icône de Google."
+    }
+  ],
+  "instruction_p_more": "Les profils de prise en charge, le mécanisme de compatibilité et les rapports de validation se trouvent sur la [page du projet]({{ repo_url }})."
+}
