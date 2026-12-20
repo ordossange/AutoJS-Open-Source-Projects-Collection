@@ -1,0 +1,131 @@
+{
+  "$name": "العربية",
+  "text_current_lowercase": "الحالية",
+  "text_plugin_synopsis": "بيئة تشغيل Python مستقلة. تنفذ النصوص في عملية إضافة مخصصة",
+  "h3_languages_with_ascii": "اللغات",
+  "p_languages_all_supported_for_readme": "يتوفر README.md الحالي باللغات التالية",
+  "h3_introduction": "مقدمة",
+  "p_introduction": "Python Runtime هو provider مستقل للإصدار V1 من بروتوكول Python. يرسل المضيف لقطة مصدر واحدة إلى عملية مخصصة تنفذها عبر CPython وتعيد خرجا محدودا واستثناءات منظمة وحالة نهائية واحدة. على Android 17 أو أحدث, اسمح بالأجهزة القريبة قبل تفعيل هذا الملحق في مركز ملحقات AutoJs6. يمكنك أيضا إدارة إذن الشبكة المحلية من صفحة إعدادات الملحق. دون الإذن يبقى الملحق معطلا ويتم تخطي التشغيل التلقائي بصمت. يخص الإذن هذا الملحق وهو مستقل عن إذن AutoJs6.",
+  "p_evidence_boundary": "جمدت source identity للإصدار 0.1.0 وHost lock الدقيقة. تبقى أدلة RC المحلية للبناء وAPK وBinder وجهاز API 31 arm64-v8a واحد تاريخية؛ ترتبط stable APK/P3 provenance بهوية release الدقيقة ويعد production receipt مستوى أدلة مستقلا بعد النشر.",
+  "h3_functions": "الميزات",
+  "features": [
+    "تنفيذ لقطة مصدر Python بترميز UTF-8 كـ `__main__`.",
+    "قبول stdin snapshot محدود ومقدم مسبقا بحجم أقصاه {{ max_stdin_bytes }}؛ وبعد وصوله إلى EOF يمكن لتشغيل صريح في foreground متابعة `input()` المضمنة عبر prompt/reply محدود في البروتوكول 1.3، بينما تستخدم `getpass.getpass()` إدخالا مخفيا.",
+    "اختيار `entryMode=file|module` صراحة لمشروع مقبول؛ يستخدم وضع module بيانات `runpy` القياسية وجذر المشروع في `sys.path[0]` وعمليات الاستيراد النسبية للحزمة، بينما يحافظ وضع file على دلالات السكربت العادية.",
+    "استيراد حزم pure-Python المحلية للمشروع وبيانات `.dist-info` من جذر المشروع المقبول دون pip عبر الإنترنت أو تثبيت وقت التشغيل.",
+    "إرسال chunks محدودة من stdout/stderr بترتيبها الأصلي أثناء التنفيذ؛ يفرض نفاد credits ضغطا عكسيا على التنفيذ.",
+    "تعيين نتيجة JSON صارمة وصريحة بحجم أقصاه {{ max_structured_json_bytes }} ونقل ما يصل إلى {{ max_output_artifacts }} من output artifacts الاختيارية ضمن حدود المسار والحجم وSHA-256 في البروتوكول 1.4؛ ولا تستنتج النتيجة من stdout.",
+    "استدعاء `toast` و`clip.get/set` و`app.launch/launch_app/open_url` و`device.info` و`console.log/warn/error` و`notice` المراعي للأذونات و`files.read_text/write_text/exists/is_file/is_dir/list` المحدود و`dialogs.alert/confirm/prompt/select` المقصور على foreground و`engines.current/run/stop_self` و`automator.click/long_click/press/swipe/back/home` المحدود و`selector.snapshot/find/click/set_text` المحدود و`images.capture_screen` و`images.find_color` و`images.find_image` و`ocr.recognize` مباشرة عبر broker بيانات خالصة مرتبط بالتنفيذ في البروتوكول 1.5 ويُلغى عند النهاية.",
+    "يضيف البروتوكول 1.6 مشاريع صريحة `executionMode=long-running` دون deadline للتنفيذ، مع إشعار Host في foreground وإجراء Stop وheartbeats مرتبة من Provider كل {{ long_running_heartbeat_interval }}؛ تفشل أسطح background بشكل مغلق دون downgrade.",
+    "يقبل Host المقترن تشغيلات Python المتزامنة عبر FIFO عادلة قبل اكتشاف Provider: مالك active واحد وحتى {{ max_host_python_pending_executions }} منتظرًا؛ يمكن مقاطعة queued Stop وتنتظر generation المرسلة حتى {{ python_process_retirement_wait }} خروج Binder قبل التسليم، بينما يبقى Provider بجلسة واحدة ومن دون طابور.",
+    "إرجاع `SystemExit` وأخطاء الصياغة والتنفيذ مع traceback منظم ومحدود.",
+    "السماح بجلسة نشطة واحدة لكل عملية دون طابور لدى provider.",
+    "لا حاجة لإعادة تشغيل المضيف: يعيد التنفيذ الجديد التالي بعد التثبيت أو إعادة التفعيل اكتشاف provider وتثبيت هويته، بينما ينهي Binder death أثناء التشغيل ذلك التنفيذ دون إعادة تلقائية."
+  ],
+  "h3_formats": "بيئة التشغيل وتنسيقات البيانات",
+  "p_formats": "يعلن البروتوكول V1 حاليا النطاق التالي",
+  "p_runtime_version_status": "يطلب البناء Python {{ python_line }}. سجلت عناصر RC المحلية المجمدة والتنفيذ الدقيق على الجهاز CPython {{ python_version_expected }}؛ يجب إعادة فحص الإصدار وhashes النهائية لـ 0.1.0 بعد تجميد المصدر.",
+  "h3_plugin_interface": "واجهة الإضافة",
+  "p_plugin_interface": "يكتشف المضيف الإضافة ويستدعيها بالمعرفات التالية",
+  "p_plugin_scope": "تقبل الإضافة SOURCE مستقلا وworkspace archive اختياريا محدودا وstdin snapshot محدودا ومقدما مسبقا بحجم أقصاه {{ max_stdin_bytes }} وsnapshot للقدرات المضيفة للقراءة فقط في البروتوكول 1.1. يضيف البروتوكول 1.2 تفاوضا صريحا على مدخل file/module للمشاريع المقبولة. يضيف البروتوكول 1.3 بعد EOF للـ snapshot تفاعل prompt/reply تملكه Host ومقصورا على `input()` المضمنة في foreground, بينما تستخدم `getpass.getpass()` إدخالا مخفيا. يضيف البروتوكول 1.4 JSON صارما وصريحا وoutput artifacts اختيارية موصوفة بـ SHA-256; يبقى stdout للتشخيص ولا يحلل كنتيجة. يضيف البروتوكول 1.5 broker Host ببيانات خالصة مرتبطا بتنفيذ واحد وUID الإضافة وترتيب الاستدعاءات وحصة محدودة. يضيف البروتوكول 1.6 تنفيذا صريحا من نوع `long-running`, وإشارات حياة مرتبة, وخدمة في المقدمة يملكها Host, وإيقافا يدويا عبر Stop; ترفض نقاط الدخول في الخلفية من دون الرجوع إلى نمط بديل. تتطلب حوارات Host أيضا تفويضا foreground مدعوما بـ Activity نشطة; يعيد تشغيل background الرمز `INTERACTIVE_NOT_ALLOWED` من دون فتح UI. يظل `sys.stdin` المباشر محدودا ولا تفتح عمليات background واجهة إدخال ولا تتلقى النصوص Context أو Binder خاما أو كائنات Host runtime أو callback sink.",
+  "p_type_stubs": "ملفات الأنواع: تصف ملفات `.pyi` في `docs/python/types/autojs6/` جميع الدوال والثوابت وأصناف الاستثناءات في الحزمة `autojs6`. تتضمن إضافة Ace Editor الملفات نفسها لإكمال الشيفرة وتلميحات التمرير وفحص الاستيراد في سكربتات `.py`; وفي المحررات الأخرى اضبط `docs/python/types` كمسار stub في Pyright أو mypy.",
+  "h3_host_integration_status": "حالة تكامل المضيف",
+  "p_host_integration_status": "يرتبط 0.1.0 فقط بـ AutoJs6 6.8.0، وقد جمد وفرض الحد الأدنى Host versionCode 5275. سجلت clean Host source revision النهائية وmanifest توزيع AAR الثلاثة في lock. يعيد كل تنفيذ جديد اكتشاف provider؛ عند فقده أو تعطيله يطلب التثبيت أو التفعيل دون fallback، ولا يحتاج Host إلى إعادة تشغيل بعد التثبيت أو التفعيل. يضيف 0.5.0-alpha.6 مسار استعادة Plugin Center ACTIVATE/WakeActivity لحالة stopped/notLaunched التي تتركها بعض أجهزة OEM بعد التثبيت الأول. يجب أن تستخدم حزم Host وPlugin APK نفس signer؛ ويُرفض خلط debug Host مع production Plugin بشكل حتمي باسم PYTHON_RUNTIME_PROVIDER_UNTRUSTED. ترتبط stable APK identity بهذه exact Plugin source وHost lock.",
+  "h3_security": "الأمان والخصوصية",
+  "p_security": "بيئة Chaquopy مخصصة للنصوص المحلية الموثوقة وليست hostile-code sandbox. تتطلب exported service إذن توقيع المضيف وتتحقق من UID والحزمة وsigner؛ يقلل Android UID المستقل والعملية المخصصة وحد Binder الضيق تعرض المضيف لكنه لا يجعل Python sandbox. ‏SM003 هو signer طويل الأجل ويتولى SuperMonster003 ملكية runtime وsecurity وrelease.",
+  "h3_security_limits": "حدود التشغيل",
+  "security_limits": [
+    "حد المصدر {{ max_source_bytes }} والخرج الكلي {{ max_output_bytes }} وكل chunk ‏{{ max_output_chunk_bytes }} وعددها {{ max_output_chunks }}.",
+    "يقتصر timeout للطلبات المحدودة على {{ max_timeout }}. لا تملك مشاريع long-running الصريحة deadline، لكنها تتطلب عمر Host في foreground وlease بدء {{ long_running_start_lease }} وlease heartbeat ‏{{ long_running_heartbeat_lease }}؛ وتبقى جلسة نشطة واحدة دون طابور provider.",
+    "يحد workspace المشروع عند {{ max_workspace_archive_bytes }} مضغوطا و{{ max_workspace_entries }} ملفا و{{ max_workspace_uncompressed_bytes }} بعد الاستخراج؛ وقبل dispatch يجب أن يلبي اختيار Provider الأبعاد الفعلية الثلاثة للـ snapshot.",
+    "تتملك العملية نسخ PFD الكاملة المستلمة عبر Binder وتغلقها عند النهاية أو close.",
+    "يرسل الخرج chunk بعد chunk بالـ credits أثناء التنفيذ؛ يوقف نفاد credits السكربت مؤقتا، ويسبق الخرج المقبول الحالة terminal الوحيدة، ويمنع الخرج بعدها.",
+    "يحد JSON المنظم عند {{ max_structured_json_bytes }} وتقبل حتى {{ max_output_artifacts }} artifacts بمسار {{ max_output_artifact_path_bytes }} و{{ max_output_artifact_bytes }} لكل ملف و{{ max_total_output_artifact_bytes }} إجمالا مع تحقق Host من الطول الدقيق وEOF وSHA-256.",
+    "يسمح البروتوكول 1.5 بحد أقصى {{ max_host_capability_calls }} من استدعاءات Host لكل تنفيذ، ويحد كل request/response عند {{ max_host_capability_message_bytes }} والنص عند {{ max_host_capability_text_bytes }} وانتظار إجراء عادي على main thread عند {{ host_capability_call_timeout }}. تستخدم Host files مسارات نسبية بحد {{ max_host_file_path_bytes }} ونص UTF-8 بحد {{ max_host_file_text_bytes }} وقوائم من {{ max_host_file_entries }} اسماً بحد {{ max_host_file_name_bytes }} لكل اسم. تحد حوارات foreground العنوان عند {{ max_host_dialog_title_bytes }} والمحتوى عند {{ max_host_dialog_text_bytes }} وdefault/reply لـ prompt عند {{ max_host_dialog_prompt_reply_bytes }} وselect عند {{ max_host_dialog_items }} عناصر، كل منها {{ max_host_dialog_item_bytes }} وبمجموع {{ max_host_dialog_total_item_bytes }}؛ ويمكن انتظار رد المستخدم حتى {{ host_dialog_wait_timeout }}. يمكن لكل تنفيذ تشغيل ما يصل إلى {{ max_host_engine_launches }} من نصوص Host الفرعية غير المكتوبة بلغة Python بشكل غير متزامن وضمن النطاق؛ تعيد Python المتداخلة `NESTED_PYTHON_NOT_ALLOWED` ويلغي `stop_self` التنفيذ بإعادة تشغيل العملية.",
+    "لا تقبل إحداثيات automator إلا أعدادا صحيحة من 0 إلى {{ max_host_automator_coordinate }}، وتتراوح مدة press وswipe من 1 ms إلى {{ max_host_automator_duration }}؛ يؤدي عدم توفر Host accessibility إلى `CapabilityUnavailableError` دون فتح الإعدادات.",
+    "يقبل snapshot الخاص بـ selector حتى {{ max_host_selector_snapshot_nodes }} عقدة وعمقا {{ max_host_selector_depth }} و{{ max_host_selector_snapshot_value_bytes }} من JSON؛ ويفحص find حتى {{ max_host_selector_find_nodes }} عقدة، ويحد نص العقدة عند {{ max_host_selector_node_text }} ونص الاستعلام عند {{ max_host_selector_query_text_bytes }} وset_text عند {{ max_host_selector_set_text_bytes }}، ويحتفظ كل تنفيذ بما يصل إلى {{ max_host_selector_retained_nodes }} مرجعا للعقد. يعيد الفحص غير المكتمل `SELECTOR_SCAN_LIMIT_EXCEEDED` والمرجع القديم `STALE_NODE`.",
+    "تحتفظ screen capture بما يصل إلى {{ max_host_screen_images }} صورة لكل تنفيذ، وتحد البيانات المشفرة عند {{ max_host_screen_image_bytes }} والكتلة الخام عند {{ max_host_screen_chunk_bytes }} وكل بُعد عند {{ max_host_screen_dimension }} بكسل والمساحة الكلية عند {{ max_host_screen_pixels }} بكسل. يتحقق Python من الطول والترتيب وEOF وSHA-256 وتوقيع التنسيق قبل الإرجاع؛ يؤدي عدم توفر accessibility/API إلى `CapabilityUnavailableError`، وتشمل الأخطاء الثابتة `SCREEN_CAPTURE_FAILED` و`RESULT_LIMIT_EXCEEDED` و`STALE_IMAGE`. يبحث color search في لقطة جديدة بترتيب الصفوف مع منطقة محدودة اختيارية وحد لكل قناة حتى {{ max_host_screen_color_threshold }}، ولا يعيد إلا إحداثيا أو عدم تطابق من دون نقل بايتات الصورة. يحتفظ template search بما يصل إلى {{ max_host_image_templates }} قالب PNG/JPEG، ويحده عند {{ max_host_image_template_bytes }} وينقل raw chunks بحجم {{ max_host_image_template_chunk_bytes }}، مع حد البعد {{ max_host_image_template_dimension }} والمساحة {{ max_host_image_template_pixels }} ومنطقة البحث {{ max_host_image_match_region_pixels }} والمقارنات {{ max_host_image_match_comparisons }}؛ تشارك pixels المعتمة بالكامل فقط والبقية wildcards، ويكون المسح deterministic row-major، وتُحرر buffers وتُصفّر عند النهاية.",
+    "يعيد `ocr.recognize` استخدام غلاف PNG/JPEG بحجم {{ max_host_image_template_bytes }} وraw chunks بحجم {{ max_host_image_template_chunk_bytes }} وحد {{ max_host_image_template_dimension }} pixels لكل ضلع و{{ max_host_image_template_pixels }} pixels بعد decode. يعيد Host OCR engine المضبوط بحد أقصى {{ max_host_ocr_lines }} سطرا و{{ max_host_ocr_line_bytes }} من strict UTF-8 لكل سطر و{{ max_host_ocr_total_bytes }} إجمالا ضمن admission/call budget الحالي {{ host_ocr_call_timeout }}؛ يبلغ عدم التوفر والفشل بـ `OCR_UNAVAILABLE` و`OCR_FAILED`، ويُحرر upload ويُصفّر دائما.",
+    "يعيد الإلغاء تشغيل العملية; لم يتم التحقق من native extensions والاستدعاءات الحاجبة على Android.",
+    "يسمح إذن `INTERNET` للنصوص باستخدام عملاء الشبكة في المكتبة القياسية مباشرة؛ ولا يزال pip عبر الإنترنت والتنزيل التلقائي للكود وتثبيت حزم الجهات الخارجية وقت التشغيل غير مدعوم."
+  ],
+  "h3_unsupported": "قدرات غير معلنة",
+  "unsupported_capabilities": [
+    "لا يتوفر live stdin عام ولا callback streaming مباشر لـ `sys.stdin`. يقتصر تفاعل foreground على `input()` المضمنة و`getpass.getpass()` بعد EOF للـ snapshot المحدود حتى {{ max_stdin_bytes }}. تظل الكتابة إلى workspace وpip عبر الإنترنت وتنزيل wheels غير مدعومة.",
+    "لا توجد نصوص UI أو debugger أو REPL أو صلاحية عشوائية لكائنات Java في المضيف.",
+    "يغطي broker المباشر أول مجموعة كاملة منخفضة المخاطر وHost files المحدودة وحوارات foreground وengines المحدودة وإجراءات automator الصريحة بالإحداثيات/global وsnapshot/actions المحدودة لـ selector/UI tree وscreen capture و`find_color` و`find_image` وOCR سطرية؛ ولا تزال OCR boxes/confidence/options ومعالجة الصور القابلة للتغيير والمطابقة multi-scale غير معلنة.",
+    "لا يضمن Android ‏32-bit أو أي native wheel خارجي.",
+    "تتوفر للشجرة الحالية أدلة smoke على جهاز API 31 ‏arm64-v8a وعلى محاكي API 37 ‏x86_64 بصفحات 16 KB؛ ولا يقدم أي منهما كمصفوفة أجهزة كاملة أو كتأهيل release."
+  ],
+  "h3_roadmap": "خارطة الطريق",
+  "p_roadmap": "اكتمل M4 Path A; وانتهى تقييما M4 Paths B وC بقرار `NOT_ADMITTED`, لذلك يبقى runtime المضمّن `stdlib-only`. نجح Path C في بناء Pillow وNumPy دون اتصال, لكن إغلاقاتهما native الكاملة فشلت في بوابة ELF ثنائية ABI بحجم 16 KiB, ولا يملك OpenCV wheel Android من نوع `cp313`; ولم يبدأ Path D. تشمل automation في M3 الإجراءات المحدودة وselector/UI tree وscreen capture والبحث اللوني وقوالب PNG/JPEG وHost OCR. لا تُعد أدوات الأدلة التاريخية بوابات إصدار تلقائية.",
+  "text_link_roadmap": "عرض ROADMAP.md",
+  "h3_release_history": "سجل الإصدارات",
+  "h5_for_more_release_history": "المزيد من الإصدارات",
+  "h3_verification": "التحقق",
+  "p_static_verification": "فحص ثابت للملفات دون Gradle أو ADB",
+  "p_bootstrap_verification": "اختبارات دلالة bootstrap المحمولة باستخدام CPython المحلي",
+  "p_deferred_verification": "لا تستبدل الفحوص الثابتة وCPython المحلي أدلة Android. نتائج RC والجهاز الواحد الحالية تاريخية؛ يستخدم release acceptance فحوص البناء وAPK وBinder والجهاز التمثيلي المرتبطة بالهوية الدقيقة.",
+  "h3_build": "البناء",
+  "p_build_deferred": "لا يشغل توليد الوثائق البناء بذاته. تفشل إعدادات release بشكل مغلق عند تغير AAR أو SHA-256 أو signer أو runtime lock؛ لا تقبل stable artifacts إلا عند ربطها بهوية release الدقيقة.",
+  "p_local_aars": "يجب وضع ملفات release AAR التالية وتثبيتها في `libs` قبل البناء",
+  "p_build_architecture": "تقفل البيئة {{ runtime_dependency }} وCPython {{ python_version_expected }} من Maven وتحزم stdlib فقط. يفحص release gate ‏metadata والمكتبات الأصلية وNOTICE وsigner ‏SM003 وملفات APK الثلاثة مقابل الهوية الدقيقة. نجح smoke مركز للشجرة الحالية على محاكي API 37 ‏x86_64 بصفحات 16 KB؛ ولا يعادل ذلك compatibility gate شاملا أو مصفوفة أجهزة كاملة.",
+  "h3_license": "الترخيص",
+  "p_license": "يستخدم مصدر المشروع MPL-2.0 وتبقى Chaquopy وCPython والمكونات الأخرى تحت تراخيصها؛ توثق `THIRD_PARTY_NOTICES.md` النسب والوصول إلى upstream/project source.",
+  "h3_resource_layout": "بنية الموارد",
+  "p_resource_layout": "ينشئ `.python/generate_markdown.py` ملفات README وسجلات مدمجة بعشر لغات من JSON ثابت الترتيب. تدار سلاسل Android في مجلدات الموارد الخاصة بها",
+  "h3_links": "الروابط",
+  "text_link_autojs6_docs": "توثيق AutoJs6",
+  "text_link_chaquopy": "Chaquopy",
+  "text_link_cpython": "Python",
+  "instruction_p_what": "تتيح Python Runtime لـ AutoJs6 تشغيل سكربتات Python: عند تشغيل ملف `.py` في AutoJs6 تنفذه هذه الإضافة باستخدام CPython {{ python_version_expected }} في عمليتها الخاصة. ويمكن للسكربتات استخدام مكتبة Python القياسية, ومن خلال الحزمة `autojs6` استدعاء ميزات AutoJs6 مثل toast والحافظة ومربعات الحوار والملفات ولقطات الشاشة والبحث عن الألوان والصور و OCR ومحددات الواجهة والنقر والسحب.",
+  "instruction_h3_start": "البدء",
+  "instruction_start_steps": [
+    "فعّل هذه الإضافة في مركز الإضافات في AutoJs6. في Android 17 وما بعده يُطلب عند التفعيل إذن الوصول إلى الأجهزة القريبة; اسمح به, وإلا تبقى الإضافة متوقفة.",
+    "أنشئ في AutoJs6 ملفا ينتهي بـ `.py` واكتب فيه شيفرة Python; انظر المثال أدناه.",
+    "شغّل الملف كالمعتاد; ويظهر إخراج `print` مباشرة في وحدة تحكم AutoJs6."
+  ],
+  "instruction_h3_features": "الميزات الرئيسية",
+  "instruction_features": [
+    "**CPython القياسية**: CPython {{ python_version_expected }} مع المكتبة القياسية كاملة, ويمكن للسكربتات الاتصال بالشبكة عبر المكتبة القياسية.",
+    "**عملية مستقلة**: تعمل السكربتات في عملية هذه الإضافة, فلا تؤثر الأخطاء في AutoJs6.",
+    "**ميزات AutoJs6**: توفر الحزمة `autojs6` الرسائل toast والحافظة ومربعات الحوار وقراءة الملفات وكتابتها وتشغيل التطبيقات ولقطات الشاشة والبحث عن الألوان والصور و OCR ومحددات الواجهة والنقر والسحب وغيرها.",
+    "**الإدخال التفاعلي**: عند التشغيل في الواجهة الأمامية تعرض `input()` و `getpass.getpass()` مربع إدخال لتكتب فيه.",
+    "**المشاريع**: يمكن لمشروع Python استيراد وحداته وحزم Python الخالصة دون تثبيت عبر الإنترنت."
+  ],
+  "instruction_h3_script": "الاستخدام في السكربتات",
+  "instruction_p_script": "استورد الحزمة `autojs6` لاستدعاء ميزات AutoJs6:",
+  "instruction_p_script_errors": "عندما لا تتاح ميزة لهذا التشغيل (مثلا عند إيقاف خدمة إمكانية الوصول) يطلق الاستدعاء `CapabilityUnavailableError`:",
+  "instruction_script_notes": [
+    "لا تتاح الحزمة `autojs6` إلا في السكربتات التي تشغلها هذه الإضافة; ويمكن لكل تشغيل استدعاء ميزات AutoJs6 حتى 1024 مرة.",
+    "لا تعمل مربعات الحوار و `input()` إلا عند التشغيل في الواجهة الأمامية; ولا تُعرض أي واجهة عند البدء في الخلفية مثل المهام المجدولة.",
+    "يستمر التشغيل الواحد 5 دقائق كحد أقصى افتراضيا. ولا يُدعم التثبيت عبر pip من الإنترنت, ولا يُضمن عمل المكتبات الأصلية الخارجية; ولا توجد سكربتات واجهة (UI) ولا مصحح أخطاء ولا REPL."
+  ],
+  "instruction_h3_requirements": "المتطلبات",
+  "instruction_requirements": [
+    "Android 7.0 أو أحدث و AutoJs6 6.8.0 أو أحدث.",
+    "لا تُدعم سوى الأجهزة ذات 64 بت (arm64-v8a و x86_64).",
+    "يجب أن تكون AutoJs6 وهذه الإضافة موقعتين بالتوقيع نفسه.",
+    "تطلب هذه الإضافة إذن الشبكة لكي تتصل السكربتات بالشبكة عبر المكتبة القياسية; وفي Android 17 وما بعده تحتاج أيضا إلى إذن الوصول إلى الأجهزة القريبة (الشبكة المحلية)."
+  ],
+  "instruction_h3_faq": "الأسئلة الشائعة",
+  "instruction_faq": [
+    {
+      "q": "يظهر `PYTHON_RUNTIME_PLUGIN_DISABLED` أو `PYTHON_RUNTIME_PROVIDER_UNTRUSTED` عند التشغيل",
+      "a": "الأول يعني أن هذه الإضافة متوقفة في مركز الإضافات (ويحدث ذلك أيضا في Android 17 وما بعده إذا لم يُسمح بالوصول إلى الأجهزة القريبة), فأعد تفعيلها. والثاني يعني أن توقيعي هذه الإضافة و AutoJs6 مختلفان, فتأكد من أنهما من مصدر الإصدار نفسه."
+    },
+    {
+      "q": "يطلق الاستدعاء `CapabilityUnavailableError`",
+      "a": "لا تتاح هذه الميزة لهذا التشغيل. فمثلا يحتاج النقر ومحددات الواجهة إلى خدمة إمكانية الوصول في AutoJs6, ويحتاج OCR إلى محرك OCR متاح. شغّل الخدمة أو الميزة ثم أعد التشغيل."
+    },
+    {
+      "q": "تظهر `INTERACTIVE_NOT_ALLOWED` من مربعات الحوار أو `input()`",
+      "a": "بدأ السكربت في الخلفية (مثلا من مهمة مجدولة), ولا يمكن للتشغيل في الخلفية عرض أي واجهة. شغّل السكربتات التي تحتاج إلى تفاعل مباشرة في AutoJs6."
+    },
+    {
+      "q": "يظهر `PYTHON_RUNTIME_EXECUTION_TIMEOUT` عند التشغيل",
+      "a": "تجاوز التشغيل حده الزمني (5 دقائق افتراضيا). قصّر مدة كل تشغيل, مثلا بتقسيم المهمة الكبيرة على عدة مرات تشغيل."
+    }
+  ],
+  "instruction_p_more": "جميع دوال الحزمة `autojs6` في [وثائق AutoJs6 > Python Runtime]({{ docs_autojs6_url }}/#/pythonRuntime), ومعلومات أخرى في [صفحة المشروع]({{ repo_url }})."
+}

@@ -1,0 +1,85 @@
+{
+  "$name": "繁體中文 香港",
+  "text_current_lowercase": "目前",
+  "text_plugin_synopsis": "在獨立 Android 程序中使用獨立 QuickJS 引擎執行 JavaScript",
+  "h3_languages": "語言",
+  "p_languages_all_supported": "目前 README.md 支援以下語言",
+  "h3_introduction": "簡介",
+  "p_introduction": "QuickJS Runtime 是一個獨立 Android 插件, 讓 AutoJs6 可選擇 [QuickJS]({{ quickjs_official_url }}) 作為獨立 JavaScript 引擎. 每個請求都會在隔離的 `:quickjs_runtime` 程序中取得全新的原生 runtime 和 context. 源碼與事件經版本化 Binder 契約傳輸, 因此這是真正的 QuickJS 執行, 並非 Rhino, Node.js 或 Bun 的別名.",
+  "h3_usage": "安裝和使用",
+  "usage_steps": [
+    "在 Android {{ min_android_version }} (API {{ android_min_sdk }}) 或更高版本上使用 AutoJs6 build {{ required_host_version_code }} ({{ required_host_version_name }}) 或更高版本.",
+    "安裝與裝置 ABI 對應的發佈 APK. 若不確定 ABI, 可安裝較大的 `universal` APK.",
+    "開啟 AutoJs6 插件中心並啟用 QuickJS Runtime. 若 Android 仍把新安裝套件保持在停止狀態, 請使用宿主顯示的 `啟用` 操作.",
+    "可在 `.js` 或 `.mjs` 檔案開頭放置獨立指令 `\"quickjs\";`, 也可把檔案命名為 script 模式的 `*.quickjs.js` 或 ES module 模式的 `*.quickjs.mjs`; 然後從 AutoJs6 正常執行."
+  ],
+  "p_usage_note": "1.0 版本每次請求只接收一個不可變源碼快照. 它不會傳輸專案目錄或解析相對檔案 import, 並刻意不公開 AutoJs6 全域物件, Java bridge, 檔案系統, 網絡, `std` 或 `os` module.",
+  "h3_quick_start": "快速開始",
+  "p_quick_start_intro": "執行此檔案以確認 AutoJs6 已選擇 QuickJS 並啟動原生 runtime",
+  "p_quick_start_result": "輸出會標識 QuickJS {{ quickjs_version }}, 顯示 Unicode 文字並計算 BigInt 表達式.",
+  "h3_compatibility": "兼容性和範圍",
+  "compatibility_points": [
+    "引擎: 官方 QuickJS {{ quickjs_version }}, 修訂版 `{{ quickjs_revision }}`, commit [`{{ quickjs_commit }}`]({{ quickjs_commit_url }}), 源碼封存 SHA-256 為 `{{ quickjs_archive_sha256 }}`.",
+    "平台: Android {{ min_android_version }} (API {{ android_min_sdk }}) 或更高版本. 單 ABI APK 支援 `arm64-v8a`, `armeabi-v7a`, `x86_64` 和 `x86`; `universal` APK 包含全部四種 ABI.",
+    "語言: 支援 JavaScript script 和單檔 ES module, 包括 BigInt, Unicode, Promise job 和 module top-level await. 不解析 TypeScript.",
+    "請求限制: 源碼最大 {{ max_source_size }}, stdout 與 stderr 合計最大 {{ max_output_size }}, 預設 timeout {{ default_timeout }}, 預設記憶體 {{ default_memory_limit }}, 最大記憶體 {{ maximum_memory_limit }}, 預設 stack {{ default_stack_limit }}.",
+    "Runtime 邊界: 插件只加入有界的 `console` 和 `print` 輸出 helper. 宿主自動化 API, Java 物件, 檔案系統和網絡 API, `std`, `os`, 原生 addon, timer 及多檔 module graph 不屬於 1.0 版本範圍."
+  ],
+  "h3_security": "權限和完整性",
+  "security_points": [
+    "Wake Activity 和兩個匯出 service 均要求 `org.autojs.permission.PLUGIN`; 執行使用插件 UID 並位於獨立的 `:quickjs_runtime` 程序.",
+    "每個請求都建立新的 `JSRuntime` 和 `JSContext`. 記憶體, stack, 時間, 源碼和輸出限制均會強制執行, 取消操作會到達 QuickJS interrupt handler.",
+    "源碼經唯讀 `ParcelFileDescriptor` 傳入. 輸出使用有界 oneway callback 分塊, 終止 Bundle 只包含狀態和診斷摘要.",
+    "倉庫保存固定官方封存中的逐 byte 一致檔案, 並驗證大小和 SHA-256. 引擎未編譯 `quickjs-libc`, 檔案系統 helper 或網絡 helper."
+  ],
+  "h3_plugin_interface": "插件介面",
+  "p_plugin_interface": "供 AutoJs6 宿主和插件開發者使用的穩定標識和限制",
+  "p_contract": "`QuickJsRuntimeService` 經 action `{{ plugin_service_action }}` 和 category `{{ plugin_service_category }}` 被發現. `runScript` 接收請求 Bundle 和唯讀源碼 descriptor, 經 callback 串流返回有界 stdout 與 stderr 事件, 並返回包含狀態, 時間和診斷的終止 Bundle. `cancelScript` 可在調度前或執行期間安全呼叫, `prewarmRuntime` 會執行原生引擎就緒檢查.",
+  "p_16kb_status": "16 KB 狀態: 原生 linker 已設定 16 KB 最大 page size, APK 驗證器會檢查每個 ELF PT_LOAD 對齊以及未壓縮 ZIP data 對齊. 已在 API 37 x86_64 `google_apis_ps16k` emulator 上完成端到端執行驗證 (`PAGE_SIZE=16384`), 3 組 Binder 與 QuickJS instrumentation 測試全部通過.",
+  "h3_release_history": "發佈記錄",
+  "h5_more_release_history": "更多發佈記錄",
+  "h3_build": "建置和驗證",
+  "p_build_intro": "建置需要 JDK 17 或更高版本, Python 3, Android SDK 37, NDK 28.2.13676358 和 CMake 3.22.1. 標準檢查會驗證固定 QuickJS 源碼, 產生文件, JVM 測試, 全部 APK variant, instrumentation 套件, Android Lint, ELF 對齊和原生 library 清單.",
+  "h3_localization": "本地化和文件產生",
+  "p_localization": "編輯 JSON 和 Markdown template 後執行 `py .python/generate_markdown.py`. 不要手動編輯產生的 README, changelog 或插件說明檔案. `--check` 模式會在不寫入檔案下驗證語言結構, 版本一致性, 本地化資源, 孤立檔案和產生檔案漂移.",
+  "h3_license": "授權條款",
+  "p_license": "插件程式碼採用 [Mozilla Public License 2.0]({{ license_url }}). 內嵌的官方 QuickJS 源碼採用 MIT 授權. 來源和隨附聲明請參閱 [第三方聲明]({{ third_party_notices_url }}).",
+  "h3_links": "連結",
+  "text_link_autojs6": "AutoJs6 專案",
+  "text_link_quickjs": "QuickJS 官方網站",
+  "text_link_quickjs_docs": "QuickJS 文件",
+  "text_link_quickjs_source": "QuickJS 源碼倉庫",
+  "text_link_third_party_notices": "第三方聲明",
+  "p_icon_artwork": "圖示保留維護者提供的 [SVG 原稿]({{ icon_source_url }})及原始構圖. 可透過 Icon Studio 調整, 使用 `python .python/generate_icon_studio.py --check` 核對配方與生成資源的一致性.",
+  "instruction_p_what": "QuickJS Runtime 讓 AutoJs6 使用 QuickJS 引擎運行 JavaScript: 以 `\"quickjs\";` 開頭的腳本在本插件的獨立進程中執行, 每次運行都使用全新的引擎實例. 它只提供標準 JavaScript 與輸出功能, 適合運行與界面和設備無關的計算類腳本.",
+  "instruction_h3_start": "開始使用",
+  "instruction_start_steps": [
+    "確認 AutoJs6 插件中心裏本插件已啟用.",
+    "在 `.js` 或 `.mjs` 文件的第一行寫 `\"quickjs\";`, 或把文件命名為 `*.quickjs.js` (腳本) 或 `*.quickjs.mjs` (ES module).",
+    "在 AutoJs6 中照常運行該文件, 輸出顯示在 AutoJs6 的控制台中."
+  ],
+  "instruction_h3_script": "在腳本中使用",
+  "instruction_p_script": "普通腳本, 可以使用 BigInt 等標準 JavaScript 功能:",
+  "instruction_p_script_module": "ES module (文件名為 `*.quickjs.mjs`) 支持頂層 `await`:",
+  "instruction_script_notes": [
+    "全局對象只有標準 JavaScript 內建對象, `console` (log, info, debug, warn, error), `print` 與 `scriptArgs`.",
+    "不提供 AutoJs6 的自動化 API, Java 對象, 文件, 網絡與定時器, 也不能導入其他文件. 需要這些功能時, 請使用 AutoJs6 自帶的 Rhino 引擎或 Node.js Runtime 插件."
+  ],
+  "instruction_h3_requirements": "運行要求",
+  "instruction_requirements": [
+    "Android 7.0 或更高版本, AutoJs6 6.8.0 或更高版本.",
+    "支持 arm64-v8a, armeabi-v7a, x86_64 與 x86 設備. 本插件不需要額外的權限."
+  ],
+  "instruction_h3_faq": "常見問題",
+  "instruction_faq": [
+    {
+      "q": "腳本運行中被結束的原因",
+      "a": "每次運行默認最長 60 秒, 內存默認不超過 64 MiB, 輸出 (標準輸出與標準錯誤合計) 不超過 4 MiB, 超出任一項時腳本被結束. 長時間運行或輸出較多的任務請改用 Rhino 或 Node.js Runtime."
+    },
+    {
+      "q": "打包應用中是否可用",
+      "a": "不可用. 打包應用不支持 QuickJS."
+    }
+  ],
+  "instruction_p_more": "QuickJS 中可用的全部入口見 [AutoJs6 文檔 > 運行時 API (Runtime APIs)](https://supermonster003.github.io/AutoJs6-Documentation/#/runtimeApis), 引擎的語言支持見 [QuickJS 官方文檔]({{ quickjs_documentation_url }}), 其他信息見 [項目主頁]({{ repo_url }})."
+}

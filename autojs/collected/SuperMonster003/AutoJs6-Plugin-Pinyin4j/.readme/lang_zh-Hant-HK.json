@@ -1,0 +1,190 @@
+{
+  "$name": "繁體中文 (香港)",
+  "text_current_lowercase": "目前",
+  "text_plugin_synopsis": "用於中文轉漢語拼音的 Pinyin4j 插件",
+  "h3_languages_with_ascii": "語言 (Languages)",
+  "p_languages_all_supported_for_readme": "目前 README.md 支援以下語言",
+  "h3_introduction": "簡介",
+  "p_introduction_what": "Pinyin4j 插件 (Pinyin4j Plugin) 為 AutoJs6 提供輕量逐字羅馬化能力. 腳本既可輸出格式化的漢語拼音字符串, 也可按 Unicode 碼點查詢 Hanyu, Tongyong, Wade-Giles, MPS2, Yale 或 Gwoyeu Romatzyh 的全部詞典讀音矩陣, 並可將數字聲調文本轉換為聲調符號.",
+  "p_introduction_how": "插件是一個獨立安裝的 APK, 運行於自身進程, 由 AutoJs6 透過插件機制自動發現並以 AIDL 通信. 轉換能力來自經典 Java 庫 [pinyin4j]({{ pinyin4j_official_url }}) (`{{ pinyin4j_library_coordinates }}`), release 實測僅 376 KiB, 轉換完全在設備本地完成, 無需網絡. 自 AutoJs6 v6.8.0 起, 宿主的 `pinyin4j` 模塊由本插件提供實現.",
+  "p_introduction_extra": "本插件與 [Pinyin]({{ pinyin_repo_url }}) 互為姊妹插件: 本插件以極小體積提供簡單可靠的逐字注音; Pinyin 插件內置完整字典與 Jieba 分詞, 支援多音字消歧與姓氏模式, 適合追求讀音準確性的場景. 兩者可同時安裝, 詳見下方 `姊妹插件對比`.",
+  "h3_features": "功能亮點",
+  "features": [
+    "開箱即用: 安裝後由 AutoJs6 自動發現, 無需重啟宿主, 腳本直接使用全局對象 `pinyin4j`.",
+    "極致輕量: release 實測僅 376 KiB, 純 JVM 實現, 不含任何原生庫, 適配全部 CPU 架構.",
+    "三種聲調格式: 無聲調, 數字聲調 (`han4`) 與聲調符號 (`hàn`), 按需選用.",
+    "靈活輸出: 可配置大小寫, `ü` 的三種表示方式 (`lv` / `lu:` / `lü`) 與任意音節分隔符.",
+    "聲調工具: `pinyin4j.as(text)` 將數字聲調文本一步轉換為聲調符號形式.",
+    "全讀音與六體系: `pinyin4j.readings(text, options)` 為每個 Unicode 碼點返回一行有序候選, 支援 Hanyu, Tongyong, Wade-Giles, MPS2, Yale 與 Gwoyeu Romatzyh.",
+    "取值寬鬆: 選項大小寫不敏感並支援多種簡寫別名 (如 `tone: \"MARK\"`), 非法取值給出本地化錯誤提示.",
+    "完全離線: 轉換基於內置數據在設備本地完成, 不發起任何網絡請求.",
+    "多語言: 插件信息, 使用說明, README 與更新日誌覆蓋 10 種語言."
+  ],
+  "h3_usage": "使用方法",
+  "usage_steps": [
+    "將 AutoJs6 升級到內部版本號 {{ required_host_version_code }} ({{ required_host_version_name }}) 及以上; 自 v6.8.0 起拼音能力完全由插件承擔, 推薦直接使用最新版本.",
+    "從 [Releases]({{ repo_url }}/releases) 頁面下載插件 APK 安裝到運行 AutoJs6 的設備上, 或直接在 AutoJs6 的插件中心在線安裝.",
+    "打開 AutoJs6 的插件中心, 確認 `Pinyin4j` 插件已被識別, 完成授權並處於啟用狀態.",
+    "在腳本中直接調用 `pinyin4j` 全局對象, 參考下方 `快速上手` 示例; 也可先運行 `快速自檢` 確認插件生效."
+  ],
+  "p_usage_note": "插件僅提供一個通用安裝包 (純 JVM 實現, 不區分 CPU 架構), 支援 Android {{ min_android_version }} (API {{ android_min_sdk }}) 及以上的設備. 插件無獨立界面, 安裝後不在桌面創建圖標, 由 AutoJs6 統一發現與管理.",
+  "h3_quick_start": "快速上手",
+  "p_quick_start_basic": "基礎轉換: 預設輸出小寫無聲調拼音, 第二參數可直接傳分隔符",
+  "p_quick_start_tone": "數字聲調與 `ü` 的表示方式",
+  "p_quick_start_as": "聲調工具: 將數字聲調文本轉換為聲調符號",
+  "p_quick_start_readings": "全部候選讀音與其他羅馬化體系",
+  "h3_options": "選項",
+  "p_options_intro": "`pinyin4j.of(text, options)` 支援以下選項 (括號內為可用簡寫鍵名)",
+  "th_option_name": "選項",
+  "th_option_default": "預設值",
+  "th_option_desc": "說明",
+  "td_option_case": "輸出大小寫: `LOWERCASE` 小寫, `UPPERCASE` 大寫",
+  "td_option_tone": "聲調格式: `WITHOUT_TONE` 無聲調, `WITH_TONE_NUMBER` 數字聲調, `WITH_TONE_MARK` 聲調符號",
+  "td_option_v": "`ü` 的表示方式: `WITH_V` (`lv`), `WITH_U_AND_COLON` (`lu:`), `WITH_U_UNICODE` (`lü`); 聲調符號格式下預設切換為 `WITH_U_UNICODE`",
+  "td_option_separator": "音節之間的分隔符, 可為任意字符串; 輸出末尾的分隔符會被去除",
+  "p_options_note": "取值不區分大小寫且支援簡寫別名, 如 `tone: \"MARK\"` / `\"NUMBER\"` / `\"NO\"`, `case: \"UP\"` / `\"LOW\"`, `v: \"V\"` / `\"U:\"` / `\"U\"`. 傳入非法取值時會拋出帶本地化錯誤信息的異常.",
+  "h3_script_api": "腳本 API",
+  "p_script_api_intro": "`pinyin4j` 全局對象提供以下方法 (直接調用 `pinyin4j(text, options)` 等價於 `pinyin4j.of`)",
+  "api_points": [
+    "`of` 按 Unicode code point 逐字轉換: 直接查詢 pinyin4j 2.5.1 詞典, 可轉換其實際收錄的 20,378 個 BMP 字符 (含 `〇`); 無詞條和補充平面字符完整原樣保留, 每字仍取第一讀音且不做語境消歧.",
+    "`readings` 返回按 Unicode 碼點逐行對齊的有序 `string[][]`. Hanyu 預設小寫數字聲調並支援既有 case/tone/v 選項; `romanization` (或 `system`) 可選擇 Hanyu, Tongyong, Wade-Giles, MPS2, Yale 或 Gwoyeu Romatzyh. 非 Hanyu 體系拒絕明確 Hanyu 專屬格式選項, 分隔符不適用於矩陣.",
+    "AutoJs6 透過 `pinyin4j.readings.version = 1` 協商能力: 舊插件可安全生成 Hanyu 單候選行, 非 Hanyu 請求需要新版插件. Node.js 可透過帶明確 `pinyin4j` capability 的 `autojs6:bridge.callAutoJs` 非同步調用同一 provider.",
+    "`of` 的第二參數既可以是選項對象, 也可以直接傳一個字符串作為分隔符.",
+    "`as` 只轉換邊界完整且被詞表識別的 `0`-`4` 數字聲調音節, 正確處理大小寫以及 `v` / `u:` / `ü`; 無效音節, 數字 `5` 和相鄰字母數字片段原樣保留. 該方法對應插件 AIDL 接口中的 `asTone`.",
+    "選項取值大小寫不敏感並支援多種簡寫 (見上方 `選項`), 非法取值會拋出帶本地化錯誤信息的異常.",
+    "全部方法同步返回; 首次轉換會延遲載入 pinyin4j 詞表, 因此比穩態調用慢, 實測數據見轉換性能基線."
+  ],
+  "h3_self_check": "快速自檢",
+  "p_self_check_intro": "安裝並啟用插件後, 運行以下單行腳本",
+  "p_self_check_result": "輸出 `pinyin` 即表示插件已正常工作.",
+  "h3_faq": "常見問題",
+  "faq": [
+    {
+      "q": "如何確認插件已經生效?",
+      "a": "打開 AutoJs6 的插件中心, 能看到 `Pinyin4j` 插件並處於啟用狀態即表示宿主已識別; 再運行上方 `快速自檢` 腳本, 輸出 `pinyin` 即為生效."
+    },
+    {
+      "q": "腳本報錯提示缺少插件或 `pinyin4j` 不可用?",
+      "a": "請確認 AutoJs6 內部版本號不低於 {{ required_host_version_code }}, 且插件已在插件中心完成安裝, 授權與啟用. 自 AutoJs6 v6.8.0 起, 宿主不再內置 pinyin4j 庫, 相關能力完全由本插件承擔."
+    },
+    {
+      "q": "為什麼應用列表和桌面上沒有插件圖標?",
+      "a": "這是正常現象. 插件沒有獨立界面, 也不在桌面創建啟動圖標, 安裝後由 AutoJs6 在後台自動發現和調用, 全部交互都在 AutoJs6 內完成."
+    },
+    {
+      "q": "多音字讀音不符合預期 (如 \"重慶\" 未讀作 chongqing)?",
+      "a": "`pinyin4j.of` 仍按單字轉換並固定取詞典首個讀音. 使用 `pinyin4j.readings` 可取得每個字的全部詞典候選, 但不會結合詞組語境自動選擇. 需要語境消歧, 詞組詞典或姓氏讀音時, 請使用姊妹插件 [Pinyin]({{ pinyin_repo_url }})."
+    },
+    {
+      "q": "文檔或舊腳本中的 `pinyin4j.asTone(text)` 為什麼不可用?",
+      "a": "宿主側該方法的名稱是 `pinyin4j.as(text)`; `asTone` 是插件 AIDL 接口中的方法名, 二者行為一致. 請在腳本中使用 `pinyin4j.as(text)`."
+    },
+    {
+      "q": "插件會聯網或申請敏感權限嗎?",
+      "a": "不會. 轉換數據內置於安裝包, 轉換在設備本地完成; 插件清單僅聲明與 AutoJs6 通信所需的插件權限, 不申請網絡, 存儲等任何敏感系統權限."
+    },
+    {
+      "q": "與姊妹插件 Pinyin 如何選擇?",
+      "a": "只需輕量逐字注音或全部候選列表且在意安裝包體積時選擇本插件; 需要多音字語境消歧, 分詞, 詞組詞典或姓氏讀音時選擇 [Pinyin]({{ pinyin_repo_url }}). 兩者互不衝突, 可同時安裝, 詳見下方 `姊妹插件對比`."
+    }
+  ],
+  "h3_security": "權限與安全",
+  "p_security_intro": "插件在設計上盡可能收窄數據面與權限面:",
+  "security_points": [
+    "最小權限: 插件清單僅聲明 AutoJs6 插件權限 (`org.autojs.permission.PLUGIN`), 不申請網絡, 存儲, 相機等任何敏感系統權限.",
+    "本地轉換: 待轉換文本僅經 Binder 在設備內傳遞, 轉換數據全部內置, 全程離線, 數據不出設備.",
+    "簽名與授權: AutoJs6 會校驗插件簽名, 插件需在插件中心授權並啟用後才能被腳本調用; 服務與喚醒入口均受插件權限保護, 第三方應用無法直接調用.",
+    "開源可審計: 插件代碼與文檔生成鏈路全部開源, 轉換能力來自廣泛使用的開源庫 pinyin4j."
+  ],
+  "p_security_permission": "請僅從官方 [Releases]({{ repo_url }}/releases) 頁面或 AutoJs6 插件中心獲取插件安裝包; 來源不明的安裝包即使名稱與版本號相同, 也可能被篡改.",
+  "h3_sibling": "姊妹插件對比",
+  "p_sibling_intro": "AutoJs6 官方提供兩個拼音插件, 各有側重, 可同時安裝",
+  "th_sibling_aspect": "對比項",
+  "th_sibling_impl": "底層實現",
+  "th_sibling_global": "全局對象",
+  "th_sibling_heteronym": "多音字",
+  "th_sibling_segment": "分詞與詞組",
+  "th_sibling_surname": "姓氏模式",
+  "th_sibling_output": "輸出形式",
+  "th_sibling_styles": "風格與格式",
+  "th_sibling_size": "安裝包體積",
+  "th_sibling_performance": "性能特徵",
+  "th_sibling_scenario": "適用場景",
+  "td_sibling_impl_pinyin4j": "經典 Java 庫 `pinyin4j`",
+  "td_sibling_impl_pinyin": "內置字典 + Jieba 分詞",
+  "td_sibling_heteronym_pinyin4j": "`readings` 返回全部候選, 不做語境消歧",
+  "td_sibling_heteronym_pinyin": "支援, 可返回全部候選",
+  "td_sibling_segment_pinyin4j": "不支援, 逐字轉換",
+  "td_sibling_segment_pinyin": "支援 (詞組詞典 + Jieba)",
+  "td_sibling_surname_pinyin4j": "不支援",
+  "td_sibling_surname_pinyin": "支援",
+  "td_sibling_output_pinyin4j": "格式化字符串或按 Unicode 對齊的候選矩陣",
+  "td_sibling_output_pinyin": "二維候選數組 (可 `compact()` 組合) 或緊湊字符串",
+  "td_sibling_styles_pinyin4j": "6 種羅馬化體系; Hanyu 支援 3 種聲調 + 大小寫 + `ü` 形式",
+  "td_sibling_styles_pinyin": "6 種拼音風格",
+  "td_sibling_size_pinyin4j": "376 KiB ([release 實測基線]({{ repo_url }}/blob/master/docs/performance/apk-size-baseline-2026-09-01.md))",
+  "td_sibling_size_pinyin": "5.95 MiB ([full release 實測]({{ pinyin_repo_url }}/blob/master/docs/size/packaging-strategy-2026-09-01.md), 內置字典)",
+  "td_sibling_performance_pinyin4j": "輕量逐字路徑; [JVM/Android 實測基線]({{ repo_url }}/blob/master/docs/performance/conversion-baseline-2026-09-01.md)",
+  "td_sibling_performance_pinyin": "[分詞器實測]({{ pinyin_repo_url }}/blob/master/docs/benchmarks/segmenter-reuse-2026-09-01.md); 詞典, 分詞與多音字能力較重, 性能隨模式變化",
+  "td_sibling_scenario_pinyin4j": "體積與簡單性優先: 快速逐字注音",
+  "td_sibling_scenario_pinyin": "讀音準確性優先: 多音字, 詞組, 人名",
+  "p_sibling_note": "兩個插件互不依賴也互不衝突; 同時安裝後, 腳本可按需分別調用 `pinyin4j` 與 `pinyin`. Pinyin 插件詳見 [AutoJs6-Plugin-Pinyin]({{ pinyin_repo_url }}).",
+  "h3_plugin_interface": "插件接口",
+  "p_plugin_interface": "以下信息面向 AutoJs6 宿主與插件開發者, 宿主通過這些標識發現插件並完成能力協商",
+  "p_contract_service": "`Pinyin4jPluginService` 響應 `{{ discovery_action }}` action (category `{{ discovery_category }}`), 通過 `{{ binder_interface }}` 暴露 4 個方法. `readings` 追加在末尾以保持 transaction 順序, 返回嚴格有界的 JSON 矩陣, 並以整數 capability `pinyin4j.readings.version = 1` 宣告; 舊宿主繼續使用 `of` 與 `asTone`. 非法選項拋出 `IllegalArgumentException`. 服務與 `WakeActivity` 均受 `org.autojs.permission.PLUGIN` 權限保護, 第三方應用無法直接調用.",
+  "h3_roadmap": "開發路線圖",
+  "p_roadmap": "ROADMAP.md 以證據清單記錄里程碑. M3 已在 v1.3.0 完成: Unicode 與聲調邊界, 全讀音矩陣, 六種羅馬化體系, 追加式 AIDL 能力協商, Rhino 與 Node.js 宿主路由以及舊插件 Hanyu 回退均已實現並測試. M4 的依賴風險, 性能, 體積與選型基線保持完成.",
+  "text_link_roadmap": "查看 ROADMAP.md",
+  "h3_release_history": "發行歷史",
+  "h5_for_more_release_history": "更多發行歷史可參閱",
+  "h3_build": "構建",
+  "p_build_intro": "本節面向希望從源碼構建插件的開發者.",
+  "p_build_debug": "構建 debug APK",
+  "p_build_release": "構建 release APK (單一通用包; 在不入庫的 `sign.properties` 中配置簽名後自動簽名)",
+  "p_build_artifacts": "生成已驗證的發布歸檔可運行 `py .python/prepare_release.py`. 腳本會檢查生成文檔, 構建並驗證簽名 universal APK, 校驗版本元數據, 計算 CRC32 與 SHA-256, 並將 APK, `SHA256SUMS.txt` 及英文 `RELEASE_NOTES.md` 原子寫入 `app/releases/v<版本號>`.",
+  "p_build_params": "構建參數集中於 `version.properties`: 最低 SDK {{ android_min_sdk }} (Android {{ min_android_version }}), 目標 SDK {{ android_target_sdk }}, 目前版本 {{ version_name }}.",
+  "h3_resource_layout": "本地化與文檔生成",
+  "p_resource_layout": "`strings.xml` 提供本地化插件描述與錯誤信息, `plugin_instruction.md` 提供宿主插件中心展示的使用說明. README, 更新日誌與使用說明均由 JSON 源生成: 修改 `.readme/` 與 `.changelog/` 下的源文件後運行 `py .python/generate_markdown.py` 重新生成全部產物, 生成產物不手工編輯; 運行 `py .python/generate_markdown.py --check` 可校驗源文件與產物是否同步.",
+  "h3_license": "許可",
+  "p_license": "項目代碼使用 [Mozilla Public License 2.0]({{ license_url }}). 拼音轉換能力來自 [pinyin4j]({{ pinyin4j_official_url }}) 庫 (`{{ pinyin4j_library_coordinates }}`).",
+  "h3_links": "相關連結",
+  "text_link_autojs6_docs_pinyin4j": "AutoJs6 Pinyin4j 文件",
+  "text_link_autojs6": "AutoJs6 項目",
+  "text_link_pinyin_plugin": "姊妹插件 Pinyin",
+  "text_link_pinyin4j_official": "pinyin4j 項目",
+  "text_link_pinyin4j_maven": "pinyin4j Maven 坐標",
+  "instruction_p_what": "Pinyin4j 插件為 AutoJs6 腳本提供逐字的漢字羅馬化. 腳本透過全局模組 `pinyin4j` 把中文轉換為格式可調的拼音字串, 查詢每個字在漢語拼音, 威妥瑪等體系中的全部讀音, 並把數字聲調轉換為聲調符號.",
+  "instruction_h3_start": "開始使用",
+  "instruction_start_steps": [
+    "確認 AutoJs6 插件中心裏本插件已啟用.",
+    "在腳本中運行 `console.log(pinyin4j.of(\"拼音\"))`, 輸出 `pinyin` 即表示插件已可使用. 更多寫法見下文."
+  ],
+  "instruction_h3_script": "在腳本中使用",
+  "instruction_p_script": "`pinyin4j.of` 返回拼音字串, 默認為小寫且不帶聲調; `pinyin4j.as` 把數字聲調轉換為聲調符號:",
+  "instruction_p_script_readings": "`pinyin4j.readings` 返回每個字的全部讀音, `system` 選項可切換羅馬化體系:",
+  "instruction_p_script_java": "在 AutoJs6 6.8.1 或更高版本中, 腳本還可以直接使用原庫 Pinyin4j 的 Java 類:",
+  "instruction_script_notes": [
+    "`of` 的 `tone` 選項決定聲調格式: `WITHOUT_TONE` (默認), `WITH_TONE_NUMBER` 或 `WITH_TONE_MARK`, 也可以簡寫為 `NO`, `NUMBER`, `MARK`.",
+    "`case` 選項決定大小寫, `v` 選項決定 ü 的寫法, `sep` 選項是拼音之間的分隔符; 第二個參數直接傳字串時視為分隔符.",
+    "`readings` 的 `system` 選項可選 `HANYU` (默認), `TONGYONG`, `WADE_GILES`, `YALE` 等.",
+    "Node.js 中使用 `require('autojs6:pinyin4j')` 載入, Bun 中透過 `host.pinyin4j` 使用, 方法相同, 均返回 Promise."
+  ],
+  "instruction_h3_requirements": "運行要求",
+  "instruction_requirements": [
+    "Android {{ min_android_version }} 或更高版本, AutoJs6 6.8.0 或更高版本.",
+    "直接使用 `net.sourceforge.pinyin4j` 中的 Java 類需要 AutoJs6 6.8.1 或更高版本.",
+    "轉換在本機離線完成, 不需要網絡與額外權限."
+  ],
+  "instruction_h3_faq": "常見問題",
+  "instruction_faq": [
+    {
+      "q": "調用 `pinyin4j` 時拋出異常的原因",
+      "a": "AutoJs6 找不到可用的 Pinyin4j 插件時調用會拋出異常, 通常是本插件在插件中心被關閉, 或版本與 AutoJs6 不兼容. 在插件中心啟用或更新本插件後重新運行腳本即可."
+    },
+    {
+      "q": "與 Pinyin 插件的區別",
+      "a": "兩者相互獨立, 可以同時安裝. 本插件提供 `pinyin4j` 模組, 返回拼音字串並支援多種羅馬化體系; Pinyin 插件提供 `pinyin` 模組, 返回逐字的候選讀音, 支援分詞與姓氏, 地名模式."
+    }
+  ],
+  "instruction_p_more": "完整的方法與選項見 [AutoJs6 文檔 > Pinyin4j]({{ docs_pinyin4j_url }}), 其他資訊見 [項目主頁]({{ repo_url }})."
+}
