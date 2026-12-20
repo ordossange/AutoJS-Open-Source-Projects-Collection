@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>StatsKit — démonstration</title>
+<!-- Application AUTONOME : tout ce qu'elle charge est dans ce dossier (lib/ = copies de src/stats-kit.js, src/stats-kit.css et SheetJS 0.20.3,
+     gardées identiques par tests/demo-base.test.js). Ouvrable en ligne ou en double-clic (file://). Aucune donnée n'est envoyée. -->
+<link rel="icon" href="favicon.svg?v=b3a7bef440" type="image/svg+xml">
+<link rel="stylesheet" href="lib/stats-kit.css?v=9ee111d54d">
+<link rel="stylesheet" href="app.css?v=ddf4f1c130">
+</head>
+<body>
+<header class="bandeau">
+  <div class="bandeau-interieur">
+    <div class="marque"><span class="marque-icone" aria-hidden="true"><i></i><i></i><i></i></span>
+      <strong>StatsKit</strong><small id="version"></small></div>
+    <div class="fichiers" role="group" aria-label="Importer ou exporter des données">
+      <button type="button" id="btnImport" class="bouton plein" title="Importer un fichier CSV ou un classeur Excel"><span aria-hidden="true">↑</span> Importer</button>
+      <input type="file" id="fichier" accept=".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.ods" hidden>
+      <button type="button" id="btnXlsx" class="bouton" title="Exporter le jeu courant en classeur Excel : données, tuiles, sélecteurs, colonnes dérivées, libellés et couleurs (réimportable)"><span aria-hidden="true">↓</span> Exporter</button>
+    </div>
+    <button type="button" id="btnTheme" class="bouton theme" aria-label="Thème sombre" aria-pressed="false" title="Changer de thème">
+      <span class="theme-icone" aria-hidden="true"></span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="intro" aria-labelledby="titrePage">
+    <div class="intro-texte">
+      <h1 id="titrePage">Explorer les données</h1>
+      <p id="description"></p>
+    </div>
+    <div class="intro-jeu">
+      <label class="jeu" for="selJeu">Jeu de données</label>
+      <div class="jeu-ligne">
+        <select id="selJeu"></select>
+        <button id="btnMenuJeu" type="button" class="jeu-btn jeu-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="menuJeu"
+          aria-label="Actions sur le jeu de données" title="Renommer ou supprimer ce jeu de données">⋯</button>
+        <div id="menuJeu" class="menu-jeu" role="menu" aria-label="Jeu de données" hidden>
+          <button type="button" role="menuitem" id="mRenommer" tabindex="-1">✎ Renommer…</button>
+          <button type="button" role="menuitem" id="mSupprimer" tabindex="-1" class="danger">🗑 Supprimer…</button>
+          <button type="button" role="menuitem" id="mRetablir" tabindex="-1" hidden>↺ Rétablir les jeux de démonstration</button>
+        </div>
+      </div>
+      <form id="formNom" class="jeu-ligne" hidden>
+        <input id="nomJeu" maxlength="80" autocomplete="off" aria-label="Nouveau nom du jeu de données">
+        <button type="submit" class="jeu-btn">OK</button>
+        <button id="nomAnnuler" type="button" class="jeu-btn">Annuler</button>
+      </form>
+      <p id="resume" class="resume"></p>
+    </div>
+  </section>
+  <p id="message" class="message" role="status" hidden></p>
+  <details id="propositions" class="propositions" hidden>
+    <summary><span aria-hidden="true">💡</span> <span id="propTitre"></span></summary>
+    <div class="prop-corps">
+      <p class="prop-aide">Détectés d’après les colonnes : à accepter tous ou au choix, modifiables ensuite (onglet Tableau : colonnes dérivées,
+        « Libellés et couleurs » ; sélecteurs).</p>
+      <ul id="propListe" class="prop-liste"></ul>
+      <div class="prop-pied"><button type="button" id="propOk" class="bouton plein">Appliquer</button>
+        <button type="button" id="propIgnorer" class="bouton clair">Ne plus proposer</button></div>
+    </div>
+  </details>
+
+  <div class="filtres">
+    <span id="titreFiltres" class="filtres-titre">Filtres</span>
+    <div id="selecteurs" class="selecteurs" role="group" aria-labelledby="titreFiltres"></div>
+  </div>
+  <div class="onglets" id="ongletsPage" role="tablist" aria-label="Affichage">
+    <button type="button" role="tab" id="tGraphes" data-onglet="graphes" aria-controls="pGraphes" aria-selected="true">Graphiques</button>
+    <button type="button" role="tab" id="tTableau" data-onglet="tableau" aria-controls="pTableau" aria-selected="false" tabindex="-1">Tableau</button>
+  </div>
+
+  <section id="pGraphes" role="tabpanel" aria-labelledby="tGraphes">
+    <div class="outils">
+      <div class="outils-affichage">
+        <div class="choix" id="choixCols" role="group" aria-label="Colonnes">
+          <span>Colonnes</span><button type="button" data-cols="1" aria-pressed="false">1</button><button type="button" data-cols="2" aria-pressed="true" class="actif">2</button><button type="button" data-cols="3" aria-pressed="false">3</button>
+        </div>
+        <label class="choix-palette" title="Palette de tous les graphiques (une tuile peut avoir la sienne)">Palette <select id="selPalette"></select><span class="apercu" id="apercuPalette" aria-hidden="true"></span></label>
+        <label class="choix-dico" id="lblDico" hidden title="Cochée : les couleurs réglées dans « Libellés et couleurs » (ex. Hommes / Femmes) sont gardées, la palette colore le reste. Décochée : la palette remplace toutes les couleurs."><input type="checkbox" id="chkDico" checked> Couleurs des libellés</label>
+      </div>
+      <div class="outils-actions">
+        <div class="menu-ajout">
+          <button type="button" id="btnAjout" class="bouton plein" aria-haspopup="menu" aria-expanded="false" aria-controls="menuAjout"
+            title="Ajouter une tuile : un indicateur (KPI) ou un graphique"><span aria-hidden="true">+</span> Ajouter une tuile <span aria-hidden="true" class="chevron">▾</span></button>
+          <div id="menuAjout" class="menu-jeu" role="menu" aria-label="Ajouter une tuile" hidden>
+            <button type="button" role="menuitem" id="mAjoutKpi" tabindex="-1"><b><span aria-hidden="true">🔢</span> Indicateur (KPI)</b><span class="menu-aide">une valeur : sa mesure, son libellé, son format</span></button>
+            <button type="button" role="menuitem" id="mAjoutTuile" tabindex="-1"><b><span aria-hidden="true">📊</span> Graphique</b><span class="menu-aide">barres, courbes, carte, Gantt… : axes, séries, mesures</span></button>
+          </div>
+        </div>
+        <button type="button" id="btnAuto" class="bouton discret" title="Remplacer les tuiles par celles proposées d'après les colonnes du jeu">Tuiles automatiques</button>
+        <button type="button" id="btnOrigine" class="bouton discret" hidden title="Effacer les modifications gardées dans ce navigateur et revenir aux tuiles d'origine du jeu">Tuiles d'origine</button>
+      </div>
+    </div>
+    <div class="grille" id="grille" data-cols="2"></div>
+
+  </section>
+
+  <section id="pTableau" role="tabpanel" aria-labelledby="tTableau" hidden>
+    <div id="ongletsTableaux" class="onglets sous-onglets onglets-tableaux" role="tablist" aria-label="Tableaux de données du tableau de bord" hidden></div>
+    <p id="tableauAutre" class="tableau-autre" hidden><span id="tableauAutreTexte"></span>
+      <button type="button" id="btnOuvrirTableau" class="bouton clair petit" title="Afficher ce jeu dans la page (ses tuiles, ses réglages)">Ouvrir ce jeu</button></p>
+    <!-- Un onglet par outil : les données d'abord, puis les réglages du jeu (pastilles qui défilent sur mobile, collées en haut) -->
+    <div id="outilsOnglets" class="outils-onglets" role="tablist" aria-label="Données et réglages du jeu">
+      <button type="button" role="tab" id="oDonnees" data-outil="donnees" aria-controls="opDonnees" aria-selected="true">Données <span class="nb" id="nbDonnees"></span></button>
+      <button type="button" role="tab" id="oDerivees" data-outil="derivees" aria-controls="opDerivees" aria-selected="false" tabindex="-1">Colonnes dérivées <span class="nb" id="nbDerivees"></span></button>
+      <button type="button" role="tab" id="oLibelles" data-outil="libelles" aria-controls="opLibelles" aria-selected="false" tabindex="-1">Libellés et couleurs <span class="nb" id="nbLibelles"></span></button>
+      <button type="button" role="tab" id="oColonnes" data-outil="colonnes" aria-controls="opColonnes" aria-selected="false" tabindex="-1">Colonnes <span class="nb" id="nbColonnes"></span></button>
+      <button type="button" role="tab" id="oQualite" data-outil="qualite" aria-controls="opQualite" aria-selected="false" tabindex="-1">Qualité <span class="nb" id="nbQualite"></span></button>
+    </div>
+    <div id="opDonnees" class="outil-panneau" role="tabpanel" aria-labelledby="oDonnees">
+      <p id="qualiteFiltre" class="qualite-filtre" role="status" hidden></p>
+      <div id="tableau"></div>
+    </div>
+    <div id="opDerivees" class="outil-panneau" role="tabpanel" aria-labelledby="oDerivees" hidden>
+      <div class="outil-tete"><h2>Colonnes dérivées</h2>
+        <button type="button" id="btnDerivee" class="bouton plein"><span aria-hidden="true">+</span> Ajouter</button></div>
+      <p class="outil-aide">Colonnes calculées sur chaque ligne (tranches d’âge, année d’une date, continent d’un pays…), utilisables dans les tuiles et les sélecteurs.</p>
+      <ul id="listeDerivees" class="outil-liste" aria-label="Colonnes dérivées"></ul>
+    </div>
+    <div id="opLibelles" class="outil-panneau" role="tabpanel" aria-labelledby="oLibelles" hidden>
+      <div class="outil-tete"><h2>Libellés et couleurs</h2>
+        <button type="button" id="btnChamps" class="bouton clair" title="Nom affiché, libellés, couleurs et ordre des valeurs d’une colonne, pour toutes les tuiles">Régler une colonne…</button></div>
+      <p class="outil-aide">Réglés une fois pour tout le jeu : les tuiles, les sélecteurs et les infobulles les utilisent. Choisir une colonne (● déjà réglée) :</p>
+      <ul id="listeChamps" class="outil-pastilles" aria-label="Colonnes du jeu (libellés et couleurs)"></ul>
+    </div>
+    <div id="opColonnes" class="outil-panneau" role="tabpanel" aria-labelledby="oColonnes" hidden>
+      <div class="outil-tete"><h2>Colonnes</h2>
+        <button type="button" id="btnColonnes" class="bouton clair" title="Retirer du jeu les colonnes inutiles (ou les remettre)"><span aria-hidden="true">☰</span> Choisir les colonnes…</button></div>
+      <p class="outil-aide" id="colResume"></p>
+      <ul id="listeRetirees" class="outil-liste retirees" aria-label="Colonnes retirées" hidden></ul>
+    </div>
+    <div id="opQualite" class="outil-panneau" role="tabpanel" aria-labelledby="oQualite" hidden>
+      <details id="qualite" class="qualite" open>
+        <summary><span aria-hidden="true">🩺</span> <span id="qualiteTitre">Qualité des données</span></summary>
+        <ul id="qualiteListe" class="qualite-liste"></ul>
+      </details>
+    </div>
+  </section>
+</main>
+
+<!-- Fenêtre « Ajouter / Modifier une tuile » (graphique ou indicateur KPI) : formulaire (réglages courants) ou JSON (tous les réglages : libellés, couleurs, tranches, infobulle…) -->
+<div id="menuTuile" class="menu-tuile" role="menu" hidden></div>
+<!-- Plein écran d'une tuile (menu ⋯) : calque fixe, pas un <dialog> modal (sa couche supérieure cacherait l'infobulle de StatsKit) -->
+<div id="plein" class="plein-ecran" role="dialog" aria-modal="true" hidden>
+  <div class="plein-barre"><button type="button" id="pleinFermer" class="bouton clair">✕ Fermer</button></div>
+  <div class="plein-corps"><div class="carte plein-carte"><div class="bloc" id="pleinBloc"></div></div></div>
+</div>
+<dialog id="dlgTuile" aria-labelledby="dlgTitre">
+  <form id="formTuile" method="dialog">
+    <div class="dlg-tete"><h2 id="dlgTitre">➕ Ajouter une tuile</h2>
+      <button type="button" id="btnJson" class="bouton clair petit" aria-pressed="false" aria-controls="pJson" title="Afficher la configuration JSON (réglages avancés : libellés, couleurs une à une, tranches, infobulle…)">{ } JSON</button>
+      <button type="button" class="icone" id="dlgFermer" aria-label="Fermer sans enregistrer">✕</button></div>
+    <div class="dlg-corps">
+    <div class="dlg-form">
+    <label class="f-jeu">Données <select id="fJeu" title="Jeu de données lu par la tuile : celui de la page, ou un autre (tuiles de plusieurs jeux dans un même tableau de bord)"></select></label>
+    <div id="pForm">
+      <div class="onglets sous-onglets" id="ongletsForm" role="tablist" aria-label="Réglages de la tuile">
+        <button type="button" role="tab" id="tDonnees" data-sous="donnees" aria-controls="sDonnees" aria-selected="true">Données</button>
+        <button type="button" role="tab" id="tApparence" data-sous="apparence" aria-controls="sApparence" aria-selected="false" tabindex="-1">Apparence</button>
+        <button type="button" role="tab" id="tDetail" data-sous="detail" aria-controls="sDetail" aria-selected="false" tabindex="-1">Détail au clic</button>
+      </div>
+      <div id="sDonnees" role="tabpanel" aria-labelledby="tDonnees" class="champs">
+        <label>Titre <input id="fTitre" type="text" placeholder="(nom de la colonne)"></label>
+        <label>Sous-titre <input id="fSousTitre" type="text" placeholder="(aucun)"></label>
+        <label>Type <select id="fType"></select></label>
+        <label><span id="lblDim">Dimension</span> <select id="fDim"></select></label>
+        <label data-champ="serie"><span id="lblSerie">Série</span> <select id="fSerie"></select></label>
+        <label data-champ="mesure" class="si-mesure">Mesure <select id="fMesure">
+          <option value="compte">Nombre de lignes</option><option value="somme">Somme</option><option value="moyenne">Moyenne</option>
+          <option value="mediane">Médiane</option><option value="distinct">Valeurs distinctes</option><option value="part">Part d’une valeur (%)</option>
+          <option value="min">Minimum</option><option value="max">Maximum</option></select></label>
+        <label data-champ="mesure" class="si-mesure">… sur la colonne <select id="fChamp"></select></label>
+        <label data-champ="mesure" class="si-mesure">Unité (après la valeur) <input id="fUnite" type="text" placeholder="(ex. ans, personnes, €)"></label>
+        <label data-champ="mesure" class="si-mesure si-part">Valeur comptée (part) <input id="fValeur" type="text" placeholder="(ex. Web)"></label>
+        <label data-champ="top" class="si-top">Premières valeurs (top N) <input id="fTop" type="number" min="1" max="200" step="1" placeholder="auto"></label>
+        <label data-champ="table" hidden>2ᵉ dimension (facultative) <select id="fDim2"></select></label>
+        <label data-champ="format" hidden>Décimales <input id="fDecimales" type="number" min="0" max="6" step="1" placeholder="auto"></label>
+        <label data-champ="format" hidden>Suffixe <input id="fSuffixe" type="text" placeholder="(ex. « % », « ans »)"></label>
+        <label data-champ="jauge" hidden>Minimum <input id="fJMin" type="number" step="any" placeholder="0"></label>
+        <label data-champ="jauge" hidden>Maximum <input id="fJMax" type="number" step="any" placeholder="auto (100 pour une part)"></label>
+        <label data-champ="jauge" hidden>… ou maximum calculé (potentiel) <select id="fJMaxChamp"></select></label>
+        <label data-champ="jauge" hidden class="case"><input id="fJPct" type="checkbox"> Afficher le % du maximum</label>
+        <label data-champ="jauge" hidden>Texte après le % <input id="fJPctTxt" type="text" placeholder="(ex. réalisé)"></label>
+        <label data-champ="jauge" hidden>Objectif (trait) <input id="fJCible" type="number" step="any" placeholder="(aucun)"></label>
+        <label data-champ="jauge" hidden>Seuils des couleurs <input id="fJSeuils" type="text" placeholder="(ex. 30 ; 45 ou 50 % ; 80 %)"></label>
+        <label data-champ="jauge" hidden>Couleurs des zones <select id="fJSens"><option value="">Aucune (couleur du graphique)</option><option value="haut">Rouge → vert (plus haut = mieux)</option><option value="bas">Vert → rouge (plus bas = mieux)</option></select></label>
+        <fieldset class="infobulle indicateurs" id="fAutres" data-champ="table" hidden><legend>Autres mesures de la table (une colonne chacune)</legend>
+          <div class="info-lignes"></div>
+          <button type="button" class="bouton" data-indic-ajout>＋ Ajouter une mesure</button></fieldset>
+        <label>Filtre : ne garder que <select id="fFiltreChamp"></select></label>
+        <label class="si-filtre">… égale à <select id="fFiltreVal"></select></label>
+        <fieldset class="infobulle vars-matrice" id="fVars" data-champ="matrice" hidden><legend>Colonnes de la matrice (2 à 6 nombres)</legend><div class="vars-liste"></div></fieldset>
+        <label data-champ="xy" hidden>Axe x (nombre) <select id="fX"></select></label>
+        <label data-champ="xy" hidden>Titre de l’axe x <input id="fXLib" type="text" placeholder="(automatique : nom de la colonne)"></label>
+        <label data-champ="xy" hidden>Axe y (nombre) <select id="fY"></select></label>
+        <label data-champ="xy" hidden>Titre de l’axe y <input id="fYLib" type="text" placeholder="(automatique : nom de la colonne)"></label>
+        <label data-champ="taille" hidden>Taille des bulles <select id="fTaille"></select></label>
+        <label data-champ="taille" hidden>Nom de la taille (infobulle) <input id="fTailleLib" type="text" placeholder="(automatique : nom de la colonne)"></label>
+        <label data-champ="etiquette" class="si-etiq" hidden><span id="lblEtiq">Nom de chaque point</span> <select id="fEtiq"></select></label>
+        <label data-champ="dates" hidden>Début (date) <select id="fDebut"></select></label>
+        <label data-champ="dates" hidden>Fin (date) <select id="fFin"></select></label>
+        <label data-champ="dates" hidden>Avancement (%) <select id="fAvance"></select></label>
+        <label data-champ="dates" class="case" hidden><input id="fAuj" type="checkbox"> Trait « aujourd’hui »</label>
+        <label data-champ="carte" hidden>Fond de carte <select id="fFond"></select></label>
+        <label data-champ="carte" hidden>Relier aux zones par <select id="fCleFond"></select></label>
+        <label data-champ="carte" class="si-points" hidden>Latitude <select id="fLat"></select></label>
+        <label data-champ="carte" class="si-points" hidden>Longitude <select id="fLon"></select></label>
+        <label data-champ="carte" class="si-points" hidden>Nom de la taille (infobulle) <input id="fLibTaille" type="text" placeholder="(automatique : la mesure)"></label>
+        <label data-champ="ligne" hidden>Nom des barres (légende) <input id="fLibBarres" type="text" placeholder="(automatique : la mesure)"></label>
+        <label data-champ="ligne" hidden>Ligne : mesure <select id="fMesureL">
+          <option value="compte">Nombre de lignes</option><option value="somme">Somme</option><option value="moyenne">Moyenne</option>
+          <option value="mediane">Médiane</option><option value="distinct">Valeurs distinctes</option></select></label>
+        <label data-champ="ligne" hidden>… sur la colonne <select id="fChampL"></select></label>
+        <label data-champ="ligne" hidden>Nom de la ligne (légende) <input id="fLibLigne" type="text" placeholder="(automatique : la mesure de la ligne)"></label>
+        <p class="aide">Barres : une valeur par catégorie (texte ou tranche), triées par valeur. Histogramme : la distribution d'une colonne numérique (âge, montant…) en intervalles de même largeur, tous affichés dans l'ordre, barres jointives. Barres empilées 100 % : la répartition de la série dans chaque catégorie ; Barres en % : la part de chaque catégorie dans le total. Une colonne numérique avec beaucoup de valeurs est découpée en tranches. Lignes, aires et barres + ligne : la dimension est l’axe horizontal (mois, années…) ; une série trace une courbe (ou une couche d’aire) par valeur. Nuage : un point par ligne, la dimension colore les points. Heatmap : un tableau croisé coloré (dimension en lignes, « Colonnes » en colonnes, couleur = mesure). Bulles : un nuage dont la surface suit une 3ᵉ colonne, ou une bulle par catégorie de la dimension (moyennes de x et y, taille = mesure). Carte : zones colorées selon la mesure (la dimension contient les codes des zones : pays ISO3, province, région) ou bulles placées par latitude / longitude. Table : une ligne par valeur de la dimension (et de la 2ᵉ dimension), une colonne par mesure, une ligne de total ; un clic sur un en-tête trie. Tableau croisé : la dimension en lignes, « Colonnes » en colonnes, la mesure dans chaque case, totaux de ligne et de colonne. Jauge : une valeur (la mesure sur toutes les lignes) entre un minimum et un maximum ; seuils : à partir de ces valeurs, la couleur change.</p>
+      </div>
+      <div id="sApparence" role="tabpanel" aria-labelledby="tApparence" class="champs" hidden>
+        <label data-champ="orientation">Orientation <select id="fOrient">
+          <option value="">Par défaut (barres horizontales, histogramme vertical)</option><option value="horizontale">Horizontale</option><option value="verticale">Verticale</option></select></label>
+        <label>Palette <select id="fPalette"></select><span class="apercu" id="apercuFPalette" aria-hidden="true"></span></label>
+        <label>Couleur <select id="fCouleurMode"><option value="">Celles de la palette</option><option value="unique">Une couleur unique</option></select></label>
+        <label class="si-couleur">… choisie <input id="fCouleur" type="color" value="#1a237e"></label>
+        <label>Format des valeurs <select id="fFormat"><option value="">Nombre (automatique)</option><option value="entier">Entier</option><option value="decimal">1 décimale</option><option value="euros">Euros</option></select></label>
+        <label>Largeur <select id="fLarge"><option value="">Automatique (selon le type)</option><option value="pleine">Pleine largeur</option><option value="demi">Une colonne</option></select></label>
+        <label data-champ="carte" hidden>Cadrage <select id="fCadrage"><option value="">Sur les données</option><option value="fond">Tout le fond</option></select></label>
+        <details id="fAxesOptions" hidden>
+          <summary>Réglages des axes</summary>
+          <div class="champs" id="fAxes"></div>
+          <p class="aide">Borne vide : échelle automatique. Les bornes utilisent les valeurs d’origine, avant conversion en pourcentage.</p>
+        </details>
+        <fieldset class="infobulle" id="fInfo"><legend>Infobulle : mesures ajoutées (sous la valeur de chaque élément survolé)</legend>
+          <div class="info-lignes"></div>
+          <button type="button" class="bouton" data-info-ajout>＋ Ajouter une mesure à l’infobulle</button></fieldset>
+        <p class="aide">Orientation : horizontale (libellés longs lisibles) ou verticale (barres, barres empilées, barres en %, histogramme). Palette : celle de la page, ou une palette propre à la tuile ; une palette choisie remplace les couleurs fixées dans la tuile (séries, catégories). Infobulle : des mesures calculées sur les lignes de l’élément survolé (ex. « PIB / hab. moyen : {n} € » ; {n} = la valeur). Libellés, couleurs une à une, tranches, hauteur : dans le JSON (bouton « { } JSON » en haut de la fenêtre).</p>
+      </div>
+      <div id="sDetail" role="tabpanel" aria-labelledby="tDetail" class="champs" hidden>
+        <label data-champ="detail">Détail au clic <select id="fDetail"></select></label>
+        <label data-champ="detail">Graphique du détail <select id="fDetailType">
+          <option value="auto">Automatique (d’après les données)</option><option value="barres">Barres</option><option value="treemap">Treemap</option>
+          <option value="donut">Anneau</option><option value="barres100">Barres en %</option><option value="histogramme">Histogramme</option><option value="lignes">Lignes</option></select></label>
+        <label data-champ="detail" class="si-detail">Titre du détail <input id="fDetTitre" type="text" placeholder="(automatique : « par » + la colonne)"></label>
+        <label data-champ="detail" class="si-detail">Mesure du détail <select id="fDetMesure">
+          <option value="">Celle de la tuile</option><option value="compte">Nombre de lignes</option><option value="somme">Somme</option><option value="moyenne">Moyenne</option>
+          <option value="mediane">Médiane</option><option value="distinct">Valeurs distinctes</option></select></label>
+        <label data-champ="detail" class="si-detail" id="lblDetChamp">… sur la colonne <select id="fDetChamp"></select></label>
+        <p class="aide" data-sans-champ="detail" hidden>Un nuage de points n'a pas de détail au clic (un point = une ligne).</p>
+        <p class="aide" data-champ="detail">Le détail au clic répartit la valeur cliquée (même mesure) par la colonne choisie, sur les lignes de l'élément cliqué ; titre et mesure du détail : automatiques (« par » + la colonne ; la mesure de la tuile), ou choisis ; son graphique est choisi, ou automatique d'après les données : lignes pour des dates ou des mois, histogramme pour une colonne numérique, barres pour une moyenne ou des valeurs négatives, sinon anneau (≤ 5 valeurs), treemap (≤ 25) ou barres. Sankey : la colonne du détail devient son 3ᵉ niveau.</p>
+      </div>
+    </div>
+    <div id="pFormKpi" class="champs" hidden>
+      <label>Titre <input id="kTitre" type="text" placeholder="(ex. Âge moyen)"></label>
+      <label hidden>Libellé du 1ᵉʳ indicateur <input id="kLibelle" type="text" placeholder="(le titre)"></label>
+      <label>Mesure <select id="kMesure">
+        <option value="compte">Nombre de lignes</option><option value="somme">Somme</option><option value="moyenne">Moyenne</option>
+        <option value="mediane">Médiane</option><option value="distinct">Valeurs distinctes</option><option value="part">Part d'une valeur (%)</option>
+        <option value="min">Minimum</option><option value="max">Maximum</option></select></label>
+      <label>… de la colonne <select id="kChamp"></select></label>
+      <label>Valeur (pour une part) <input id="kValeur" type="text" placeholder="(ex. M)"></label>
+      <label>Compter une fois par <select id="kDistinct"></select></label>
+      <label>Un chiffre par <select id="kDim"></select></label>
+      <label>… les N plus grands <input id="kTop" type="number" min="1" max="50" step="1" placeholder="tous"></label>
+      <label>Ne garder que les lignes où <select id="kFiltreChamp"></select></label>
+      <label>… est égal à <select id="kFiltreVal"></select></label>
+      <label>Décimales <input id="kDecimales" type="number" min="0" max="4" step="1" placeholder="auto"></label>
+      <label>Suffixe <input id="kSuffixe" type="text" placeholder="(ex. « ans », « % »)"></label>
+      <label>Couleur <select id="kCouleurMode"><option value="">Par défaut</option><option value="unique">Choisie</option></select></label>
+      <label class="si-kcouleur">… couleur <input id="kCouleur" type="color" value="#1a237e"></label>
+      <label class="case"><input id="kChiffreCouleur" type="checkbox"> Chiffre en couleur</label>
+      <label>Format <select id="kFormat"><option value="">nombre</option><option value="euros">euros</option><option value="entier">entier</option><option value="decimal">1 décimale</option></select></label>
+      <label>Libellé <select id="kPosLibelle"><option value="">par défaut</option><option value="dessus">au-dessus du chiffre</option><option value="dessous">en dessous du chiffre</option></select></label>
+      <label title="Calculés sur les lignes de la tuile : {moyenne}, {mediane}, {min}, {max}, {somme} de la colonne, {n} nombre de valeurs, {lignes} nombre de lignes">Texte sous le chiffre
+        <input id="kSousTexte" type="text" autocomplete="off" placeholder="ex. médiane {mediane} · {n} ménages"></label>
+      <label>Mini-courbe par <select id="kTendance"></select></label>
+      <label class="case"><input id="kTendCumul" type="checkbox"> … cumulée</label>
+      <label>… en <select id="kTendForme"><option value="">courbe (évolution)</option><option value="barres">barres (une par valeur)</option></select></label>
+      <label>… repère <input id="kTendEtiquette" type="text" placeholder="ex. Par enquête"></label>
+      <fieldset class="infobulle indicateurs" id="kAutres"><legend>Autres indicateurs de la tuile (côte à côte, chacun son libellé)</legend>
+          <div class="info-lignes"></div>
+          <button type="button" class="bouton" data-indic-ajout>＋ Ajouter un indicateur</button></fieldset>
+      <fieldset class="infobulle" id="kInfo"><legend>Infobulle : mesures ajoutées (au survol du KPI)</legend>
+          <div class="info-lignes"></div>
+          <button type="button" class="bouton" data-info-ajout>＋ Ajouter une mesure à l’infobulle</button></fieldset>
+      <p class="aide">« Compter une fois par » : une moyenne calculée une seule fois par valeur de cette colonne (ex. la taille moyenne des ménages, une fois par ménage).
+        « Un chiffre par » : sans colonne, un seul chiffre ; avec une colonne, un chiffre par valeur (ex. le chiffre d'affaires de chaque canal).</p>
+    </div>
+    </div>
+    <div id="pJson" class="dlg-json" hidden>
+      <div class="json-tete"><label for="fJson">JSON <span>(en direct, modifiable)</span></label><span id="jsonEtat" class="json-etat" role="status"></span></div>
+      <textarea id="fJson" spellcheck="false"></textarea>
+      <p class="aide">Le formulaire et le JSON restent synchronisés : une modification du formulaire réécrit le JSON ; un JSON valide met le formulaire à jour (les réglages avancés sont gardés). Format décrit en tête de <code>js/spec.js</code>.</p>
+    </div>
+    </div>
+    <p id="dlgErreur" class="erreur" role="alert" hidden></p>
+    <div class="dlg-pied"><button type="button" id="fAnnuler" class="bouton clair">Annuler</button>
+      <button type="submit" id="fValider" class="bouton plein" value="ok">Ajouter</button></div>
+  </form>
+</dialog>
+<!-- Confirmation d’une suppression (tuile, jeu) -->
+<dialog id="dlgConfirmer" class="dlg-confirmer" aria-labelledby="confTitre" aria-describedby="confTexte">
+  <form method="dialog">
+    <h2 id="confTitre">Supprimer ?</h2>
+    <p id="confTexte"></p>
+    <div class="dlg-pied"><button type="submit" value="non" id="confNon" class="bouton clair">Annuler</button>
+      <button type="submit" value="oui" id="confOk" class="bouton plein danger">Supprimer</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgDerivee" class="dlg-confirmer dlg-derivee" aria-labelledby="derTitre" aria-describedby="derAide">
+  <form method="dialog">
+    <h2 id="derTitre">Créer une colonne dérivée</h2>
+    <p id="derAide">Une nouvelle colonne calculée sur chaque ligne : l’année ou le trimestre d’une date (« 2025-03 »), des tranches d’une
+      colonne de nombres (âges : « 0 – 14 ans », « 15 – 24 ans »…), le nom, le sous-continent et le continent d’un code pays (« BEL »),
+      ou les jours entre deux dates (time to do : début de la période → date de réalisation).
+      Elle sert ensuite dans les tuiles (graphiques et KPI), les sélecteurs et les hiérarchies, et elle est gardée avec la configuration.</p>
+    <div class="champs der-champs">
+      <label>À partir de <select id="derSource"></select></label>
+      <label>Calcul <select id="derCalcul"></select></label>
+      <div id="derTranches" class="der-tranches" hidden>
+        <label>Bornes (début de chaque tranche, sauf la première) <input id="derBornes" type="text" autocomplete="off" spellcheck="false" placeholder="15 ; 25 ; 35 ; 45"></label>
+        <label>Unité (facultatif) <input id="derUnite" type="text" autocomplete="off" maxlength="20" placeholder="ans"></label>
+      </div>
+      <div id="derJours" class="der-tranches" hidden>
+        <label>Date de début (les jours sont comptés depuis cette date) <select id="derDebut"></select></label>
+      </div>
+      <label>Nom de la colonne <input id="derNom" type="text" autocomplete="off" spellcheck="false" maxlength="40"></label>
+    </div>
+    <div id="derEtat" class="hier-etat" role="status" aria-live="polite"></div>
+    <div class="dlg-pied"><button type="submit" value="non" class="bouton clair">Annuler</button>
+      <button type="submit" value="oui" id="derOk" class="bouton plein">Créer</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgFeuilles" class="dlg-confirmer dlg-colonnes" aria-labelledby="feuTitre" aria-describedby="feuAide">
+  <form method="dialog">
+    <h2 id="feuTitre">Feuilles à importer</h2>
+    <p id="feuAide">Ce classeur contient plusieurs feuilles de données. Cochez celles à importer.</p>
+    <div class="col-outils"><button type="button" class="lien" id="feuTout">Tout cocher</button> <button type="button" class="lien" id="feuAucune">Tout décocher</button></div>
+    <ul id="feuListe" class="col-liste"></ul>
+    <fieldset id="feuMode" class="feu-mode" disabled>
+      <legend>Plusieurs feuilles</legend>
+      <label><input type="radio" name="feuMode" value="separes" checked> Un jeu par feuille</label>
+      <label><input type="radio" name="feuMode" value="reunir"> Réunir dans un seul jeu (colonne « feuille » ajoutée)</label>
+    </fieldset>
+    <div id="feuEtat" class="hier-etat" role="status" aria-live="polite"></div>
+    <div class="dlg-pied"><button type="submit" value="non" class="bouton clair">Annuler</button>
+      <button type="submit" value="oui" id="feuOk" class="bouton plein">Importer</button></div>
+  </form>
+</dialog>
+<dialog id="dlgColonnes" class="dlg-confirmer dlg-colonnes" aria-labelledby="colTitre" aria-describedby="colAide">
+  <form method="dialog">
+    <h2 id="colTitre">Colonnes du jeu</h2>
+    <p id="colAide">Décochez les colonnes à retirer : elles quittent le tableau, les formulaires, les sélecteurs et l’export. Une colonne
+      utilisée par une tuile, un sélecteur ou une colonne dérivée ne peut pas être retirée. Les colonnes retirées se remettent ici.</p>
+    <div class="col-outils"><input id="colCherche" type="search" placeholder="Rechercher une colonne…" aria-label="Rechercher une colonne" autocomplete="off">
+      <button type="button" class="lien" id="colTout">Tout cocher</button> <button type="button" class="lien" id="colVides">Décocher les colonnes vides</button></div>
+    <ul id="colListe" class="col-liste"></ul>
+    <div id="colEtat" class="hier-etat" role="status" aria-live="polite"></div>
+    <div class="dlg-pied"><button type="submit" value="non" class="bouton clair">Annuler</button>
+      <button type="submit" value="oui" id="colOk" class="bouton plein">Appliquer</button></div>
+  </form>
+</dialog>
+<dialog id="dlgChamp" class="dlg-confirmer dlg-champ" aria-labelledby="chTitre" aria-describedby="chAide">
+  <form method="dialog">
+    <h2 id="chTitre">Libellés et couleurs d’une colonne</h2>
+    <p id="chAide">Réglés une fois pour tout le jeu : les tuiles, les sélecteurs et les infobulles les utilisent (une tuile peut encore
+      remplacer un libellé ou une couleur). Les données gardent leurs valeurs.</p>
+    <div class="champs der-champs">
+      <label>Colonne <select id="chColonne"></select></label>
+      <label>Nom affiché <input id="chNom" type="text" autocomplete="off" maxlength="60"></label>
+    </div>
+    <div class="ch-palettes" role="group" aria-label="Couleurs en un clic">
+      <button type="button" class="ch-pal" data-pal="statbel" title="Couleurs des enquêtes Statbel, dans l’ordre des effectifs"><i aria-hidden="true"></i>Statbel</button>
+      <button type="button" class="ch-pal" data-pal="page" title="Palette choisie pour la page (StatsKit par défaut), dans l’ordre des effectifs"><i aria-hidden="true"></i>Palette de la page</button>
+      <button type="button" class="ch-pal" data-pal="aucune" title="Retirer toutes les couleurs imposées">✕ Sans couleur</button>
+    </div>
+    <div class="ch-apercu" id="chApercu" aria-hidden="true"></div>
+    <div class="ch-options"><label class="ch-case"><input type="checkbox" id="chOrdre"> Imposer l’ordre (↑ ↓)</label>
+      <button type="button" class="lien" id="chTri">Trier par effectif</button>
+      <button type="button" class="lien" id="chPays" hidden>Remplir avec les noms des pays</button></div>
+    <ul id="chValeurs" class="ch-valeurs"></ul>
+    <div id="chEtat" class="hier-etat" role="status" aria-live="polite"></div>
+    <div class="dlg-pied"><button type="button" id="chEffacer" class="bouton clair">Effacer les réglages</button>
+      <button type="submit" value="non" class="bouton clair">Annuler</button>
+      <button type="submit" value="oui" id="chOk" class="bouton plein">Enregistrer</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgHier" class="dlg-confirmer dlg-hier" aria-labelledby="hierTitre" aria-describedby="hierAide">
+  <form method="dialog">
+    <h2 id="hierTitre">Créer une hiérarchie</h2>
+    <p id="hierAide">Choisissez une colonne par niveau, du plus large au plus détaillé (ex. continent › pays, région › province › commune).
+      Dans le sélecteur, cocher un niveau retient tout ce qu’il contient.</p>
+    <p id="hierSugg" class="hier-sugg"></p>
+    <ol id="hierNiveaux" class="hier-niveaux"></ol>
+    <div class="hier-outils"><button type="button" class="lien" id="hierPlus">＋ Ajouter un niveau</button>
+      <button type="button" class="lien" id="hierTrier">Trier du plus large au plus détaillé</button></div>
+    <div id="hierEtat" class="hier-etat" role="status" aria-live="polite"></div>
+    <div class="dlg-pied"><button type="submit" value="non" class="bouton clair">Annuler</button>
+      <button type="submit" value="oui" id="hierOk" class="bouton plein">Créer</button></div>
+  </form>
+</dialog>
+
+<script src="lib/stats-kit.js?v=82d794ce6f"></script>
+<!-- SheetJS (930 Ko) : chargé À LA DEMANDE, au premier import ou export Excel (DemoIO.chargerXlsx). Le gabarit n'exécute rien ;
+     il garde l'adresse et son empreinte de version (scripts/empreintes.js). -->
+<template id="srcXlsx"><script src="lib/xlsx.full.min.js?v=cc015130aa"></script></template>
+<!-- Fonds de carte : chargés à la demande, à la première carte dessinée (js/fonds.js) ; le modèle garde leurs adresses et empreintes. -->
+<template id="srcFonds"><script data-fond="monde" src="fonds/monde.js?v=c6579370a8"></script><script data-fond="belgique" src="fonds/belgique.js?v=8bcfc5e77b"></script></template>
+<script src="js/fonds.js?v=6464b06af3"></script>
+<script src="js/pays.js?v=d508b5916e"></script>
+<script src="js/spec.js?v=c078c58830"></script>
+<script src="js/auto.js?v=e198048376"></script>
+<script src="js/io.js?v=154a2ef75f"></script>
+<script src="js/tableau.js?v=5d8050bd5e"></script>
+<script src="js/formes.js?v=c627f47ab2"></script>
+<script src="js/form-champs.js?v=743203d227"></script>
+<script src="js/form-lignes.js?v=b1a87be937"></script>
+<script src="js/form-axes.js?v=6685c97b69"></script>
+<script src="js/form-detail.js?v=861505197b"></script>
+<script src="js/formulaire.js?v=862a1d3208"></script>
+<script src="js/selecteurs.js?v=ceffe5bdc8"></script>
+<script src="js/dictionnaire.js?v=a943eb2b70"></script>
+<script src="js/colonnes.js?v=310b2a2fac"></script>
+<script src="js/qualite.js?v=2bf8119858"></script>
+<script src="js/stockage.js?v=15e563e729"></script>
+<script src="js/derivees.js?v=f05689493f"></script>
+<script src="js/importer.js?v=87c5dcde8c"></script>
+<script src="js/tuiles.js?v=0940379fbe"></script>
+<script src="js/onglet-tableau.js?v=95514f246f"></script>
+<script src="js/donnees-demo.js?v=b78bd057fb"></script>
+<script src="js/app.js?v=0f56e4cc90"></script>
+</body>
+</html>

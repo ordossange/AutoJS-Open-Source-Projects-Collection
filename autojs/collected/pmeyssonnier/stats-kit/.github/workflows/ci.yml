@@ -1,0 +1,39 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+
+      # Cache du navigateur Playwright (clé = version verrouillée dans package-lock.json)
+      - name: Cache Chromium Playwright
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      # Cache absent : navigateur + dépendances système
+      - if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright-core install --with-deps chromium
+      # Cache présent : seules les dépendances système (non mises en cache). D'habitude 10 à 20 s ; un serveur de paquets
+      # lent l'a déjà bloquée plus de 5 minutes : au-delà de 3 minutes, l'étape échoue (relancer le job) au lieu d'attendre.
+      - if: steps.pw-cache.outputs.cache-hit == 'true'
+        timeout-minutes: 3
+        run: npx playwright-core install-deps chromium
+
+      - run: npm test
