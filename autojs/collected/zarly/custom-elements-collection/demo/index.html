@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-ce-scaffold>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>custom-elements-collection — demo</title>
+    <script>
+      (() => {
+        const stored = localStorage.getItem("cec-demo-theme");
+        const valid = new Set(["auto","dark","light","swiss","bauhaus","muji","neo-brutal","solarized","nordic","memphis","gruvbox"]);
+        const mode = valid.has(stored) ? stored : "auto";
+        const effective = mode === "auto"
+          ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
+          : mode;
+        document.documentElement.setAttribute("data-ce-theme", effective);
+      })();
+    </script>
+    <link rel="stylesheet" href="/src/tokens/tokens.css" />
+    <link rel="stylesheet" href="./demo.css" />
+  </head>
+  <body>
+    <ce-docs-layout id="app" sidebar-width="280px">
+      <header slot="header" class="bar">
+        <a href="#" class="brand">
+          <span class="logo">▣</span>
+          <span>custom-elements-collection</span>
+          <span class="tag">demo</span>
+        </a>
+        <div class="bar-right">
+          <ce-theme-switcher id="theme-switcher"></ce-theme-switcher>
+          <a
+            class="repo"
+            href="https://github.com/zarly/custom-elements-collection"
+            target="_blank"
+            rel="noopener"
+            >GitHub ↗</a
+          >
+        </div>
+      </header>
+      <div slot="sidebar" class="sidebar-controls">
+        <div class="sidebar-search-row">
+          <ce-input
+            id="search"
+            type="search"
+            placeholder="Search components…"
+            aria-label="Search components"
+          ></ce-input>
+          <demo-settings-button id="settings" data-testid="settings-button"></demo-settings-button>
+        </div>
+      </div>
+      <ce-nav-list slot="sidebar" id="nav-pages" title="Docs"></ce-nav-list>
+      <ce-nav-list slot="sidebar" id="nav" title="Components"></ce-nav-list>
+      <div slot="sidebar" id="sidebar-empty" hidden>
+        <ce-callout type="info" title="No components match">
+          Try a broader search, or clear the filters.
+        </ce-callout>
+      </div>
+      <div id="main"></div>
+    </ce-docs-layout>
+
+    <!-- Settings modal — lives outside the docs-layout slots at the root. -->
+    <demo-settings-modal id="settings-modal" data-testid="settings-modal"></demo-settings-modal>
+
+    <!-- Registers every tag in the library. -->
+    <script type="module" src="/src/auto.ts"></script>
+    <script type="module" src="./demo.js"></script>
+  </body>
+</html>

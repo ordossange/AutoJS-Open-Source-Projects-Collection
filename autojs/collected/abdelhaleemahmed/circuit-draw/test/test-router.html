@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A* Router Test Suite — circuit-router.js</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .test-section { margin: 2rem 0; padding: 1.5rem; border: 1px solid var(--border); border-radius: 8px; }
+    .test-section h2 { margin-top: 0; color: var(--accent); font-size: 1.1rem; }
+    .test-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 1rem; }
+    .test-card { border: 1px solid var(--border); border-radius: 6px; padding: 1rem; }
+    .test-card h4 { margin: 0 0 0.5rem 0; font-size: 0.85rem; color: var(--muted); }
+    .test-status { display: inline-block; font-size: 0.75rem; margin-top: 0.5rem; padding: 4px 8px; border-radius: 4px; }
+    .pass { background: #d4edda; color: #155724; }
+    .fail { background: #f8d7da; color: #721c24; }
+    .info { background: #d1ecf1; color: #0c5460; }
+    code { background: var(--bg); padding: 2px 6px; border-radius: 3px; font-size: 0.8rem; }
+    pre { background: var(--bg); padding: 0.75rem; border-radius: 6px; font-size: 0.75rem; overflow-x: auto; border: 1px solid var(--border); }
+    .stats { font-family: monospace; font-size: 0.75rem; color: var(--muted); margin-top: 0.5rem; }
+    @media (max-width: 700px) { .test-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="container" style="max-width:1100px">
+    <header>
+      <h1>A* Router Test Suite</h1>
+      <p class="subtitle">Testing circuit-router.js v1.0</p>
+      <p style="font-size:0.85rem; color:var(--muted)">
+        Each test creates a CircuitRouter, adds obstacles and nets, routes, and renders debug overlays.
+        <br>Red squares = blocked cells. Colored lines = routed paths. Faded dots = explored cells.
+      </p>
+      <div id="summary" style="margin-top:1rem; font-weight:600;"></div>
+    </header>
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- SECTION 1: UNIT TESTS (headless, no rendering) -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <div class="test-section">
+      <h2>1. Unit Tests (MinHeap, RoutingGrid, simplifyPath)</h2>
+      <div id="unit-results"></div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- SECTION 2: VISUAL ROUTING TESTS -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <div class="test-section">
+      <h2>2. Visual Routing Tests</h2>
+      <p>Each diagram shows obstacles (grey boxes) and A*-routed wires with debug overlay.</p>
+
+      <div class="test-grid">
+        <div class="test-card">
+          <h4>2.1 Straight line (no obstacles)</h4>
+          <div id="v-straight"></div>
+          <div id="v-straight-stats" class="stats"></div>
+        </div>
+
+        <div class="test-card">
+          <h4>2.2 Route around single obstacle</h4>
+          <div id="v-obstacle"></div>
+          <div id="v-obstacle-stats" class="stats"></div>
+        </div>
+
+        <div class="test-card">
+          <h4>2.3 Route around multiple obstacles</h4>
+          <div id="v-multi-obs"></div>
+          <div id="v-multi-obs-stats" class="stats"></div>
+        </div>
+
+        <div class="test-card">
+          <h4>2.4 Two nets (crossing penalty)</h4>
+          <div id="v-two-nets"></div>
+          <div id="v-two-nets-stats" class="stats"></div>
+        </div>
+
+        <div class="test-card">
+          <h4>2.5 Tight corridor</h4>
+          <div id="v-corridor"></div>
+          <div id="v-corridor-stats" class="stats"></div>
+        </div>
+
+        <div class="test-card">
+          <h4>2.6 No path possible</h4>
+          <div id="v-nopath"></div>
+          <div id="v-nopath-stats" class="stats"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- SECTION 3: INTEGRATION WITH CIRCUIT-DRAW -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <div class="test-section">
+      <h2>3. Integration: Router + circuit-draw.js</h2>
+      <p>Components rendered by circuit-draw.js, wires routed by A* router.</p>
+
+      <div class="test-grid">
+        <div class="test-card">
+          <h4>3.1 Battery + Resistor (A* routed)</h4>
+          <div id="int-simple"></div>
+          <div id="int-simple-stats" class="stats"></div>
+        </div>
+
+        <div class="test-card">
+          <h4>3.2 Series with obstacle avoidance</h4>
+          <div id="int-series"></div>
+          <div id="int-series-stats" class="stats"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- SECTION 4: autoCircuit() WITH A* ROUTING -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <div class="test-section">
+      <h2>4. autoCircuit() with A* routing</h2>
+      <p>Templates rendered by <code>autoCircuit()</code> / <code>autoTemplate()</code> with A* router enabled automatically.</p>
+
+      <div class="test-grid">
+        <div class="test-card">
+          <h4>4.1 LED template (A* routed)</h4>
+          <div id="auto-led"></div>
+          <div id="auto-led-stats" class="stats"></div>
+        </div>
+
+        <div class="test-card">
+          <h4>4.2 Series template (A* routed)</h4>
+          <div id="auto-series"></div>
+          <div id="auto-series-stats" class="stats"></div>
+        </div>
+
+        <div class="test-card">
+          <h4>4.3 Parallel template (A* routed)</h4>
+          <div id="auto-parallel"></div>
+          <div id="auto-parallel-stats" class="stats"></div>
+        </div>
+
+        <div class="test-card">
+          <h4>4.4 Voltage divider (A* routed)</h4>
+          <div id="auto-vdiv"></div>
+          <div id="auto-vdiv-stats" class="stats"></div>
+        </div>
+
+        <div class="test-card">
+          <h4>4.5 Zone routing fallback (router: false)</h4>
+          <div id="auto-zone"></div>
+          <div id="auto-zone-stats" class="stats"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- SECTION 5: NET-BASED LAYOUT (circuit-nets.js) -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <div class="test-section">
+      <h2>5. Net-based layout (circuit-nets.js)</h2>
+      <p>Complex topologies using <code>netLayout: true</code> — multi-source, advanced circuits.</p>
+
+      <div class="test-grid">
+        <div class="test-card">
+          <h4>5.1 Dual battery (multi-source)</h4>
+          <div id="net-dual"></div>
+          <div id="net-dual-stats" class="stats"></div>
+        </div>
+
+        <div class="test-card">
+          <h4>5.2 Series with netLayout: true</h4>
+          <div id="net-series"></div>
+          <div id="net-series-stats" class="stats"></div>
+        </div>
+
+        <div class="test-card">
+          <h4>5.3 Voltage divider (net layout)</h4>
+          <div id="net-vdiv"></div>
+          <div id="net-vdiv-stats" class="stats"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../js/circuit-draw.js"></script>
+  <script src="../js/circuit-auto.js"></script>
+  <script src="../js/circuit-router.js"></script>
+  <script src="../js/circuit-nets.js"></script>
+  <script src="../js/circuit-solve.js"></script>
+  <script>
+    // ═══════════════════════════════════════════════════════════════════
+    // TEST FRAMEWORK
+    // ═══════════════════════════════════════════════════════════════════
+
+    let _passed = 0, _failed = 0;
+
+    function assert(condition, name) {
+      if (condition) {
+        _passed++;
+        return `<div class="test-status pass">PASS: ${name}</div>`;
+      } else {
+        _failed++;
+        return `<div class="test-status fail">FAIL: ${name}</div>`;
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // SECTION 1: UNIT TESTS
+    // ═══════════════════════════════════════════════════════════════════
+
+    (function runUnitTests() {
+      const out = [];
+
+      // -- MinHeap --
+      const heap = new MinHeap();
+      heap.push({ f: 5 });
+      heap.push({ f: 2 });
+      heap.push({ f: 8 });
+      heap.push({ f: 1 });
+      out.push(assert(heap.size === 4, 'MinHeap: size after 4 pushes'));
+      out.push(assert(heap.pop().f === 1, 'MinHeap: pop returns smallest (1)'));
+      out.push(assert(heap.pop().f === 2, 'MinHeap: pop returns next smallest (2)'));
+      out.push(assert(heap.pop().f === 5, 'MinHeap: pop returns 5'));
+      out.push(assert(heap.pop().f === 8, 'MinHeap: pop returns 8'));
+      out.push(assert(heap.isEmpty(), 'MinHeap: empty after popping all'));
+
+      // -- RoutingGrid --
+      const grid = new RoutingGrid(200, 200, 10);
+      out.push(assert(grid.cols === 20 && grid.rows === 20, 'RoutingGrid: 200x200 @ 10px = 20x20 cells'));
+
+      const cell = grid.toCell(55, 73);
+      out.push(assert(cell.col === 6 && cell.row === 7, 'RoutingGrid: toCell(55,73) = col:6, row:7'));
+
+      const px = grid.toPixel(6, 7);
+      out.push(assert(px.x === 60 && px.y === 70, 'RoutingGrid: toPixel(6,7) = 60,70'));
+
+      out.push(assert(!grid.isBlocked(5, 5), 'RoutingGrid: cell (5,5) not blocked initially'));
+      grid.markBlocked({ x: 40, y: 40, w: 20, h: 20 }, 0);
+      out.push(assert(grid.isBlocked(5, 5), 'RoutingGrid: cell (5,5) blocked after markBlocked'));
+      out.push(assert(!grid.isBlocked(3, 3), 'RoutingGrid: cell (3,3) still free'));
+
+      grid.clearCell(5, 5);
+      out.push(assert(!grid.isBlocked(5, 5), 'RoutingGrid: cell (5,5) cleared'));
+
+      out.push(assert(!grid.hasWire(10, 10), 'RoutingGrid: no wire at (10,10) initially'));
+      grid.markWire(10, 10);
+      out.push(assert(grid.hasWire(10, 10), 'RoutingGrid: wire at (10,10) after markWire'));
+
+      out.push(assert(grid.isBlocked(-1, 0), 'RoutingGrid: out-of-bounds is blocked'));
+
+      // -- nearestFree --
+      const grid2 = new RoutingGrid(100, 100, 10);
+      grid2.markBlocked({ x: 45, y: 45, w: 15, h: 15 }, 0);
+      const free = grid2.nearestFree(5, 5);
+      out.push(assert(free && !grid2.isBlocked(free.col, free.row), 'nearestFree: finds free cell near blocked area'));
+
+      // -- simplifyPath --
+      const sp1 = simplifyPath([
+        { col: 0, row: 0 }, { col: 1, row: 0 }, { col: 2, row: 0 },
+        { col: 2, row: 1 }, { col: 2, row: 2 },
+      ]);
+      out.push(assert(sp1.length === 3, 'simplifyPath: 5 collinear cells -> 3 corners'));
+      out.push(assert(sp1[0].col === 0 && sp1[1].col === 2 && sp1[1].row === 0 && sp1[2].row === 2,
+        'simplifyPath: correct corner points'));
+
+      const sp2 = simplifyPath([{ col: 0, row: 0 }, { col: 1, row: 0 }]);
+      out.push(assert(sp2.length === 2, 'simplifyPath: 2 points unchanged'));
+
+      // -- aStarRoute (simple) --
+      const grid3 = new RoutingGrid(100, 100, 10);
+      const result = aStarRoute(grid3, { col: 0, row: 5 }, { col: 9, row: 5 });
+      out.push(assert(result !== null, 'aStarRoute: finds path on empty grid'));
+      out.push(assert(result.path[0].col === 0 && result.path[0].row === 5, 'aStarRoute: path starts at start'));
+      const lastP = result.path[result.path.length - 1];
+      out.push(assert(lastP.col === 9 && lastP.row === 5, 'aStarRoute: path ends at goal'));
+
+      // Straight path should have no turns on empty grid
+      const simplified = simplifyPath(result.path);
+      out.push(assert(simplified.length === 2, 'aStarRoute: straight path on empty grid = 2 points'));
+
+      // -- aStarRoute (with obstacle) --
+      const grid4 = new RoutingGrid(100, 100, 10);
+      grid4.markBlocked({ x: 40, y: 30, w: 20, h: 40 }, 0);
+      const result2 = aStarRoute(grid4, { col: 2, row: 5 }, { col: 8, row: 5 });
+      out.push(assert(result2 !== null, 'aStarRoute: finds path around obstacle'));
+      const s2 = simplifyPath(result2.path);
+      out.push(assert(s2.length > 2, 'aStarRoute: path around obstacle has corners'));
+
+      // -- No path --
+      const grid5 = new RoutingGrid(50, 50, 10);
+      // Wall across entire grid
+      grid5.markBlocked({ x: 0, y: 20, w: 50, h: 10 }, 0);
+      const result3 = aStarRoute(grid5, { col: 2, row: 0 }, { col: 2, row: 4 });
+      out.push(assert(result3 === null, 'aStarRoute: returns null when no path exists'));
+
+      document.getElementById('unit-results').innerHTML = out.join('');
+    })();
+
+    // ═══════════════════════════════════════════════════════════════════
+    // SECTION 2: VISUAL ROUTING TESTS
+    // ═══════════════════════════════════════════════════════════════════
+
+    /**
+     * Helper: create an SVG canvas with grey obstacle boxes,
+     * route nets with CircuitRouter, render debug overlay.
+     */
+    function visualTest(containerId, width, height, obstacles, nets, options) {
+      const container = document.getElementById(containerId);
+      const statsEl = document.getElementById(containerId + '-stats');
+
+      // Create SVG canvas
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      svg.setAttribute('style', `width:100%;max-width:${width}px;background:var(--panel);border-radius:4px`);
+
+      // Draw grid lines
+      const gridG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      gridG.setAttribute('opacity', '0.08');
+      for (let x = 10; x < width; x += 10) {
+        const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        l.setAttribute('x1', x); l.setAttribute('y1', 0);
+        l.setAttribute('x2', x); l.setAttribute('y2', height);
+        l.setAttribute('stroke', 'var(--text)'); l.setAttribute('stroke-width', '0.5');
+        gridG.appendChild(l);
+      }
+      for (let y = 10; y < height; y += 10) {
+        const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        l.setAttribute('x1', 0); l.setAttribute('y1', y);
+        l.setAttribute('x2', width); l.setAttribute('y2', y);
+        l.setAttribute('stroke', 'var(--text)'); l.setAttribute('stroke-width', '0.5');
+        gridG.appendChild(l);
+      }
+      svg.appendChild(gridG);
+
+      // Draw obstacle boxes
+      for (const obs of obstacles) {
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('x', obs.x); rect.setAttribute('y', obs.y);
+        rect.setAttribute('width', obs.w); rect.setAttribute('height', obs.h);
+        rect.setAttribute('fill', 'rgba(127,127,127,0.3)');
+        rect.setAttribute('stroke', 'var(--text)'); rect.setAttribute('stroke-width', '1');
+        rect.setAttribute('rx', '3');
+        svg.appendChild(rect);
+      }
+
+      // Draw start/end markers
+      for (const net of nets) {
+        for (const [point, color] of [[net.start, '#2ecc71'], [net.end, '#e74c3c']]) {
+          const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          c.setAttribute('cx', point.x); c.setAttribute('cy', point.y);
+          c.setAttribute('r', 5); c.setAttribute('fill', color);
+          svg.appendChild(c);
+        }
+      }
+
+      // Route
+      const t0 = performance.now();
+      const router = new CircuitRouter(width, height, options || {});
+      for (const obs of obstacles) {
+        router.addObstacle(obs, 0);
+      }
+      for (const net of nets) {
+        router.addNet(net.id, net.start, net.end);
+      }
+      const results = router.route();
+      const elapsed = (performance.now() - t0).toFixed(1);
+
+      // Render routed wires (solid)
+      const wireColors = ['#3498db', '#e67e22', '#9b59b6', '#2ecc71', '#e74c3c'];
+      results.forEach((r, i) => {
+        if (!r.success || !r.pixelPath) return;
+        const d = r.pixelPath.map((p, j) => `${j === 0 ? 'M' : 'L'}${p[0]},${p[1]}`).join(' ');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('stroke', wireColors[i % wireColors.length]);
+        path.setAttribute('stroke-width', '2');
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke-linecap', 'round');
+        path.setAttribute('stroke-linejoin', 'round');
+        svg.appendChild(path);
+      });
+
+      // Debug overlay
+      renderRouterDebug(svg, router.getDebugData());
+
+      container.innerHTML = '';
+      container.appendChild(svg);
+
+      // Stats
+      const allOk = results.every(r => r.success);
+      const totalExplored = results.reduce((s, r) => s + (r.explored?.length || 0), 0);
+      if (statsEl) {
+        statsEl.innerHTML =
+          `${results.length} net(s) | ${allOk ? 'all routed' : 'SOME FAILED'} | ` +
+          `${totalExplored} cells explored | ${elapsed}ms`;
+      }
+
+      return { results, allOk };
+    }
+
+    // 2.1 Straight line
+    visualTest('v-straight', 300, 100, [], [
+      { id: 'A-B', start: { x: 20, y: 50 }, end: { x: 280, y: 50 } },
+    ]);
+
+    // 2.2 Single obstacle
+    visualTest('v-obstacle', 300, 150, [
+      { x: 120, y: 30, w: 60, h: 80 },
+    ], [
+      { id: 'around', start: { x: 30, y: 70 }, end: { x: 270, y: 70 } },
+    ]);
+
+    // 2.3 Multiple obstacles
+    visualTest('v-multi-obs', 400, 200, [
+      { x: 80, y: 20, w: 50, h: 60 },
+      { x: 180, y: 80, w: 60, h: 60 },
+      { x: 300, y: 30, w: 40, h: 50 },
+    ], [
+      { id: 'zigzag', start: { x: 20, y: 50 }, end: { x: 370, y: 100 } },
+    ]);
+
+    // 2.4 Two crossing nets
+    visualTest('v-two-nets', 300, 200, [
+      { x: 130, y: 60, w: 40, h: 40 },
+    ], [
+      { id: 'horiz', start: { x: 20, y: 100 }, end: { x: 280, y: 100 } },
+      { id: 'vert',  start: { x: 150, y: 20 }, end: { x: 150, y: 180 } },
+    ]);
+
+    // 2.5 Tight corridor
+    visualTest('v-corridor', 300, 150, [
+      { x: 0, y: 0, w: 250, h: 50 },
+      { x: 50, y: 80, w: 250, h: 70 },
+    ], [
+      { id: 'squeeze', start: { x: 20, y: 65 }, end: { x: 280, y: 65 } },
+    ]);
+
+    // 2.6 No path possible
+    (function() {
+      const { results } = visualTest('v-nopath', 200, 150, [
+        { x: 0, y: 55, w: 200, h: 40 },  // wall across entire canvas
+      ], [
+        { id: 'blocked', start: { x: 50, y: 30 }, end: { x: 50, y: 120 } },
+      ]);
+      const statsEl = document.getElementById('v-nopath-stats');
+      if (statsEl && !results[0].success) {
+        statsEl.innerHTML += ' | <span style="color:#e74c3c">correctly returned no path</span>';
+      }
+    })();
+
+    // ═══════════════════════════════════════════════════════════════════
+    // SECTION 3: INTEGRATION WITH CIRCUIT-DRAW
+    // ═══════════════════════════════════════════════════════════════════
+
+    // Helper: convert router pixel path to circuit-draw wire format.
+    // Replaces first/last pixel coords with terminal name strings
+    // so the validator sees proper terminal connections.
+    // Also strips intermediate waypoints too close to start/end terminals
+    // to avoid near-miss validation warnings.
+    function routerPathToWire(pixelPath, startTerm, endTerm) {
+      if (!pixelPath || pixelPath.length < 2) return null;
+      const wire = [startTerm];
+      // Keep all intermediate waypoints — they define the Manhattan corners
+      for (let i = 1; i < pixelPath.length - 1; i++) {
+        wire.push(pixelPath[i]);
+      }
+      wire.push(endTerm);
+      return wire;
+    }
+
+    // Helper: find a routed result by net ID (routeAllNets reorders by distance)
+    function findNet(results, id) {
+      return results.find(r => r.id === id);
+    }
+
+    // Helper: compute component BODY obstacles from config.
+    // Only blocks the visual body (plates/zigzag), NOT the lead wires
+    // that extend to terminals. This ensures terminals are routable.
+    function componentObstacles(components) {
+      const rects = [];
+      for (const c of components) {
+        if (c.type === 'battery' || c.type === 'voltage_source') {
+          // Battery plates only (not leads to terminals)
+          // Vertical: plates span sp*3 = 18px tall, lw = 16px wide, centered at c.y
+          const isV = (c.orient || 'vertical') === 'vertical';
+          if (isV) rects.push({ x: c.x - 10, y: c.y - 10, w: 20, h: 20 });
+          else     rects.push({ x: c.x - 10, y: c.y - 10, w: 20, h: 20 });
+        } else if (c.toX !== undefined) {
+          // Two-terminal: body only (middle 70%), not the 15% leads on each side
+          const dx = c.toX - c.x, dy = c.toY - c.y;
+          const len = Math.hypot(dx, dy);
+          const lead = len * 0.15;
+          const amp = 10; // zigzag/plate amplitude
+          if (Math.abs(dy) < Math.abs(dx)) {
+            // Horizontal component
+            const left = Math.min(c.x, c.toX) + lead;
+            const right = Math.max(c.x, c.toX) - lead;
+            const cy = (c.y + c.toY) / 2;
+            rects.push({ x: left, y: cy - amp, w: right - left, h: amp * 2 });
+          } else {
+            // Vertical component
+            const top = Math.min(c.y, c.toY) + lead;
+            const bottom = Math.max(c.y, c.toY) - lead;
+            const cx = (c.x + c.toX) / 2;
+            rects.push({ x: cx - amp, y: top, w: amp * 2, h: bottom - top });
+          }
+        }
+      }
+      return rects;
+    }
+
+    // 3.1 Battery + Resistor with A* routed wires
+    (function() {
+      const w = 400, h = 240;
+
+      const config = {
+        width: w, height: h, grid: 10,
+        showValidation: true,
+        skipNearMiss: true,
+        components: [
+          { id: 'bat', type: 'battery', x: 50, y: 130, orient: 'vertical', value: '9V' },
+          { id: 'R1', type: 'resistor', x: 120, y: 80, toX: 300, toY: 80, label: 'R1', value: '330\u03A9' },
+        ],
+        wires: [],
+        junctions: [],
+      };
+
+      // Probe render — get terminal positions, skip all validation
+      config.skipValidation = true;
+      const svg1 = drawCircuit('int-simple', config);
+      const terms = svg1._terminals.all();
+      delete config.skipValidation;
+
+      // Build router with component-only obstacles (not labels)
+      const router = new CircuitRouter(w, h, { componentPadding: 6 });
+      for (const obs of componentObstacles(config.components)) {
+        router.addObstacle(obs, 0);
+      }
+
+      // Use actual terminal positions for routing
+      router.addNet('bat.+->R1.1', { x: terms['bat.+'][0], y: terms['bat.+'][1] }, { x: terms['R1.1'][0], y: terms['R1.1'][1] });
+      router.addNet('R1.2->bat.-', { x: terms['R1.2'][0], y: terms['R1.2'][1] }, { x: terms['bat.-'][0], y: terms['bat.-'][1] });
+
+      const results = router.route();
+
+      // Match results by net ID (routeAllNets reorders by distance)
+      config.wires = [];
+      const n1 = findNet(results, 'bat.+->R1.1');
+      const n2 = findNet(results, 'R1.2->bat.-');
+      if (n1?.success) config.wires.push(routerPathToWire(n1.pixelPath, 'bat.+', 'R1.1'));
+      if (n2?.success) config.wires.push(routerPathToWire(n2.pixelPath, 'R1.2', 'bat.-'));
+
+      drawCircuit('int-simple', config);
+
+      const statsEl = document.getElementById('int-simple-stats');
+      if (statsEl) {
+        const ok = results.every(r => r.success);
+        statsEl.textContent = `${results.length} nets | ${ok ? 'all routed' : 'FAILED'}`;
+      }
+    })();
+
+    // 3.2 Series circuit with A* routed wires
+    (function() {
+      const w = 500, h = 280;
+
+      const config = {
+        width: w, height: h, grid: 10,
+        showValidation: true,
+        skipNearMiss: true,
+        components: [
+          { id: 'bat', type: 'battery', x: 50, y: 150, orient: 'vertical', value: '12V' },
+          { id: 'R1', type: 'resistor', x: 120, y: 80, toX: 230, toY: 80, label: 'R1', value: '100\u03A9' },
+          { id: 'R2', type: 'resistor', x: 280, y: 80, toX: 390, toY: 80, label: 'R2', value: '220\u03A9' },
+        ],
+        wires: [],
+        junctions: [],
+      };
+
+      // Probe render — get terminal positions, skip all validation
+      config.skipValidation = true;
+      const svg1 = drawCircuit('int-series', config);
+      const terms = svg1._terminals.all();
+      delete config.skipValidation;
+
+      // Build router with component-only obstacles (not labels)
+      const router = new CircuitRouter(w, h, { componentPadding: 6 });
+      for (const obs of componentObstacles(config.components)) {
+        router.addObstacle(obs, 0);
+      }
+
+      // Use actual terminal positions
+      router.addNet('bat.+->R1.1', { x: terms['bat.+'][0], y: terms['bat.+'][1] }, { x: terms['R1.1'][0], y: terms['R1.1'][1] });
+      router.addNet('R1.2->R2.1',  { x: terms['R1.2'][0], y: terms['R1.2'][1] }, { x: terms['R2.1'][0], y: terms['R2.1'][1] });
+      router.addNet('R2.2->bat.-', { x: terms['R2.2'][0], y: terms['R2.2'][1] }, { x: terms['bat.-'][0], y: terms['bat.-'][1] });
+
+      const results = router.route();
+
+      // Match results by net ID (routeAllNets reorders by distance)
+      config.wires = [];
+      const n1 = findNet(results, 'bat.+->R1.1');
+      const n2 = findNet(results, 'R1.2->R2.1');
+      const n3 = findNet(results, 'R2.2->bat.-');
+      if (n1?.success) config.wires.push(routerPathToWire(n1.pixelPath, 'bat.+', 'R1.1'));
+      if (n2?.success) config.wires.push(routerPathToWire(n2.pixelPath, 'R1.2', 'R2.1'));
+      if (n3?.success) config.wires.push(routerPathToWire(n3.pixelPath, 'R2.2', 'bat.-'));
+
+      drawCircuit('int-series', config);
+
+      const statsEl = document.getElementById('int-series-stats');
+      if (statsEl) {
+        const ok = results.every(r => r.success);
+        statsEl.textContent = `${results.length} nets | ${ok ? 'all routed' : 'FAILED'}`;
+      }
+    })();
+
+    // ═══════════════════════════════════════════════════════════════════
+    // SECTION 4: autoCircuit() WITH A* ROUTING
+    // ═══════════════════════════════════════════════════════════════════
+
+    // 4.1 LED template
+    autoTemplate('led', 'auto-led', {
+      source: { value: '5V' },
+      resistor: '330\u03A9',
+      led: 'Red',
+      showCurrent: true,
+    });
+    document.getElementById('auto-led-stats').textContent = 'LED template with A* routing';
+
+    // 4.2 Series template
+    autoTemplate('series', 'auto-series', {
+      source: { value: '12V' },
+      components: [
+        { type: 'resistor', label: 'R1', value: '100\u03A9' },
+        { type: 'resistor', label: 'R2', value: '220\u03A9' },
+        { type: 'resistor', label: 'R3', value: '470\u03A9' },
+      ],
+    });
+    document.getElementById('auto-series-stats').textContent = 'Series 3 resistors with A* routing';
+
+    // 4.3 Parallel template
+    autoTemplate('parallel', 'auto-parallel', {
+      source: { value: '9V' },
+      components: [
+        { type: 'resistor', label: 'R1', value: '1k\u03A9' },
+        { type: 'resistor', label: 'R2', value: '2.2k\u03A9' },
+      ],
+    });
+    document.getElementById('auto-parallel-stats').textContent = 'Parallel 2 resistors with A* routing';
+
+    // 4.4 Voltage divider
+    autoTemplate('voltage-divider', 'auto-vdiv', {
+      source: { value: '12V' },
+      r1: '10k\u03A9',
+      r2: '10k\u03A9',
+    });
+    document.getElementById('auto-vdiv-stats').textContent = 'Voltage divider with A* routing';
+
+    // 4.5 Zone routing fallback (router explicitly disabled)
+    autoTemplate('led', 'auto-zone', {
+      source: { value: '5V' },
+      resistor: '470\u03A9',
+      led: 'Green',
+      router: false,
+    });
+    document.getElementById('auto-zone-stats').textContent = 'LED template with zone routing (router: false)';
+
+    // ═══════════════════════════════════════════════════════════════════
+    // SECTION 5: NET-BASED LAYOUT TESTS
+    // ═══════════════════════════════════════════════════════════════════
+
+    // 5.1 Dual battery (auto-detected as multi-source → net layout)
+    autoCircuit('net-dual', {
+      components: [
+        { id: 'bat1', type: 'battery', value: '5V' },
+        { id: 'bat2', type: 'battery', value: '12V' },
+        { id: 'R1', type: 'resistor', label: 'R1', value: '100\u03A9' },
+        { id: 'R2', type: 'resistor', label: 'R2', value: '220\u03A9' },
+      ],
+      connections: ['bat1.+ \u2192 R1 \u2192 bat1.-', 'bat2.+ \u2192 R2 \u2192 bat2.-'],
+    });
+    document.getElementById('net-dual-stats').textContent = 'Dual battery — auto-detected multi-source';
+
+    // 5.2 Series with netLayout: true (explicit opt-in)
+    autoCircuit('net-series', {
+      netLayout: true,
+      components: [
+        { id: 'bat', type: 'battery', value: '9V' },
+        { id: 'R1', type: 'resistor', label: 'R1', value: '330\u03A9' },
+        { id: 'R2', type: 'resistor', label: 'R2', value: '470\u03A9' },
+      ],
+      connections: ['bat.+ \u2192 R1 \u2192 R2 \u2192 bat.-'],
+    });
+    document.getElementById('net-series-stats').textContent = 'Series via net layout (explicit netLayout: true)';
+
+    // 5.3 Voltage divider via net layout
+    autoCircuit('net-vdiv', {
+      netLayout: true,
+      components: [
+        { id: 'bat', type: 'battery', value: '12V' },
+        { id: 'R1', type: 'resistor', label: 'R1', value: '10k\u03A9' },
+        { id: 'R2', type: 'resistor', label: 'R2', value: '10k\u03A9' },
+      ],
+      connections: ['bat.+ \u2192 R1 \u2192 R2 \u2192 bat.-'],
+    });
+    document.getElementById('net-vdiv-stats').textContent = 'Voltage divider via net layout';
+
+    // ═══════════════════════════════════════════════════════════════════
+    // SUMMARY
+    // ═══════════════════════════════════════════════════════════════════
+    document.getElementById('summary').innerHTML =
+      `<span class="${_failed === 0 ? 'pass' : 'fail'}" style="padding:6px 12px;border-radius:4px;">` +
+      `Unit tests: ${_passed} passed, ${_failed} failed</span>`;
+  </script>
+</body>
+</html>

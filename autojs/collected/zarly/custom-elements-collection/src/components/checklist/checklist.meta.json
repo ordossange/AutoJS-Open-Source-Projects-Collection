@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 2,
+  "tag": "ce-checklist",
+  "name": "Checklist",
+  "className": "CeChecklist",
+  "goal": "Render a task list — static read-only by default, interactive with persist-key / allow-edit opt-in.",
+  "description": "Markdown-style task list rendered as native checkboxes. Without persist-key, this is a static read-only display — no localStorage writes happen and no mutation events fire. Items may be supplied as a JSON attribute (items prop) or as <ce-check-item> slot children per CDR-005 (resolution order: JSON prop non-empty → slot children → empty state). Setting persist-key mirrors state to localStorage so progress survives reloads. With allow-edit, a small input appears so users can append new items inline. With group-by=\"category\", items are rendered under <h4> section headers.",
+  "stability": "stable",
+  "created": "2026-05-05",
+  "updated": "2026-05-26",
+  "props": [
+    {
+      "name": "items",
+      "type": "CeChecklistItem[]",
+      "required": false,
+      "default": "[]",
+      "description": "Array of {id, text, checked?, category?} items. When non-empty takes priority over slot children per CDR-005."
+    },
+    {
+      "name": "allowEdit",
+      "type": "boolean",
+      "required": false,
+      "default": "false",
+      "attribute": "allow-edit",
+      "description": "Show an inline input to add new items."
+    },
+    {
+      "name": "persistKey",
+      "type": "string",
+      "required": false,
+      "default": "\"\"",
+      "attribute": "persist-key",
+      "description": "When set, mirror state to localStorage at key `ce-checklist:<persistKey>`. Without this attribute no localStorage writes occur."
+    },
+    {
+      "name": "groupBy",
+      "type": "\"\" | \"category\"",
+      "required": false,
+      "default": "\"\"",
+      "attribute": "group-by",
+      "description": "When \"category\", render <h4> section headers grouping items by their category field. Items without a category fall into a default unlabelled group."
+    }
+  ],
+  "events": [
+    {
+      "name": "ce-check-change",
+      "detail": "{ id: string, checked: boolean }",
+      "bubbles": true,
+      "composed": true,
+      "description": "Fired when an item is toggled. Only fires when allowEdit or persistKey is set — static mode checkboxes are disabled."
+    },
+    {
+      "name": "ce-checklist-add",
+      "detail": "{ id: string, text: string }",
+      "bubbles": true,
+      "composed": true,
+      "description": "Fired when a new item is added via the inline input (allow-edit only)."
+    }
+  ],
+  "slots": [
+    {
+      "name": "",
+      "description": "<ce-check-item> children. When no items JSON is provided, the checklist reads id/checked/category attributes and inner HTML from each <ce-check-item> child per CDR-005.",
+      "acceptTags": ["ce-check-item"]
+    }
+  ],
+  "cssVariables": [
+    {
+      "name": "--ce-space-1",
+      "kind": "size",
+      "source": "token",
+      "description": "Small spacing used as group-header bottom padding."
+    },
+    {
+      "name": "--ce-space-2",
+      "kind": "size",
+      "source": "token",
+      "description": "Gap between checkbox and text, and between rows."
+    },
+    {
+      "name": "--ce-space-3",
+      "kind": "size",
+      "source": "token",
+      "description": "Margin above add row and above group headers."
+    },
+    {
+      "name": "--ce-text-base",
+      "kind": "size",
+      "source": "token",
+      "description": "Item text size."
+    },
+    {
+      "name": "--ce-text-sm",
+      "kind": "size",
+      "source": "token",
+      "description": "Add-input font size and group header font size."
+    },
+    {
+      "name": "--ce-line-snug",
+      "kind": "size",
+      "source": "token",
+      "description": "Item line-height."
+    },
+    {
+      "name": "--ce-text",
+      "kind": "color",
+      "source": "token",
+      "description": "Item text color."
+    },
+    {
+      "name": "--ce-muted",
+      "kind": "color",
+      "source": "token",
+      "description": "Done item text color and group header color."
+    },
+    {
+      "name": "--ce-surface-2",
+      "kind": "color",
+      "source": "token",
+      "description": "Add-input background."
+    },
+    {
+      "name": "--ce-border",
+      "kind": "color",
+      "source": "token",
+      "description": "Add-input border and group header bottom border."
+    },
+    {
+      "name": "--ce-radius-sm",
+      "kind": "radius",
+      "source": "token",
+      "description": "Add-input and button radius."
+    },
+    {
+      "name": "--ce-inset-lg",
+      "kind": "size",
+      "source": "token",
+      "description": "Add-input padding."
+    },
+    {
+      "name": "--ce-color-blue",
+      "kind": "color",
+      "source": "token",
+      "description": "Checkbox accent and add-button background."
+    }
+  ],
+  "globalDependencies": [
+    {
+      "api": "localStorage",
+      "purpose": "Persist state when persist-key is set.",
+      "writes": true
+    }
+  ],
+  "sideEffects": [
+    {
+      "kind": "storage",
+      "description": "Reads/writes localStorage when persist-key is set. Without persist-key, no storage operations occur.",
+      "reason": "Stateful checklists across reloads.",
+      "guarded": true
+    }
+  ],
+  "dependents": [],
+  "dependencies": [
+    "ce-check-item"
+  ],
+  "related": [
+    "ce-toc",
+    "ce-check-item"
+  ],
+  "requiredParent": [],
+  "childPolicy": "constrained",
+  "codeDependencies": [],
+  "tagDependencies": [
+    "ce-check-item"
+  ],
+  "injects": [],
+  "role": "container",
+  "interchangeableWith": [],
+  "category": "ui",
+  "tier": "widget",
+  "tags": [
+    "Forms",
+    "task",
+    "form"
+  ],
+  "contentModel": "block",
+  "deterministic": false,
+  "nondeterministicReason": "reads localStorage on connect when persist-key is set; restored items change innerHTML across runs",
+  "streamSafe": true,
+  "streamingLifecycle": {
+    "finalizesAt": "blockEnd"
+  }
+}

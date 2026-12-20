@@ -1,0 +1,290 @@
+<div align="center">
+
+# Rich Auto UI
+
+**一个功能强大的 RichAuto 现代化 UI 脚本框架，涵盖了完整的登录、更新、设备数等一套商业流程，能够直接专注开发的框架**
+
+基于 WebView + Vue.js 构建的移动端自动化脚本开发框架
+
+[![GitHub](https://img.shields.io/badge/GitHub-rich--auto--ui-blue?logo=github)](https://github.com/hubeishanling/rich-auto-ui)
+[![AutoJS6](https://img.shields.io/badge/AutoJS6-6.3%2B-green)](https://github.com/SuperMonster003/AutoJs6)
+[![Vue.js](https://img.shields.io/badge/Vue.js-2.6-brightgreen?logo=vue.js)](https://vuejs.org/)
+[![Vant UI](https://img.shields.io/badge/Vant-2.12-07c160)](https://youzan.github.io/vant/v2/#/zh-CN/)
+
+---
+
+###  [完整文档地址](http://www.sanguoyr.top/doc/#/)
+
+---
+
+[English](README_EN.md) | 简体中文
+
+</div>
+
+---
+
+***github项目地址:*** [github](https://github.com/hubeishanling/rich-auto-ui)
+
+***视频教程***： [【B站视频1】](https://www.bilibili.com/video/BV1eWCyBoE1R/) [【B站视频2】](https://www.bilibili.com/video/BV1qJCyB8Evo/)
+
+***QQ交流群***： 726703994
+
+***大话西游手游脚本框架***：进群可获取
+
+## 📖 项目解决的痛点（主要针对多模块项目）
+ 1. HTML调用脚本方法超级精简，直接在html中可以通过`richauto.模块名.方法名()` 这种形式调用。完全不用再自己去实现
+ 2. UI框架可以任意改造，当前只是集成的vue+vant2，你用的不爽可以自己更换其它的前端框架
+ 3. 脚本打包成应用时，源码加密，别人无法拿到你的源码数据。
+ 4. 脚本项目需要更新版本的时候，可以把脚本项目打包成**插件**，然后更新，极大的缩小了更新包的大小。
+ 5. 集成登录相关逻辑，包括卡密验证、脚本更新、与后端的通信加密。所以整体来说，是一套很优秀的脚本的前端框架模板，极大的缩减脚本开发后期的变现时间，并且让脚本的安全性得到了极大的保证。（RSA+AES联合加密通信数据）
+
+--- 
+***补充说明***
+ 1. 前端代码全部开源，无任何加密。
+---
+
+### 🖼️ 界面预览
+
+<div align="center">
+  <img src="img/1.png" width="200" alt="主界面" />
+  <img src="img/2.png" width="200" alt="功能测试" />
+  <img src="img/3.png" width="200" alt="模块演示" />
+  <img src="img/4.png" width="200" alt="业务功能" />
+  <img src="img/5.png" width="200" alt="主界面" />
+  <img src="img/6.png" width="200" alt="功能测试" />
+  <img src="img/7.png" width="200" alt="模块演示" />
+  <img src="img/8.png" width="200" alt="业务功能" />
+</div>
+
+---
+
+## 🚀 快速开始
+
+### 环境要求
+
+| 工具/环境 | 版本要求 | 说明 |
+|---------|---------|------|
+| VSCode/cursor | 无 | 代码编辑器 |
+| RichAuto VSCode 插件 | 最新版 | 用于连接手机调试 |
+| Android 手机 | 7.0+ | 测试设备 |
+| RichAuto APP | 项目的release中下载 | [下载](https://github.com/hubeishanling/rich-auto-ui/releases) |
+
+
+### 安装步骤
+
+#### 方式一：克隆仓库（推荐）
+
+```bash
+# 克隆项目
+git clone https://github.com/hubeishanling/rich-auto-ui.git
+
+# 进入项目目录
+cd rich-auto-ui
+```
+
+#### 方式二：下载压缩包
+
+直接从 [GitHub Releases](https://github.com/hubeishanling/rich-auto-ui/releases) 下载最新版本。
+
+### 开发运行
+
+1. **下载项目release中的RichAuto包**
+   - 在手机上打开 RichAuto 应用
+   - 进入设置 → 连接电脑 → 开启服务器
+   - 记录显示的 IP 地址
+
+2. **连接 VSCode**
+   - 首先在vscode插件中搜索`RichAuto`，然后安装此插件。
+   - 在 VSCode 中打开项目文件夹
+   - 按 `F1` 打开命令面板
+   - 输入 `Auto6: 建立设备连接` 并连接到手机
+
+3. **准备config.js**
+   - 想要走登录、更新这些流程的话可以去注册个测试账号， 在[闪灵脚本系统](http://www.sanguoyr.top/tenant-register)注册账号，并登录。进入，找到`开放脚本`->`通信密钥`,找到`config.js`按钮，生成`config.js`，然后复制到项目的`config.js`文件中就可以了
+   - 如果只是看测试用例，可以把`web/index.html`中的`loadModule('/main.vue', options)`换成`loadModule('/main-test.vue', options)`就可以看测试用例
+
+3. **运行项目**
+   - 打开 `ui.js` 文件（主界面）或 `main.js`（悬浮窗模式）
+   - 右键选择 `Run on Device` 或按 `F5`
+   - 在手机上查看运行效果
+
+### 项目打包
+
+```bash
+# 在 RichAuto 中打开项目
+# 点击菜单 → 打包应用 → 配置参数 → 开始打包
+```
+
+---
+
+## 📚 技术架构
+
+### 整体架构图
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                      WebView UI Layer                    │
+│  ┌─────────────────────────────────────────────────┐   │
+│  │   Vue.js + Vant UI Components                   │   │
+│  │   (web/components/*.vue)                        │   │
+│  └──────────────────┬──────────────────────────────┘   │
+│                     │ Call                              │
+│  ┌──────────────────▼──────────────────────────────┐   │
+│  │   Web Modules (web/modules/*.js)               │   │
+│  │   - 封装 jsBridge 调用                          │   │
+│  │   - 提供 Promise 接口                           │   │
+│  └──────────────────┬──────────────────────────────┘   │
+└────────────────────┼──────────────────────────────────┘
+                      │ jsBridge
+┌────────────────────▼──────────────────────────────────┐
+│               RichAuto Native Layer                     │
+│  ┌──────────────────────────────────────────────────┐ │
+│  │   Module Register (modules/register.js)         │ │
+│  │   - 统一注册所有模块                             │ │
+│  └──────────────────┬───────────────────────────────┘ │
+│                     │                                   │
+│  ┌──────────────────▼───────────────────────────────┐ │
+│  │   Native Modules (modules/*.js)                 │ │
+│  │   - global, automator, device, http...          │ │
+│  │   - 处理 jsBridge 请求                           │ │
+│  │   - 调用 RichAuto 原生 API                        │ │
+│  └──────────────────┬───────────────────────────────┘ │
+│                     │                                   │
+│  ┌──────────────────▼───────────────────────────────┐ │
+│  │   RichAuto Core APIs                             │ │
+│  │   (app, device, http, files, floaty...)         │ │
+│  └──────────────────────────────────────────────────┘ │
+└────────────────────────────────────────────────────────┘
+```
+
+### 通信流程
+
+```javascript
+// 1. Web 端发起调用
+const result = await richauto.http.get('https://api.github.com/zen');
+
+// 2. Web 模块封装为 jsBridge 调用
+$richauto.invoke('http.get', { url: 'https://api.github.com/zen' })
+
+// 3. jsBridge 传递到原生层
+
+// 4. 原生模块处理请求
+jsBridge.handle('http.get', function(event, url, options) {
+    return http.get(url, options);
+});
+
+// 5. 返回结果到 Web 端
+```
+
+### 目录结构
+
+```
+rich-auto-ui/
+├── config.js                 # 全局配置文件（API、应用、悬浮窗等）
+├── main.js                   # 主入口（悬浮窗的启动脚本按钮运行的是这个文件）
+├── ui.js                     # UI 入口（全屏界面）
+├── plugin.json              # 插件配置
+├── project.json             # 项目配置
+│
+├── modules/                 # 原生端模块（RichAuto 端）
+│   ├── register.js          # 模块注册器（统一注册所有模块）
+│   ├── global.js            # 全局函数模块
+│   ├── automator.js         # 自动化操作模块
+│   ├── device.js            # 设备信息模块
+│   ├── http.js              # HTTP 请求模块
+│   ├── files.js             # 文件操作模块
+│   ├── floaty.js            # 悬浮窗模块
+│   ├── floaty-manager.js    # 悬浮窗管理器
+│   ├── business.js          # 业务逻辑模块
+│   └── utils/               # 工具类
+│       ├── api-utils.js     # API 请求工具
+│       ├── crypto-utils.js  # 加密工具
+│       └── http-utils.js    # HTTP 工具
+│
+└── web/                     # Web 端（Vue.js）
+    ├── index.html           # 主 HTML 页面
+    ├── main.vue             # 主应用组件
+    │
+    ├── modules/             # Web 端模块封装
+    │   ├── init.js          # 模块初始化器（动态加载所有模块）
+    │   ├── global.js        # 全局函数 Web 封装
+    │   ├── automator.js     # 自动化操作 Web 封装
+    │   ├── device.js        # 设备信息 Web 封装
+    │   ├── http.js          # HTTP 请求 Web 封装
+    │   └── ...              # 其他模块封装
+    │
+    ├── components/          # Vue 测试组件
+    │   ├── GlobalTest.vue   # 全局函数测试
+    │   ├── AutomatorTest.vue # 自动化测试
+    │   ├── HttpTest.vue     # HTTP 测试
+    │   └── ...              # 其他测试组件
+    │
+    ├── page-components/     # 页面组件
+    │   ├── HomePage.vue     # 首页
+    │   ├── LoginPage.vue    # 登录页
+    │   └── DrawerMenu.vue   # 侧边栏菜单
+    │
+    └── ext/                 # 外部依赖库
+        ├── vue.min.js       # Vue.js 2.6
+        ├── vant.min.js      # Vant UI 2.12
+        └── vue2-sfc-loader.js # Vue SFC 加载器
+```
+
+---
+
+## 🔧 功能模块
+
+### 核心模块列表
+
+| 模块名称 | 功能说明 | 主要方法 |
+|---------|---------|---------|
+| **global** | 全局函数 | `toast()`, `sleep()`, `random()`, `currentPackage()` |
+| **automator** | 自动化操作 | `click()`, `longClick()`, `swipe()`, `input()`, `back()` |
+| **device** | 设备信息 | `getIMEI()`, `getAndroidId()`, `getScreenWidth()` |
+| **http** | 网络请求 | `get()`, `post()`, `postJson()`, `request()` |
+| **files** | 文件操作 | `read()`, `write()`, `exists()`, `listDir()` |
+| **storages** | 本地存储 | `put()`, `get()`, `remove()`, `clear()` |
+| **floaty** | 悬浮窗 | `window()`, `rawWindow()`, `closeAll()` |
+| **floatyManager** | 悬浮窗管理器 | `showControl()`, `hideControl()`, `showWebView()` |
+| **app** | 应用管理 | `launch()`, `launchPackage()`, `getAppName()` |
+| **image** | 图像处理 | `captureScreen()`, `findImage()`, `readImage()` |
+| **ocr** | 文字识别 | `recognizeText()`, `detect()` |
+| **color** | 颜色处理 | `detectsColor()`, `findColor()`, `rgb()` |
+| **keys** | 按键操作 | `back()`, `home()`, `recents()`, `powerDialog()` |
+| **engines** | 脚本引擎 | `execScript()`, `execScriptFile()`, `stopAll()` |
+| **notice** | 通知管理 | `getNotifications()`, `send()` |
+| **base64** | 编解码 | `encode()`, `decode()` |
+| **uiselector** | UI 选择器 | `findOne()`, `find()`, `click()`, `setText()` |
+| **business** | 业务逻辑 | `login()`, `getCardInfo()`, `uploadLogs()` |
+
+
+## 📄 开源协议
+
+本项目基于 [MIT License](LICENSE) 开源协议。
+
+---
+
+## 🙏 致谢
+
+- [AutoJS6](https://github.com/SuperMonster003/AutoJs6) - 强大的 Android 自动化框架
+- [Vue.js](https://vuejs.org/) - 渐进式 JavaScript 框架
+- [Vant UI](https://vant-contrib.gitee.io/vant/v2/) - 轻量、可靠的移动端 Vue 组件库
+- [vue2-sfc-loader](https://github.com/FranckFreiburger/vue3-sfc-loader) - Vue 单文件组件加载器
+
+---
+
+## 📞 联系方式
+
+- **GitHub**: [hubeishanling/rich-auto-ui](https://github.com/hubeishanling/rich-auto-ui)
+- **Issues**: [提交问题](https://github.com/hubeishanling/rich-auto-ui/issues)
+- **Pull Requests**: [贡献代码](https://github.com/hubeishanling/rich-auto-ui/pulls)
+- **QQ交流群**： 726703994
+---
+
+<div align="center">
+
+**⭐ 如果这个项目对你有帮助，请给个 Star 支持一下！**
+
+Made with ❤️ by Rich Auto UI Team
+
+</div>
