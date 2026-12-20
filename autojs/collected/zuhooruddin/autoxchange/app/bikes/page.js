@@ -1,0 +1,133 @@
+'use client';
+import { useState, useEffect, useCallback } from 'react';
+import { SlidersHorizontal, X, Search } from 'lucide-react';
+import { getBikes } from '@/lib/api';
+import CarCard from '@/components/CarCard';
+
+const MAKES = ['Honda', 'Yamaha', 'Suzuki', 'United', 'Road Prince', 'Ravi', 'Super Power', 'Unique', 'Zxmco'];
+const CITIES = ['Karachi', 'Lahore', 'Islamabad', 'Rawalpindi', 'Faisalabad', 'Multan', 'Peshawar'];
+const BIKE_TYPES = ['Standard', 'Sports', 'Cruiser', 'Dirt', 'Scooter', 'Electric'];
+const SORT_OPTIONS = [
+  { label: 'Newest First', value: '-createdAt' },
+  { label: 'Price: Low to High', value: 'price' },
+  { label: 'Price: High to Low', value: '-price' },
+  { label: 'Most Viewed', value: '-views' },
+];
+
+export default function BikesPage() {
+  const [bikes, setBikes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [total, setTotal] = useState(0);
+  const [pages, setPages] = useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState({ make: '', city: '', bikeType: '', condition: '', minPrice: '', maxPrice: '', sort: '-createdAt' });
+
+  const fetchBikes = useCallback(async (page = 1) => {
+    setLoading(true);
+    try {
+      const params = { page, limit: 12, ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)) };
+      const res = await getBikes(params);
+      setBikes(res.data.bikes);
+      setTotal(res.data.total);
+      setPages(res.data.pages);
+      setCurrentPage(page);
+    } catch { setBikes([]); }
+    finally { setLoading(false); }
+  }, [filters]);
+
+  useEffect(() => { fetchBikes(1); }, [fetchBikes]);
+
+  const upd = (k, v) => setFilters(p => ({ ...p, [k]: v }));
+  const clearFilters = () => setFilters({ make: '', city: '', bikeType: '', condition: '', minPrice: '', maxPrice: '', sort: '-createdAt' });
+  const activeCount = Object.entries(filters).filter(([k, v]) => v && k !== 'sort').length;
+
+  return (
+    <div className="min-h-screen bg-[#05080f] pt-20">
+      <div className="bg-[#0b1120] border-b border-[#1a2540] py-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between flex-wrap gap-4">
+          <div>
+            <h1 className="text-2xl font-display font-bold text-white">Bikes for Sale</h1>
+            <p className="text-slate-500 text-sm mt-0.5">{total.toLocaleString()} listings found</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <select value={filters.sort} onChange={e => upd('sort', e.target.value)}
+              className="bg-[#111827] border border-[#1a2540] text-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+              {SORT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+            <button onClick={() => setShowFilters(!showFilters)}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl border text-sm font-medium transition-all ${showFilters ? 'bg-blue-600 border-blue-600 text-white' : 'bg-[#111827] border-[#1a2540] text-slate-300'}`}>
+              <SlidersHorizontal className="w-4 h-4" /> Filters
+              {activeCount > 0 && <span className="bg-white text-blue-600 text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">{activeCount}</span>}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex gap-6">
+        {/* Sidebar */}
+        <aside className={`${showFilters ? 'block' : 'hidden'} lg:block w-full lg:w-64 flex-shrink-0`}>
+          <div className="bg-[#0b1120] border border-[#1a2540] rounded-2xl p-5 sticky top-24 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-white font-semibold font-display">Filters</h3>
+              {activeCount > 0 && <button onClick={clearFilters} className="flex items-center gap-1 text-xs text-blue-500"><X className="w-3 h-3" /> Clear</button>}
+            </div>
+            {[{ label: 'Make', field: 'make', opts: MAKES }, { label: 'City', field: 'city', opts: CITIES }, { label: 'Type', field: 'bikeType', opts: BIKE_TYPES }, { label: 'Condition', field: 'condition', opts: ['New', 'Used'] }].map(({ label, field, opts }) => (
+              <div key={field}>
+                <label className="text-xs text-slate-500 font-medium mb-1 block">{label}</label>
+                <select value={filters[field]} onChange={e => upd(field, e.target.value)}
+                  className="w-full bg-[#111827] border border-[#1a2540] text-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                  <option value="">Any {label}</option>
+                  {opts.map(o => <option key={o} value={o}>{o}</option>)}
+                </select>
+              </div>
+            ))}
+            <div>
+              <label className="text-xs text-slate-500 font-medium mb-2 block">Price Range (PKR)</label>
+              <div className="flex gap-2">
+                <input type="number" value={filters.minPrice} onChange={e => upd('minPrice', e.target.value)} placeholder="Min"
+                  className="w-1/2 bg-[#111827] border border-[#1a2540] text-slate-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-blue-500" />
+                <input type="number" value={filters.maxPrice} onChange={e => upd('maxPrice', e.target.value)} placeholder="Max"
+                  className="w-1/2 bg-[#111827] border border-[#1a2540] text-slate-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-blue-500" />
+              </div>
+            </div>
+            <button onClick={() => fetchBikes(1)} className="btn-primary w-full justify-center py-2.5 text-sm"><Search className="w-4 h-4" /> Apply</button>
+          </div>
+        </aside>
+
+        {/* Listings */}
+        <div className="flex-1 min-w-0">
+          {loading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+              {[...Array(12)].map((_, i) => <div key={i} className="card animate-pulse"><div className="aspect-[16/10] bg-[#111827]" /><div className="p-4 space-y-2"><div className="h-4 bg-[#111827] rounded w-3/4" /><div className="h-3 bg-[#111827] rounded w-1/2" /></div></div>)}
+            </div>
+          ) : bikes.length === 0 ? (
+            <div className="text-center py-20">
+              <h3 className="text-white font-semibold text-lg mb-2">No bikes found</h3>
+              <p className="text-slate-500 text-sm mb-6">Try adjusting your filters.</p>
+              <button onClick={clearFilters} className="btn-primary">Clear Filters</button>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                {bikes.map(bike => <CarCard key={bike._id} car={bike} type="bike" />)}
+              </div>
+              {pages > 1 && (
+                <div className="flex items-center justify-center gap-2 mt-8">
+                  <button onClick={() => fetchBikes(currentPage - 1)} disabled={currentPage === 1}
+                    className="px-4 py-2 rounded-xl bg-[#111827] border border-[#1a2540] text-slate-300 hover:border-blue-500 disabled:opacity-40 text-sm">Previous</button>
+                  {[...Array(Math.min(pages, 7))].map((_, i) => (
+                    <button key={i+1} onClick={() => fetchBikes(i+1)}
+                      className={`w-10 h-10 rounded-xl text-sm font-medium ${currentPage === i+1 ? 'bg-blue-600 text-white' : 'bg-[#111827] border border-[#1a2540] text-slate-400'}`}>{i+1}</button>
+                  ))}
+                  <button onClick={() => fetchBikes(currentPage + 1)} disabled={currentPage === pages}
+                    className="px-4 py-2 rounded-xl bg-[#111827] border border-[#1a2540] text-slate-300 hover:border-blue-500 disabled:opacity-40 text-sm">Next</button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

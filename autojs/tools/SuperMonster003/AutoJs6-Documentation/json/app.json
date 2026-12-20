@@ -1,0 +1,1044 @@
+{
+  "source": "..\\api\\app.md",
+  "modules": [
+    {
+      "textRaw": "通用应用 (App)",
+      "name": "通用应用_(app)",
+      "desc": "<!-- runtime-support:begin app -->\n<!-- 本段由 generator/runtime-support.js 根据 AutoJs6 运行时覆盖矩阵生成, 不要手动修改; 数据源 ksp -->\n<table>\n<thead>\n<tr>\n<th>运行时支持</th>\n<th>Rhino</th>\n<th>Node.js 主线程</th>\n<th>Node.js Worker</th>\n<th>Bun</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>入口</td>\n<td><code>app</code>, 全局 28 项</td>\n<td><code>autojs6:app</code></td>\n<td><code>autojs6:app</code></td>\n<td><code>host.app</code></td>\n</tr>\n<tr>\n<td>状态</td>\n<td>已支持 71 项</td>\n<td>已支持 71 项</td>\n<td>已支持 71 项</td>\n<td>需授权 71 项</td>\n</tr>\n<tr>\n<td>授权</td>\n<td>-</td>\n<td>-</td>\n<td>-</td>\n<td><code>app.control</code> 71 项</td>\n</tr>\n</tbody>\n</table>\n<p>各 API 在同一运行时中的入口, 状态与授权一致, 没有差异项.</p>\n<p>Node.js 与 Bun 的导入方式, 异步返回值与授权检查见 <a href=\"runtimeApis#执行方式\">运行时 API</a>.</p>\n<!-- runtime-support:end -->\n<hr>\n<aside class=\"doc-status doc-status--incomplete\" data-marked-by=\"SuperMonster003\" data-marked-on=\"2022-10-22\">\n<p><strong>文档状态:</strong> 此章节未完成, 项目已停止维护.</p>\n</aside>\n\n<p>app 模块提供一系列函数, 用于使用其他应用, 与其他应用交互. 例如发送意图, 打开文件, 发送邮件等.</p>\n<p>同时提供了方便的进阶函数 startActivity 和 sendBroadcast, 用他们可完成 app 模块没有内置的和其他应用的交互.</p>\n",
+      "properties": [
+        {
+          "textRaw": "`versionCode` { [number](dataTypes#number) } ",
+          "type": " [number](dataTypes#number) ",
+          "name": "versionCode",
+          "desc": "<p>当前软件版本号, 整数值. 例如 160, 256 等.</p>\n<p>如果在 AutoJs6 中运行则为 AutoJs6 的版本号; 在打包的软件中则为打包软件的版本号.</p>\n<pre><code>toastLog(app.versionCode);\n</code></pre>"
+        },
+        {
+          "textRaw": "`versionName` { [string](dataTypes#string) } ",
+          "type": " [string](dataTypes#string) ",
+          "name": "versionName",
+          "desc": "<p>当前软件的版本名称, 例如 &quot;3.0.0 Beta&quot;.</p>\n<p>如果在 AutoJs6 中运行则为 AutoJs6 的版本名称; 在打包的软件中则为打包软件的版本名称.</p>\n<pre><code>toastLog(app.versionName);\n</code></pre>"
+        }
+      ],
+      "modules": [
+        {
+          "textRaw": "app.autojs.versionCode",
+          "name": "app.autojs.versioncode",
+          "desc": "<ul>\n<li>{ <a href=\"dataTypes#number\">number</a> }</li>\n</ul>\n<p>AutoJs6 版本号, 整数值. 例如 160, 256 等.</p>\n",
+          "type": "module",
+          "displayName": "app.autojs.versionCode"
+        },
+        {
+          "textRaw": "app.autojs.versionName",
+          "name": "app.autojs.versionname",
+          "desc": "<ul>\n<li>{ <a href=\"dataTypes#string\">string</a> }</li>\n</ul>\n<p>AutoJs6 版本名称, 例如 &quot;3.0.0 Beta&quot;.</p>\n",
+          "type": "module",
+          "displayName": "app.autojs.versionName"
+        },
+        {
+          "textRaw": "启动失败或界面未打开 (Launch failures)",
+          "name": "启动失败或界面未打开_(launch_failures)",
+          "desc": "<p><a href=\"#app-launch-packagename\">app.launch</a>, <a href=\"#app-launchpackage-packagename\">app.launchPackage</a> 与 <a href=\"#app-launchapp-appname\">app.launchApp</a> 在以下情况下返回 <code>false</code>, 或返回 <code>true</code> 但界面没有打开. <strong><code>6.8.1</code></strong> 起, 这些情况会在控制台输出警告, 说明原因与处理办法, 返回值不变.</p>\n<ul>\n<li>包可见性 (Android 11 及以上): 应用只能看到声明过的应用. AutoJs6 声明了 QUERY_ALL_PACKAGES, 能看到所有应用; 打包应用只有在打包页勾选 QUERY_ALL_PACKAGES 时才能看到所有应用, <strong><code>6.8.1</code></strong> 起不勾选也能看到有桌面图标的应用. 看不到的应用如同未安装: 启动返回 <code>false</code>, <a href=\"#m-isinstalled\">app.isInstalled</a> 返回 <code>false</code>, <a href=\"#app-getpackagename-name\">app.getPackageName</a> 返回 <code>null</code>. 需要操作没有桌面图标的应用, 或使用 6.8.0 及之前版本打包时, 在打包页勾选 QUERY_ALL_PACKAGES 后重新打包.</li>\n<li>后台启动限制 (Android 10 及以上): 应用在后台时, 系统可能拦截它打开界面的请求, 此时返回 <code>true</code> 但界面不打开. 授予 &quot;显示在其他应用的上层&quot; 权限或开启该应用的无障碍服务后可从后台启动; MIUI / HyperOS 还需要允许 &quot;后台弹出界面&quot; (与 Android 版本无关). <strong><code>6.8.1</code></strong> 起, 缺少这些权限时控制台警告写明缺少哪一项与在系统设置中的授予位置; 打包应用没有声明 SYSTEM_ALERT_WINDOW 时系统设置中无法授予, 警告提示在打包页勾选后重新打包, 参阅 <a href=\"projectConfig#缺少权限时的表现\">缺少权限时的表现</a>.</li>\n<li>脚本已停止: 首行调用的 <a href=\"automator#automode\">auto()</a> 在无障碍服务未开启时会停止脚本, 之后的启动语句不会执行. 打包应用使用它自己的无障碍服务, 参阅 <a href=\"automator#auto-waitfor\">auto.waitFor</a>.</li>\n</ul>\n",
+          "type": "module",
+          "displayName": "启动失败或界面未打开 (Launch failures)"
+        },
+        {
+          "textRaw": "[m] launchDual",
+          "name": "[m]_launchdual",
+          "methods": [
+            {
+              "textRaw": "launchDual(app)",
+              "type": "method",
+              "name": "launchDual",
+              "desc": "<p><strong><code>6.6.0</code></strong> <strong><code>Global</code></strong></p>\n<ul>\n<li><strong>app</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用包名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否已找到启动意图并成功提交</li>\n</ul>\n<p>在非当前用户配置文件中启动应用. 此方法等同于 <a href=\"#m-launchdualpackage\">app.launchDualPackage</a>.</p>\n<p>双开操作需要可用的 Shizuku 或 Root 权限. 应用不存在, 没有启动 Activity 或命令执行失败时返回 <code>false</code>.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "app"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] launchDual"
+        },
+        {
+          "textRaw": "[m] launchDualPackage",
+          "name": "[m]_launchdualpackage",
+          "methods": [
+            {
+              "textRaw": "launchDualPackage(app)",
+              "type": "method",
+              "name": "launchDualPackage",
+              "desc": "<p><strong><code>6.6.0</code></strong> <strong><code>Global</code></strong></p>\n<ul>\n<li><strong>app</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用包名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否已找到启动意图并成功提交</li>\n</ul>\n<p>按包名在非当前用户配置文件中启动应用. 预设别名和应用枚举会先转换为对应包名.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "app"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] launchDualPackage"
+        },
+        {
+          "textRaw": "[m] launchDualApp",
+          "name": "[m]_launchdualapp",
+          "methods": [
+            {
+              "textRaw": "launchDualApp(app)",
+              "type": "method",
+              "name": "launchDualApp",
+              "desc": "<p><strong><code>6.6.0</code></strong> <strong><code>Global</code></strong></p>\n<ul>\n<li><strong>app</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用显示名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否已解析应用并成功提交启动请求</li>\n</ul>\n<p>按应用显示名在非当前用户配置文件中启动应用. 预设别名和应用枚举优先使用对应包名启动.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "app"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] launchDualApp"
+        },
+        {
+          "textRaw": "[m] getAppByAlias",
+          "name": "[m]_getappbyalias",
+          "methods": [
+            {
+              "textRaw": "getAppByAlias(alias)",
+              "type": "method",
+              "name": "getAppByAlias",
+              "desc": "<p><strong><code>6.2.0</code></strong></p>\n<ul>\n<li><strong>alias</strong> { <a href=\"dataTypes#string\">string</a> } - 应用预设别名</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"appType\">App</a> | <a href=\"dataTypes#null\">null</a> } - 匹配的应用枚举实例</li>\n</ul>\n<p>按大小写敏感的完整别名查找内置 <a href=\"appType\">App</a> 枚举实例. 未找到匹配项时返回 <code>null</code>.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "alias"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] getAppByAlias"
+        },
+        {
+          "textRaw": "[m] isInstalled",
+          "name": "[m]_isinstalled",
+          "methods": [
+            {
+              "textRaw": "isInstalled(name)",
+              "type": "method",
+              "name": "isInstalled",
+              "desc": "<p><strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><strong>name</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用显示名, 包名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 应用是否已安装</li>\n</ul>\n<p>解析应用标识并检查对应包是否已安装. 无法解析应用标识时返回 <code>false</code>.</p>\n<pre><code class=\"lang-js\">console.log(app.isInstalled(&#39;com.android.settings&#39;));\nconsole.log(app.isInstalled(&#39;设置&#39;));\n</code></pre>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "name"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] isInstalled"
+        },
+        {
+          "textRaw": "[m] isDualInstalled",
+          "name": "[m]_isdualinstalled",
+          "methods": [
+            {
+              "textRaw": "isDualInstalled(name)",
+              "type": "method",
+              "name": "isDualInstalled",
+              "desc": "<p><strong><code>6.7.0</code></strong> <strong><code>Global</code></strong></p>\n<ul>\n<li><strong>name</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用显示名, 包名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 非当前用户配置文件中是否安装了应用</li>\n</ul>\n<p>解析应用标识, 并通过 <code>cmd package list packages --user</code> 检查双开应用. 此方法需要可用的 Shizuku 或 Root 权限. 无法解析应用标识, 命令执行失败或应用未安装时返回 <code>false</code>.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "name"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] isDualInstalled"
+        },
+        {
+          "textRaw": "[m] kill",
+          "name": "[m]_kill",
+          "methods": [
+            {
+              "textRaw": "kill(name)",
+              "type": "method",
+              "name": "kill",
+              "desc": "<p><strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><strong>name</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用显示名, 包名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 强制停止命令是否成功</li>\n</ul>\n<p>解析应用标识并使用 <code>am force-stop</code> 强制停止对应包. 执行时依次选择可用的 Shizuku, Root Shell 或普通 Shell.</p>\n<p>无法解析应用标识或命令执行失败时返回 <code>false</code>.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "name"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] kill"
+        },
+        {
+          "textRaw": "[m] killDual",
+          "name": "[m]_killdual",
+          "methods": [
+            {
+              "textRaw": "killDual(name)",
+              "type": "method",
+              "name": "killDual",
+              "desc": "<p><strong><code>6.6.0</code></strong> <strong><code>Global</code></strong></p>\n<ul>\n<li><strong>name</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用显示名, 包名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否成功提交强制停止命令</li>\n</ul>\n<p>解析应用标识, 并在非当前用户配置文件中执行 <code>am force-stop</code>. 此方法需要可用的 Shizuku 或 Root 权限.</p>\n<p>Android 的强制停止命令按包名生效. 主应用和双开应用使用相同包名时, <a href=\"#m-kill\">app.kill</a> 和 <code>app.killDual</code> 都可能同时停止这些应用, 无法按配置文件分别停止.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "name"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] killDual"
+        },
+        {
+          "textRaw": "[m] launchAppDetailsSettings",
+          "name": "[m]_launchappdetailssettings",
+          "methods": [
+            {
+              "textRaw": "launchAppDetailsSettings(app)",
+              "type": "method",
+              "name": "launchAppDetailsSettings",
+              "desc": "<p><strong><code>6.7.0</code></strong> <strong><code>Global</code></strong></p>\n<ul>\n<li><strong>app</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用包名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否成功提交打开请求</li>\n</ul>\n<p>打开应用详情设置页. <code>null</code> 或 <code>undefined</code> 输入返回 <code>false</code>.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "app"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] launchAppDetailsSettings"
+        },
+        {
+          "textRaw": "[m] launchSettings",
+          "name": "[m]_launchsettings",
+          "methods": [
+            {
+              "textRaw": "launchSettings(app)",
+              "type": "method",
+              "name": "launchSettings",
+              "desc": "<p><strong><code>Global</code></strong></p>\n<ul>\n<li><strong>app</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用包名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否成功提交打开请求</li>\n</ul>\n<p><a href=\"#m-launchappdetailssettings\">app.launchAppDetailsSettings</a> 的兼容别名.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "app"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] launchSettings"
+        },
+        {
+          "textRaw": "[m] openAppSetting",
+          "name": "[m]_openappsetting",
+          "methods": [
+            {
+              "textRaw": "openAppSetting(app)",
+              "type": "method",
+              "name": "openAppSetting",
+              "desc": "<p><strong><code>Global</code></strong></p>\n<ul>\n<li><strong>app</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用包名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否成功提交打开请求</li>\n</ul>\n<p><a href=\"#m-launchappdetailssettings\">app.launchAppDetailsSettings</a> 的兼容别名.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "app"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] openAppSetting"
+        },
+        {
+          "textRaw": "[m] openAppSettings",
+          "name": "[m]_openappsettings",
+          "methods": [
+            {
+              "textRaw": "openAppSettings(app)",
+              "type": "method",
+              "name": "openAppSettings",
+              "desc": "<p><strong><code>6.7.0</code></strong> <strong><code>Global</code></strong></p>\n<ul>\n<li><strong>app</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用包名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否成功提交打开请求</li>\n</ul>\n<p><a href=\"#m-launchappdetailssettings\">app.launchAppDetailsSettings</a> 的兼容别名.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "app"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] openAppSettings"
+        },
+        {
+          "textRaw": "[m] launchDualAppDetailsSettings",
+          "name": "[m]_launchdualappdetailssettings",
+          "methods": [
+            {
+              "textRaw": "launchDualAppDetailsSettings(app)",
+              "type": "method",
+              "name": "launchDualAppDetailsSettings",
+              "desc": "<p><strong><code>6.7.0</code></strong> <strong><code>Global</code></strong></p>\n<ul>\n<li><strong>app</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用显示名, 包名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否成功提交打开请求</li>\n</ul>\n<p>在非当前用户配置文件中打开应用详情设置页. 此方法需要可用的 Shizuku 或 Root 权限.</p>\n<p>另有 <a href=\"#m-launchdualsettings\">app.launchDualSettings</a>, <a href=\"#m-opendualappsetting\">app.openDualAppSetting</a> 和 <a href=\"#m-opendualappsettings\">app.openDualAppSettings</a> 3 个兼容别名.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "app"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] launchDualAppDetailsSettings"
+        },
+        {
+          "textRaw": "[m] launchDualSettings",
+          "name": "[m]_launchdualsettings",
+          "methods": [
+            {
+              "textRaw": "launchDualSettings(app)",
+              "type": "method",
+              "name": "launchDualSettings",
+              "desc": "<p><strong><code>6.6.0</code></strong> <strong><code>Global</code></strong></p>\n<ul>\n<li><strong>app</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用显示名, 包名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否成功提交打开请求</li>\n</ul>\n<p><a href=\"#m-launchdualappdetailssettings\">app.launchDualAppDetailsSettings</a> 的别名.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "app"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] launchDualSettings"
+        },
+        {
+          "textRaw": "[m] openDualAppSetting",
+          "name": "[m]_opendualappsetting",
+          "methods": [
+            {
+              "textRaw": "openDualAppSetting(app)",
+              "type": "method",
+              "name": "openDualAppSetting",
+              "desc": "<p><strong><code>6.6.0</code></strong> <strong><code>Global</code></strong></p>\n<ul>\n<li><strong>app</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用显示名, 包名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否成功提交打开请求</li>\n</ul>\n<p><a href=\"#m-launchdualappdetailssettings\">app.launchDualAppDetailsSettings</a> 的别名.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "app"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] openDualAppSetting"
+        },
+        {
+          "textRaw": "[m] openDualAppSettings",
+          "name": "[m]_opendualappsettings",
+          "methods": [
+            {
+              "textRaw": "openDualAppSettings(app)",
+              "type": "method",
+              "name": "openDualAppSettings",
+              "desc": "<p><strong><code>6.7.0</code></strong> <strong><code>Global</code></strong></p>\n<ul>\n<li><strong>app</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用显示名, 包名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否成功提交打开请求</li>\n</ul>\n<p><a href=\"#m-launchdualappdetailssettings\">app.launchDualAppDetailsSettings</a> 的别名.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "app"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] openDualAppSettings"
+        },
+        {
+          "textRaw": "[m] uninstall",
+          "name": "[m]_uninstall",
+          "methods": [
+            {
+              "textRaw": "app.uninstall(packageName)",
+              "type": "method",
+              "name": "uninstall",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "**packageName** { [string](dataTypes#string) | [App](appType) } - 应用包名或应用枚举值, 字符串也可使用应用枚举别名 ",
+                      "name": "**packageName**",
+                      "type": " [string](dataTypes#string) | [App](appType) ",
+                      "desc": "应用包名或应用枚举值, 字符串也可使用应用枚举别名"
+                    },
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [void](dataTypes#void) "
+                    }
+                  ]
+                },
+                {
+                  "params": [
+                    {
+                      "name": "packageName"
+                    }
+                  ]
+                }
+              ],
+              "desc": "<p>交给系统卸载程序显示确认界面. 如果应用未安装, 由系统卸载程序处理, 可能显示 &quot;未找到应用&quot;. 本方法不等待卸载结果, 无需安装器插件.</p>\n<p>需要 Shizuku / Root 静默卸载, 保留数据, 目标用户或完成结果时, 使用 <a href=\"installer#m-uninstall\">installer.uninstall</a>, 该方法需要 3-Setup Installer 插件.</p>\n"
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] uninstall"
+        },
+        {
+          "textRaw": "[m] uninstallDual",
+          "name": "[m]_uninstalldual",
+          "methods": [
+            {
+              "textRaw": "uninstallDual(app)",
+              "type": "method",
+              "name": "uninstallDual",
+              "desc": "<p><strong><code>6.6.0</code></strong> <strong><code>Global</code></strong></p>\n<ul>\n<li><strong>app</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用显示名, 包名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>在非当前用户配置文件中打开指定应用的卸载界面. 此方法需要可用的 Shizuku 或 Root 权限.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "app"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] uninstallDual"
+        },
+        {
+          "textRaw": "[m] openDualUrl",
+          "name": "[m]_opendualurl",
+          "methods": [
+            {
+              "textRaw": "openDualUrl(url)",
+              "type": "method",
+              "name": "openDualUrl",
+              "desc": "<p><strong><code>6.6.1</code></strong></p>\n<ul>\n<li><strong>url</strong> { <a href=\"dataTypes#string\">string</a> } - URL</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>在非当前用户配置文件中使用 <code>ACTION_VIEW</code> 打开 URL. URL 不包含 <code>://</code> 时自动添加 <code>http://</code> 前缀.</p>\n<p>此方法需要可用的 Shizuku 或 Root 权限, 且不能省略 <code>app</code> 对象前缀.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "url"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] openDualUrl"
+        },
+        {
+          "textRaw": "[m] startActivity",
+          "name": "[m]_startactivity",
+          "methods": [
+            {
+              "textRaw": "startActivity(target, options?)",
+              "type": "method",
+              "name": "startActivity",
+              "desc": "<p><strong><code>Global</code></strong></p>\n<ul>\n<li><strong>target</strong> { <a href=\"dataTypes#intentshortformforactivity\">IntentShortFormForActivity</a> | <a href=\"dataTypes#intenturistring\">IntentUriString</a> | <a href=\"intentType\">Intent</a> | <a href=\"https://developer.android.com/reference/android/net/Uri\">android.net.Uri</a> | <a href=\"https://docs.oracle.com/javase/8/docs/api/java/net/URI.html\">java.net.URI</a> | <a href=\"dataTypes#object\">Object</a> } - Activity 简称, URL, URI, Intent 或 Intent 选项</li>\n<li><strong>[ options ]</strong> { <a href=\"dataTypes#object\">Object</a> } - Intent 补充选项或覆盖选项</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>启动 Activity. 字符串包含 <code>://</code> 或符合网站格式时作为 URL 打开, 其他字符串作为 <a href=\"dataTypes#intentshortformforactivity\">AutoJs6 Activity 简称</a> 处理. URI 对象直接按 URL 打开.</p>\n<p><code>target</code> 为 Intent 时, <code>options</code> 用于补充或覆盖 Intent 配置. <code>target</code> 为对象时, 两个对象会合并, 且 <code>options</code> 中的同名属性优先. 字符串或 URI 只能作为唯一参数.</p>\n<p><strong><code>6.8.1</code></strong> 起, 打包应用中只能使用两组 Activity 简称: <code>settings</code> / <code>preferences</code> / <code>pref</code> 打开打包应用自己的设置页, <code>console</code> / <code>log</code> 打开它自己的日志页. 其余简称 (<code>homepage</code>, <code>documentation</code>, <code>about</code>, <code>build</code> 等) 对应 AutoJs6 自身的页面, 在打包应用中抛出错误, 错误信息含所传的简称. AutoJs6 中的行为不变. 参阅 <a href=\"dataTypes#intentshortformforactivity\">IntentShortFormForActivity</a>.</p>\n<p>Intent 选项除 <a href=\"#app-intent-options\">app.intent</a> 支持的字段外, 还支持以下启动路由字段:</p>\n<ul>\n<li><strong>[ dual = false ]</strong> { <a href=\"dataTypes#boolean\">boolean</a> } - 在非当前用户配置文件中启动, 优先级最高</li>\n<li><strong>[ shizuku = false ]</strong> { <a href=\"dataTypes#boolean\">boolean</a> } - Shizuku 可工作时通过 <code>am start</code> 启动</li>\n<li><strong>[ root = false ]</strong> { <a href=\"dataTypes#boolean\">boolean</a> } - Root 可用时通过 <code>am start</code> 启动</li>\n</ul>\n<p>路由优先级为 <code>dual</code>, <code>shizuku</code>, <code>root</code>, 普通启动. 请求的 Shizuku 或 Root 路由不可用时继续使用后续可用路由.</p>\n<pre><code class=\"lang-js\">app.startActivity(&#39;console&#39;);\n\napp.startActivity({\n    action: &#39;VIEW&#39;,\n    data: &#39;https://supermonster003.github.io/AutoJs6-Documentation&#39;,\n    shizuku: true,\n});\n</code></pre>\n<blockquote>\n<p>方法变更记录</p>\n<ul>\n<li>6.6.0 - Intent 选项支持 <code>dual</code>.</li>\n<li>6.6.1 - 支持 Intent, URI 和双对象形式, Intent 选项支持 <code>shizuku</code>.</li>\n<li>6.8.1 - 打包应用中只支持 <code>settings</code> / <code>preferences</code> / <code>pref</code> 与 <code>console</code> / <code>log</code> 两组简称, 分别打开打包应用自己的设置页与日志页, 其余简称抛出错误.</li>\n</ul>\n</blockquote>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "target"
+                    },
+                    {
+                      "name": "options?"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] startActivity"
+        },
+        {
+          "textRaw": "[m] startDualActivity",
+          "name": "[m]_startdualactivity",
+          "methods": [
+            {
+              "textRaw": "startDualActivity(target, options?)",
+              "type": "method",
+              "name": "startDualActivity",
+              "desc": "<p><strong><code>6.6.0</code></strong> <strong><code>[6.6.1]</code></strong> <strong><code>Global</code></strong></p>\n<ul>\n<li><strong>target</strong> { <a href=\"dataTypes#intentshortformforactivity\">IntentShortFormForActivity</a> | <a href=\"dataTypes#intenturistring\">IntentUriString</a> | <a href=\"intentType\">Intent</a> | <a href=\"https://developer.android.com/reference/android/net/Uri\">android.net.Uri</a> | <a href=\"https://docs.oracle.com/javase/8/docs/api/java/net/URI.html\">java.net.URI</a> | <a href=\"dataTypes#object\">Object</a> } - Activity 简称, URL, URI, Intent 或 Intent 选项</li>\n<li><strong>[ options ]</strong> { <a href=\"dataTypes#object\">Object</a> } - Intent 补充选项或覆盖选项</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>在非当前用户配置文件中启动 Activity. 字符串和 URI 的识别规则与 <a href=\"#m-startactivity\">app.startActivity</a> 相同, 打包应用中可用的 Activity 简称也相同. <code>target</code> 为 Intent 或对象时可传入第二个选项对象; 对象合并时 <code>options</code> 中的同名属性优先.</p>\n<p>双开操作需要可用的 Shizuku 或 Root 权限. <code>target</code> 为 Intent 选项对象时, <code>shizuku</code> 和 <code>root</code> 可用于指定命令执行优先级; 默认优先使用 Shizuku.</p>\n<pre><code class=\"lang-js\">startDualActivity({\n    packageName: &#39;com.android.settings&#39;,\n    shizuku: true,\n});\n</code></pre>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "target"
+                    },
+                    {
+                      "name": "options?"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] startDualActivity"
+        },
+        {
+          "textRaw": "[m] sendLocalBroadcastSync",
+          "name": "[m]_sendlocalbroadcastsync",
+          "methods": [
+            {
+              "textRaw": "sendLocalBroadcastSync(intent)",
+              "type": "method",
+              "name": "sendLocalBroadcastSync",
+              "desc": "<p><strong><code>[6.7.0]</code></strong> <strong><code>Global</code></strong></p>\n<ul>\n<li><strong>intent</strong> { <a href=\"https://developer.android.com/reference/android/content/Intent\">android.content.Intent</a> | <a href=\"dataTypes#null\">null</a> } - 包含本地任务动作的意图</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>按 <code>intent.action</code> 查找 AutoJs6 本地定时任务, 并将匹配任务调度到主线程执行. 查找在 I/O 线程中完成, 此方法不会等待任务执行结束.</p>\n<p><code>intent</code> 或 <code>intent.action</code> 为空时不执行操作. 从 AutoJs6 <code>6.7.0</code> 起, 此方法不再使用已弃用的 AndroidX <code>LocalBroadcastManager</code>.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "intent"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] sendLocalBroadcastSync"
+        },
+        {
+          "textRaw": "[C] AppInfo",
+          "name": "[c]_appinfo",
+          "desc": "<p><strong><code>6.8.0</code></strong> <strong><code>READONLY</code></strong></p>\n<ul>\n<li>extends <a href=\"https://developer.android.com/reference/android/content/pm/ApplicationInfo\">android.content.pm.ApplicationInfo</a></li>\n</ul>\n<p><code>AppInfo</code> 是 <a href=\"#app-getinstalledapps-options\">app.getInstalledApps</a> 返回的应用信息包装类. 它复制 Android <code>ApplicationInfo</code> 的全部字段并增加预先加载的应用标签.</p>\n",
+          "modules": [
+            {
+              "textRaw": "[p#] label",
+              "name": "[p#]_label",
+              "desc": "<ul>\n<li>{ <a href=\"dataTypes#string\">string</a> }</li>\n</ul>\n<p>应用显示标签.</p>\n",
+              "type": "module",
+              "displayName": "[p#] label"
+            }
+          ],
+          "type": "module",
+          "displayName": "[C] AppInfo"
+        }
+      ],
+      "methods": [
+        {
+          "textRaw": "app.launchApp(appName)",
+          "type": "method",
+          "name": "launchApp",
+          "desc": "<p><strong><code>Global</code></strong></p>\n<ul>\n<li><strong>appName</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用显示名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否已找到应用并提交启动请求</li>\n</ul>\n<p>按应用显示名启动应用. 预设别名和应用枚举先对应到其应用. 找不到该名称的应用, 或该名称的应用都没有启动入口时返回 <code>false</code>.</p>\n<p>名称对应多个应用时只启动其中一个: <strong><code>6.8.1</code></strong> 起优先选择有启动入口的应用, 此前取第一个匹配的应用, 它没有启动入口时返回 <code>false</code>. <a href=\"#app-getpackagename-name\">app.getPackageName</a> 不受影响, 仍返回第一个匹配的包名.</p>\n<p>应用显示名随 AutoJs6 (或打包应用) 的界面语言而不同. 例如 MIUI 在英文界面下有两个名为 &quot;Settings&quot; 的应用 (com.android.settings 与没有启动入口的 com.xiaomi.misettings), 在简体中文界面下则分别为 &quot;设置&quot; 与 &quot;小米设置&quot;.</p>\n<p>返回 <code>true</code> 只表示启动请求已提交, 界面是否打开见 <a href=\"#启动失败或界面未打开-launch-failures\">启动失败或界面未打开</a>.</p>\n<pre><code class=\"lang-js\">launchApp(&quot;AutoJs6&quot;);\n</code></pre>\n",
+          "signatures": [
+            {
+              "params": [
+                {
+                  "name": "appName"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "textRaw": "app.launch(packageName)",
+          "type": "method",
+          "name": "launch",
+          "desc": "<p><strong><code>Global</code></strong></p>\n<ul>\n<li><strong>packageName</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用包名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否已找到启动入口并提交启动请求</li>\n</ul>\n<p>按应用包名启动应用. 预设别名和应用枚举先转换为对应包名. 应用未安装, 当前应用看不到它, 或它没有启动入口 (没有桌面图标或已停用) 时返回 <code>false</code>.</p>\n<p>返回 <code>true</code> 只表示启动请求已提交, 界面是否打开见 <a href=\"#启动失败或界面未打开-launch-failures\">启动失败或界面未打开</a>.</p>\n<pre><code class=\"lang-js\">/* 启动微信. */\nlaunch(&quot;com.tencent.mm&quot;);\n</code></pre>\n",
+          "signatures": [
+            {
+              "params": [
+                {
+                  "name": "packageName"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "textRaw": "app.launchPackage(packageName)",
+          "type": "method",
+          "name": "launchPackage",
+          "desc": "<p><strong><code>Global</code></strong></p>\n<ul>\n<li><strong>packageName</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用包名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否已找到启动入口并提交启动请求</li>\n</ul>\n<p>等同于 <a href=\"#app-launch-packagename\">app.launch(packageName)</a>.</p>\n",
+          "signatures": [
+            {
+              "params": [
+                {
+                  "name": "packageName"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "textRaw": "app.getPackageName(name)",
+          "type": "method",
+          "name": "getPackageName",
+          "desc": "<p><strong><code>[6.8.0]</code></strong> <strong><code>Global</code></strong></p>\n<ul>\n<li><strong>name</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用显示名, 包名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#string\">string</a> | <a href=\"dataTypes#null\">null</a> } - 已安装应用的包名</li>\n</ul>\n<p>解析应用标识并返回包名. 输入本身是已安装包名时原样返回; 输入为显示名且匹配多个应用时返回其中一个包名. 找不到匹配应用时返回 <code>null</code>.</p>\n<pre><code class=\"lang-js\">let packageName = getPackageName(&quot;QQ&quot;);\nconsole.log(packageName);\n</code></pre>\n",
+          "signatures": [
+            {
+              "params": [
+                {
+                  "name": "name"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "textRaw": "app.getAppName(name)",
+          "type": "method",
+          "name": "getAppName",
+          "desc": "<p><strong><code>[6.8.0]</code></strong> <strong><code>Global</code></strong></p>\n<ul>\n<li><strong>name</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用包名, 显示名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#string\">string</a> | <a href=\"dataTypes#null\">null</a> } - 已安装应用的显示名</li>\n</ul>\n<p>解析应用标识并返回显示名. 输入本身是已安装应用的显示名时原样返回. 找不到匹配应用时返回 <code>null</code>.</p>\n<pre><code class=\"lang-js\">let appName = getAppName(&quot;com.tencent.mobileqq&quot;);\nconsole.log(appName);\n</code></pre>\n",
+          "signatures": [
+            {
+              "params": [
+                {
+                  "name": "name"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "textRaw": "app.viewFile(path)",
+          "type": "method",
+          "name": "viewFile",
+          "signatures": [
+            {
+              "params": [
+                {
+                  "textRaw": "**path** { [string](dataTypes#string) } 文件路径 ",
+                  "name": "**path**",
+                  "type": " [string](dataTypes#string) ",
+                  "desc": "文件路径"
+                }
+              ]
+            },
+            {
+              "params": [
+                {
+                  "name": "path"
+                }
+              ]
+            }
+          ],
+          "desc": "<p>用其他应用查看文件. 文件不存在的情况由查看文件的应用处理.</p>\n<p>如果找不出可以查看该文件的应用, 则抛出 <code>ActivityNotException</code>.</p>\n<pre><code>// 查看文本文件.\napp.viewFile(&quot;/sdcard/1.txt&quot;);\n</code></pre>"
+        },
+        {
+          "textRaw": "app.editFile(path)",
+          "type": "method",
+          "name": "editFile",
+          "signatures": [
+            {
+              "params": [
+                {
+                  "textRaw": "**path** { [string](dataTypes#string) } 文件路径 ",
+                  "name": "**path**",
+                  "type": " [string](dataTypes#string) ",
+                  "desc": "文件路径"
+                }
+              ]
+            },
+            {
+              "params": [
+                {
+                  "name": "path"
+                }
+              ]
+            }
+          ],
+          "desc": "<p>用其他应用编辑文件. 文件不存在的情况由编辑文件的应用处理.</p>\n<p>如果找不出可以编辑该文件的应用, 则抛出 <code>ActivityNotException</code>.</p>\n<pre><code>// 编辑文本文件.\napp.editFile(&quot;/sdcard/1.txt/);\n</code></pre>"
+        },
+        {
+          "textRaw": "app.openUrl(url)",
+          "type": "method",
+          "name": "openUrl",
+          "signatures": [
+            {
+              "params": [
+                {
+                  "textRaw": "**url** { [string](dataTypes#string) } 网站的 Url, 如果不以 \"http://\" 或 \"https://\" 开头则默认是 \"http://\". ",
+                  "name": "**url**",
+                  "type": " [string](dataTypes#string) ",
+                  "desc": "网站的 Url, 如果不以 \"http://\" 或 \"https://\" 开头则默认是 \"http://\"."
+                }
+              ]
+            },
+            {
+              "params": [
+                {
+                  "name": "url"
+                }
+              ]
+            }
+          ],
+          "desc": "<p>用浏览器打开网站 url.</p>\n<p>如果没有安装浏览器应用, 则抛出 <code>ActivityNotException</code>.</p>\n"
+        },
+        {
+          "textRaw": "app.sendEmail(options)",
+          "type": "method",
+          "name": "sendEmail",
+          "signatures": [
+            {
+              "params": [
+                {
+                  "textRaw": "**options** { [Object](dataTypes#object) } 发送邮件的参数. 包括: ",
+                  "name": "**options**",
+                  "type": " [Object](dataTypes#object) ",
+                  "desc": "发送邮件的参数. 包括:"
+                },
+                {
+                  "textRaw": "**email** { [string](dataTypes#string) } | { [Array](dataTypes#array) } 收件人的邮件地址. 如果有多个收件人, 则用字符串数组表示 ",
+                  "name": "**email**",
+                  "type": " [string](dataTypes#string) ",
+                  "desc": "| { [Array](dataTypes#array) } 收件人的邮件地址. 如果有多个收件人, 则用字符串数组表示"
+                },
+                {
+                  "textRaw": "**cc** { [string](dataTypes#string) } | { [Array](dataTypes#array) } 抄送收件人的邮件地址. 如果有多个抄送收件人, 则用字符串数组表示 ",
+                  "name": "**cc**",
+                  "type": " [string](dataTypes#string) ",
+                  "desc": "| { [Array](dataTypes#array) } 抄送收件人的邮件地址. 如果有多个抄送收件人, 则用字符串数组表示"
+                },
+                {
+                  "textRaw": "**bcc** { [string](dataTypes#string) } | { [Array](dataTypes#array) } 密送收件人的邮件地址. 如果有多个密送收件人, 则用字符串数组表示 ",
+                  "name": "**bcc**",
+                  "type": " [string](dataTypes#string) ",
+                  "desc": "| { [Array](dataTypes#array) } 密送收件人的邮件地址. 如果有多个密送收件人, 则用字符串数组表示"
+                },
+                {
+                  "textRaw": "**subject** { [string](dataTypes#string) } 邮件主题 (标题) ",
+                  "name": "**subject**",
+                  "type": " [string](dataTypes#string) ",
+                  "desc": "邮件主题 (标题)"
+                },
+                {
+                  "textRaw": "**text** { [string](dataTypes#string) } 邮件正文 ",
+                  "name": "**text**",
+                  "type": " [string](dataTypes#string) ",
+                  "desc": "邮件正文"
+                },
+                {
+                  "textRaw": "**attachment** { [string](dataTypes#string) } 附件的路径. ",
+                  "name": "**attachment**",
+                  "type": " [string](dataTypes#string) ",
+                  "desc": "附件的路径."
+                }
+              ]
+            },
+            {
+              "params": [
+                {
+                  "name": "options"
+                }
+              ]
+            }
+          ],
+          "desc": "<p>根据选项 options 调用邮箱应用发送邮件. 这些选项均是可选的.</p>\n<p>如果没有安装邮箱应用, 则抛出 <code>ActivityNotException</code>.</p>\n<pre><code>// 发送邮件给 10086@qq.com 和 10001@qq.com.\napp.sendEmail({\n    email: [&quot;10086@qq.com&quot;, &quot;10001@qq.com&quot;],\n    subject: &quot;这是一个邮件标题&quot;,\n    text: &quot;这是邮件正文&quot;\n});\n</code></pre>"
+        },
+        {
+          "textRaw": "app.intent(options)",
+          "type": "method",
+          "name": "intent",
+          "signatures": [
+            {
+              "params": [
+                {
+                  "textRaw": "**options** { [Object](dataTypes#object) } 选项, 包括: ",
+                  "options": [
+                    {
+                      "textRaw": "**action** { [string](dataTypes#string) } 意图的 Action, 指意图要完成的动作, 是一个字符串常量, 比如 \"android.intent.action.SEND\". 当 action 以 \"android.intent.action\" 开头时, 可以省略前缀, 直接用 \"SEND\" 代替. 参见 [Actions](https://developer.android.com/reference/android/content/Intent.html#standard-activity-actions/). ",
+                      "name": "**action**",
+                      "type": " [string](dataTypes#string) ",
+                      "desc": "意图的 Action, 指意图要完成的动作, 是一个字符串常量, 比如 \"android.intent.action.SEND\". 当 action 以 \"android.intent.action\" 开头时, 可以省略前缀, 直接用 \"SEND\" 代替. 参见 [Actions](https://developer.android.com/reference/android/content/Intent.html#standard-activity-actions/)."
+                    },
+                    {
+                      "textRaw": "**type** { [string](dataTypes#string) } 意图的 MimeType, 表示和该意图直接相关的数据的类型, 表示比如 \"text/plain\" 为纯文本类型. ",
+                      "name": "**type**",
+                      "type": " [string](dataTypes#string) ",
+                      "desc": "意图的 MimeType, 表示和该意图直接相关的数据的类型, 表示比如 \"text/plain\" 为纯文本类型."
+                    },
+                    {
+                      "textRaw": "**data** { [string](dataTypes#string) } 意图的 Data, 表示和该意图直接相关的数据, 是一个 Uri, 可以是文件路径或者 Url 等. 例如要打开一个文件, action 为 \"android.intent.action.VIEW\", data 为 \"file:///sdcard/1.txt\". ",
+                      "name": "**data**",
+                      "type": " [string](dataTypes#string) ",
+                      "desc": "意图的 Data, 表示和该意图直接相关的数据, 是一个 Uri, 可以是文件路径或者 Url 等. 例如要打开一个文件, action 为 \"android.intent.action.VIEW\", data 为 \"file:///sdcard/1.txt\"."
+                    },
+                    {
+                      "textRaw": "**category** { [Array](dataTypes#array) } 意图的类别. 比较少用. 参见 [Categories](https://developer.android.com/reference/android/content/Intent.html#standard-categories/). ",
+                      "name": "**category**",
+                      "type": " [Array](dataTypes#array) ",
+                      "desc": "意图的类别. 比较少用. 参见 [Categories](https://developer.android.com/reference/android/content/Intent.html#standard-categories/)."
+                    },
+                    {
+                      "textRaw": "**packageName** { [string](dataTypes#string) } 目标包名 ",
+                      "name": "**packageName**",
+                      "type": " [string](dataTypes#string) ",
+                      "desc": "目标包名"
+                    },
+                    {
+                      "textRaw": "**className** { [string](dataTypes#string) } 目标 Activity 或 Service 等组件的名称 ",
+                      "name": "**className**",
+                      "type": " [string](dataTypes#string) ",
+                      "desc": "目标 Activity 或 Service 等组件的名称"
+                    },
+                    {
+                      "textRaw": "**extras** { [Object](dataTypes#object) } 以键值对构成的这个 Intent 的 Extras (额外信息). 提供该意图的其他信息, 例如发送邮件时的邮件标题, 邮件正文. 参见 [Extras](https://developer.android.com/reference/android/content/Intent.html#standard-extra-data/). ",
+                      "name": "**extras**",
+                      "type": " [Object](dataTypes#object) ",
+                      "desc": "以键值对构成的这个 Intent 的 Extras (额外信息). 提供该意图的其他信息, 例如发送邮件时的邮件标题, 邮件正文. 参见 [Extras](https://developer.android.com/reference/android/content/Intent.html#standard-extra-data/)."
+                    },
+                    {
+                      "textRaw": "**flags** { [Array](dataTypes#array) } intent 的标识, 字符串数组, 例如 `[\"activity_new_task\", \"grant_read_uri_permission\"]`. 参见 [Flags](https://developer.android.com/reference/android/content/Intent.html#setFlags%28int%29/). **[v4.1.0 新增]** ",
+                      "name": "**flags**",
+                      "type": " [Array](dataTypes#array) ",
+                      "desc": "intent 的标识, 字符串数组, 例如 `[\"activity_new_task\", \"grant_read_uri_permission\"]`. 参见 [Flags](https://developer.android.com/reference/android/content/Intent.html#setFlags%28int%29/). **[v4.1.0 新增]**"
+                    },
+                    {
+                      "textRaw": "**root** { [boolean](dataTypes#boolean) } 是否以 root 权限启动, 发送该 intent. 使用该参数后, 不能使用 `context.startActivity()` 等方法, 而应该直接使用诸如 `app.startActivity({...})` 的方法. **[v4.1.0 新增]** ",
+                      "name": "**root**",
+                      "type": " [boolean](dataTypes#boolean) ",
+                      "desc": "是否以 root 权限启动, 发送该 intent. 使用该参数后, 不能使用 `context.startActivity()` 等方法, 而应该直接使用诸如 `app.startActivity({...})` 的方法. **[v4.1.0 新增]**"
+                    }
+                  ],
+                  "name": "**options**",
+                  "type": " [Object](dataTypes#object) ",
+                  "desc": "选项, 包括:"
+                }
+              ]
+            },
+            {
+              "params": [
+                {
+                  "name": "options"
+                }
+              ]
+            }
+          ],
+          "desc": "<p>根据选项, 构造一个意图 Intent 对象.</p>\n<p>例如:</p>\n<pre><code>// 打开应用来查看图片文件.\nlet i = app.intent({\n    action: &quot;VIEW&quot;,\n    type: &quot;image/png&quot;,\n    data: &quot;file:///sdcard/1.png&quot;\n});\ncontext.startActivity(i);\n</code></pre><p>需要注意的是, 除非应用专门暴露 Activity 出来, 否则在没有 root 权限的情况下使用 intent 是无法跳转到特定 Activity, 应用的特定界面的. 例如我们能通过 Intent 跳转到 QQ 的分享界面, 是因为 QQ 对外暴露了分享的 Activity; 而在没有 root 权限的情况下, 我们无法通过 intent 跳转到 QQ 的设置界面, 因为 QQ 并没有暴露这个 Activity.</p>\n<p>但如果有 root 权限, 则在 intent 的参数加上 <code>&quot;root&quot;: true</code> 即可. 例如使用 root 权限跳转到 AutoJs6 的设置界面为:</p>\n<pre><code>app.startActivity({\n    packageName: &quot;org.autojs.autojs6&quot;,\n    className: &quot;org.autojs.autojs.ui.settings.PreferencesActivity&quot;,\n    root: true\n});\n</code></pre><p>此例只为演示 <code>root</code> 的写法. AutoJs6 的设置页本身对外开放, 不用 root 也能打开; 在 AutoJs6 中直接使用 <code>app.startActivity(&#39;settings&#39;)</code> 即可. 打包应用自身没有这个页面 (参阅 <a href=\"qa#打包应用中没有的-autojs6-页面与类\">打包应用中没有的 AutoJs6 页面与类</a>); 上例写明了 AutoJs6 的包名, 在打包应用中运行时打开的是设备上已安装的 AutoJs6 的设置页.</p>\n<p>另外, 关于 intent 的参数如何获取的问题, 一些 intent 是意外发现并且在网络中传播的 (例如跳转 QQ 聊天窗口是因为 QQ 给网页提供了跳转到客服 QQ 的方法), 如果要自己获取活动的 intent 的参数, 可以通过例如 &quot;intent 记录&quot;, &quot;隐式启动&quot; 等应用拦截内部 intent 或者查询暴露的 intent. 其中拦截内部 intent 需要 XPosed 框架, 或者可以通过反编译等手段获取参数. 总之, 没有简单直接的方法.</p>\n<p>更多信息, 请百度 <a href=\"https://www.baidu.com/s?wd=android%20Intent\">安卓 Intent</a> 或参考 <a href=\"https://developer.android.com/guide/components/intents-filters.html#Types\">Android 指南: Intent</a>.</p>\n"
+        },
+        {
+          "textRaw": "app.sendBroadcast(options)",
+          "type": "method",
+          "name": "sendBroadcast",
+          "signatures": [
+            {
+              "params": [
+                {
+                  "textRaw": "**options** { [Object](dataTypes#object) } 选项 ",
+                  "name": "**options**",
+                  "type": " [Object](dataTypes#object) ",
+                  "desc": "选项"
+                }
+              ]
+            },
+            {
+              "params": [
+                {
+                  "name": "options"
+                }
+              ]
+            }
+          ],
+          "desc": "<p>根据选项构造一个 Intent, 并发送该广播.</p>\n"
+        },
+        {
+          "textRaw": "app.startService(options)",
+          "type": "method",
+          "name": "startService",
+          "signatures": [
+            {
+              "params": [
+                {
+                  "textRaw": "**options** { [Object](dataTypes#object) } 选项 ",
+                  "name": "**options**",
+                  "type": " [Object](dataTypes#object) ",
+                  "desc": "选项"
+                }
+              ]
+            },
+            {
+              "params": [
+                {
+                  "name": "options"
+                }
+              ]
+            }
+          ],
+          "desc": "<p>根据选项构造一个 Intent, 并启动该服务.</p>\n"
+        },
+        {
+          "textRaw": "app.sendBroadcast(name)",
+          "type": "method",
+          "name": "sendBroadcast",
+          "desc": "<p><strong>[v4.1.0 新增]</strong></p>\n<ul>\n<li><strong>name</strong> { <a href=\"dataTypes#string\">string</a> } 特定的广播名称, 包括:<ul>\n<li><code>inspect_layout_hierarchy</code> 布局层次分析</li>\n<li><code>inspect_layout_bounds</code> 布局范围</li>\n</ul>\n</li>\n</ul>\n<p>发送以上特定名称的广播可以触发布局分析, 方便脚本调试. 布局分析需要已启用的无障碍服务与悬浮窗权限.</p>\n<p>打包应用中同样可用 (项目需声明无障碍服务, 参阅 <a href=\"projectConfig#打包内容\">项目配置 &gt; 打包内容</a>), 打开的是打包应用自己的布局分析窗口. 其菜单中没有 &quot;生成代码&quot;, 该功能只在 AutoJs6 中提供 (<strong><code>6.8.1</code></strong> 起).</p>\n<pre><code>app.sendBroadcast(&quot;inspect_layout_bounds&quot;);\n</code></pre>",
+          "signatures": [
+            {
+              "params": [
+                {
+                  "name": "name"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "textRaw": "app.intentToShell(options)",
+          "type": "method",
+          "name": "intentToShell",
+          "desc": "<p><strong>[v4.1.0 新增]</strong></p>\n<ul>\n<li><strong>options</strong> { <a href=\"dataTypes#object\">Object</a> } 选项</li>\n</ul>\n<p>根据选项构造一个 Intent, 转换为对应的 shell 的 intent 命令的参数.</p>\n<p>例如:</p>\n<pre><code>shell(&quot;am start &quot; + app.intentToShell({\n    packageName: &quot;org.autojs.autojs6&quot;,\n    className: &quot;org.autojs.autojs.ui.settings.PreferencesActivity&quot;\n}), true);\n</code></pre><p>上例以 root 执行 <code>am start</code>, 打开 AutoJs6 的设置页. 不带 root 时, 脚本执行的 <code>am start</code> 在 Android 11 及以上会被系统拒绝 (参阅 <a href=\"shell#m-fromintent\">shell.fromIntent</a>).</p>\n<p>参见 <a href=\"https://developer.android.com/studio/command-line/adb#IntentSpec/\">intent 参数的规范</a>.</p>\n",
+          "signatures": [
+            {
+              "params": [
+                {
+                  "name": "options"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "textRaw": "app.parseUri(uri)",
+          "type": "method",
+          "name": "parseUri",
+          "desc": "<p><strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><strong>uri</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"https://developer.android.com/reference/android/net/Uri\">android.net.Uri</a> | <a href=\"https://docs.oracle.com/javase/8/docs/api/java/net/URI.html\">java.net.URI</a> } - URI 字符串或对象</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"https://developer.android.com/reference/android/net/Uri\">android.net.Uri</a> | <a href=\"dataTypes#null\">null</a> }</li>\n</ul>\n<p>转换为 Android <code>Uri</code>. Android <code>Uri</code> 输入原样返回, Java <code>URI</code> 先转换为字符串. 其他输入类型返回 <code>null</code>.</p>\n<p>以 <code>file://</code> 开头的字符串通过 <a href=\"#app-geturiforfile-path\">app.getUriForFile</a> 转换为 FileProvider <code>content://</code> URI.</p>\n",
+          "signatures": [
+            {
+              "params": [
+                {
+                  "name": "uri"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "textRaw": "app.getUriForFile(path)",
+          "type": "method",
+          "name": "getUriForFile",
+          "desc": "<p><strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><strong>path</strong> { <a href=\"dataTypes#string\">string</a> } - 文件路径或 <code>file://</code> URI</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"https://developer.android.com/reference/android/net/Uri\">android.net.Uri</a> | <a href=\"dataTypes#null\">null</a> } - FileProvider URI</li>\n</ul>\n<p>解析文件路径并创建 FileProvider <code>content://</code> URI. 路径无法解析时返回 <code>null</code>.</p>\n",
+          "signatures": [
+            {
+              "params": [
+                {
+                  "name": "path"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "textRaw": "app.getInstalledApps(options?)",
+          "type": "method",
+          "name": "getInstalledApps",
+          "desc": "<p><strong><code>6.8.0</code></strong></p>\n<ul>\n<li><strong>[ options = { get: [ &quot;meta_data&quot; ] } ]</strong> {{<ul>\n<li>get?: <a href=\"dataTypes#string\">string</a>[];</li>\n<li>match?: <a href=\"dataTypes#string\">string</a>[];</li>\n</ul>\n</li>\n<li>}}</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"#c-appinfo\">AppInfo</a>[] } - 已安装应用信息数组</li>\n</ul>\n<p>获取当前用户的已安装应用信息.</p>\n<p><code>options.get</code> 和 <code>options.match</code> 中的名称分别映射到 Android <code>PackageManager.GET_*</code> 和 <code>PackageManager.MATCH_*</code> 标志. 名称使用省略前缀的小写形式, 如 <code>permissions</code>, <code>activities</code>, <code>system_only</code> 和 <code>uninstalled_packages</code>. 默认始终包含 <code>GET_META_DATA</code>; 未知名称会抛出异常.</p>\n<pre><code class=\"lang-js\">let apps = app.getInstalledApps({\n    get: [ &quot;permissions&quot; ],\n    match: [ &quot;system_only&quot; ],\n});\nconsole.log(apps[0].label);\n</code></pre>\n",
+          "signatures": [
+            {
+              "params": [
+                {
+                  "name": "options?"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "textRaw": "app.getInstalledPackages(options?)",
+          "type": "method",
+          "name": "getInstalledPackages",
+          "desc": "<p><strong><code>6.8.0</code></strong></p>\n<ul>\n<li><strong>[ options = { get: [ &quot;meta_data&quot; ] } ]</strong> {{<ul>\n<li>get?: <a href=\"dataTypes#string\">string</a>[];</li>\n<li>match?: <a href=\"dataTypes#string\">string</a>[];</li>\n</ul>\n</li>\n<li>}}</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"https://developer.android.com/reference/android/content/pm/PackageInfo\">PackageInfo</a>[] } - 已安装包信息数组</li>\n</ul>\n<p>获取当前用户的已安装包信息. 标志解析规则与 <a href=\"#app-getinstalledapps-options\">app.getInstalledApps</a> 相同. 返回对象的 <code>applicationInfo</code> 属性使用 <a href=\"#c-appinfo\">AppInfo</a> 包装.</p>\n",
+          "signatures": [
+            {
+              "params": [
+                {
+                  "name": "options?"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "textRaw": "app.getApkInfo(path, options?)",
+          "type": "method",
+          "name": "getApkInfo",
+          "desc": "<p><strong><code>6.8.0</code></strong></p>\n<ul>\n<li><strong>path</strong> { <a href=\"dataTypes#string\">string</a> } - APK 文件路径</li>\n<li><strong>[ options = { get: [ &quot;meta_data&quot; ] } ]</strong> {{<ul>\n<li>get?: <a href=\"dataTypes#string\">string</a>[];</li>\n<li>match?: <a href=\"dataTypes#string\">string</a>[];</li>\n</ul>\n</li>\n<li>}}</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"https://developer.android.com/reference/android/content/pm/PackageInfo\">PackageInfo</a> | <a href=\"dataTypes#null\">null</a> } - APK 包信息, 无法解析时返回 <code>null</code></li>\n</ul>\n<p>读取尚未安装的 APK 文件包信息. 标志解析规则与 <a href=\"#app-getinstalledapps-options\">app.getInstalledApps</a> 相同.</p>\n<hr>\n",
+          "signatures": [
+            {
+              "params": [
+                {
+                  "name": "path"
+                },
+                {
+                  "name": "options?"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "type": "module",
+      "displayName": "通用应用 (App)"
+    }
+  ]
+}

@@ -1,0 +1,249 @@
+{
+  "id": "research",
+  "name": "Research",
+  "description": "Start the game's recommended research when the research queue is idle. Entry is the task queue panel: only the research row reading 'Đang rảnh rỗi' is tapped; its arrow centres Thái Học viện and opens the building menu (or leaves its scroll bubble), either of which opens the research tree. The tab carrying the green thumbs-up is selected, then the node carrying it, the blue 'Nghiên cứu' is tapped, and the free 'Hỗ trợ đồng minh' asks the alliance to shorten it. Spends basic resources (food, wood, coal, iron, silver) only; the yellow 'Hoàn thành ngay' (gold), 'Tăng tốc' and the red '−' cancel are never tapped.",
+  "risk": "approved",
+  "steps": [
+    {
+      "id": "open-panel",
+      "target_coords": [
+        33,
+        1150
+      ],
+      "settle_ms": 1500,
+      "guard": [
+        {
+          "template": "task-panel-title.png",
+          "region": [
+            0,
+            600,
+            600,
+            760
+          ],
+          "absent": true
+        },
+        {
+          "template": "task-queue-opener.png",
+          "region": [
+            0,
+            1000,
+            200,
+            1250
+          ]
+        }
+      ],
+      "note": "Blue hexagon arrow, left middle of the city (same opener as task-queue-collect)"
+    },
+    {
+      "id": "research-idle",
+      "target_coords": [
+        459,
+        1397
+      ],
+      "settle_ms": 2500,
+      "guard": [
+        {
+          "template": "task-panel-title.png",
+          "region": [
+            0,
+            600,
+            600,
+            760
+          ]
+        },
+        {
+          "template": "queue-row-idle.png",
+          "region": [
+            100,
+            1385,
+            420,
+            1460
+          ]
+        }
+      ],
+      "note": "'Hàng đợi nghiên cứu' row arrow, only while the row reads 'Đang rảnh rỗi'. It closes the panel, centres Thái Học viện and usually opens its building menu"
+    },
+    {
+      "id": "close-panel",
+      "target_coords": [
+        572,
+        1105
+      ],
+      "settle_ms": 1000,
+      "guard": [
+        {
+          "template": "task-panel-title.png",
+          "region": [
+            0,
+            600,
+            600,
+            760
+          ]
+        }
+      ],
+      "note": "Research busy: collapse the queue panel and stop here (the steps below need the research tree)"
+    },
+    {
+      "id": "open-menu-research",
+      "target_coords": [
+        728,
+        1331
+      ],
+      "settle_ms": 2500,
+      "guard": [
+        {
+          "template": "building-menu-details.png",
+          "region": [
+            250,
+            1360,
+            460,
+            1440
+          ]
+        },
+        {
+          "template": "building-menu-upgrade.png",
+          "region": [
+            430,
+            1430,
+            650,
+            1510
+          ]
+        }
+      ],
+      "expect": [
+        {"template": "research-title.png", "region": [200, 80, 880, 260]}
+      ],
+      "note": "Idle Thái Học viện menu: Chi tiết / Tăng cấp / Nghiên cứu, laid out like the barracks menu. Both labels pin that layout, so the tap never hits Tăng cấp"
+    },
+    {
+      "id": "open-tree",
+      "target_template": {
+        "template": "research-bubble.png",
+        "region": [
+          300,
+          750,
+          800,
+          1200
+        ]
+      },
+      "settle_ms": 2500,
+      "expect": [
+        {"template": "research-title.png", "region": [200, 80, 880, 260]}
+      ],
+      "note": "Fallback when the arrow opened no menu: scroll bubble above the centred Thái Học viện"
+    },
+    {
+      "id": "pick-tab",
+      "target_template": {
+        "template": "research-recommend.png",
+        "region": [
+          150,
+          2100,
+          1080,
+          2260
+        ]
+      },
+      "settle_ms": 1500,
+      "guard": [
+        {"template": "research-title.png", "region": [200, 80, 880, 260]}
+      ],
+      "note": "Thumbs-up on the Nội chính or Quân sự tab marks the tab holding the recommended node"
+    },
+    {
+      "id": "pick-node",
+      "target_template": {
+        "template": "research-recommend.png",
+        "region": [
+          0,
+          250,
+          1080,
+          2080
+        ]
+      },
+      "settle_ms": 1500,
+      "guard": [
+        {"template": "research-title.png", "region": [200, 80, 880, 260]}
+      ],
+      "expect": [
+        {
+          "template": "research-start.png",
+          "region": [
+            500,
+            1300,
+            1080,
+            2000
+          ]
+        }
+      ],
+      "note": "Thumbs-up on the recommended node opens its detail popup"
+    },
+    {
+      "id": "start",
+      "target_template": {
+        "template": "research-start.png",
+        "region": [
+          500,
+          1300,
+          1080,
+          2000
+        ]
+      },
+      "settle_ms": 2000,
+      "expect": [
+        {
+          "template": "research-ally-help.png",
+          "region": [
+            500,
+            1300,
+            1080,
+            2000
+          ]
+        }
+      ],
+      "note": "Blue 'Nghiên cứu' with the duration. The popup stays open and the button turns into 'Hỗ trợ đồng minh', which proves the research started; a resource shortfall shows something else and the engine backs out"
+    },
+    {
+      "id": "ally-help",
+      "target_template": {
+        "template": "research-ally-help.png",
+        "region": [
+          500,
+          1300,
+          1080,
+          2000
+        ]
+      },
+      "settle_ms": 1500,
+      "note": "Free request for alliance help on the new research (shortens it). The button then turns into 'Tăng tốc' (spends speed-ups), never tapped"
+    },
+    {
+      "id": "close-popup",
+      "target_template": {
+        "template": "research-popup-close.png",
+        "region": [
+          900,
+          500,
+          1080,
+          900
+        ]
+      },
+      "settle_ms": 1500,
+      "expect": [
+        {"template": "research-title.png", "region": [200, 80, 880, 260]}
+      ],
+      "note": "Popup ✕; Back does not close this popup"
+    },
+    {
+      "id": "leave",
+      "target_coords": [
+        147,
+        2310
+      ],
+      "settle_ms": 1500,
+      "guard": [
+        {"template": "research-title.png", "region": [200, 80, 880, 260]}
+      ],
+      "note": "Back arrow, bottom left of the research tree"
+    }
+  ]
+}

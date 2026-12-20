@@ -1,0 +1,131 @@
+{
+  "$name": "English",
+  "text_current_lowercase": "current",
+  "text_plugin_synopsis": "Independent Python runtime plugin. Execute Python scripts in a dedicated plugin process",
+  "h3_languages_with_ascii": "Languages",
+  "p_languages_all_supported_for_readme": "The current README.md supports the following languages",
+  "h3_introduction": "Introduction",
+  "p_introduction": "Python Runtime is an independent provider for version 1 of the Python protocol. The host gives one Python source snapshot to a dedicated plugin process, which executes it with CPython and returns bounded output, structured exceptions, and exactly one terminal state. On Android 17 or later, allow Nearby devices before enabling this plugin in the AutoJs6 plugin center. You can also manage this permission from the Settings page for this plugin. Without permission, the plugin stays disabled and automatic startup is skipped silently. The grant belongs to this plugin, independently of AutoJs6.",
+  "p_evidence_boundary": "The 0.1.0 source identity and exact Host lock are frozen. Existing local RC build, APK, Binder, and one API 31 arm64-v8a device evidence remain historical; stable APK/P3 provenance is bound to the exact release identity, while a production receipt is a separate post-publication evidence level.",
+  "h3_functions": "Features",
+  "features": [
+    "Execute one UTF-8 Python source snapshot as `__main__`.",
+    "Accept a finite pre-supplied stdin snapshot of at most {{ max_stdin_bytes }}; after it reaches EOF, an explicit foreground launch may continue the built-in `input()` through bounded protocol 1.3 prompt/reply, while standard-library `getpass.getpass()` uses hidden echo.",
+    "Select explicit `entryMode=file|module` for an admitted project; module mode uses standard `runpy` metadata, project-root `sys.path[0]`, and package-relative imports while file mode keeps ordinary script semantics.",
+    "Import project-local pure-Python packages and `.dist-info` metadata from the admitted project root without online pip or runtime installation.",
+    "Deliver bounded stdout/stderr chunks in their original order during script execution; exhausted credits backpressure execution.",
+    "Set an explicit strict JSON result of at most {{ max_structured_json_bytes }} and transfer up to {{ max_output_artifacts }} optional output artifacts under protocol 1.4 path, size, and SHA-256 limits; never infer a result from stdout.",
+    "Call live `toast`, `clip.get/set`, `app.launch/launch_app/open_url`, `device.info`, `console.log/warn/error`, permission-aware `notice`, bounded `files.read_text/write_text/exists/is_file/is_dir/list`, foreground-only `dialogs.alert/confirm/prompt/select`, `engines.current/run/stop_self`, bounded `automator.click/long_click/press/swipe/back/home`, bounded `selector.snapshot/find/click/set_text`, `images.capture_screen`, `images.find_color`, `images.find_image`, and `ocr.recognize` operations through the execution-scoped pure-data protocol 1.5 broker, which is revoked at terminal.",
+    "Protocol 1.6 adds explicit `long-running` projects through `executionMode=long-running`, with no elapsed deadline, a Host foreground notification and Stop action, and ordered Provider heartbeats every {{ long_running_heartbeat_interval }}; background launch surfaces fail closed and never downgrade the request.",
+    "The paired Host admits concurrent Python launches through a fair FIFO before Provider discovery: one active owner and at most {{ max_host_python_pending_executions }} waiters; queued Stop is interruptible and a dispatched generation waits up to {{ python_process_retirement_wait }} for Binder exit before handoff, while the Provider remains single-session with no queue.",
+    "Report `SystemExit`, syntax errors, and runtime exceptions with a bounded structured traceback.",
+    "Allow one active session in the runtime process with no provider-side queue.",
+    "Require no host restart: the next new execution after install or re-enable rediscovers and pins the provider, while in-flight Binder death terminates that execution and is never automatically replayed."
+  ],
+  "h3_formats": "Runtime and data formats",
+  "p_formats": "Protocol V1 currently declares the following scope",
+  "p_runtime_version_status": "The build requests Python {{ python_line }}. Frozen local RC artifacts and exact device execution recorded CPython {{ python_version_expected }}; the final 0.1.0 version and hashes must still be rechecked after source freeze.",
+  "h3_plugin_interface": "Plugin interface",
+  "p_plugin_interface": "The host discovers and calls the plugin with the following identities",
+  "p_plugin_scope": "The plugin accepts an independent SOURCE, an optional bounded workspace archive, a finite pre-supplied stdin snapshot of at most {{ max_stdin_bytes }}, and the protocol 1.1 read-only host capability snapshot. Protocol 1.2 adds explicit file/module entry negotiation for admitted projects. Protocol 1.3 adds Host-owned, foreground-only prompt/reply for the built-in `input()` after snapshot EOF; standard-library `getpass.getpass()` uses hidden echo. Protocol 1.4 adds explicit strict JSON and optional SHA-256-manifested output artifacts; stdout remains diagnostic text and is never parsed as a result. Protocol 1.5 adds a pure-data Host capability broker bound to one execution, the plugin UID, call order, and a finite quota. Protocol 1.6 adds explicit `long-running` execution with ordered liveness heartbeats, a Host-owned foreground service, and manual Stop; background surfaces are rejected without downgrade. Foreground Host dialogs require the same live Activity-backed authorization; background launches receive `INTERACTIVE_NOT_ALLOWED` without opening UI. Direct `sys.stdin` remains finite, background launches never open input UI, and user scripts receive no Context, raw Binder, host runtime object, or callback sink.",
+  "p_type_stubs": "Type stubs: the `.pyi` files under `docs/python/types/autojs6/` describe every function, constant and exception class of the `autojs6` package. The Ace Editor plugin bundles the same stubs for completion, hover help and import checks in `.py` scripts; with other editors, set `docs/python/types` as the stub path of Pyright or mypy.",
+  "h3_host_integration_status": "Host integration status",
+  "p_host_integration_status": "Version 0.1.0 is paired only with AutoJs6 6.8.0, with minimum Host versionCode 5275 frozen and enforced; the final clean Host source revision and three-AAR distribution manifest are recorded in the lock. Each new execution rediscovers the provider; missing or disabled states prompt install or enable and never fall back, while install or re-enable needs no Host restart. Version 0.5.0-alpha.6 adds the Plugin Center ACTIVATE/WakeActivity recovery path for the stopped/notLaunched state left by some OEMs after first install. Host and Plugin APKs must use the same signer; mixing a debug Host with the production Plugin is deterministically rejected as PYTHON_RUNTIME_PROVIDER_UNTRUSTED. Stable APK identity is bound to that exact Plugin source and Host lock.",
+  "h3_security": "Security and privacy",
+  "p_security": "The Chaquopy runtime is for trusted local scripts, not a hostile-code sandbox. The exported service requires the host signature permission and rechecks UID, package, and signer; a separate Android UID, dedicated process, and narrow Binder boundary reduce host exposure but do not sandbox Python. SM003 is the long-term release signer, and SuperMonster003 owns runtime, security, and release.",
+  "h3_security_limits": "Operational limits",
+  "security_limits": [
+    "Source is capped at {{ max_source_bytes }}, total output at {{ max_output_bytes }}, each output chunk at {{ max_output_chunk_bytes }}, and output count at {{ max_output_chunks }} chunks.",
+    "Bounded request timeout is capped at {{ max_timeout }}. Explicit long-running projects have no elapsed deadline but require the Host foreground lifetime, a {{ long_running_start_lease }} start lease, and a {{ long_running_heartbeat_lease }} heartbeat lease; there is still one active session per process and no provider-side queue.",
+    "A project workspace is capped at {{ max_workspace_archive_bytes }} compressed, {{ max_workspace_entries }} file entries, and {{ max_workspace_uncompressed_bytes }} extracted; Provider selection must satisfy the actual snapshot in all three dimensions before dispatch.",
+    "SOURCE descriptors adopt complete Binder receiver-side PFD ownership, preserve reliable-pipe error channels, and close at terminal or session close.",
+    "Output is delivered chunk by chunk under credits during execution; exhausted credits pause the script, accepted output precedes the single terminal, and output after terminal is forbidden.",
+    "Structured JSON is capped at {{ max_structured_json_bytes }}; at most {{ max_output_artifacts }} artifacts are accepted with {{ max_output_artifact_path_bytes }} paths, {{ max_output_artifact_bytes }} per file, {{ max_total_output_artifact_bytes }} aggregate, and Host verification of exact length, EOF, and SHA-256.",
+    "Protocol 1.5 admits at most {{ max_host_capability_calls }} Host calls per execution, caps each request/response at {{ max_host_capability_message_bytes }} and text at {{ max_host_capability_text_bytes }}, and waits at most {{ host_capability_call_timeout }} for an ordinary Host main-thread action. Host files use {{ max_host_file_path_bytes }} relative paths, {{ max_host_file_text_bytes }} UTF-8 text, and listings of at most {{ max_host_file_entries }} names of {{ max_host_file_name_bytes }} each. Foreground dialogs cap titles at {{ max_host_dialog_title_bytes }}, content at {{ max_host_dialog_text_bytes }}, prompt defaults/replies at {{ max_host_dialog_prompt_reply_bytes }}, and selection lists at {{ max_host_dialog_items }} items of {{ max_host_dialog_item_bytes }} each and {{ max_host_dialog_total_item_bytes }} total; one user response may wait up to {{ host_dialog_wait_timeout }}. One execution may successfully launch at most {{ max_host_engine_launches }} scoped asynchronous non-Python Host child scripts; nested Python returns `NESTED_PYTHON_NOT_ALLOWED`, and `stop_self` cancels through process restart.",
+    "Automator coordinates are strict integers from 0 through {{ max_host_automator_coordinate }}, while press and swipe durations range from 1 ms through {{ max_host_automator_duration }}; unavailable Host accessibility raises `CapabilityUnavailableError` without opening settings.",
+    "Selector snapshots accept at most {{ max_host_selector_snapshot_nodes }} nodes, depth {{ max_host_selector_depth }}, and {{ max_host_selector_snapshot_value_bytes }} of JSON; find scans at most {{ max_host_selector_find_nodes }} nodes, node text is capped at {{ max_host_selector_node_text }}, query text at {{ max_host_selector_query_text_bytes }}, set text at {{ max_host_selector_set_text_bytes }}, and each execution retains at most {{ max_host_selector_retained_nodes }} node references. Incomplete scans return `SELECTOR_SCAN_LIMIT_EXCEEDED` and stale references return `STALE_NODE`.",
+    "Screen capture retains at most {{ max_host_screen_images }} image per execution, caps encoded data at {{ max_host_screen_image_bytes }}, transfers raw chunks of {{ max_host_screen_chunk_bytes }}, and limits each dimension to {{ max_host_screen_dimension }} pixels and total area to {{ max_host_screen_pixels }} pixels. Python verifies length, order, EOF, SHA-256, and the format signature before returning; unavailable accessibility/API raises `CapabilityUnavailableError`, while stable failures include `SCREEN_CAPTURE_FAILED`, `RESULT_LIMIT_EXCEEDED`, and `STALE_IMAGE`. Color search scans one fresh screenshot in row-major order with an optional bounded region and per-channel threshold up to {{ max_host_screen_color_threshold }}, returning only a coordinate or miss without transferring image bytes. Template search retains at most {{ max_host_image_templates }} PNG/JPEG template, caps it at {{ max_host_image_template_bytes }}, transfers {{ max_host_image_template_chunk_bytes }} raw chunks, and limits dimensions to {{ max_host_image_template_dimension }}, area to {{ max_host_image_template_pixels }}, search region to {{ max_host_image_match_region_pixels }}, and comparisons to {{ max_host_image_match_comparisons }}; exact-alpha pixels participate, other pixels are wildcards, matching is deterministic row-major, and buffers are released and zeroed at terminal.",
+    "`ocr.recognize` reuses the PNG/JPEG template envelope of {{ max_host_image_template_bytes }}, {{ max_host_image_template_chunk_bytes }} raw chunks, {{ max_host_image_template_dimension }} pixels per side, and {{ max_host_image_template_pixels }} decoded pixels. The configured Host OCR engine returns at most {{ max_host_ocr_lines }} lines, {{ max_host_ocr_line_bytes }} strict UTF-8 per line, and {{ max_host_ocr_total_bytes }} total under the existing {{ host_ocr_call_timeout }} admission/call budget; unavailable and failed engines report `OCR_UNAVAILABLE` and `OCR_FAILED`, and uploads are always released and zeroed.",
+    "Cancellation uses process restart rather than CPython-level cooperation; native extensions and blocking calls have not been validated on Android.",
+    "The plugin grants `INTERNET` for script-initiated standard-library networking; online pip, automatic code downloads, and runtime third-party package installation remain unsupported."
+  ],
+  "h3_unsupported": "Undeclared capabilities",
+  "unsupported_capabilities": [
+    "General live stdin and direct `sys.stdin` callback streaming are unavailable. Foreground interaction applies only to built-in `input()` and standard-library `getpass.getpass()` after the finite snapshot of at most {{ max_stdin_bytes }} reaches EOF. Workspace write-back, online pip, and runtime wheel downloads remain unsupported.",
+    "There is no UI scripting, debugger, REPL, or arbitrary access to host Java objects.",
+    "The live broker covers the complete first low-risk slice, bounded Host files, foreground dialogs, bounded engines, explicit coordinate/global automator actions, bounded selector/UI-tree snapshots/actions, bounded screen capture, `find_color`, `find_image`, and line-oriented OCR. OCR boxes/confidence/options, mutable image processing, and multi-scale matching remain undeclared.",
+    "32-bit Android support is not declared, and arbitrary third-party native wheels are not guaranteed.",
+    "The current tree has API 31 arm64-v8a device smoke evidence and API 37 x86_64 16 KB-page emulator smoke evidence; neither is presented as a complete device matrix or release qualification."
+  ],
+  "h3_roadmap": "Roadmap",
+  "p_roadmap": "M4 Path A is complete; M4 Paths B and C both concluded `NOT_ADMITTED`, so the embedded runtime remains `stdlib-only`. Path C built Pillow and NumPy offline, but their complete native closures failed the dual-ABI 16 KiB ELF gate, and OpenCV had no `cp313` Android wheel; Path D was not started. M3 automation includes bounded actions, selector/UI-tree operations, screen capture, color search, PNG/JPEG template matching, and Host OCR. Historical evidence tools are not automatic release gates.",
+  "text_link_roadmap": "View ROADMAP.md",
+  "h3_release_history": "Release history",
+  "h5_for_more_release_history": "For more releases",
+  "h3_verification": "Verification",
+  "p_static_verification": "Filesystem-only static verification which invokes neither Gradle nor ADB",
+  "p_bootstrap_verification": "Portable bootstrap semantic tests under the machine's local CPython",
+  "p_deferred_verification": "Static and local CPython checks cannot replace Android evidence. Existing local RC and single-device results are historical; release acceptance uses build, APK, Binder, and representative-device checks directly bound to the exact release identity.",
+  "h3_build": "Build",
+  "p_build_deferred": "Documentation generation itself runs no build. Release configuration fails closed on protocol AAR, SHA-256, signer, or runtime-lock drift; stable artifacts are accepted only when bound to the exact release identity.",
+  "p_local_aars": "The following release AARs must be staged and locked in the repository `libs` directory before a build",
+  "p_build_architecture": "The runtime locks {{ runtime_dependency }} and CPython {{ python_version_expected }} from Maven and packages only the stdlib. The release gate checks dependency metadata, native libraries, notices, the SM003 signer, and all three distribution APKs against the exact identity. A focused current-tree API 37 x86_64 16 KB-page emulator smoke has passed; this is not a comprehensive compatibility gate or device-matrix claim.",
+  "h3_license": "License",
+  "p_license": "Project source is licensed under MPL-2.0. Chaquopy, CPython, and other third-party components retain their licenses; attribution and upstream and project-source access are documented in `THIRD_PARTY_NOTICES.md`.",
+  "h3_resource_layout": "Resource layout",
+  "p_resource_layout": "`.python/generate_markdown.py` generates README files and in-app changelogs in 10 languages from fixed-order JSON sources. Android strings are maintained in their own resource directories",
+  "h3_links": "Links",
+  "text_link_autojs6_docs": "AutoJs6 documentation",
+  "text_link_chaquopy": "Chaquopy",
+  "text_link_cpython": "Python",
+  "instruction_p_what": "Python Runtime lets AutoJs6 run Python scripts: when you run a `.py` file in AutoJs6, this plugin runs it with CPython {{ python_version_expected }} in its own process. Scripts can use the Python standard library, and through the `autojs6` package they can call AutoJs6 features such as toasts, the clipboard, dialogs, files, screenshots, color and image search, OCR, UI selectors, and taps and swipes.",
+  "instruction_h3_start": "Getting started",
+  "instruction_start_steps": [
+    "Enable this plugin in the AutoJs6 Plugin Center. On Android 17 and later, enabling it asks for permission to access nearby devices; allow it, or this plugin stays off.",
+    "Create a file ending in `.py` in AutoJs6 and write Python code in it; see the example below.",
+    "Run the file as usual; the output of `print` appears in the AutoJs6 console as it happens."
+  ],
+  "instruction_h3_features": "Main features",
+  "instruction_features": [
+    "**Standard CPython**: CPython {{ python_version_expected }} with the full standard library; scripts can go online through the standard library.",
+    "**Separate process**: scripts run in this plugin's process, so errors do not affect AutoJs6.",
+    "**AutoJs6 features**: the `autojs6` package provides toasts, the clipboard, dialogs, file reading and writing, app launching, screenshots, color and image search, OCR, UI selectors, taps, swipes and more.",
+    "**Interactive input**: when the script runs in the foreground, `input()` and `getpass.getpass()` show an input box for you to type in.",
+    "**Projects**: a Python project can import its own modules and pure Python packages, with no online installation."
+  ],
+  "instruction_h3_script": "Using it in scripts",
+  "instruction_p_script": "Import the `autojs6` package to call AutoJs6 features:",
+  "instruction_p_script_errors": "When a feature is not available to this run (for example, the accessibility service is off), the call raises `CapabilityUnavailableError`:",
+  "instruction_script_notes": [
+    "The `autojs6` package is only available in scripts run by this plugin; each run can call AutoJs6 features at most 1024 times.",
+    "Dialogs and `input()` only work when the script runs in the foreground; background starts such as scheduled tasks do not show any UI.",
+    "A single run lasts at most 5 minutes by default. Online pip installation is not supported, and third-party native libraries are not guaranteed to work; there are no UI scripts, debugger or REPL."
+  ],
+  "instruction_h3_requirements": "Requirements",
+  "instruction_requirements": [
+    "Android 7.0 or later and AutoJs6 6.8.0 or later.",
+    "Only 64-bit devices are supported (arm64-v8a and x86_64).",
+    "AutoJs6 and this plugin must be signed with the same signature.",
+    "This plugin requests the network permission so that scripts can go online through the standard library; on Android 17 and later it also needs permission to access nearby devices (local network)."
+  ],
+  "instruction_h3_faq": "FAQ",
+  "instruction_faq": [
+    {
+      "q": "The run reports `PYTHON_RUNTIME_PLUGIN_DISABLED` or `PYTHON_RUNTIME_PROVIDER_UNTRUSTED`",
+      "a": "The first means this plugin is turned off in the Plugin Center (this also happens on Android 17 and later when access to nearby devices is not allowed); enable it again. The second means this plugin and AutoJs6 have different signatures; make sure both come from the same release source."
+    },
+    {
+      "q": "A call raises `CapabilityUnavailableError`",
+      "a": "The feature is not available to this run. Taps and UI selectors, for example, need the AutoJs6 accessibility service, and OCR needs an available OCR engine. Turn on the service or feature and run again."
+    },
+    {
+      "q": "Dialogs or `input()` report `INTERACTIVE_NOT_ALLOWED`",
+      "a": "The script was started in the background (for example, by a scheduled task), and background runs cannot show any UI. Run scripts that need interaction directly in AutoJs6."
+    },
+    {
+      "q": "The run reports `PYTHON_RUNTIME_EXECUTION_TIMEOUT`",
+      "a": "The run went over its time limit (5 minutes by default). Shorten each run, for example by splitting a large task into several runs."
+    }
+  ],
+  "instruction_p_more": "See [AutoJs6 documentation > Python Runtime]({{ docs_autojs6_url }}/#/pythonRuntime) for every function of the `autojs6` package, and the [project homepage]({{ repo_url }}) for more information."
+}

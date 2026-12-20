@@ -1,0 +1,38 @@
+# AutoX seed project config (AX spec Section 13).
+# Paths are relative to the seed project root.
+
+[project]
+tier = 1
+editable  = ["train.py"]                       # the only agent-editable path
+protected = ["model.py", "prepare.py", "eval.py"]
+
+[eval]
+module    = "eval"                # exposes run(...) + score(...)   [tier 1]
+metric    = "val_bpb"
+direction = "min"                 # lower is better
+artifact  = "out/model.safetensors"
+epsilon   = 0.0005                # must be > 0 (AX spec Section 9)
+
+[data]
+# Optional corpus; prepare.py falls back to a bundled sample if absent.
+corpus    = "/Users/biggu/Desktop/llm_from_scartch/assignment1-basics/data/TinyStoriesV2-GPT4-valid.txt"
+max_bytes = 2000000
+
+[budget.exploration]              # session-level -> researcher (control plane)
+session_wall = "30m"
+max_cost_usd = 100.0              # metered from the researcher-reported cost stub (v1)
+max_loops    = 50                 # also caps hidden-val queries
+
+[budget.eval]                     # per-submission -> runner (external SIGKILL)
+train_seconds = 120
+timing        = "external_total"  # [D1 resolved]
+
+[feedback]
+level = "score"                   # | "bit"
+
+[harness]
+adapter = "mock"                  # v1 scripted researcher
+
+[runtime]
+runner    = "process"             # v1: process-level separation (degraded posture)
+state_dir = ".autox/state"        # ledger + best.json; control-plane only

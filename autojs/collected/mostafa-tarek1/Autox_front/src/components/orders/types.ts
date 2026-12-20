@@ -1,0 +1,103 @@
+import type { LocalizedText } from '@/composables/useLocalizedText'
+import type { PartOrigin } from '@/types/catalog'
+
+/** Order-level and shipment-level states shown as status chips. */
+export type OrderStatus =
+  | 'awaitingAvailability'
+  | 'quantityUnavailable'
+  | 'awaitingPayment'
+  | 'awaitingPaymentConfirmation'
+  /** The bank-transfer receipt was rejected; the buyer pays again. */
+  | 'paymentRejected'
+  /** The transfer was less than the order total; the buyer pays again. */
+  | 'paymentIncomplete'
+  | 'preparing'
+  | 'shipping'
+  | 'delivered'
+  | 'completed'
+  | 'paid'
+
+export type ReturnStatus = 'underReview' | 'rejected' | 'refunded'
+
+/** `previous` is the "طلبات منتهية" (finished orders) tab. */
+export type OrdersTab = 'current' | 'previous' | 'returns'
+
+export interface OrderItem {
+  id: string
+  title: LocalizedText
+  partNumber: string
+  origin: PartOrigin
+  brandName: LocalizedText
+  brandLogo: string
+  quantity: number
+  /** Unit price in SAR. */
+  price: number
+}
+
+export interface Shipment {
+  id: string
+  number: number
+  status: OrderStatus
+  trackingNumber: string
+  items: OrderItem[]
+}
+
+/**
+ * `request` orders are per-seller requests that still wait for stock/payment (compact rows);
+ * `placed` orders are paid and split into shipments.
+ */
+export interface Order {
+  id: string
+  number: string
+  kind: 'request' | 'placed'
+  status: OrderStatus
+  seller?: LocalizedText
+  date: string
+  total: number
+  /** Placed orders: tracking number of the grouped `items` block. */
+  trackingNumber?: string
+  items: OrderItem[]
+  /** Placed orders: lines shown as their own cards, outside the tracked block. */
+  untrackedItems?: OrderItem[]
+  shipments: Shipment[]
+}
+
+/** One seller's part of an order: its own status, total and actions (Figma 235:10299). */
+export interface SellerOrder {
+  id: string
+  seller: LocalizedText
+  status: OrderStatus
+  total: number
+  /** `awaitingPayment`: time the confirmed stock is held until ("موعد الدفع ينتهي في"). */
+  paymentDeadline?: string
+  items: OrderItem[]
+}
+
+/** An order in the orders list: placed once from the cart, split per seller. */
+export interface OrderRequest {
+  id: string
+  number: string
+  date: string
+  sellers: SellerOrder[]
+}
+
+export interface OrderDetails extends Order {
+  recipient: string
+  address: string
+  cardLast4: string
+  subtotal: number
+  vat: number
+  grandTotal: number
+}
+
+export interface ReturnRequest {
+  id: string
+  orderId: string
+  orderNumber: string
+  date: string
+  status: ReturnStatus
+  reason: string
+  notes: string
+  rejectionReason?: string
+  photos: string[]
+}

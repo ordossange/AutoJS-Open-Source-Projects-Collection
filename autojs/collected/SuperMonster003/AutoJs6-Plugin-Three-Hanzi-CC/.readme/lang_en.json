@@ -1,0 +1,197 @@
+{
+  "$name": "English",
+  "text_current_lowercase": "current",
+  "text_plugin_synopsis": "Offline OpenCC Chinese converter for standalone use and AutoJs6",
+  "h3_languages_with_ascii": "Languages",
+  "p_languages_all_supported_for_readme": "The current README.md supports the following languages",
+  "h3_introduction": "Introduction",
+  "p_introduction_what": "3-Hanzi CC is one install with two entry points for [OpenCC]({{ opencc_official_url }})-based Chinese text conversion. Launch it directly as a fully offline Android App, or let AutoJs6 discover the same APK as a plugin and use the global `opencc` script object. Both paths cover Simplified Chinese, Traditional Chinese, Hong Kong Traditional, Taiwan Traditional, and Japanese Shinjitai.",
+  "p_introduction_how": "The standalone editor and the permission-protected AutoJs6 Binder service share one official OpenCC engine, the same pinned dictionaries, cache, conversion types, and error model. The App does not require AutoJs6, while plugin mode keeps the existing script API and allows the conversion engine to be updated independently of the host.",
+  "h3_features": "Features",
+  "features": [
+    "One APK, two uses: open the launcher icon for visual text conversion without AutoJs6, or use the same installation through the AutoJs6 `opencc` script API.",
+    "14 standard conversions: covers OpenCC Simplified-Traditional conversion, Hong Kong and Taiwan variants, and Japanese Shinjitai, including Taiwan idiom conversion (such as swapping `软件` and `軟體`).",
+    "33 script methods: besides the general `opencc.convert(text, type)`, every conversion type has a shortcut method of the same name, plus 18 alias and composed methods such as `s2jp` and `tw2hk`.",
+    "Plugin tool: on AutoJs6 6.8.0 and later, the same installation also offers the `opencc_convert` tool to plugins such as MCP Server (for AI assistants) and to `plugins.tools` in scripts; `config` takes the same 32 names as `opencc`.",
+    "Text conversion uses local dictionaries and never uploads the text. The app has Internet permission for GitHub update checks. Automatic checks are enabled by default, at most once every 12 hours, including metered connections; disable them in Settings when needed.",
+    "Right-sized packages: 4 single-ABI packages and a `universal` package containing all ABIs, so each device installs only what it needs.",
+    "Multilingual: the standalone UI, plugin metadata, usage instructions, README, and changelog cover 10 languages.",
+    "One shared backend: the editor and lightweight plugin service reuse the same verified resources and native engine; idle plugin connections are released automatically.",
+    "Choose adaptive light, adaptive dark, automatic (default) or transparent launcher icons in Settings. Automatic colors and transparency depend on launcher support.",
+    "Consistent language, dark mode, theme color and launcher settings with neutral surfaces, themed controls and confirmation dialogs. Preview preset or HEX/RGB colors before applying; Cancel leaves the saved settings unchanged."
+  ],
+  "h3_screenshots": "Interface Screenshot",
+  "p_screenshots_intro": "These are unedited Android runtime captures of the standalone editor in day mode, the Arabic RTL layout at 170% font size in night mode, and the existing AutoJs6 plugin-center entry.",
+  "screenshot_standalone_light_caption": "Standalone offline conversion in the day theme",
+  "screenshot_standalone_rtl_caption": "Arabic RTL layout at 170% font size in the night theme",
+  "screenshot_plugin_center_caption": "OpenCC 1.0.2 recognized and enabled in the plugin center",
+  "h3_usage": "Usage",
+  "usage_steps": [
+    "Download and install one APK from [Releases]({{ repo_url }}/releases) or the AutoJs6 plugin center. Choose the package matching your device ABI; when unsure, choose `universal` or see `How to Choose a Package` below.",
+    "For standalone use, open `OpenCC` from the launcher, type or explicitly paste text, choose one of the 14 conversion types, and tap `Convert`. AutoJs6 and a plugin-permission grant are not required.",
+    "For plugin use, update AutoJs6 to internal build {{ required_host_version_code }} ({{ required_host_version_name }}) or later; release 6.8.0 and newer satisfy this requirement.",
+    "Open the AutoJs6 plugin center and confirm `OpenCC` is recognized and enabled. Official release packages pass signature verification automatically, with no manual authorization required.",
+    "Use the global `opencc` object directly in scripts, for example `opencc.s2t(\"汉字\")`; no require, import, or host restart is needed."
+  ],
+  "p_usage_note": "Both modes support Android {{ min_android_version }} (API {{ android_min_sdk }}) or later. The minimum AutoJs6 build applies only to plugin scripts; the standalone App has no host dependency. If a script reports a missing plugin or an outdated host, see `FAQ` below.",
+  "h3_quick_start": "Quick Start",
+  "p_quick_start_intro": "After installation the following script runs as-is; the comments show the expected output",
+  "p_quick_start_convert": "Shortcut methods are equivalent to the general `opencc.convert(text, type)` method; the `opencc` object itself is also callable as a function, and conversion type names are case-insensitive",
+  "p_quick_start_note": "All methods synchronously return the converted string; conversion happens on local dictionaries and never issues a network request.",
+  "h3_conversion_types": "Conversion Types",
+  "p_conversion_types_intro": "The `convert` method and the same-named shortcuts support the following 14 standard OpenCC conversion types, where S stands for Simplified, T for Traditional (OpenCC standard), HK for Hong Kong Traditional, TW for Taiwan Traditional, and JP for Japanese Shinjitai",
+  "th_type_code": "Type",
+  "th_type_direction": "Direction",
+  "td_type_s2t": "Simplified to Traditional",
+  "td_type_t2s": "Traditional to Simplified",
+  "td_type_s2tw": "Simplified to Taiwan Traditional",
+  "td_type_tw2s": "Taiwan Traditional to Simplified",
+  "td_type_s2twp": "Simplified to Taiwan Traditional with Taiwan idioms (for example `内存` becomes `記憶體`)",
+  "td_type_tw2sp": "Taiwan Traditional to Simplified with Mainland idioms (for example `滑鼠` becomes `鼠标`)",
+  "td_type_s2hk": "Simplified to Hong Kong Traditional",
+  "td_type_hk2s": "Hong Kong Traditional to Simplified",
+  "td_type_t2tw": "Traditional to Taiwan Traditional",
+  "td_type_tw2t": "Taiwan Traditional to Traditional",
+  "td_type_t2hk": "Traditional to Hong Kong Traditional",
+  "td_type_hk2t": "Hong Kong Traditional to Traditional",
+  "td_type_t2jp": "Traditional (Kyujitai) to Japanese Shinjitai",
+  "td_type_jp2t": "Japanese Shinjitai to Traditional (Kyujitai)",
+  "p_conversion_types_phrase_note": "Types with a `P` suffix also perform vocabulary substitution on top of character conversion, so the result reads naturally to local readers; types without `P` convert character forms only and leave the wording untouched.",
+  "p_conversion_types_jp_note": "`T2JP` and `JP2T` convert between traditional Kyujitai character forms and Japanese Shinjitai, for example `圖書館` and `図書館`; they deal with character-form differences and are not a translation between Chinese and Japanese.",
+  "h3_script_methods": "Script Methods",
+  "p_methods_intro": "The host-side `opencc` global object exposes 33 methods in total: the general `convert` method, 14 core shortcuts, and 18 alias and composed methods. The `type` argument of `convert(text, type)` accepts all 32 conversion names (core and composed alike) case-insensitively; passing an unknown type throws an `Unknown OpenCC conversion type` error.",
+  "p_methods_core": "The 14 core shortcuts map one-to-one to the conversion types in the table above; each call performs one plugin conversion",
+  "p_methods_alias": "`s2twi` and `twi2s` are aliases of `s2twp` and `tw2sp` respectively (`twi` stands for Taiwan idiom) and behave identically.",
+  "p_methods_composed": "The remaining 16 composed methods chain several core conversions in order, covering directions that have no direct dictionary",
+  "p_methods_composed_note": "A newer host that supports the extended contract sends an entire composed chain as one plugin call; the 3 conversion stages of `twi2jp`, for example, need only 1 Binder round trip. Older hosts keep calling each stage and remain compatible with this plugin.",
+  "h3_choose_apk": "How to Choose a Package",
+  "p_choose_apk_intro": "Each release ships 5 APKs that differ only in which processor architectures (ABIs) of the OpenCC native library they bundle",
+  "th_apk_variant": "Package",
+  "th_apk_target": "Intended for",
+  "td_abi_arm64": "The vast majority of modern Android phones and tablets (64-bit ARM); pick this first",
+  "td_abi_arm32": "Older 32-bit ARM devices",
+  "td_abi_x86_64": "64-bit x86 emulators and a small number of x86 devices",
+  "td_abi_x86": "32-bit x86 emulators and a small number of x86 devices",
+  "td_abi_universal": "Bundles all 4 architectures and is the largest; works on any device and is the safe choice when unsure",
+  "p_choose_apk_note": "If a single-ABI package that does not match the device architecture was installed by mistake, the plugin cannot provide conversion; installing the `universal` package resolves this.",
+  "h3_self_check": "Quick Self-Check",
+  "p_self_check_intro": "After confirming the plugin is installed and enabled in the plugin center, run this one-line script for an end-to-end verification",
+  "p_self_check_result": "An output of `漢字轉換` means the whole plugin chain works. If the script fails, follow the error message: install this plugin when it reports a missing plugin, toggle the corresponding switch in the plugin center when it reports the plugin is disabled or unauthorized, and update AutoJs6 when it requires a newer host.",
+  "h3_faq": "FAQ",
+  "faq": [
+    {
+      "q": "How do I confirm the plugin is active?",
+      "a": "Open the AutoJs6 plugin center; seeing the `OpenCC` plugin listed and enabled means the host has recognized it. Then run the `Quick Self-Check` script above; an output of `漢字轉換` confirms it works."
+    },
+    {
+      "q": "Can I use OpenCC without installing AutoJs6?",
+      "a": "Yes. Open the `OpenCC` launcher icon and convert text in the offline editor. AutoJs6 is needed only when a script calls the plugin through the global `opencc` object; both modes come from the same APK."
+    },
+    {
+      "q": "A script reports `Missing required plugin for \"OpenCC plugin\"`. What should I do?",
+      "a": "This means AutoJs6 could not find the plugin on the device. Install the plugin and run the script again; no AutoJs6 restart is needed. If the message persists after installation, make sure the plugin has not been uninstalled by the system or a security app, and check its enabled and authorization status in the plugin center."
+    },
+    {
+      "q": "What is the difference between `s2tw` and `s2twp` (`s2twi`)?",
+      "a": "`s2tw` converts character forms only (for example `软` becomes `軟`) and leaves the wording untouched; `s2twp` additionally replaces Mainland vocabulary with Taiwan idioms (for example `软件` becomes `軟體` and `鼠标` becomes `滑鼠`), and `s2twi` is its alias. Prefer `s2twp` for text aimed at Taiwanese readers and `s2tw` when only character forms need unifying."
+    },
+    {
+      "q": "Why is `opencc` unavailable in scripts running on the Node.js engine?",
+      "a": "`opencc` is currently exclusive to Rhino, the default JavaScript engine of AutoJs6; the Node.js runtime does not provide an implementation."
+    },
+    {
+      "q": "Does conversion require a network connection? Is long text slow?",
+      "a": "No network is needed; all conversion runs locally on the OpenCC dictionaries bundled with the plugin. Each method call is one cross-process round trip, and even long texts usually convert in a single trip; in hot loops, prefer core types to avoid the extra round trips of composed methods."
+    },
+    {
+      "q": "Which permissions does the plugin request? Is my data safe?",
+      "a": "Text conversion uses local dictionaries and never uploads the text. The app has Internet permission for GitHub update checks. Automatic checks are enabled by default, at most once every 12 hours, including metered connections; disable them in Settings when needed."
+    }
+  ],
+  "h3_security": "Permissions and Security",
+  "p_security_intro": "The standalone App and AutoJs6 plugin entry have separate, explicit boundaries:",
+  "security_points": [
+    "Text conversion uses local dictionaries and never uploads the text. The app has Internet permission for GitHub update checks. Automatic checks are enabled by default, at most once every 12 hours, including metered connections; disable them in Settings when needed.",
+    "Explicit editor actions: the Launcher accepts no shared text or URI, reads the clipboard only after `Paste`, and opens the system share sheet only after `Share`.",
+    "Protected plugin service: only hosts holding the plugin permission, such as AutoJs6, can bind and call it. AutoJs6 also verifies the package signature; unrelated apps cannot invoke the service.",
+    "Local processing: both entry points use bundled dictionaries completely offline. Input and output are not logged, persisted, backed up, uploaded, or collected."
+  ],
+  "p_security_permission": "Only obtain the plugin from the official [Releases]({{ repo_url }}/releases) page or the AutoJs6 plugin center. Packages from unknown sources may fail host verification or carry risks even when the version number looks identical.",
+  "h3_plugin_interface": "Plugin Interface",
+  "p_plugin_interface": "The following information targets AutoJs6 host and plugin developers; the host uses these identifiers to discover the plugin and negotiate compatibility",
+  "p_contract_service": "`ThreeHanziCcService` responds to the `{{ plugin_service_action }}` action (category `{{ plugin_service_category }}`), using `{{ plugin_aidl_interface }}` from opencc-api. Contract version 2 appends type discovery, batch conversion, and chained conversion after the original `getInfo()` and `convert(text, conversionType)` methods, and advertises its version and supported types through `PluginInfo.capabilities`; older hosts keep using the original methods and transaction numbers. A `WakeActivity` is also provided so the host can wake the plugin process.",
+  "p_abi_reporting": "The plugin builds official OpenCC `{{ opencc_tag }}` directly at commit `{{ opencc_commit }}` with the matching release resources. Each ABI contains one statically linked, 16 KB-aligned `libopencc_jni.so`, and conversion remains fully offline.",
+  "h3_roadmap": "Roadmap",
+  "p_roadmap": "The plugin's plans and progress are recorded as a checkable list in ROADMAP.md, organized by milestone with acceptance criteria, covering documentation and release experience, engineering and continuous integration, conversion capability enhancements, and runtime evolution. Unchecked items were not implemented.",
+  "text_link_roadmap": "View ROADMAP.md",
+  "h3_release_history": "Release History",
+  "h5_for_more_release_history": "For more release history",
+  "h3_build": "Build and Verification",
+  "p_build_intro": "This section targets developers who want to build the plugin from source; regular users can simply install the prebuilt APKs from the Releases page.",
+  "p_build_debug": "Build a debug APK",
+  "p_build_test": "Run JVM unit tests and build the instrumentation test APK",
+  "p_build_release": "Build release APKs",
+  "p_build_digest": "Collect release artifacts and append the version, ABI, and CRC32 digest to each file name",
+  "p_build_release_bundle": "Build release APKs and prepare checksums and release notes",
+  "p_build_docs_check": "Verify that the multilingual documentation sources and generated artifacts are in sync (also enforced by CI)",
+  "p_build_requirements": "Building requires JDK 17 or later and Android SDK 37; Gradle and plugin versions are managed centrally by `version.properties` and `io.github.supermonster003.autojs6-platform-versions`.",
+  "h3_resource_layout": "Localization and Docs Generation",
+  "p_resource_layout": "`.readme/android_strings.json` is the single source for the standalone UI and service error strings, while the language JSON files provide README and plugin-center copy. Always edit the JSON sources under `.readme/` and `.changelog/` and rerun `py .python/generate_markdown.py`; generated `strings.xml`, `plugin_instruction.md`, README, and changelog artifacts are never edited by hand. Run `py .python/generate_markdown.py --check` to verify all 47 generated artifacts.",
+  "h3_license": "License",
+  "p_license": "The project code is licensed under the [Mozilla Public License 2.0]({{ license_url }}). Chinese conversion is powered directly by [OpenCC]({{ opencc_official_url }}) (Apache License 2.0); bundled OpenCC, Marisa Trie, Darts Clone, and RapidJSON sources and licenses are listed in [Third-Party Notices]({{ third_party_notices_url }}).",
+  "h3_links": "Links",
+  "text_link_autojs6_opencc_docs": "AutoJs6 OpenCC documentation",
+  "text_link_autojs6": "AutoJs6 project",
+  "text_link_opencc_official": "OpenCC official project",
+  "text_link_third_party_notices": "Third-party notices",
+  "h3_standalone": "Get started",
+  "p_standalone": "3-Hanzi CC adopts the maintainer's Hanzi artwork across its home screen, launcher, documentation and Plugin Center. Language, dark mode, theme color and four launcher icon choices are available in the shared settings layout.",
+  "p_migration": "The application ID changes from `io.github.supermonster003.autojs6.plugin.opencc` to `io.github.supermonster003.autojs6.plugin.three.hanzi.cc`. Android installs this as a separate app; existing apps and data can remain, and settings are not migrated automatically.",
+  "h3_sources": "Sources and acknowledgments",
+  "p_sources": "[THIRD_PARTY_NOTICES.md]({{ repo_url }}/blob/master/THIRD_PARTY_NOTICES.md) · [RIGHTS_AND_TAKEDOWN.md]({{ repo_url }}/blob/master/RIGHTS_AND_TAKEDOWN.md)",
+  "instruction_p_what": "3-Hanzi CC is an offline Chinese converter based on OpenCC. It converts text between Simplified Chinese, Traditional Chinese, Hong Kong Traditional, Taiwan Traditional and Japanese Shinjitai. You can use it on its own from the launcher, and it also gives AutoJs6 scripts the global object `opencc`.",
+  "instruction_h3_start": "Getting started",
+  "instruction_start_steps": [
+    "Open 3-Hanzi CC from the launcher and type text in \"Source text\", or tap \"Paste\" to read it from the clipboard.",
+    "Choose a direction in \"Conversion type\", then tap \"Convert\".",
+    "Read the output under \"Result\", then tap \"Copy\" or \"Share\" to use it.",
+    "In AutoJs6 scripts, call the global object `opencc` directly; see the example below."
+  ],
+  "instruction_h3_features": "Main features",
+  "instruction_features": [
+    "**14 conversions**: Cover the common directions between Simplified, Traditional, Hong Kong Traditional, Taiwan Traditional and Japanese Shinjitai. Types marked \"Taiwan terminology\" also replace words, for example \"鼠标\" becomes \"滑鼠\".",
+    "**Quick editing**: \"Invert\" switches to the opposite conversion direction, \"Swap\" exchanges the source text and the result, and \"Clear\" removes the text.",
+    "**Offline conversion**: Conversion runs on the device with built-in dictionaries and needs no network; text is never uploaded or saved.",
+    "**Personalization**: Adjust the language, dark mode, theme color and launcher icon. With \"Remember conversion type\" on, the last conversion type comes back the next time you open the app.",
+    "**Plugin tool**: In AutoJs6 6.8.0 or later, the plugin also provides the `opencc_convert` tool, which plugins such as MCP Server and the `plugins.tools` API of scripts can call."
+  ],
+  "instruction_h3_script": "Using it in scripts",
+  "instruction_p_script": "Use the global object `opencc` in AutoJs6 scripts without importing anything. Every conversion type has a method of the same name, and `convert` takes the type as an argument:",
+  "instruction_script_notes": [
+    "Conversion types are case-insensitive, for example `S2T`, `S2TWP`, `HK2S` and `T2JP`. Combined methods such as `s2jp` and `hk2tw` run several conversions in sequence.",
+    "Node.js scripts load it with `require('autojs6:opencc')` and Bun scripts use `host.opencc`; the methods are the same and all return a Promise."
+  ],
+  "instruction_h3_requirements": "Requirements",
+  "instruction_requirements": [
+    "Android {{ min_android_version }} or later. AutoJs6 is not needed when you use the app on its own from the launcher.",
+    "Scripts need AutoJs6 {{ required_host_version_name }} or later, with this plugin enabled in \"Plugin Center\".",
+    "Node.js scripts need the Node.js Runtime plugin 1.7.0 or later; Bun scripts need the Bun Runtime plugin 0.2.6 or later, with `text.opencc` left on in its settings page (on by default).",
+    "The network permission is used only to check for app updates. \"Automatically check for updates\" is on by default, checks at most once every 12 hours, and can be turned off in \"Settings\"."
+  ],
+  "instruction_h3_faq": "FAQ",
+  "instruction_faq": [
+    {
+      "q": "Using it without AutoJs6",
+      "a": "Open 3-Hanzi CC from the launcher to convert text; AutoJs6 is needed only when scripts call `opencc`."
+    },
+    {
+      "q": "The difference between `s2tw` and `s2twp`",
+      "a": "`s2tw` converts characters only, for example \"软件\" becomes \"軟件\"; `s2twp` also switches to common Taiwan vocabulary, for example \"软件\" becomes \"軟體\". `s2twi` is an alias of `s2twp`."
+    },
+    {
+      "q": "When a script reports a missing plugin",
+      "a": "Make sure this plugin is installed and enabled in \"Plugin Center\" of AutoJs6, then run the script again. AutoJs6 does not need a restart."
+    }
+  ],
+  "instruction_p_more": "See [AutoJs6 docs > OpenCC]({{ docs_opencc_url }}) for all methods and conversion types and the [project page]({{ repo_url }}) for more information."
+}

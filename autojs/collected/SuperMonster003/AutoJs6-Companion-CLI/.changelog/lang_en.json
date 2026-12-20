@@ -1,0 +1,48 @@
+{
+  "changelog_label_hint": "Hint",
+  "changelog_label_feature": "Feature",
+  "changelog_label_fix": "Fix",
+  "changelog_label_improvement": "Improvement",
+  "changelog_label_dependency": "Dependency",
+  "$data": {
+    "v1.2.0": {
+      "released_date": "2026/11/27",
+      "hint": [
+        "With `--events` the password can only come from the environment variable `AUTOJS6_COMPANION_PASSWORD`; `--password` together with `--events` is a usage error (exit status 2)"
+      ],
+      "feature": [
+        "The `plugins` command lists the plugins of the official plugin index: the short name (the name `build --plugin` takes), the latest release and the title, and the retired package names with the names that replace them; `--json` also gives the package name, the description, the AutoJs6 version needed, the ABIs and the package sizes; the index is cached for an hour, `--refresh` reads it again, and the cache is used when the index cannot be reached",
+        "`deploy` and `build` add `--events` to print the progress and the result as JSON lines: a `start` line first, then events told apart by device (serial) (downloads, installs, writing to the inbox, task phases, the end of a device), and a `result` or `error` line last, for IDEs and other programs to show the progress",
+        "`deploy` and `build` can be cancelled safely: press Ctrl+C, or with `--events` write a line `cancel` to the standard input; the steps under way finish and the others are left out, a download stops and leaves no file, and `build` cancelled before writing does not write the pack; a cancelled run exits with 32 and the summary marks it cancelled; the packages already installed are complete and usable, and deploying again fills in the rest; pressing Ctrl+C a second time stops at once (exit status 130)",
+        "Library interface: `listPlugins` (with `renderPluginsText` / `renderPluginsJson`), the `signal` option (AbortSignal) of `deploy` and `build` with `CancelledError`, `removePartial`, the progress event `cancel` and the device status `cancelled`, and the progress stream version `EVENT_STREAM_SCHEMA`"
+      ]
+    },
+    "v1.1.0": {
+      "released_date": "2026/11/17",
+      "hint": [
+        "`--plugin-settings` and `--no-plugin-settings` need an AutoJs6 that can choose plugin settings (from the 6.8.1 release on); with an older AutoJs6 the device fails before plugins are installed, and the reason is given"
+      ],
+      "feature": [
+        "The `build` command makes a companion pack on the computer: plugins of the official plugin index by package name and version (with the package of the chosen ABIs embedded, or listed only for the device to download), and optionally a settings archive exported on a device, permissions, files and an AutoJs6 package; only plugins with the official signature go in, the written pack is checked as `inspect` checks it, and plugin list files and `--json` are supported",
+        "`deploy` adds `--plugin-settings` and `--no-plugin-settings` to choose the plugins whose settings are imported (by default still those the import wizard ticks); the summary lists the plugin settings not imported",
+        "Library interface: `inspectPackFile`, `deploy` and `build` are the entry points for applications, with `companionEnvironment` and progress events (download progress, installs, the inbox, task phases); type declarations and `docs/library.md` come with the package, and within 1.x the interface is only added to"
+      ],
+      "fix": [
+        "`deploy --offline` notes that the official index is not used only when a plugin needed it"
+      ]
+    },
+    "v1.0.0": {
+      "released_date": "2026/11/15",
+      "hint": [
+        "Requires Node.js 22 or newer",
+        "`deploy` needs AutoJs6 6.8.1 or newer on the device (this tool can install it)"
+      ],
+      "feature": [
+        "First release: the `inspect` command summarizes and checks a companion pack (`.aj6pack`): the zip structure, `pack.json`, the size and SHA-256 of each entry, the settings archive and the signing certificates of the packages inside (APK Signature Scheme v2 / v3 block); it reaches the same results as AutoJs6, offers `--json` and stable exit statuses, and never prints setting values",
+        "The `deploy` command deploys a companion pack over adb to one or more devices with usually no tap on the device (ColorOS asks once for each plugin new to the device): it installs AutoJs6 and plugins (official signature only, skipped when the same or a newer version is installed, never downgraded, downloaded from the official index when needed), grants permissions beforehand, imports settings and files through AutoJs6's unattended entry, and ends with a summary table per device and item; it offers `--dry-run`, `--json` and password input that is not shown, and exit statuses 30 / 31 tell a failed deployment from an incomplete one",
+        "`inspect --index` compares with the official plugin index: latest versions, plugins missing from the index, the replacement of retired package names",
+        "Usable as a Node.js library: reading, checking and writing companion packs, APK signing certificates and manifests, an adb layer (device facts, install failure reasons, `content call`), a client of the official plugin index (mirrors, local cache, resumable downloads, SHA-256 checks), and the deployment pipeline with a client of the unattended entry"
+      ]
+    }
+  }
+}

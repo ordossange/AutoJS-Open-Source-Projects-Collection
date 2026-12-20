@@ -1,0 +1,243 @@
+[project]
+# Distribution name on PyPI. The import package is still `autoxgb`; the PyPI
+# name `autoxgb` belongs to an unrelated project (see README, "Installation").
+name = "autoxgboost"
+version = "0.5.0"
+description = "AutoML for financial tabular data, built around XGBoost: walk-forward validation, SHAP, model cards, MCP server"
+authors = [{name = "Esploro", email = "hello@esploro.group"}]
+maintainers = [{name = "Dipankar Sarkar", email = "me@dipankar.name"}]
+dynamic = ["readme"]
+license = {text = "MIT"}
+requires-python = ">=3.12"
+keywords = ["xgboost", "automl", "finance", "credit-scoring", "fraud-detection", "walk-forward", "time-series", "shap", "model-card", "mcp"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Topic :: Office/Business :: Financial",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+
+dependencies = [
+    # Core ML libraries
+    "xgboost>=2.0.0",
+    "scikit-learn>=1.3.0",
+    "pandas>=2.0.0,<3",
+    "numpy>=1.24.0",
+    # Hyperparameter optimization
+    "optuna>=3.5.0",
+    # Explainability
+    "shap>=0.44.0",
+    "matplotlib>=3.8.0",
+    # CLI
+    "typer>=0.9.0",
+    "rich>=13.7.0",
+    # Configuration and validation
+    "pydantic>=2.5.0",
+    "pydantic-settings>=2.1.0",
+    # Stage 2: Explainable Experience
+    "scipy>=1.11.0",
+    # Stage 3: Continuous Operations
+    "requests>=2.31.0",
+    # Stage 5: Advanced Temporal
+    "statsmodels>=0.14.0",
+    "holidays>=0.35",
+    # Workers
+    "fastworker>=0.1.0",
+    "filelock>=3.13",
+    "fastapi>=0.121.3",
+    "uvicorn>=0.38.0",
+    "python-multipart>=0.0.20",
+    # Reading the UCI .xls in autoxgb.datasets
+    "xlrd>=2.0",
+    # MCP server (autoxgb mcp); supports SDK 1.x (FastMCP) and 2.x (MCPServer)
+    "mcp>=1.12",
+]
+
+[project.optional-dependencies]
+observability = ["prometheus-client>=0.20"]
+connectors = [
+    "pyarrow>=14.0.0",
+    "sqlalchemy>=2.0.0",
+]
+all = [
+    "prometheus-client>=0.20",
+    "pyarrow>=14.0.0",
+    "sqlalchemy>=2.0.0",
+    "mlflow-skinny>=2.12",
+    "onnx>=1.15",
+    "onnxmltools>=1.12",
+    "onnxruntime>=1.17",
+]
+dev = [
+    # Testing
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "pytest-asyncio>=0.21.0",
+    # Code quality
+    "black>=23.12.0",
+    "ruff>=0.1.9",
+    "mypy>=1.8.0",
+    "pre-commit>=3.6.0",
+    # Type stubs
+    "pandas-stubs>=2.1.0",
+    "types-pyyaml>=6.0.0",
+]
+mlflow = [
+    "mlflow-skinny>=2.12",
+]
+onnx = [
+    "onnx>=1.15",
+    "onnxmltools>=1.12",
+    "onnxruntime>=1.17",
+]
+langchain = [
+    "langchain-mcp-adapters>=0.1",
+]
+notebook = [
+    "ipykernel>=6.29",
+    "nbclient>=0.10",
+    "nbformat>=5.10",
+    "xlrd>=2.0",
+]
+
+[project.scripts]
+autoxgb = "autoxgb.cli.main:app"
+# Same CLI under the distribution name, so `uvx autoxgboost mcp` works.
+autoxgboost = "autoxgb.cli.main:app"
+autoxgb-mcp = "autoxgb.mcp_server:cli"
+
+[project.urls]
+Homepage = "https://github.com/esploro-group/autoxgb"
+Repository = "https://github.com/esploro-group/autoxgb"
+Issues = "https://github.com/esploro-group/autoxgb/issues"
+Changelog = "https://github.com/esploro-group/autoxgb/blob/main/CHANGELOG.md"
+
+[build-system]
+requires = ["hatchling", "hatch-fancy-pypi-readme>=24.1"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/autoxgb"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["/.github", "/studio-ui", "/docs/assets", "/uv.lock"]
+
+# The PyPI long description is README.md with relative links made absolute,
+# so images and doc links also work on pypi.org.
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+path = "README.md"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = 'src="(?!https?://)([^"]+)"'
+replacement = 'src="https://raw.githubusercontent.com/esploro-group/autoxgb/main/\1"'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((?!https?://|#)([^)]+)\)'
+replacement = '](https://github.com/esploro-group/autoxgb/blob/main/\1)'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = 'href="(?!https?://|#)([^"]+)"'
+replacement = 'href="https://github.com/esploro-group/autoxgb/blob/main/\1"'
+
+[dependency-groups]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "pytest-asyncio>=0.21.0",
+    "black>=23.12.0",
+    "ruff>=0.1.9",
+    "mypy>=1.8.0",
+    "pre-commit>=3.6.0",
+    "pandas-stubs>=2.1.0",
+    "types-pyyaml>=6.0.0",
+]
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+include = '\.pyi?$'
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# Correctness-focused rule set enforced in CI across src/ and tests/.
+select = ["E", "F", "W", "B"]
+ignore = [
+    "E501",  # line length is handled by the formatter
+    "E402",  # optional-dependency imports inside functions/modules
+    "B008",  # typer.Option(...) defaults are idiomatic
+    "B904",  # raise ... from err inside CLI handlers
+    "B905",  # zip(strict=) not required
+]
+
+[tool.mypy]
+python_version = "3.12"
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+check_untyped_defs = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+# Third-party libraries without type information (no py.typed / stubs), plus
+# optional extras that may not be installed.
+module = [
+    "sklearn.*",
+    "shap.*",
+    "statsmodels.*",
+    "scipy.*",
+    "fastworker.*",
+    "requests.*",
+    "plotly.*",
+    "boto3.*",
+    "botocore.*",
+    "onnxmltools.*",
+    "onnxruntime.*",
+    "mlflow.*",
+    "prometheus_client.*",
+    "onnx.*",
+    "anthropic.*",
+    "openai.*",
+    # mcp >= 2.0 only; mcp_server.py falls back to mcp.server.fastmcp on 1.x.
+    "mcp.server.mcpserver",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-ra"
+markers = [
+    "slow: long-running training tests (deselect with -m 'not slow')",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+
+[tool.coverage.run]
+source = ["src"]
+omit = ["*/tests/*", "*/test_*.py"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+    "class .*\\bProtocol\\):",
+    "@(abc\\.)?abstractmethod",
+]

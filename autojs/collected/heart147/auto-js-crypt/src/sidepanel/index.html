@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Auto Crypt</title>
+    <style>
+      :root { color-scheme: dark; --bg:#0b1020; --panel:#121a2b; --panel-2:#17233a; --text:#e8edf7; --muted:#9fb0d0; --accent:#59c1ff; --danger:#ff7d7d; --warn:#ffcf5a; --ok:#68e0a1; --border:#233252; }
+      * { box-sizing:border-box; }
+      html, body { width: 720px; }
+      body { margin:0; font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:var(--bg); color:var(--text); padding-bottom: 300px; /* Room for chat */ }
+      .app { padding:12px; display:grid; gap:12px; }
+      .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:12px; }
+      .title { font-size:16px; font-weight:700; margin:0 0 8px; }
+      .muted { color:var(--muted); }
+      .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+      .stat { background:var(--panel-2); border-radius:10px; padding:10px; }
+      .stat b { display:block; font-size:18px; }
+      .trace-list { display:grid; gap:8px; }
+      .trace-item { border:1px solid var(--border); border-radius:10px; padding:10px; cursor:pointer; background:#10192d; }
+      .trace-item.active { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+      .row { display:flex; justify-content:space-between; gap:8px; }
+      .pill { display:inline-block; padding:2px 8px; border-radius:999px; background:var(--panel-2); color:var(--muted); font-size:11px; }
+      .score-high { color:var(--danger); }
+      .score-medium { color:var(--warn); }
+      .score-low { color:var(--ok); }
+      .list { margin:8px 0 0; padding-left:18px; }
+      .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; word-break:break-all; }
+      .empty { padding:18px; border:1px dashed var(--border); border-radius:10px; color:var(--muted); }
+      button, select, input { background:var(--accent); color:#06111f; border:0; border-radius:8px; padding:8px 10px; cursor:pointer; font-weight:600; font-family: inherit; }
+      button.secondary, select.secondary, input.secondary { background:var(--panel-2); color:var(--text); border:1px solid var(--border); }
+      button.danger { background:var(--danger); color:#240809; }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      .actions { display:flex; gap:8px; flex-wrap:wrap; }
+      .chain { display:grid; gap:8px; margin-top:8px; }
+      .chain-node { border-left:3px solid var(--accent); background:var(--panel-2); padding:8px 10px; border-radius:8px; }
+      .chain-node small { display:block; color:var(--muted); margin-top:4px; }
+      .mode-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+      .mode-help { margin-top:8px; color:var(--muted); font-size:12px; }
+      .url-box { margin-top:10px; padding:10px; border-radius:10px; background:var(--panel-2); border:1px solid var(--border); }
+      .section-title { font-size:14px; font-weight:700; margin:10px 0 8px; }
+      .scan-item { border:1px solid var(--border); border-radius:10px; padding:10px; background:#10192d; }
+      .scan-item .meta { margin-top:6px; color:var(--muted); font-size:12px; display:flex; gap:10px; flex-wrap:wrap; }
+      .scan-hits { margin-top:8px; display:grid; gap:6px; }
+      .hit { padding:8px 10px; border-radius:10px; border:1px solid var(--border); background:var(--panel-2); }
+      .hit-title { display:flex; justify-content:space-between; gap:8px; }
+      .hit-examples { margin-top:6px; color:var(--muted); font-size:12px; }
+      .event-item { border:1px solid var(--border); border-radius:10px; padding:10px; background:#10192d; }
+      .event-meta { margin-top:6px; display:flex; gap:10px; flex-wrap:wrap; color:var(--muted); font-size:12px; }
+      .event-body { margin-top:8px; color:var(--muted); font-size:12px; }
+      details summary { cursor:pointer; color:var(--muted); }
+      
+      /* AI Copilot UI */
+      .ai-panel { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg); border-top: 1px solid var(--border); z-index: 100; display: flex; flex-direction: column; max-height: 50vh; box-shadow: 0 -4px 12px rgba(0,0,0,0.3); transition: transform 0.3s ease; }
+      .ai-panel.collapsed { transform: translateY(calc(100% - 40px)); }
+      .ai-header { padding: 10px 12px; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+      .ai-header-title { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+      .ai-body { display: flex; flex-direction: column; flex: 1; overflow: hidden; height: 350px; }
+      
+      /* Settings Area */
+      .ai-settings { padding: 12px; background: var(--panel-2); border-bottom: 1px solid var(--border); display: none; flex-direction: column; gap: 8px; }
+      .ai-settings.open { display: flex; }
+      .setting-row { display: flex; flex-direction: column; gap: 4px; }
+      .setting-row input { width: 100%; }
+      
+      /* Chat Area */
+      .ai-chat { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+      .chat-msg { max-width: 90%; padding: 10px 12px; border-radius: 12px; line-height: 1.5; word-wrap: break-word; }
+      .chat-msg pre { background: rgba(0,0,0,0.3); padding: 8px; border-radius: 6px; overflow-x: auto; font-size: 11px; margin: 4px 0; }
+      .chat-msg code { font-family: ui-monospace, monospace; }
+      .chat-msg.user { align-self: flex-end; background: var(--accent); color: #06111f; border-bottom-right-radius: 4px; }
+      .chat-msg.user pre { background: rgba(255,255,255,0.2); }
+      .chat-msg.ai { align-self: flex-start; background: var(--panel-2); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+      .chat-msg.system { align-self: center; background: transparent; color: var(--muted); font-size: 11px; text-align: center; }
+      
+      .ai-input-area { padding: 10px 12px; border-top: 1px solid var(--border); background: var(--panel); display: flex; gap: 8px; }
+      .ai-input-area input { flex: 1; border: 1px solid var(--border); background: var(--bg); color: var(--text); outline: none; }
+      .ai-input-area input:focus { border-color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <section class="card">
+        <h1 class="title">Auto Crypt</h1>
+        <div class="actions">
+          <button id="refreshBtn">刷新</button>
+          <button id="analyzeBtn" class="secondary">重算当前 Trace</button>
+        </div>
+        <div class="url-box">
+          <div class="muted">当前页面</div>
+          <div id="currentUrl" class="mono">-</div>
+          <div style="margin-top:8px" class="actions">
+            <button id="startBtn">开始</button>
+            <button id="stopBtn" class="danger">停止</button>
+            <span id="collectorStatus" class="pill">未开始</span>
+            <span id="samplingBoostStatus" class="pill">采样: 默认</span>
+          </div>
+        </div>
+        <div class="mode-row">
+          <label for="modeSelect" class="muted">采集模式</label>
+          <select id="modeSelect" class="secondary">
+            <option value="passive">passive</option>
+            <option value="enhanced">enhanced</option>
+            <option value="freeze">freeze</option>
+          </select>
+          <button id="applyModeBtn" class="secondary">应用模式</button>
+        </div>
+        <div class="mode-help">passive = 默认分析；enhanced = 扩大回看窗口；freeze = 暂停写入新事件。</div>
+      </section>
+      <section class="card">
+        <div class="stats">
+          <div class="stat"><span class="muted">Traces</span><b id="traceCount">0</b></div>
+          <div class="stat"><span class="muted">Events</span><b id="eventCount">0</b></div>
+          <div class="stat"><span class="muted">Mode</span><b id="modeValue">passive</b></div>
+        </div>
+      </section>
+      <section class="card">
+        <h2 class="title">页面 JS 扫描</h2>
+        <div id="jsScanSummary" class="muted">点击“扫当前页面 JS”开始。</div>
+        <div id="jsScanList" class="trace-list" style="margin-top:10px"></div>
+      </section>
+      <section class="card">
+        <h2 class="title">Events (最近 20 条)</h2>
+        <div id="eventList" class="trace-list"></div>
+      </section>
+      <section class="card">
+        <h2 class="title">请求 Trace</h2>
+        <div id="traceList" class="trace-list"></div>
+      </section>
+      <section class="card">
+        <h2 class="title">当前详情</h2>
+        <div id="detail"></div>
+      </section>
+    </div>
+
+    <!-- AI Copilot Panel -->
+    <div id="aiPanel" class="ai-panel collapsed">
+      <div id="aiHeader" class="ai-header">
+        <div class="ai-header-title">
+          <span>🤖 AI 逆向分析助手</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="aiSettingsToggle" class="secondary" style="padding:4px 8px;font-size:11px;">⚙️ 配置</button>
+          <button id="aiCollapseToggle" class="secondary" style="padding:4px 8px;font-size:11px;">▲ 展开</button>
+        </div>
+      </div>
+      
+      <div class="ai-body">
+        <div id="aiSettings" class="ai-settings">
+          <div class="setting-row">
+            <label class="muted">API Base URL (兼容 OpenAI)</label>
+            <input type="text" id="aiApiBaseUrl" class="secondary" placeholder="https://api.openai.com/v1" />
+          </div>
+          <div class="setting-row">
+            <label class="muted">API Key</label>
+            <input type="password" id="aiApiKey" class="secondary" placeholder="sk-..." />
+          </div>
+          <div class="setting-row">
+            <label class="muted">Model</label>
+            <input type="text" id="aiModel" class="secondary" placeholder="gpt-4o" />
+          </div>
+          <button id="aiSaveSettingsBtn" style="margin-top:4px;">保存配置</button>
+        </div>
+        
+        <div id="aiChat" class="ai-chat">
+          <div class="chat-msg system">配置 API 后，可选中 Trace 提问。AI 将自动带入当前发包上下文。</div>
+        </div>
+        
+        <div class="ai-input-area">
+          <input type="text" id="aiInput" placeholder="输入问题 (如：帮我写一段 Python 模拟这次发包的加密)..." autocomplete="off" />
+          <button id="aiSendBtn">发送</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./index.js"></script>
+  </body>
+</html>

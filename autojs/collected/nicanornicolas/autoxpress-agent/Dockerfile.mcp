@@ -1,0 +1,80 @@
+# =============================================================================
+# Foreman MCP Server - Integration Layer Container
+# =============================================================================
+# This Dockerfile containerizes the MCP Server for deployment to AWS Fargate.
+# The MCP Server provides the data integration layer for the Foreman agent.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Stage 1: Base Image
+# -----------------------------------------------------------------------------
+FROM python:3.11-slim AS base
+
+# Set environment variables
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONPATH=/app
+
+WORKDIR /app
+
+# -----------------------------------------------------------------------------
+# Stage 2: Dependencies
+# -----------------------------------------------------------------------------
+FROM base AS dependencies
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+# Upgrade packaging tools (important for wheels)
+RUN python -m pip install --upgrade pip setuptools wheel
+
+# Copy requirements first for better caching
+COPY requirements.mcp.txt .
+
+# Install Python dependencies with pip cache
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install -r requirements.mcp.txt
+
+# -----------------------------------------------------------------------------
+# Stage 3: Application
+# -----------------------------------------------------------------------------
+FROM dependencies AS application
+
+# Copy application files
+COPY mcp_server.py .
+COPY database.py .
+COPY mock_db.json .
+COPY entrypoint.sh .
+
+# Create non-root user for security
+RUN useradd --create-home appuser && chown -R appuser:appuser /app
+USER appuser
+
+# Make entrypoint executable
+RUN chmod +x entrypoint.sh
+
+# -----------------------------------------------------------------------------
+# Stage 4: Final Image
+# -----------------------------------------------------------------------------
+FROM base
+
+# Create non-root user for security
+RUN useradd --create-home appuser
+
+# Copy application from application stage
+COPY --from=application --chown=appuser:appuser /app /app
+
+# Switch to non-root user
+USER appuser
+
+# Set working directory
+WORKDIR /app
+
+# Expose MCP Server port (SSE for production)
+EXPOSE 8001
+
+# Run entrypoint script
+ENTRYPOINT ["./entrypoint.sh"]

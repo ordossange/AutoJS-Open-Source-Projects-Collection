@@ -1,0 +1,75 @@
+// uiHelpers.js — 日志、统计、导航、图标
+
+var helpers = {};
+
+var logEntries = [];
+
+helpers.getLogEntries = function() { return logEntries; };
+
+helpers.timeStr = function(d) {
+    return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0');
+};
+
+helpers.dateStr = function(d) {
+    return (d.getMonth()+1) + '/' + d.getDate() + ' ' + helpers.timeStr(d);
+};
+
+helpers.appendLog = function(msg) {
+    var line = helpers.timeStr(new Date()) + "  " + msg;
+    log(line);
+    logEntries.push(line);
+    if (logEntries.length > 30) logEntries.shift();
+    $ui.run(function() {
+        try {
+            $ui.txt_log.setText(logEntries.join("\n"));
+            $ui.post(function() { $ui.log_scroll.fullScroll(android.view.View.FOCUS_DOWN); });
+        } catch(e) {}
+    });
+};
+
+helpers.updateStats = function(taskKey, stats) {
+    $ui.run(function() {
+        try {
+            if (stats && taskKey) {
+                if ($ui["stat_" + taskKey]) $ui["stat_" + taskKey].setText(String(stats[taskKey] || 0));
+            }
+        } catch(e) {}
+    });
+};
+
+helpers.initStats = function(stats) {
+    $ui.run(function() {
+        var keys = ["food", "weapon", "ship", "war"];
+        for (var i = 0; i < keys.length; i++) {
+            try {
+                if ($ui["stat_" + keys[i]]) $ui["stat_" + keys[i]].setText(String(stats[keys[i]] || 0));
+            } catch(e) {}
+        }
+    });
+};
+
+helpers.initCircleIcon = function(iv, srcBitmap) {
+    try {
+        iv.post(function() {
+            var size = iv.getWidth();
+            if (!size) return;
+            var output = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
+            var canvas = new android.graphics.Canvas(output);
+            var paint = new Paint();
+            paint.setAntiAlias(true);
+            var shader = new android.graphics.BitmapShader(srcBitmap, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP);
+            var matrix = new android.graphics.Matrix();
+            var scale = Math.max(size / srcBitmap.getWidth(), size / srcBitmap.getHeight());
+            matrix.setScale(scale, scale);
+            var dx = (size - srcBitmap.getWidth() * scale) / 2;
+            var dy = (size - srcBitmap.getHeight() * scale) / 2;
+            matrix.postTranslate(dx, dy);
+            shader.setLocalMatrix(matrix);
+            paint.setShader(shader);
+            canvas.drawCircle(size / 2, size / 2, size / 2, paint);
+            iv.setImageBitmap(output);
+        });
+    } catch(e) {}
+};
+
+module.exports = helpers;

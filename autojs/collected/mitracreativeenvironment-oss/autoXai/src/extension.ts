@@ -1,0 +1,134 @@
+import * as vscode from 'vscode';
+import { MultiAgentOrchestrator } from './agents/orchestrator';
+import { BackupService } from './backup/backupService';
+import { ChatController } from './chat/chatController';
+import { ChatStore } from './chat/chatStore';
+import { registerCommands } from './commands';
+import { ApiConfigManager } from './config/apiConfigManager';
+import { GitHubDeployKeyManager } from './github/deployKeyManager';
+import { TaskMemoryStore } from './memory/taskMemoryStore';
+import { ModelFailoverManager } from './providers/failoverManager';
+import { WorkspaceScanner } from './scanner/workspaceScanner';
+import { SkillManager } from './skills/skillManager';
+import { MainViewProvider } from './ui/mainViewProvider';
+import { AutoXaiStatusBar } from './ui/statusBar';
+
+function syncStatusBar(
+  statusBar: AutoXaiStatusBar,
+  configManager: ApiConfigManager,
+  failoverManager: ModelFailoverManager,
+): void {
+  const active = configManager.getActiveProvider();
+  statusBar.update({
+    label: active?.label,
+    model: active?.defaultModel || (active ? active.label : undefined),
+    isFallback: failoverManager.isFallbackActive(),
+    tooltipDetail: active?.lastTest
+      ? `Uji terakhir: ${active.lastTest.ok ? 'Terhubung' : 'Gagal'} (${active.lastTest.latencyMs} ms)`
+      : undefined,
+  });
+}
+
+export function activate(context: vscode.ExtensionContext): void {
+  const configManager = new ApiConfigManager(context);
+  const failoverManager = new ModelFailoverManager(configManager, context.globalState);
+  const workspaceScanner = new WorkspaceScanner();
+  const memoryStore = new TaskMemoryStore(context);
+  const skillManager = new SkillManager(context);
+  const githubManager = new GitHubDeployKeyManager(context);
+  const appVersion =
+    typeof context.extension.packageJSON?.version === 'string'
+      ? context.extension.packageJSON.version
+      : '1.0.0';
+  const backupService = new BackupService({
+    appVersion,
+    configManager,
+    memoryStore,
+    skillManager,
+    githubManager,
+    workspaceScanner,
+  });
+  const chatStore = new ChatStore(context);
+  const orchestrator = new MultiAgentOrchestrator(configManager, failoverManager);
+  const chatController = new ChatController(
+    chatStore,
+    configManager,
+    failoverManager,
+    memoryStore,
+    skillManager,
+    orchestrator,
+  );
+  const statusBar = new AutoXaiStatusBar();
+  const mainViewProvider = new MainViewProvider(
+    context,
+    configManager,
+    failoverManager,
+    chatController,
+    workspaceScanner,
+    memoryStore,
+    skillManager,
+    githubManager,
+  );
+
+  const refreshAll = () => {
+    syncStatusBar(statusBar, configManager, failoverManager);
+    void mainViewProvider.pushStatus();
+    void mainViewProvider.pushProvidersSnapshot();
+    void mainViewProvider.pushMemorySnapshot();
+    void mainViewProvider.pushSkillsSnapshot();
+  };
+
+  syncStatusBar(statusBar, configManager, failoverManager);
+
+  const runInitialScan = async () => {
+    const seededCount = await skillManager.seedDefaultSkills();
+    if (seededCount > 0) {
+      void vscode.window.showInformationMessage(
+        `autoXai: ${seededCount} skill dasar berhasil disiapkan di Global Skills.`,
+      );
+    }
+    const report = await workspaceScanner.scan();
+    await mainViewProvider.pushScanReport(report);
+    await mainViewProvider.pushMemorySnapshot();
+    await mainViewProvider.pushSkillsSnapshot();
+  };
+
+  void runInitialScan();
+
+  context.subscriptions.push(
+    configManager,
+    failoverManager,
+    memoryStore,
+    skillManager,
+    githubManager,
+    statusBar,
+    configManager.onDidChange(refreshAll),
+    failoverManager.onDidChange(refreshAll),
+    memoryStore.onDidChange(() => {
+      void mainViewProvider.pushMemorySnapshot();
+    }),
+    skillManager.onDidChange(() => {
+      void mainViewProvider.pushSkillsSnapshot();
+    }),
+    githubManager.onDidChange(() => {
+      void mainViewProvider.pushGitHubSnapshot();
+    }),
+    vscode.workspace.onDidChangeWorkspaceFolders(() => {
+      void runInitialScan();
+    }),
+    vscode.window.registerWebviewViewProvider(MainViewProvider.viewType, mainViewProvider),
+  );
+
+  registerCommands(
+    context,
+    mainViewProvider,
+    configManager,
+    failoverManager,
+    workspaceScanner,
+    backupService,
+  );
+}
+
+export function deactivate(): void {
+  // Resource cleanup handled automatically via context.subscriptions
+}

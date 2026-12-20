@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Autox Data Logger iPhone Autocross Timing & Data Logging App</title>
+    <meta name="description" content="iOS data logger for autocross, ProSolo, hill climb, and trackcross. GPS traces, video overlay, OBD2 telemetry, and sensor fusion that works without external hardware.">
+    <link rel="canonical" href="https://autoxdrivermod.com/">
+    <meta name="theme-color" content="#1e293b">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://autoxdrivermod.com/">
+    <meta property="og:title" content="Autox Data Logger iPhone Autocross Timing & Data Logging App">
+    <meta property="og:description" content="iOS data logger for autocross, ProSolo, hill climb, and trackcross. GPS traces, video overlay, OBD2 telemetry, and sensor fusion that works without external hardware.">
+    <meta property="og:image" content="https://autoxdrivermod.com/images/chart_analysis.png">
+    <meta property="og:site_name" content="Autox Data Logger">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Autox Data Logger iPhone Autocross Timing & Data Logging App">
+    <meta name="twitter:description" content="iOS data logger for autocross, ProSolo, hill climb, and trackcross. GPS traces, video overlay, OBD2 telemetry, and sensor fusion that works without external hardware.">
+    <meta name="twitter:image" content="https://autoxdrivermod.com/images/chart_analysis.png">
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "MobileApplication",
+      "name": "Autox Data Logger",
+      "operatingSystem": "iOS",
+      "applicationCategory": "SportsApplication",
+      "description": "iOS data logger for autocross, ProSolo, hill climb, and trackcross. GPS traces, video overlay, OBD2 telemetry, and sensor fusion that works without external hardware.",
+      "url": "https://autoxdrivermod.com/",
+      "installUrl": "https://apps.apple.com/us/app/autox-data-logger/id6742694051",
+      "image": "https://autoxdrivermod.com/images/appicon.jpg",
+      "screenshot": [
+        "https://autoxdrivermod.com/images/chart_analysis.png",
+        "https://autoxdrivermod.com/images/advanced_video.png",
+        "https://autoxdrivermod.com/images/video-overlay.png"
+      ]
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Do I need an external GPS device to get started?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The app uses sensor fusion to combine your iPhone's 1Hz internal GPS with accelerometer data, producing a 20Hz trace. This may be enough for some basic analysis but a good external GPS device is highly recommended for series data analysis."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "The sensor fusion algorithm is producing some strange traces.",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Since this algorithm uses the phone's IMU to interpolate between the slow GPS updates the phone needs to be rigidly attached to the car in order to \"feel\" the car's motions. Additionally, the phone needs to stay in the exact same orientation for the entirety of the run."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it work without cell or data service at the venue?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. All recording and analysis happens on-device, so you can run the app anywhere. Internet is only needed to download the app and share runs."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need to set up the start and finish lines ahead of time?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Setting up the start and finish lines ahead of time is optional. Alternatively, you can disable this in the settings and record data freely. Then during data analysis the start and finish lines can be added and all of the recorded data will be reparsed."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is OBD2 required?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. OBD2 is optional and adds some telemetry like RPM, throttle position, and OBD2 speed on top of GPS and accelerometer data. The app works fine without it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I record video without a GoPro?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The app records video with either the internal iPhone camera or a GoPro."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I share runs with other drivers?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Runs can be exported and imported between devices, so you can swap data with friends, instructors, or fellow competitors to compare lines and find time. You can even share start/finish lines so that all comparisons are done using the same reference points."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will it drain my phone's battery?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It will drain a phone's battery faster; however, this app has been used at a full 7-hour test and tune without needing to be plugged in. It's recommended to keep the phone plugged in as much as possible while in use since there are many other factors that contribute to how long a phone's battery lasts."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is there an Android version?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The app is iOS-only."
+          }
+        }
+      ]
+    }
+    </script>
+    <style>
+        :root {
+            --bg: #f7f8fa;
+            --surface: #ffffff;
+            --text: #0f172a;
+            --text-2: #475569;
+            --muted: #94a3b8;
+            --accent: #3b5a7a;
+            --accent-2: #5478a0;
+            --accent-dark: #1e293b;
+            --border: #e5e7eb;
+            --radius: 16px;
+            --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+            --shadow-float: 0 8px 24px rgba(15, 23, 42, 0.12), 0 24px 60px rgba(15, 23, 42, 0.1);
+        }
+
+        * { box-sizing: border-box; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
+        }
+
+        header {
+            position: relative;
+            background:
+                radial-gradient(ellipse 80% 50% at 50% 0%, rgba(255, 255, 255, 0.08), transparent 70%),
+                linear-gradient(180deg, var(--accent-dark) 0%, #1f3047 100%);
+            color: #ffffff;
+            padding: 4rem 1.5rem 3.75rem;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .app-icon {
+            width: 112px;
+            height: 112px;
+            border-radius: 24%;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: clamp(2rem, 5vw, 3.25rem);
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+            text-wrap: balance;
+        }
+
+        header p {
+            margin: 0.75rem auto 0;
+            max-width: 640px;
+            color: rgba(255, 255, 255, 0.75);
+            font-size: 1rem;
+        }
+
+        header p:first-of-type {
+            margin-top: 1rem;
+            font-size: 1.2rem;
+            color: rgba(255, 255, 255, 0.95);
+        }
+
+        .header-links {
+            margin-top: 2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .header-links a {
+            display: inline-flex;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+
+        .header-links a:hover {
+            transform: translateY(-2px);
+            opacity: 0.95;
+        }
+
+        .header-links img {
+            height: 56px;
+            width: auto;
+            display: block;
+        }
+
+        nav {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: saturate(180%) blur(12px);
+            -webkit-backdrop-filter: saturate(180%) blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 0.875rem 1.5rem;
+            text-align: center;
+        }
+
+        nav a {
+            color: var(--text);
+            text-decoration: none;
+            margin: 0 0.875rem;
+            font-size: 0.925rem;
+            font-weight: 500;
+            transition: color 0.15s ease;
+        }
+
+        nav a:hover { color: var(--accent); }
+
+        main {
+            max-width: 880px;
+            margin: 0 auto;
+            padding: 3rem 1.5rem 5rem;
+        }
+
+        section {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 2rem 2.25rem;
+            margin-bottom: 1.75rem;
+            box-shadow: var(--shadow-card);
+            scroll-margin-top: 5rem;
+        }
+
+        h2 {
+            margin: 0 0 1rem;
+            color: var(--text);
+            font-size: 1.625rem;
+            font-weight: 700;
+            letter-spacing: -0.015em;
+            text-wrap: balance;
+        }
+
+        h3 {
+            color: var(--text);
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-top: 2rem;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.005em;
+        }
+
+        p {
+            color: var(--text-2);
+            margin: 0.5rem 0;
+        }
+
+        ul {
+            padding-left: 1.25rem;
+            color: var(--text-2);
+        }
+
+        li { margin-bottom: 0.5rem; }
+
+        a {
+            color: var(--accent);
+            text-decoration-thickness: 1px;
+            text-underline-offset: 3px;
+            transition: color 0.15s ease;
+        }
+
+        a:hover { color: var(--accent-2); }
+
+        .features-layout {
+            display: flex;
+            gap: 2rem;
+            align-items: flex-start;
+        }
+
+        .features-layout ul {
+            flex: 1;
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .features-layout li {
+            position: relative;
+            padding-left: 1.75rem;
+            margin-bottom: 0.65rem;
+        }
+
+        .features-layout li::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0.5em;
+            width: 0.9rem;
+            height: 0.9rem;
+            border-radius: 999px;
+            background: var(--accent);
+            opacity: 0.15;
+        }
+
+        .features-layout li::after {
+            content: "";
+            position: absolute;
+            left: 0.22rem;
+            top: 0.7em;
+            width: 0.45rem;
+            height: 0.25rem;
+            border-left: 2px solid var(--accent);
+            border-bottom: 2px solid var(--accent);
+            transform: rotate(-45deg);
+        }
+
+        .features-gallery {
+            flex: 0 0 240px;
+            max-width: 240px;
+            position: relative;
+            border-radius: 12px;
+        }
+
+        .gallery-scroll {
+            display: flex;
+            /* Default "stretch" would force every image to the tallest one's
+               height and warp it; flex-start lets each keep its own box. */
+            align-items: flex-start;
+            gap: 0;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scroll-behavior: smooth;
+            border-radius: 12px;
+            box-shadow: var(--shadow-card);
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            overflow-anchor: none;
+        }
+
+        .gallery-scroll::-webkit-scrollbar { display: none; }
+
+        .gallery-scroll img {
+            flex: 0 0 100%;
+            width: 100%;
+            /* Fixed frame so the strip keeps one height; contain preserves each
+               screenshot's own aspect ratio instead of stretching it to fit. */
+            aspect-ratio: 732 / 1200;
+            height: auto;
+            object-fit: contain;
+            object-position: center;
+            background: var(--surface);
+            scroll-snap-align: center;
+            border-radius: 12px;
+            display: block;
+        }
+
+        .gallery-hint {
+            position: absolute;
+            top: 50%;
+            right: 0.5rem;
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            border: none;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.55);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font: inherit;
+            font-size: 1.25rem;
+            font-weight: 600;
+            line-height: 1;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            transform: translateY(-50%);
+            animation: gallery-nudge 1.6s ease-in-out infinite;
+            transition: background 0.15s ease;
+        }
+
+        .gallery-hint:hover,
+        .gallery-hint:focus-visible {
+            background: rgba(15, 23, 42, 0.78);
+        }
+
+        .gallery-hint:focus-visible {
+            outline: 2px solid #fff;
+            outline-offset: 2px;
+        }
+
+        .gallery-hint.is-engaged {
+            animation: none;
+        }
+
+        @keyframes gallery-nudge {
+            0%, 100% { transform: translate(0, -50%); }
+            50% { transform: translate(5px, -50%); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .gallery-hint { animation: none; }
+        }
+
+        @media (max-width: 600px) {
+            .features-layout {
+                flex-direction: column;
+                gap: 1.5rem;
+            }
+            .features-gallery {
+                flex-basis: auto;
+                max-width: 100%;
+                width: 100%;
+                align-self: center;
+            }
+        }
+
+        .advanced-video,
+        .video-overlay {
+            background: transparent;
+            box-shadow: none;
+            padding: 0;
+            text-align: center;
+        }
+
+        .advanced-video img,
+        .video-overlay img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 14px;
+            box-shadow: var(--shadow-float);
+        }
+
+        #data img {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            margin: 1.25rem auto 0;
+            border-radius: 10px;
+        }
+
+        footer {
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.875rem;
+            padding: 3rem 1rem 4rem;
+        }
+
+        footer a {
+            color: var(--muted);
+            margin: 0 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <img class="app-icon" src="images/appicon.jpg" alt="Autox Data Logger app icon">
+        <h1>AutoX Data Logger for iOS</h1>
+        <p>Find time between runs</p>
+        <p>Built for Autocross, ProSolo, Hill Climb, and Trackcross</p>
+        <div class="header-links">
+            <a href="https://apps.apple.com/us/app/autox-data-logger/id6742694051" target="_blank" rel="noopener">
+                <img src="images/dl_app_store.png" alt="Download on the App Store">
+            </a>
+            <a href="https://discord.gg/w4fNnnaxpa" target="_blank" rel="noopener">
+                <img src="images/discord_badge.png" alt="Join our Discord">
+            </a>
+        </div>
+    </header>
+
+    <nav>
+        <a href="#features">Features</a>
+        <a href="#data">Data Collection</a>
+        <a href="#faq">FAQ</a>
+    </nav>
+
+    <main>
+        <section id="features">
+            <h2>Features</h2>
+            <div class="features-layout">
+                <ul>
+                    <li>Map the course, including the cones</li>
+                    <li>Record your runs with GPS, video, OBD2 and accelerometer data</li>
+                    <li>Analyze your runs with GPS traces, video, speed vs distance plots, time deltas, and g-force plots</li>
+                    <li>Synchronize timing starting from any point in a run to see the exact time gained/lost at a specific point</li>
+                    <li>Automatically start and stop recording for hands-free data logging</li>
+                    <li>Export video with data overlays</li>
+                    <li>Export your data to share with others or import their data</li>
+                    <li>Import course layouts from <a href="https://www.conecanvas.com/">Cone Canvas</a></li>
+                </ul>
+                <div class="features-gallery">
+                    <div class="gallery-scroll">
+                        <img src="images/chart_analysis.png" alt="Autox Data Logger chart analysis screen showing GPS, speed, and g-force traces">
+                        <img src="images/long_g.png" alt="Longitudinal g-force trace from a recorded run">
+                        <img src="images/time_sync.png" alt="Time synchronization view showing exact time gained or lost at a chosen point">
+                        <img src="images/recording_screen.jpeg" alt="Record runs with time delta gauges.">
+                        <img src="images/course_map.png" alt="Advanced course mapping with pointer cones.">
+                        <img src="images/basic_video.png" alt="Basic video playback with run data">
+                        <img src="images/set_start.png" alt="Setting the start line on the course map">
+                        <img src="images/set_finish.png" alt="Setting the finish line on the course map">
+                    </div>
+                    <button class="gallery-hint" type="button" aria-label="Show next image">›</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="advanced-video" class="advanced-video">
+            <img src="images/advanced_video.png" alt="Advanced video analysis screen with synchronized GPS, OBD2, and accelerometer overlays">
+        </section>
+
+        <section id="data">
+            <h2>Data Collection</h2>
+            <p>The data collection is based on GPS/GNSS, video, and OBD2 data and is compatible with various devices. This app also has strong support for DIY GPS devices, natively supporting two projects.</p>
+
+            <h3>Recommended GPS Devices</h3>
+            <p>These devices connect directly to the app for the best latency and full 10Hz or 25Hz data rates.</p>
+            <ul>
+                <li><a href="https://www.racebox.pro/products/racebox-mini" target="_blank" rel="noopener">RaceBox Mini</a></li>
+                <li><a href="https://www.racebox.pro/products/racebox-mini-s" target="_blank" rel="noopener">RaceBox Mini S</a></li>
+                <li><a href="https://www.racebox.pro/products/racebox-micro" target="_blank" rel="noopener">RaceBox Micro</a></li>
+                <li><a href="https://shop.godragy.com/products/dragy-v?sca_ref=12123243.bDCvM01eprwr9ap0" target="_blank" rel="noopener">dragy Pro</a> (use code: AXDL25 for a discount!)</li>
+                <li><a href="https://shop.godragy.com/products/drg69?sca_ref=12123243.bDCvM01eprwr9ap0" target="_blank" rel="noopener">dragy Lite </a></li>
+                <li><a href="https://www.amazon.com/Dual-Electronics-XGPS160-Multipurpose-Augmentation/dp/B00E65TNYE/ref=asc_df_B00E65TNYE?tag=bingshoppinga-20&linkCode=df0&hvadid=80676876079901&hvnetw=o&hvqmt=e&hvbmt=be&hvdev=c&hvlocint=&hvlocphy=92654&hvtargid=pla-4584276356252922&psc=1&msclkid=b61428395e0411ce3ba841c2103d2e11" target="_blank" rel="noopener">Dual XGPS160</a></li>
+                <li><a href="https://github.com/FlorianMuellerklein/OpensourceGPSDevice4AutoXDatalogger" target="_blank" rel="noopener">Opensource DIY GPS module (under $50!)</a></li>
+                <li><a href="https://github.com/anchit92/ESP32-RaceBox-mini-Emulator/" target="_blank" rel="noopener">Opensource DIY GPS + IMU</a></li>
+            </ul>
+
+            <h3>Other GPS Devices</h3>
+            <p>These devices connect through the iOS Bluetooth manager and will have reduced sample rates for data collection. You may need to enable the "Sensor Fusion" algorithm to increase the data sample rates</p>
+            <ul>
+                
+                <li><a href="https://www.amazon.com/Garmin-GLO-Bluetooth-Receiver-010-02184-01/dp/B07M9CZYTD/ref=sr_1_1?crid=2KF95SIECYCGV&dib=eyJ2IjoiMSJ9.E1nOhxLziRgJxa_mWwIz48RnpvbS2zJxjpMpj9uyKXTNQaSIA5Zb_2JjBbfbTrj97nZidn3lQteyHzuntqzW8mOeT6zRksWhOR0s-cVoNsDhTjriAHz2kv6sw2UuZ-X0RThXt19PWyfF3zc_zhEGGSJdcy4iPGHvjKRiTiWi_JsdzSrBMdt5uEbMOBKk7wd4RKX3JrL0WePJHY0ac89D7eCO7XX1dM9ui8GtblJ-mkc.SZ9Fph3W8XN3h74vykQ_4YN-ac7bg45S16yJ1b3gouw&dib_tag=se&keywords=garmin+glo2&qid=1778077267&sprefix=garmin+glo2%2Caps%2C159&sr=8-1" target="_blank" rel="noopener">Garmin GLO 2</a></li>
+            </ul>
+
+            <h3>Recommended OBD2 Devices</h3>
+            <ul>
+                <li><a href="https://www.amazon.com/Veepeak-Bluetooth-Diagnostic-Supports-Vehicles/dp/B076XVQMVS/ref=asc_df_B076XVQMVS?tag=bingshoppinga-20&linkCode=df0&hvadid=80058400531892&hvnetw=o&hvqmt=e&hvbmt=be&hvdev=c&hvlocint=&hvlocphy=92824&hvtargid=pla-4583657886554327&psc=1&msclkid=1ffa9aa6b5c911b48122f35dfb197db4" target="_blank" rel="noopener">Veepeak OBDCheck BLE+</a></li>
+            </ul>
+
+            <h3>DIY Sensors</h3>
+            <p>You can build and bring any sensor you'd like into the app. As long as it transmits data over BLE in a parsable byte packet. The BLE protocol for your custom devices are configurable in the app.</p>
+
+            <h3>GoPro Cameras</h3>
+            <p>This app is compatible with any GoPro camera that supports a WiFi connection to the phone. Any GoPro model from 5 to 13. Simply connect the phone to the GoPro's WiFi network and enable GoPro control in the app settings.</p>
+
+            <h3>Internal Phone GPS</h3>
+            <p>The internal phone GPS will only transmit data at a rate of 1Hz. To work around this, the app includes a sensor fusion algorithm to interpolate between the slow 1Hz GPS readings using the phone's IMU data to produce a 20hz GPS trace. Below is an example showing a comparison between data collected by a RaceBox Mini in blue and the sensor fusion algorithm in orange.</p>
+
+            <img src="images/rb_v_internal_b.png" alt="RaceBox (blue) vs sensor fusion (orange).">
+
+        </section>
+
+
+        <section id="video-overlay" class="video-overlay">
+            <img src="images/video-overlay.png" alt="Exported autocross video with speed, RPM, and lap timing overlay">
+        </section>
+
+        <section id="faq">
+            <h2>FAQ</h2>
+
+            <h3>Can I try the app before buying it?</h3>
+            <p>Yes! Join the discord to gain access to the beta version of the app for free. The beta version is used to test upcoming features so you'll get the opportunity to test features before they are released and shape the app with your feedback.</p>
+
+            <h3>Do I need an external GPS device to get started?</h3>
+            <p>No. The app uses sensor fusion to combine your iPhone's 1Hz internal GPS with accelerometer data, producing a 20Hz trace. This may be enough for some basic analysis but a good external GPS device is highly recommended for series data analysis.</p>
+
+            <h3>The sensor fusion algorithm is producing some strange traces.</h3>
+            <p>Since this algorithm uses the phone's IMU to interpolate between the slow GPS updates the phone needs to be rigidly attached to the car in order to "feel" the car's motions. Additionally, the phone needs to stay in the exact same orientation for the entirety of the run.</p>
+
+            <h3>Does it work without cell or data service at the venue?</h3>
+            <p>Yes. All recording and analysis happens on-device, so you can run the app anywhere. Internet is only needed to download the app and share runs.</p>
+
+            <h3>Do I need to set up the start and finish lines ahead of time?</h3>
+            <p>No. Setting up the start and finish lines ahead of time is optional. Alternatively, you can disable this in the settings and record data freely. Then during data analysis the start and finish lines can be added and all of the recorded data will be reparsed.</p>
+
+            <h3>Is OBD2 required?</h3>
+            <p>No. OBD2 is optional and adds some telemetry like RPM, throttle position, and OBD2 speed on top of GPS and accelerometer data. The app works fine without it.</p>
+
+            <h3>Can I record video without a GoPro?</h3>
+            <p>Yes. The app records video with either the internal iPhone camera or a GoPro.</p>
+
+            <h3>How do I share runs with other drivers?</h3>
+            <p>Runs can be exported and imported between devices, so you can swap data with friends, instructors, or fellow competitors to compare lines and find time. You can even share start/finish lines so that all comparisons are done using the same reference points.</p>
+
+            <h3>Will it drain my phone's battery?</h3>
+            <p>It will drain a phone's battery faster. However, this app has been used at a full 7-hour test and tune without needing to be plugged in. It's recommended to keep the phone plugged in as much as possible while in use since there are many other factors that contribute to how long a phone's battery lasts.</p>
+
+            <h3>Is there an Android version?</h3>
+            <p>The app is iOS-only.</p>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026</p>
+    </footer>
+
+    <script>
+        (function () {
+            const scroller = document.querySelector('.gallery-scroll');
+            const hint = document.querySelector('.gallery-hint');
+            if (!scroller || !hint) return;
+
+            const resetToStart = () => {
+                scroller.scrollLeft = 0;
+            };
+            resetToStart();
+            window.addEventListener('load', resetToStart);
+            window.addEventListener('pageshow', resetToStart);
+
+            hint.addEventListener('click', () => {
+                hint.classList.add('is-engaged');
+                const step = scroller.clientWidth;
+                const atEnd = scroller.scrollLeft + step >= scroller.scrollWidth - 4;
+                scroller.scrollTo({
+                    left: atEnd ? 0 : scroller.scrollLeft + step,
+                    behavior: 'smooth',
+                });
+            });
+        })();
+    </script>
+</body>
+</html>

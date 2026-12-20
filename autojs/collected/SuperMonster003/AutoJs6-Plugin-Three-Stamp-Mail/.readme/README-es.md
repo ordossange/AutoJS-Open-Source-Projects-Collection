@@ -1,0 +1,344 @@
+<!--suppress HtmlDeprecatedAttribute, HttpUrlsUsage -->
+
+<div align="center">
+  <h1>3-Stamp Mail</h1>
+  <p>
+    <picture>
+      <source srcset="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/blob/master/app/src/main/res/mipmap-night/ic_launcher.png?raw=true" media="(prefers-color-scheme: dark)" />
+      <img src="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/blob/master/app/src/main/res/mipmap/ic_launcher.png?raw=true" alt="autojs6-plugin-three-stamp-mail-ic-launcher" border="0" width="128" />
+    </picture>
+  </p>
+
+  <p>Envia, recibe, busca y vigila el correo desde scripts de AutoJs6 mediante IMAP, POP3 y SMTP</p>
+
+  <p>
+    <a href="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/releases"><img alt="GitHub release (latest by date)" src="https://img.shields.io/github/v/release/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail?label=Release"/></a>
+    <a href="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/issues"><img alt="GitHub closed issues" src="https://img.shields.io/github/issues/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail?color=A24232&label=Issues"/></a>
+    <a href="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/blob/master/LICENSE"><img alt="GitHub License" src="https://img.shields.io/github/license/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail?color=534BAE&label=License"/></a>
+  </p>
+</div>
+
+******
+
+### Idiomas
+
+******
+
+El README.md actual admite los siguientes idiomas:
+
+- [简体中文 [zh-Hans]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/blob/master/.readme/README-zh-Hans.md)
+- [繁體中文 (香港) [zh-Hant-HK]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/blob/master/.readme/README-zh-Hant-HK.md)
+- [繁體中文 (台灣) [zh-Hant-TW]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/blob/master/.readme/README-zh-Hant-TW.md)
+- [English [en]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/blob/master/.readme/README-en.md)
+- [Français [fr]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/blob/master/.readme/README-fr.md)
+- Español [es] # actual
+- [日本語 [ja]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/blob/master/.readme/README-ja.md)
+- [한국어 [ko]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/blob/master/.readme/README-ko.md)
+- [Русский [ru]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/blob/master/.readme/README-ru.md)
+- [العربية [ar]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/blob/master/.readme/README-ar.md)
+
+******
+
+### Introducción
+
+******
+
+3-Stamp Mail ofrece a los scripts de AutoJs6 un objeto global `mail` para enviar mensajes, listar y buscar en los buzones, leer cuerpos, descargar adjuntos, gestionar marcas y carpetas, y vigilar la llegada de correo nuevo a una carpeta. Se basa en [Eclipse Angus Mail](https://eclipse-ee4j.github.io/angus-mail/) 2.0.5, la implementacion de referencia de Jakarta Mail, y habla IMAP, POP3 y SMTP sobre TLS.
+
+Todo el trafico de correo permanece dentro del proceso del plugin. AutoJs6 descubre el plugin a traves de su servicio Binder, le entrega la cuenta que indica el script (o un alias guardado en la pagina de ajustes del plugin) y recibe resultados JSON y flujos de adjuntos; el propio host no contiene codigo de correo. Las credenciales permanecen en memoria durante la sesion, salvo que decidas guardar una cuenta en el plugin.
+
+******
+
+### Estado
+
+******
+
+Operaciones de correo, cuentas guardadas, vigilancia en segundo plano e inicio de sesión de Google/Microsoft en el navegador. Requiere AutoJs6 6.8.0 build 5316 o posterior. [Documentación de la API mail](https://supermonster003.github.io/AutoJs6-Documentation/#/mail).
+
+******
+
+### Funciones
+
+******
+
+El complemento ofrece las siguientes capacidades:
+
+- Envio: texto sin formato o HTML, varios destinatarios, adjuntos e imagenes en linea, cabeceras personalizadas y prioridad, con copia guardada en el servidor cuando el proveedor no lo hace por si mismo.
+- Recepcion: listado de una carpeta por paginas, busqueda en el servidor (con filtrado en el cliente como alternativa para los proveedores que rechazan busquedas no ASCII), lectura de cuerpos de texto y HTML, y descarga de adjuntos directamente al directorio de trabajo del script.
+- Organizacion: marcar como leido o destacado, mover, copiar, eliminar, purgar, y crear, renombrar o eliminar carpetas; las cuentas POP3 reciben el subconjunto de solo lectura.
+- Vigilancia: eventos de correo nuevo mientras el script se ejecuta, mediante IMAP IDLE cuando el servidor realmente avisa y mediante sondeo (60 s por defecto, ajustable) cuando no: QQ y Sina aceptan IDLE pero callan, 163 y 126 no tienen IDLE y las cuentas POP3 siempre se sondean; la vigilancia sobrevive a la perdida de red y al reinicio del proceso del plugin.
+- Vigilancias en segundo plano: la página de vigilancias de los ajustes mantiene conexiones IMAP IDLE o de sondeo con las cuentas guardadas en un servicio en primer plano mientras no se ejecuta ningún script, registra cada correo nuevo y despierta la tarea "Al llegar un correo" de AutoJs6 para la vigilancia elegida, con filtro opcional por remitente y asunto; el correo llega al script en `engines.myEngine().execArgv.mail`.
+- Proveedores: los ajustes predefinidos de Gmail, Outlook.com, Microsoft 365, QQ, 163, 126, iCloud, Yahoo, Sina y Aliyun completan hosts, puertos y cifrado; cualquier campo puede sobrescribirse para otros servidores.
+- Autenticacion: contrasenas y codigos de autorizacion del proveedor, o tokens de acceso XOAUTH2 que el script aporta junto con una funcion de renovacion.
+- Inicio de sesion en el navegador: una cuenta de Gmail, Outlook.com o Microsoft 365 puede anadirse iniciando sesion con la cuenta de Google o Microsoft en el navegador del sistema desde los ajustes del plugin (codigo de autorizacion OAuth 2.0 con PKCE); el plugin guarda el token de actualizacion cifrado en el dispositivo, renueva el token de acceso antes de cada sesion y muestra el estado de la sesion con "Volver a iniciar sesion" y "Revocar el inicio de sesion" en la pagina de cuentas. Los scripts siguen conectandose por alias y nunca ven un token. El inicio de sesión con Google solo funciona para los usuarios de prueba registrados para este proyecto en Google; para otras cuentas de Gmail, usa una contraseña de aplicación o un token de acceso proporcionado por el script.
+- Elige iconos de inicio adaptables claros, oscuros, automáticos (predeterminados) o transparentes en Ajustes. Los colores automáticos y la transparencia dependen del lanzador.
+- Ajustes uniformes de idioma, modo oscuro, color e icono, con fondos neutros, controles temáticos y confirmación. Previsualiza colores predefinidos o HEX/RGB antes de aplicarlos. Cancelar conserva los ajustes guardados.
+
+******
+
+### Uso
+
+******
+
+1. Instala el APK del plugin desde [Releases](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/releases) en un dispositivo con AutoJs6 build 5316 (6.8.0) o posterior.
+2. Abre el centro de plugins de AutoJs6, confirma que `3-Stamp Mail` se reconoce y actívalo.
+3. Prepara la cuenta: activa IMAP o POP3 y SMTP en la configuracion web del proveedor y obten un codigo de autorizacion (QQ, 163, 126, Sina) o una contrasena de aplicacion (Gmail, iCloud, Yahoo); la contrasena de inicio de sesion en si normalmente no se acepta. Las cuentas de Gmail, Outlook.com y Microsoft 365 pueden en su lugar iniciar sesion con la cuenta de Google o Microsoft en el navegador desde los ajustes del plugin (elige la autenticacion "Iniciar sesion con Google / Microsoft (navegador)"), o recibir un token de acceso OAuth 2.0 obtenido en otro sitio. El inicio de sesión con Google solo funciona para los usuarios de prueba registrados para este proyecto en Google.
+4. Llama a `mail.connect(...)` en un script, o guarda la cuenta en la página de ajustes del plugin (su icono en el lanzador, o AutoJs6 > Opciones del desarrollador > Ajustes de cuentas de correo) y conéctate por alias.
+5. Para ejecutar un script al llegar correo sin mantener uno en marcha: añada una vigilancia en la página de vigilancias del plugin (ajustes > Vigilancias: alias de la cuenta, carpeta, modo, filtros), permita la notificación cuando se pida y cree después una tarea en AutoJs6 (pulsación larga sobre el script > tarea programada > ejecutar por difusión > Al llegar un correo) eligiendo la vigilancia; la tarea necesita una compilación de AutoJs6 con la versión 2 del contrato de correo.
+6. Node.js y Workers usan mail/autojs6:mail; Bun usa host.mail con el permiso independiente mail.control. Las llamadas devuelven Promises. Las aplicaciones empaquetadas con firma independiente usan org.autojs.plugin.mail.permission.RUNTIME y proporcionan sus propias credenciales. Los alias guardados, la lista de cuentas y la vigilancia en segundo plano siguen limitados al host AutoJs6 con la misma firma.
+
+******
+
+### Preparación de proveedores
+
+******
+
+Todo proveedor necesita primero IMAP (o POP3) y SMTP activados en sus ajustes web, y un código de autorización, una contraseña de aplicación o un token de acceso en lugar de la contraseña de inicio de sesión; lo esencial de cada preajuste (el valor de `provider`):
+
+- QQ Mail (`qq`): activa el servicio IMAP/SMTP en los ajustes web de la cuenta y genera un código de autorización, que se usa como `password`.
+- 163 / 126 / yeah.net (`163`, `126`; yeah.net usa el preajuste `163` con los hosts sobrescritos): activa los servicios en la página POP3/SMTP/IMAP de los ajustes web y genera un código de autorización; POP3 se activa por separado, de lo contrario POP3 rechaza el código que IMAP y SMTP aceptan. Los servidores exigen que cada conexión IMAP envíe primero el comando `ID` (o responden `Unsafe Login`); el plugin lo hace por sí mismo.
+- Sina Mail (`sina`): activa el servicio IMAP/SMTP en los ajustes web del cliente y usa el código de autorización. El servidor no guarda copia del correo enviado (el plugin la añade a la carpeta de enviados), rechaza la creación de carpetas por IMAP y las búsquedas de texto se ejecutan en el cliente.
+- El inicio de sesión en el navegador desde la página de ajustes del plugin ("Iniciar sesión con Google (navegador)") solo funciona para los usuarios de prueba registrados para este proyecto en Google: el proyecto no ha superado la revisión de Google del acceso al correo, y la página de inicio de sesión de Google rechaza las demás cuentas. Usa en su lugar uno de estos métodos: Gmail (`gmail`): con la verificación en dos pasos activada, genera una contraseña de aplicación en la cuenta de Google y úsala como `password`, o proporciona un token de acceso OAuth 2.0 con el ámbito `https://mail.google.com/` (`accessToken` más `tokenProvider`); las carpetas viven bajo el espacio de nombres `[Gmail]` y el correo nuevo llega por IDLE. El proyecto verificó la cuenta real con un token.
+- El camino mas sencillo es el inicio de sesion en el navegador desde la pagina de ajustes del plugin ("Iniciar sesion con Microsoft (navegador)"), que obtiene y renueva el token por si mismo. En otro caso: Outlook.com / Hotmail (`outlook`) y Microsoft 365 (`office365`): Microsoft ha desactivado la autenticación básica de las cuentas personales, así que las contraseñas de aplicación se rechazan en IMAP, POP3 y SMTP y el preajuste `outlook` solo acepta un token de acceso OAuth 2.0 (`accessToken` más `tokenProvider`); las cuentas de trabajo o escuela (`office365`) admiten contraseña o token, pero la política del inquilino puede desactivar IMAP, POP3 o SMTP AUTH. El token necesita los ámbitos delegados `IMAP.AccessAsUser.All`, `POP.AccessAsUser.All` y `SMTP.Send` de `https://outlook.office.com/` (el proyecto verificó una cuenta personal con ese token: IMAP, POP3, SMTP y aviso IDLE); en algunos buzones personales recientes Microsoft tiene SMTP AUTH desactivado (`535 5.7.139`) y ningún ajuste de usuario lo activa.
+- iCloud (`icloud`): genera una contraseña específica de aplicación en la cuenta de Apple; no hay servicio POP3.
+- Yahoo (`yahoo`) y el correo personal de Aliyun (`aliyun`): genera una contraseña de aplicación o un código de autorización; estos dos preajustes siguen la documentación pública y no están verificados porque el proyecto no dispone de cuenta de prueba.
+
+Para otros servidores se omite `provider` y se indican `host`, `port` y `tls` (`ssl`, `starttls` o `none`) de `imap` (o `pop3`) y `smtp`; cualquier campo de un preajuste también puede sobrescribirse. Todas las opciones se describen en [MailAccountOptions](https://supermonster003.github.io/AutoJs6-Documentation/#/mailAccountOptionsType), y `mail.providers.list()` muestra los preajustes integrados.
+
+******
+
+### Inicio rapido
+
+******
+
+Un script que se conecta por alias, envía un informe, lee el correo no leído con adjuntos, vigila un código de verificación y busca de forma asíncrona:
+
+```js
+// A saved alias keeps the credential inside the plugin; an inline account works as well:
+// mail.connect({ provider: 'qq', address: 'me@qq.com', password: 'authorization-code' })
+let client = mail.connect('work');
+
+client.send({ to: 'you@example.com', subject: 'Report', text: 'See the attachment', attachments: ['/sdcard/report.xlsx'] });
+
+client.fetch({ unseenOnly: true, limit: 10 }).forEach(m => {
+    let full = m.load();
+    full.attachments.forEach(a => a.download(files.join(files.cwd(), 'mail-attachments')));
+    client.markRead(m);
+});
+
+let watch = client.watch('INBOX', { fetchBody: true });
+watch.on('message', m => { if (/code/i.test(m.subject)) console.log(m.text); });
+watch.on('error', e => console.warn(e.code, e.message));
+
+// Every network method also has an Async form; every failure is a MailError with a code.
+mail.setDefault(client);
+mail.searchAsync({ subject: 'invoice', since: '2026-09-01' }).then(list => console.log(list.length, list.fallback));
+```
+
+******
+
+### Cuentas guardadas y alias
+
+******
+
+Un alias es una cuenta guardada dentro del plugin. Tras introducir, probar y guardar la cuenta en la página de ajustes del plugin (su icono en el lanzador, o AutoJs6 > Opciones del desarrollador > Ajustes de cuentas de correo), la contraseña o el token se almacena cifrado con una clave del Android Keystore en el directorio privado del plugin y queda excluido de las copias de seguridad; los scripts se conectan después con `mail.connect('alias')`, y la credencial no pasa ni por el script ni por Binder.
+
+La página de ajustes puede marcar una cuenta como predeterminada; las entradas que devuelve `mail.accounts.list()` llevan `default: true` para ella, y `mail.accounts.has(alias)` comprueba si existe un alias. Crea un cliente por alias cuando uses varias cuentas a la vez; tras `mail.setDefault(client)`, los métodos reenviados como `mail.fetch(...)` actúan sobre el cliente predeterminado.
+
+******
+
+### Compatibilidad
+
+******
+
+Las conclusiones siguientes proceden de la matriz con cuentas reales de la fase P6 (2026-09-19 y 09-20: cada proveedor se envió a sí mismo un mensaje con asunto, cuerpo, nombres visibles y nombre de archivo en chino, y después se verificó cada operación) y de las matrices de TLS, juegos de caracteres, ciclo de vida y rendimiento:
+
+- QQ Mail: envío, listado, cuerpos, adjuntos, marcas, mover (`MOVE`) y POP3 pasan; el servidor responde a una búsqueda en chino con cero resultados en vez de un error, por lo que necesita `fallback: 'always'`; el Message-ID del correo saliente lo reescribe el servidor; la creación de carpetas se rechaza; la vigilancia sondea (IDLE nunca avisa) y el correo nuevo se hace visible en el servidor 15-40 s después de la entrega.
+- 163 / 126 / yeah.net: todo pasa; el servidor guarda la copia enviada; sin IDLE, así que la vigilancia sondea; 163 responde con cero resultados a las búsquedas de texto sobre correo reciente (126 y yeah.net funcionan); los espacios del nombre visible del remitente vuelven como guiones bajos; POP3 en yeah.net debe activarse por separado en los ajustes web.
+- Sina Mail: pasa; el servidor solo acepta las condiciones ALL, SINCE y de marcas, así que las búsquedas de texto recurren automáticamente al filtrado en el cliente; sin IDLE; la creación de carpetas se rechaza; la copia enviada la añade el plugin.
+- Gmail: todas las filas pasan con un token OAuth 2.0, el correo nuevo llega por IDLE (unos 30 s, la cadencia de notificación propia de Gmail); las búsquedas en el servidor, incluido el chino, aciertan todas (el plugin no activa `UTF8=ACCEPT`); las palabras clave IMAP personalizadas se almacenan (el único de los seis); la vista POP3 no incluye el correo que la cuenta se envió a sí misma.
+- Outlook.com / Hotmail: con un token OAuth 2.0 todas las filas pasan en una cuenta personal (2026-09-21): roles de carpeta por los nombres convencionales, el servidor guarda la copia enviada y reescribe el Message-ID, `MOVE` y la creación de carpetas funcionan, POP3 inicia sesión con el `AUTH XOAUTH2` de dos líneas y IDLE avisa en unos 10 s (el más rápido de los siete proveedores); una búsqueda de asunto en chino en el servidor acierta pero puede tardar minutos; las contraseñas de aplicación siguen rechazadas en IMAP, POP3 y SMTP (`AUTH_MECHANISM_UNSUPPORTED`), y en algunos buzones personales recientes Microsoft tiene SMTP AUTH desactivado (`535 5.7.139`); iCloud, Yahoo y Aliyun no tienen cuenta de prueba y sus preajustes no están verificados.
+- TLS y juegos de caracteres: SSL implícito, STARTTLS, texto claro, certificados autofirmados (con y sin `tls.trustAll`), discrepancias de nombre de host y de modo de puerto se prueban uno a uno en IMAP, POP3 y SMTP, y los fallos se asignan a códigos distinguibles como `TLS_FAILED` y `TIMEOUT`; asuntos, nombres visibles, cuerpos y nombres de archivo en GB18030, GBK, GB2312, Big5, ISO-2022-JP, EUC-KR y UTF-8 se comprueban declarados, sin declarar y mal declarados.
+- Dispositivos y ciclo de vida: un emulador Android 7.0 (API 24) más teléfonos Sony (Android 9) y Redmi (Android 13); las conexiones, enlaces e hilos se liberan en ocho formas de terminar un script (salida normal, `exit()`, `engines.stopAll()`, detención forzada del host o del plugin, actualización in situ, desactivación y desinstalación del plugin); con la pantalla apagada (Doze) la vigilancia pierde la conexión y se recupera cuando el dispositivo despierta, y la página de ajustes puede solicitar la exención de optimización de batería para una vigilancia ininterrumpida.
+- Línea base de rendimiento: listado, búsqueda, descarga, envío y una hora de espera en IDLE contra una bandeja local de 10000 mensajes con un adjunto de 50 MiB en la JVM, el Redmi y el Sony quedan registrados en `docs/dev/p6-performance-baseline.md`; los documentos de mensaje están acotados (direcciones, cabeceras, árbol MIME y cuerpos en línea tienen límites), de modo que una entrada hostil no puede reventar una sesión.
+
+******
+
+### Preguntas frecuentes
+
+******
+
+- **Cómo depuro `AUTH_FAILED`?** Asegúrate de usar el código de autorización o la contraseña de aplicación y no la contraseña de inicio de sesión, y de que el protocolo esté activado en los ajustes web (IMAP y POP3 se activan por separado); llama a `client.test()` para ver por separado el resultado y el código de error del punto de recepción y de SMTP. En cuentas con token, `AUTH_FAILED` suele significar un token caducado; con un `tokenProvider` el plugin lo renueva y reintenta una vez. Los campos `code`, `details` y `retryable` del error indican si merece la pena reintentar.
+- **163 / 126 responden `Unsafe Login`?** Los servidores IMAP de NetEase rechazan las conexiones que no han enviado el comando `ID`; el plugin envía `ID` justo después de iniciar sesión en cada conexión IMAP, así que no debería ocurrir. Si aun así ocurre, vuelve a activar el servicio IMAP en los ajustes web y genera un nuevo código de autorización.
+- **Una búsqueda en chino no encuentra nada?** Los servidores tratan de forma distinta las búsquedas no ASCII: Sina las rechaza (el plugin recurre por sí mismo al filtrado en el cliente), mientras que QQ y 163 responden cero resultados sin error (el `fallback: 'client'` predeterminado no se activa). Usa `fallback: 'always'` en esas cuentas y reduce la ventana con `since` o `limit`; el filtrado de cuerpos en el cliente descarga cada candidato y puede ser lento en un buzón grande.
+- **`mail.connect` tuvo éxito pero el primer `fetch` falla?** `connect` solo abre la sesión del plugin y no contacta con el servidor de correo; el primer método de red inicia sesión (SMTP en el primer envío). Llama a `client.test()` para verificar una cuenta de antemano.
+- **La vigilancia se detiene al apagarse la pantalla?** El Doze de Android congela la red de las aplicaciones en segundo plano, así que la vigilancia pierde la conexión y el correo nuevo se notifica unos minutos después de que el dispositivo despierte (el plugin se reconecta en cuanto termina el Doze). Para una vigilancia ininterrumpida, usa el botón guía de la página de ajustes para solicitar la exención de optimización de batería; una vigilancia solo vive mientras el script se ejecuta y se cierra cuando el script termina.
+- **Como conecto Outlook.com / Hotmail?** Microsoft ha desactivado la autenticacion basica para las cuentas personales, asi que el preajuste no acepta contrasena. Guarda la cuenta en la pagina de ajustes del plugin y elige la autenticacion "Iniciar sesion con Microsoft (navegador)": la pagina de inicio de sesion de Microsoft se abre en el navegador, solo el codigo de autorizacion vuelve al plugin y el plugin renueva el token de acceso por si mismo; despues los scripts se conectan por alias. Un script aun puede pasar un token de acceso obtenido en otro sitio como `accessToken` y refrescarlo mediante `tokenProvider`. Si la pagina de cuentas dice "requiere volver a iniciar sesion", la renovacion fue rechazada (la sesion fue revocada o caduco): abre el menu de la cuenta y elige "Volver a iniciar sesion".
+- **Qué puede hacer una cuenta POP3?** Solo existe `INBOX` y `uid` es la cadena UIDL; funcionan el listado, la lectura, la descarga, el borrado y la vigilancia por sondeo, mientras que marcas, mover, copiar, anexar, purgar y la gestión de carpetas responden `UNSUPPORTED_OPERATION`; las búsquedas se ejecutan en el cliente solo con condiciones de sobre.
+
+******
+
+### Permisos y seguridad
+
+******
+
+El plugin sigue límites explícitos:
+
+- Las entradas Binder originales del host conservan el permiso de firma org.autojs.permission.PLUGIN. Una entrada separada con el permiso normal org.autojs.plugin.mail.permission.RUNTIME acepta las credenciales proporcionadas por aplicaciones de firma independiente y comprueba el UID creador de las sesiones y los observadores. Las cuentas guardadas y la vigilancia en segundo plano siguen limitadas a la entrada original del host.
+- El permiso INTERNET sirve para las conexiones IMAP, POP3 y SMTP con los servidores que nombra un script y, para las cuentas con sesion iniciada en el navegador, solo para las peticiones HTTPS a los puntos de token de Google (`oauth2.googleapis.com`) y Microsoft (`login.microsoftonline.com`): intercambiar el codigo de autorizacion, renovar un token de acceso a punto de caducar y revocar un token de Google a peticion. El plugin no hace ninguna otra peticion ni recoge datos.
+- Las contrasenas y los tokens viajan del script al plugin en campos Binder dedicados, nunca aparecen en registros, documentos JSON, mensajes de error ni informes de fallos, y solo permanecen en memoria durante la sesion. Las cuentas guardadas en la pagina de ajustes se cifran con una clave de Android Keystore y se excluyen de las copias de seguridad. Los tokens de un inicio de sesion en el navegador se guardan del mismo modo: el token de actualizacion nunca sale del dispositivo, solo el token de acceso se entrega a una sesion de correo, y ni AutoJs6 ni un script pueden leerlos; "Revocar el inicio de sesion" los descarta de inmediato.
+- Las conexiones usan TLS de forma predeterminada (SSL o STARTTLS segun exija el proveedor); las conexiones sin cifrar y los certificados autofirmados deben solicitarse explicitamente para cada cuenta.
+- El permiso REQUEST_IGNORE_BATTERY_OPTIMIZATIONS solo respalda el botón de guía de la página de ajustes: muestra si el sistema puede pausar el plugin en segundo plano y, a petición, abre el diálogo del sistema; el plugin nunca lo solicita por su cuenta y ninguna función depende de la exclusión. La matriz de vigilancia de P5 midió para qué sirve la exclusión: con la pantalla apagada un rato (Doze) Android congela la red de las aplicaciones en segundo plano, la vigilancia pierde la conexión, sus reconexiones caducan y el correo nuevo se informa unos minutos después de que el dispositivo despierte (unos cuatro minutos en Android 9; el plugin se reconecta al instante cuando termina Doze); con la exclusión la vigilancia sigue conectada.
+- Cuatro permisos sirven solo a las vigilancias en segundo plano de la versión 1.1.0. FOREGROUND_SERVICE y FOREGROUND_SERVICE_SPECIAL_USE ejecutan el servicio de vigilancia (tipo `specialUse`, subtipo `mail_background_watch`, porque una vigilancia de correo es una conexión abierta que espera el empuje del servidor y no una sincronización de datos acotada) con una notificación de baja prioridad; POST_NOTIFICATIONS se solicita en la página de vigilancias solo al activar una vigilancia, para que la notificación pueda mostrarse en Android 13 y posteriores; RECEIVE_BOOT_COMPLETED respalda el interruptor de arranque de esa página, desactivado por defecto, que habilita el receptor solo al activarse. El servicio arranca solo desde la página de vigilancias o desde una suscripción del host, se conecta solo a cuentas guardadas, mantiene los secretos dentro del proceso del plugin, y la difusión que despierta a AutoJs6 lleva el sobre del correo (nunca un cuerpo) y solo alcanza a un receptor protegido por el permiso de firma PLUGIN.
+
+Obtenga el plugin únicamente desde la página oficial de [Releases](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/releases) o el centro de plugins de AutoJs6. Los paquetes de origen desconocido pueden fallar la verificación del anfitrión o conllevar riesgos aunque el número de versión parezca idéntico.
+
+******
+
+### Interfaz del plugin
+
+******
+
+La siguiente información está dirigida a desarrolladores del anfitrión AutoJs6 y de plugins; el anfitrión usa estos identificadores para descubrir el plugin y negociar la compatibilidad:
+
+```text
+application id: io.github.supermonster003.autojs6.plugin.three.stamp.mail
+plugin id: three-stamp-mail
+engine: mail
+variant: default
+service action: org.autojs.plugin.MAIL
+service category: mail
+info action: org.autojs.plugin.INFO
+aidl interface: org.autojs.plugin.mail.api.IMailPlugin
+minimum host build: 5316 (6.8.0)
+```
+
+`ThreeStampMailPluginService` implementa el contrato mail-api del host `org.autojs.plugin.mail.api.IMailPlugin` y responde a `org.autojs.plugin.MAIL` (categoria `mail`). `ThreeStampMailPluginInfoService` responde a `org.autojs.plugin.INFO` con PluginInfo. `WakeActivity` permite al host activar el plugin.
+
+******
+
+### Hoja de ruta
+
+******
+
+Los planes y el progreso del plugin se registran como una lista verificable en ROADMAP.md, organizada por fases con criterios de aceptación y niveles de evidencia. Los elementos sin marcar no se implementaron.
+
+- [Ver ROADMAP.md](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/blob/master/ROADMAP.md)
+
+******
+
+### Historial de versiones
+
+******
+
+#### v2.1.2
+
+_2026/12/05_
+
+- `Corrección` Cuando la apariencia del plugin no coincidía con la del sistema (por ejemplo, un sistema claro con el plugin siguiendo un AutoJs6 oscuro), un arranque en frío mostraba primero el modo y el idioma del sistema y luego saltaba a los del plugin. Ahora el plugin recuerda el último idioma, modo y color de tema de AutoJs6, así que la primera pantalla de un arranque en frío ya los usa; en Android 12 y posteriores además comunica su apariencia al sistema, así que desde el segundo inicio después de instalarlo la pantalla de inicio también la usa desde el principio (en Android 11 y anteriores la pantalla de inicio sigue al sistema)
+- `Corrección` Se añadieron los acentos que faltaban en el resto de los textos de la interfaz en francés y español
+- `Mejora` Se indicó en las instrucciones y el README que el inicio de sesión con Google solo funciona para los usuarios de prueba registrados para este proyecto en Google, y se recomienda una contraseña de aplicación o un token de acceso proporcionado por el script para otras cuentas de Gmail
+- `Mejora` Se reemplazaron los enlaces a autojs6.com por sus direcciones en GitHub (el dominio caduca en marzo de 2027)
+
+#### v2.1.1
+
+_2026/11/20_
+
+- `Corrección` Los nombres dentro de las entradas del historial de versiones ya no muestran acentos graves sobrantes
+- `Corrección` Se añadieron los acentos que faltaban en algunos textos de la interfaz en francés y español
+- `Mejora` La página Historial de versiones se expande y contrae por versión: una versión contraída muestra su fecha y el número de entradas por categoría, una expandida nombra cada categoría una sola vez; todas las versiones se pueden expandir o contraer a la vez, la más reciente se abre expandida y el subtítulo muestra el nombre del plugin
+- `Mejora` Se reescribieron las instrucciones del Centro de plugins en cinco partes: primeros pasos, funciones principales, uso en scripts, requisitos y preguntas frecuentes
+- `Dependencia` Se añadió Jetpack Compose BOM 2026.09.00 (página Historial de versiones)
+- `Dependencia` Se actualizaron los plugins de compilación compartidos versión 1.9.0 -> 1.9.7
+
+#### v2.1.0
+
+_2026/10/21_
+
+- `Función` Las aplicaciones con firma independiente usan sus propias credenciales explícitas, las cuentas guardadas y la vigilancia en segundo plano conservan la protección de firma del host
+
+##### Para más historial de versiones
+
+* [CHANGELOG.md](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/blob/master/app/src/main/assets/doc/CHANGELOG-es.md)
+
+******
+
+### Compilación y verificación
+
+******
+
+Esta sección está dirigida a desarrolladores que quieran compilar el plugin desde el código fuente; los usuarios normales pueden instalar simplemente el APK precompilado de la página Releases.
+
+Compilar un APK de depuración:
+
+```powershell
+.\gradlew.bat :app:assembleDebug
+```
+
+Ejecutar las pruebas unitarias JVM y compilar el APK de pruebas de instrumentación:
+
+```powershell
+.\gradlew.bat :mail-core:test :app:testDebugUnitTest :app:assembleDebugAndroidTest
+```
+
+Compilar el APK de release:
+
+```powershell
+.\gradlew.bat :app:assembleRelease
+```
+
+Recopilar el artefacto de release y añadir la versión y el resumen CRC32 a su nombre de archivo:
+
+```powershell
+.\gradlew.bat :app:appendDigestToReleasedFiles
+```
+
+Verificar que las fuentes de documentación multilingüe y los artefactos generados están sincronizados (también lo exige la CI):
+
+```powershell
+py .python\generate_markdown.py --check
+```
+
+La compilación requiere JDK 21 o posterior y Android SDK 37; las versiones de Gradle y de los plugins se gestionan de forma centralizada mediante `version.properties` e `io.github.supermonster003.autojs6-platform-versions`.
+
+******
+
+### Localización y generación de documentación
+
+******
+
+```text
+.readme/common.json
+.readme/lang_*.json
+.readme/template_readme.md
+.readme/template_plugin_instruction.md
+.changelog/lang_*.json
+.changelog/template_changelog.md
+.python/generate_markdown.py
+app/src/main/assets/doc/CHANGELOG-*.md
+app/src/main/res/raw-*/plugin_instruction.md
+```
+
+Los archivos JSON de idioma en `.readme/` y `.changelog/` son la única fuente del README, las instrucciones del centro de plugins y el registro de cambios. Edite siempre esas fuentes JSON y vuelva a ejecutar `py .python/generate_markdown.py`; los artefactos generados de README, `plugin_instruction.md` y registro de cambios nunca se editan a mano. Ejecute `py .python/generate_markdown.py --check` para verificar todos los artefactos generados.
+
+******
+
+### Licencia
+
+******
+
+El código del proyecto se distribuye bajo la [Mozilla Public License 2.0](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/blob/master/LICENSE). Los componentes de terceros y sus licencias se listan en los [Avisos de terceros](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/blob/master/THIRD_PARTY_NOTICES.md).
+
+Gracias a los desarrolladores de [Eclipse Angus Mail](https://eclipse-ee4j.github.io/angus-mail/), Jakarta Mail/Activation y GreenMail, y a AutoJs6, OpenCC, 3-Stone AI, MCP Server y Pinyin4j por las referencias de implementación y desarrollo. [Fuentes y licencias](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/blob/master/THIRD_PARTY_NOTICES.md#project-origins-and-acknowledgements). Este proyecto es independiente y no implica su respaldo; los nombres y derechos pertenecen a sus titulares. [Reclamaciones y cooperación](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/blob/master/RIGHTS_AND_TAKEDOWN.md).
+
+******
+
+### Enlaces
+
+******
+
+- Proyecto AutoJs6: https://github.com/SuperMonster003/AutoJs6
+- Documentación de AutoJs6: https://supermonster003.github.io/AutoJs6-Documentation
+- Documentación del módulo de correo: https://supermonster003.github.io/AutoJs6-Documentation/#/mail
+- Eclipse Angus Mail: https://eclipse-ee4j.github.io/angus-mail/
+- Avisos de terceros: https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/blob/master/THIRD_PARTY_NOTICES.md

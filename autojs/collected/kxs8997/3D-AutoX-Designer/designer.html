@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>AutoX Course Designer — Seneca Runway</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{--bg:#1b1f24;--panel:#252b33;--accent:#ff6a00;--txt:#e8edf2;}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);
+            font-family:system-ui,Segoe UI,sans-serif;color:var(--txt);}
+  #app{position:absolute;inset:0;}
+  canvas{display:block;}
+  #toolbar{position:absolute;top:10px;left:10px;background:rgba(37,43,51,.94);
+           border-radius:10px;padding:10px;width:210px;font-size:13px;
+           box-shadow:0 4px 18px rgba(0,0,0,.4);}
+  #toolbar h3{margin:2px 0 8px;font-size:14px;color:var(--accent);}
+  .grp{border-top:1px solid #3a424c;padding:8px 0;}
+  .grp:first-of-type{border-top:none;padding-top:0;}
+  .lbl{opacity:.7;font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+  button{background:#333b45;color:var(--txt);border:1px solid #444d58;border-radius:6px;
+         padding:6px 8px;margin:2px 0;cursor:pointer;font-size:12px;width:100%;text-align:left;}
+  button:hover{background:#3c4650;}
+  button.active{background:var(--accent);color:#111;border-color:var(--accent);font-weight:600;}
+  .row{display:flex;gap:4px;}
+  .row button{width:auto;flex:1;text-align:center;}
+  #help{position:absolute;bottom:10px;left:10px;background:rgba(37,43,51,.9);
+        border-radius:8px;padding:8px 12px;font-size:11px;line-height:1.6;max-width:340px;}
+  #help b{color:var(--accent);}
+  #hud{position:absolute;top:10px;right:10px;background:rgba(37,43,51,.9);
+       border-radius:8px;padding:8px 12px;font-size:12px;text-align:right;line-height:1.5;}
+  kbd{background:#333b45;border:1px solid #4a5460;border-radius:4px;padding:0 4px;font-size:10px;}
+  #toast{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);
+         background:var(--accent);color:#111;padding:8px 16px;border-radius:8px;font-weight:600;
+         opacity:0;transition:opacity .3s;pointer-events:none;}
+  select,input[type=number]{background:#333b45;color:var(--txt);border:1px solid #444d58;
+         border-radius:6px;padding:5px;width:100%;font-size:12px;}
+  #listPanel{position:absolute;top:72px;right:10px;width:196px;max-height:52vh;overflow:auto;
+    background:rgba(37,43,51,.92);border-radius:8px;padding:8px;font-size:12px;
+    box-shadow:0 4px 18px rgba(0,0,0,.4);}
+  .litem{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 6px;
+    border-radius:5px;cursor:pointer;}
+  .litem:hover{background:#3c4650;}
+  .litem.sel{background:var(--accent);color:#111;}
+  .litem span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .litem-del{width:auto;padding:0 6px;margin:0;font-size:12px;background:transparent;border:none;color:inherit;}
+  .litem-del:hover{color:#ff6a6a;background:transparent;}
+  #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+  .mlabel{position:absolute;transform:translate(-50%,-50%);background:rgba(18,22,26,.88);
+    color:#ffe23a;font-size:12px;font-weight:700;padding:2px 7px;border-radius:6px;white-space:nowrap;
+    border:1px solid rgba(255,226,58,.55);}
+  .mlabel.preview{opacity:.85;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="toolbar">
+  <h3>AutoX Designer <a href="index.html" style="float:right;font-size:11px;color:#9fb3c8;text-decoration:none">&#8592; menu</a></h3>
+  <div class="grp">
+    <div class="lbl">Tool</div>
+    <button id="tPlace" class="active">Place cone (1)</button>
+    <button id="tSelect">Select / Move (2)</button>
+    <button id="tRotate">Rotate (3)</button>
+    <button id="tMeasure">Measure feet (4)</button>
+  </div>
+  <div class="grp">
+    <div class="lbl">Cone type</div>
+    <select id="coneType">
+      <option value="marker">Marker (orange)</option>
+      <option value="start">Start (green)</option>
+      <option value="finish">Finish (blue)</option>
+    </select>
+    <div class="lbl" style="margin-top:6px">Size</div>
+    <select id="coneSize">
+      <option value="std18">SCCA 18" standard</option>
+      <option value="big28">28" tall (2 collars)</option>
+    </select>
+    <div class="lbl" style="margin-top:6px">State</div>
+    <div class="row">
+      <button id="stState">Standing</button>
+      <button id="laidState">Laid-down</button>
+    </div>
+  </div>
+  <div class="grp">
+    <div class="lbl">Course</div>
+    <button id="btnSave">Save course (JSON)</button>
+    <button id="btnLoad">Load course</button>
+    <button id="btnGeo">Export GeoJSON</button>
+    <button id="btnCsv">Export CSV (GPS)</button>
+    <button id="btnClear">Clear all</button>
+  </div>
+  <div class="grp">
+    <div class="lbl">View</div>
+    <div class="row">
+      <button id="btnTop">Top</button>
+      <button id="btnOrbit">Orbit</button>
+      <button id="btnDrive">Drive</button>
+    </div>
+  </div>
+  <input type="file" id="fileIn" accept=".json" style="display:none" />
+</div>
+
+<div id="hud">
+  cones: <b id="count">0</b><br/>
+  <span id="coord">--</span>
+</div>
+
+<div id="listPanel">
+  <div class="lbl">Cones &mdash; click to fly to</div>
+  <div id="coneList"></div>
+  <div class="lbl" style="margin-top:8px">Measure</div>
+  <button id="btnClearMeasure">Clear measurements</button>
+</div>
+
+<div id="help">
+  <b>Navigate</b>: left-drag = pan &nbsp; right-drag = rotate &nbsp; wheel = zoom to cursor<br/>
+  <b>Place</b>: click ground &nbsp; <b>Select/Move</b>: click+drag a cone &nbsp; <b>Rotate</b>: <kbd>,</kbd><kbd>.</kbd> &nbsp; <b>Lay/Stand</b>: <kbd>L</kbd><br/>
+  <b>Measure</b>: pick 2 ground points (feet) &nbsp; <b>Delete</b>: <kbd>Del</kbd> &nbsp; <b>Undo</b>: <kbd>Ctrl+Z</kbd> &nbsp; <b>Cancel/Deselect</b>: <kbd>Esc</kbd><br/>
+  Drive view: <kbd>W A S D</kbd> + mouse, <kbd>Space</kbd>/<kbd>Shift</kbd> up/down
+</div>
+
+<div id="labels"></div>
+<div id="toast"></div>
+
+<script src="https://unpkg.com/proj4@2.11.0/dist/proj4.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+  "three-mesh-bvh": "https://unpkg.com/three-mesh-bvh@0.7.6/build/index.module.js"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
+
+// accelerate raycasts against the big terrain mesh
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
+THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
+THREE.Mesh.prototype.raycast = acceleratedRaycast;
+
+const MODEL_URL = 'runway_terrain.glb';
+const GEOREF_URL = 'georef.json';
+
+// ---------- scene ----------
+const app = document.getElementById('app');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8fb4d6);
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 20000);
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+app.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x555544, 1.2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.position.set(-400,800,-300);
+scene.add(sun);
+scene.add(new THREE.AmbientLight(0xffffff,0.4));
+
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.enableDamping = true; orbit.dampingFactor = 0.08;
+orbit.zoomToCursor = true;
+orbit.maxPolarAngle = Math.PI*0.49;   // keep above ground
+orbit.minDistance = 0.3; orbit.maxDistance = 6000;
+// map-style: left-drag pans, right-drag rotates, wheel zooms
+orbit.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+orbit.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
+
+// Direct-drag interaction is used instead of a gizmo (see pointer handlers).
+
+const fly = new PointerLockControls(camera, renderer.domElement);
+
+// ---------- georef ----------
+let GEO = null;
+proj4.defs('EPSG:26918', '+proj=utm +zone=18 +datum=NAD83 +units=m +no_defs');
+fetch(GEOREF_URL).then(r=>r.json()).then(j=>{ GEO=j; });
+
+function localToLonLat(x, z){
+  // E = x + cx ; N = cy - z
+  const E = x + GEO.cx, N = GEO.cy - z;
+  const [lon, lat] = proj4('EPSG:26918','WGS84',[E,N]);
+  return { lon, lat, E, N };
+}
+
+// ---------- terrain ----------
+let terrain = null;
+const loader = new GLTFLoader();
+loader.load(MODEL_URL, gltf=>{
+  gltf.scene.traverse(o=>{ if(o.isMesh){ terrain = o; o.material.side = THREE.DoubleSide;
+    o.geometry.computeBoundsTree(); }});   // BVH for fast raycasts
+  scene.add(gltf.scene);
+  const box = new THREE.Box3().setFromObject(gltf.scene);
+  const c = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  orbit.target.copy(c);
+  camera.position.set(c.x, box.max.y + Math.max(size.x,size.z)*0.55, c.z + size.z*0.25);
+  orbit.update();
+}, undefined, err=>{ console.error(err); toast('Failed to load terrain'); });
+
+// ---------- cone factory ----------
+const PRESETS = {
+  std18: { h:0.457, rb:0.13, rt:0.02, base:0.22, collars:[[0.30,0.055]] },
+  big28: { h:0.711, rb:0.18, rt:0.025, base:0.30, collars:[[0.42,0.06],[0.60,0.045]] },
+};
+const TYPE_COLOR = { marker:0xff6a00, start:0x22cc55, finish:0x2277ee };
+const matCache = {};
+function bodyMat(type){
+  if(!matCache[type]) matCache[type] = new THREE.MeshStandardMaterial(
+    { color:TYPE_COLOR[type], roughness:0.65, metalness:0.0 });
+  return matCache[type];
+}
+const whiteMat = new THREE.MeshStandardMaterial({ color:0xffffff, emissive:0x333333, roughness:0.4 });
+const baseMatCache = {};
+function baseMat(type){
+  if(!baseMatCache[type]){
+    const c = new THREE.Color(TYPE_COLOR[type]).multiplyScalar(0.7);
+    baseMatCache[type] = new THREE.MeshStandardMaterial({ color:c, roughness:0.7 });
+  }
+  return baseMatCache[type];
+}
+
+function makeCone(type, size){
+  const p = PRESETS[size];
+  const g = new THREE.Group();
+  // body
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(p.rt, p.rb, p.h, 20, 1, false), bodyMat(type));
+  body.position.y = p.h/2; g.add(body);
+  // square base skirt
+  const base = new THREE.Mesh(
+    new THREE.BoxGeometry(p.base, 0.03, p.base), baseMat(type));
+  base.position.y = 0.015; g.add(base);
+  // reflective collars (white rings)
+  for(const [frac, bandH] of p.collars){
+    const y = frac*p.h;
+    const r = p.rb + (p.rt-p.rb)*frac + 0.004;
+    const ring = new THREE.Mesh(
+      new THREE.CylinderGeometry(r, r + (p.rt-p.rb)*(bandH/p.h), bandH, 20, 1, true), whiteMat);
+    ring.position.y = y; g.add(ring);
+  }
+  g.userData = { type, size, laid:false, heading:0, rb:p.rb };
+  return g;
+}
+
+// ---------- cone management ----------
+const cones = [];
+let selected = null;
+let selRing = null;
+function makeSelRing(){
+  const r = new THREE.Mesh(
+    new THREE.TorusGeometry(0.35, 0.03, 8, 24),
+    new THREE.MeshBasicMaterial({ color:0xffff33 }));
+  r.rotation.x = Math.PI/2; r.visible=false; scene.add(r); return r;
+}
+
+function applyTransform(cone){
+  const d = cone.userData;
+  const q = new THREE.Quaternion();
+  const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), d.heading);
+  if(d.laid){
+    const lay = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), -Math.PI/2);
+    q.multiplyQuaternions(yaw, lay);
+  } else {
+    q.copy(yaw);
+  }
+  cone.quaternion.copy(q);
+}
+
+function snapToGround(cone){
+  if(!terrain) return;
+  const ray = new THREE.Raycaster(
+    new THREE.Vector3(cone.position.x, 1000, cone.position.z),
+    new THREE.Vector3(0,-1,0));
+  const hit = ray.intersectObject(terrain, true)[0];
+  if(hit){
+    cone.position.y = hit.point.y + (cone.userData.laid ? cone.userData.rb*0.85 : 0);
+  }
+  if(selRing && selected===cone){ selRing.position.set(cone.position.x, cone.position.y+0.02, cone.position.z); }
+}
+
+function addCone(pos, {type,size,laid,heading}, record=true){
+  const cone = makeCone(type,size);
+  cone.userData.laid = laid; cone.userData.heading = heading;
+  cone.position.copy(pos);
+  applyTransform(cone);
+  snapToGround(cone);
+  scene.add(cone); cones.push(cone);
+  updateCount();
+  if(record) pushHistory();
+  return cone;
+}
+
+function deleteCone(cone){
+  const i = cones.indexOf(cone); if(i<0) return;
+  cones.splice(i,1); scene.remove(cone);
+  if(selected===cone) deselect();
+  updateCount(); pushHistory();
+}
+
+function select(cone){
+  selected = cone;
+  if(!selRing) selRing = makeSelRing();
+  selRing.visible = true;
+  snapToGround(cone);
+  renderList();
+}
+function deselect(){ selected=null; if(selRing) selRing.visible=false; renderList(); }
+
+function updateCount(){ document.getElementById('count').textContent = cones.length; renderList(); }
+
+// ---------- cone list panel ----------
+function renderList(){
+  const el = document.getElementById('coneList'); if(!el) return;
+  el.innerHTML='';
+  cones.forEach((c,i)=>{
+    const row=document.createElement('div'); row.className='litem'+(c===selected?' sel':'');
+    const label=document.createElement('span');
+    label.textContent=`#${i+1} ${c.userData.type} ${c.userData.laid?'\u25ac':'\u25b2'}`;
+    label.onclick=()=>focusCone(c);
+    const del=document.createElement('button'); del.className='litem-del'; del.textContent='\u2715';
+    del.title='Delete'; del.onclick=(ev)=>{ ev.stopPropagation(); deleteCone(c); };
+    row.appendChild(label); row.appendChild(del); el.appendChild(row);
+  });
+}
+function focusCone(c){
+  select(c);
+  orbit.target.copy(c.position);
+  camera.position.set(c.position.x+8, c.position.y+12, c.position.z+8);
+  orbit.update();
+}
+
+// ---------- measure tool (distances in feet) ----------
+const measures=[]; let pendingStart=null, previewLine=null, previewLabel=null, startDot=null;
+function ftBetween(a,b){ return a.distanceTo(b)*3.28084; }
+function fmtFt(ft){ return ft>=1000 ? ft.toFixed(0)+' ft' : ft.toFixed(1)+' ft'; }
+function mkLine(a,b,color){
+  const geo=new THREE.BufferGeometry().setFromPoints([a,b]);
+  const m=new THREE.LineBasicMaterial({color:color||0xffe23a, depthTest:false, transparent:true});
+  const line=new THREE.Line(geo,m); line.renderOrder=999; scene.add(line); return line;
+}
+function mkLabel(cls){ const d=document.createElement('div'); d.className='mlabel'+(cls?(' '+cls):'');
+  document.getElementById('labels').appendChild(d); return d; }
+function cancelPending(){ pendingStart=null; if(startDot)startDot.visible=false;
+  if(previewLine)previewLine.visible=false; if(previewLabel)previewLabel.style.display='none'; }
+function measureClick(pt){
+  const p=pt.clone(); p.y+=0.15;
+  if(!pendingStart){
+    pendingStart=p;
+    if(!startDot){ startDot=new THREE.Mesh(new THREE.SphereGeometry(0.4,10,10),
+      new THREE.MeshBasicMaterial({color:0xffe23a, depthTest:false})); startDot.renderOrder=999; scene.add(startDot); }
+    startDot.position.copy(p); startDot.visible=true;
+    if(!previewLine){ previewLine=mkLine(p,p); previewLine.material.opacity=0.6; }
+    previewLine.visible=true;
+    if(!previewLabel) previewLabel=mkLabel('preview'); previewLabel.style.display='block';
+  } else {
+    const line=mkLine(pendingStart,p); const label=mkLabel();
+    measures.push({a:pendingStart.clone(), b:p.clone(), line, label});
+    cancelPending();
+  }
+}
+function updatePreview(pt){
+  if(!pendingStart||!previewLine) return;
+  const p=pt.clone(); p.y+=0.15;
+  previewLine.geometry.setFromPoints([pendingStart,p]);
+  const mid=pendingStart.clone().add(p).multiplyScalar(0.5);
+  projectLabel(previewLabel, mid, ftBetween(pendingStart,p));
+}
+function projectLabel(el, pos3, ft){
+  if(!el) return;
+  const v=pos3.clone().project(camera);
+  if(v.z>1 || v.z<-1){ el.style.display='none'; return; }
+  el.style.display='block';
+  el.style.left=((v.x*0.5+0.5)*innerWidth)+'px';
+  el.style.top=((-v.y*0.5+0.5)*innerHeight)+'px';
+  el.textContent=fmtFt(ft);
+}
+function updateMeasureLabels(){
+  for(const m of measures){ const mid=m.a.clone().add(m.b).multiplyScalar(0.5);
+    projectLabel(m.label, mid, ftBetween(m.a,m.b)); }
+}
+function clearMeasures(){
+  measures.forEach(m=>{ scene.remove(m.line); m.line.geometry.dispose(); m.label.remove(); });
+  measures.length=0; cancelPending(); toast('Measurements cleared');
+}
+document.getElementById('btnClearMeasure').onclick=clearMeasures;
+
+// ---------- history (snapshots) ----------
+let history=[], hidx=-1;
+function serialize(){
+  return cones.map(c=>({ x:c.position.x, y:c.position.y, z:c.position.z,
+    type:c.userData.type, size:c.userData.size, laid:c.userData.laid, heading:c.userData.heading }));
+}
+function rebuild(list){
+  cones.slice().forEach(c=>scene.remove(c)); cones.length=0; deselect();
+  list.forEach(o=>{
+    const cone = makeCone(o.type,o.size);
+    cone.userData.laid=o.laid; cone.userData.heading=o.heading;
+    cone.position.set(o.x,o.y,o.z); applyTransform(cone);
+    scene.add(cone); cones.push(cone);
+  });
+  updateCount();
+}
+function pushHistory(){ history = history.slice(0,hidx+1); history.push(serialize()); hidx=history.length-1; }
+function undo(){ if(hidx>0){ hidx--; rebuild(history[hidx]); } }
+function redo(){ if(hidx<history.length-1){ hidx++; rebuild(history[hidx]); } }
+pushHistory();
+
+// load a course handed off from the landing page (via sessionStorage)
+try{
+  const pend = sessionStorage.getItem('autox_pending_course');
+  if(pend){ const j=JSON.parse(pend); rebuild(j.cones||[]); pushHistory();
+    sessionStorage.removeItem('autox_pending_course'); setTimeout(()=>toast('Course loaded'),300); }
+}catch(err){ console.warn('pending course load failed', err); }
+
+// ---------- interaction ----------
+let tool='place';
+const raycaster = new THREE.Raycaster();
+raycaster.firstHitOnly = true;   // works with three-mesh-bvh
+const mouse = new THREE.Vector2();
+const coordEl = document.getElementById('coord');
+let lastSample = 0;
+function setMouse(e){ mouse.x=(e.clientX/innerWidth)*2-1; mouse.y=-(e.clientY/innerHeight)*2+1; }
+function terrainHit(e){ setMouse(e); raycaster.setFromCamera(mouse,camera);
+  return terrain ? raycaster.intersectObject(terrain,true)[0] : null; }
+
+let downPos=null, grabbed=null, dragging=false, lastX=0;
+
+function coneUnder(e){
+  setMouse(e); raycaster.setFromCamera(mouse,camera);
+  const hit = raycaster.intersectObjects(cones, true)[0];
+  if(!hit) return null;
+  let o=hit.object; while(o && cones.indexOf(o)<0) o=o.parent;
+  return o||null;
+}
+
+// capture phase so we can pre-empt OrbitControls when grabbing a cone
+renderer.domElement.addEventListener('pointerdown', e=>{
+  if(fly.isLocked) return;
+  downPos={x:e.clientX,y:e.clientY}; dragging=false; grabbed=null;
+  if(tool==='select' || tool==='rotate'){
+    const o=coneUnder(e);
+    if(o){ select(o); grabbed=o; lastX=e.clientX; orbit.enabled=false;
+      e.stopPropagation(); e.preventDefault(); }
+  }
+}, true);
+
+renderer.domElement.addEventListener('pointermove', e=>{
+  if(fly.isLocked) return;
+  if(grabbed && downPos){
+    if(Math.hypot(e.clientX-downPos.x, e.clientY-downPos.y)>3) dragging=true;
+    if(dragging){
+      if(tool==='select'){
+        setMouse(e); raycaster.setFromCamera(mouse,camera);
+        const hit=raycaster.intersectObject(terrain,true)[0];
+        if(hit){ grabbed.position.x=hit.point.x; grabbed.position.z=hit.point.z; snapToGround(grabbed); }
+      } else if(tool==='rotate'){
+        const dx=e.clientX-lastX; lastX=e.clientX;
+        grabbed.userData.heading += dx*0.01; applyTransform(grabbed);
+      }
+    }
+  }
+  const now=performance.now();
+  if(now-lastSample>50){
+    lastSample=now;
+    const hit=terrainHit(e);
+    if(hit){
+      if(GEO){ const g=localToLonLat(hit.point.x,hit.point.z);
+        coordEl.textContent=`${g.lat.toFixed(6)}, ${g.lon.toFixed(6)}`; }
+      if(tool==='measure' && pendingStart) updatePreview(hit.point);
+    }
+  }
+});
+
+renderer.domElement.addEventListener('pointerup', e=>{
+  if(fly.isLocked) return;
+  orbit.enabled=true;
+  if(grabbed){
+    if(dragging) pushHistory();
+    grabbed=null; dragging=false; downPos=null; return;
+  }
+  const moved = downPos?Math.hypot(e.clientX-downPos.x,e.clientY-downPos.y):0;
+  downPos=null;
+  if(moved>5) return;              // was an orbit drag, not a click
+  if(tool==='place'){
+    if(!terrain) return;
+    const hit=terrainHit(e);
+    if(hit){ const cone=addCone(hit.point,{ type:document.getElementById('coneType').value,
+      size:document.getElementById('coneSize').value, laid:placeLaid, heading:placeHeading }); select(cone); }
+  } else if(tool==='measure'){
+    const hit=terrainHit(e); if(hit) measureClick(hit.point);
+  } else {
+    deselect();
+  }
+});
+
+// ---------- placement state ----------
+let placeLaid=false, placeHeading=0;
+document.getElementById('stState').classList.add('active');
+function setPlaceState(laid){
+  placeLaid=laid;
+  document.getElementById('stState').classList.toggle('active', !laid);
+  document.getElementById('laidState').classList.toggle('active', laid);
+  if(selected){ selected.userData.laid=laid; applyTransform(selected); snapToGround(selected); pushHistory(); }
+}
+document.getElementById('stState').onclick=()=>setPlaceState(false);
+document.getElementById('laidState').onclick=()=>setPlaceState(true);
+
+function rotateSel(delta){
+  if(selected){ selected.userData.heading += delta; applyTransform(selected); pushHistory(); }
+  else { placeHeading += delta; }
+}
+
+// ---------- tools ----------
+function setTool(t){
+  tool=t;
+  const map={place:'tPlace',select:'tSelect',rotate:'tRotate',measure:'tMeasure'};
+  Object.values(map).forEach(id=>document.getElementById(id).classList.remove('active'));
+  const el=document.getElementById(map[t]); if(el) el.classList.add('active');
+  if(t!=='measure') cancelPending();
+  if(selected) select(selected);
+}
+document.getElementById('tPlace').onclick=()=>setTool('place');
+document.getElementById('tSelect').onclick=()=>setTool('select');
+document.getElementById('tRotate').onclick=()=>setTool('rotate');
+document.getElementById('tMeasure').onclick=()=>setTool('measure');
+
+// ---------- keyboard ----------
+const flyKeys={};
+addEventListener('keydown', e=>{
+  if(fly.isLocked){ flyKeys[e.code]=true; return; }
+  if(e.key==='1') setTool('place');
+  else if(e.key==='2') setTool('select');
+  else if(e.key==='3') setTool('rotate');
+  else if(e.key==='4') setTool('measure');
+  else if(e.key==='l'||e.key==='L'){ if(selected) setPlaceState(!selected.userData.laid); else setPlaceState(!placeLaid); }
+  else if(e.key==='Delete'||e.key==='Backspace'){ if(selected) deleteCone(selected); }
+  else if(e.key===',') rotateSel(-Math.PI/12);
+  else if(e.key==='.') rotateSel(Math.PI/12);
+  else if(e.key==='Escape'){ if(pendingStart) cancelPending(); else deselect(); }
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){ e.preventDefault(); e.shiftKey?redo():undo(); }
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){ e.preventDefault(); redo(); }
+});
+addEventListener('keyup', e=>{ flyKeys[e.code]=false; });
+
+// ---------- views ----------
+function topView(){
+  if(!terrain) return;
+  const box=new THREE.Box3().setFromObject(terrain);
+  const c=box.getCenter(new THREE.Vector3()), s=box.getSize(new THREE.Vector3());
+  camera.position.set(c.x, box.max.y + Math.max(s.x,s.z)*0.9, c.z+0.001);
+  orbit.target.copy(c); orbit.update();
+}
+document.getElementById('btnTop').onclick=topView;
+document.getElementById('btnOrbit').onclick=()=>{ if(!terrain)return;
+  const box=new THREE.Box3().setFromObject(terrain);
+  const c=box.getCenter(new THREE.Vector3()), s=box.getSize(new THREE.Vector3());
+  camera.position.set(c.x+s.x*0.4, box.max.y+300, c.z+s.z*0.4); orbit.target.copy(c); orbit.update();
+};
+document.getElementById('btnDrive').onclick=()=>{
+  deselect();
+  orbit.enabled=false;
+  scene.add(fly.getObject());
+  fly.lock();
+};
+fly.addEventListener('lock', ()=>{ document.getElementById('help').style.opacity=.4; });
+fly.addEventListener('unlock', ()=>{
+  document.getElementById('help').style.opacity=1;
+  // keep the exact view you had while driving: put the orbit pivot straight ahead
+  const dir=new THREE.Vector3(); camera.getWorldDirection(dir);
+  let dist=20;
+  if(terrain){ raycaster.set(camera.position, dir.clone());
+    const hit=raycaster.intersectObject(terrain,true)[0]; if(hit) dist=hit.distance; }
+  orbit.target.copy(camera.position).add(dir.multiplyScalar(dist));
+  orbit.enabled=true; orbit.update();
+});
+
+// ---------- save / load / export ----------
+function download(name, text, mime='application/json'){
+  const b=new Blob([text],{type:mime}); const u=URL.createObjectURL(b);
+  const a=document.createElement('a'); a.href=u; a.download=name; a.click(); URL.revokeObjectURL(u);
+}
+document.getElementById('btnSave').onclick=()=>{
+  download('autox_course.json', JSON.stringify({ georef:GEO, cones:serialize() }, null, 2));
+  toast('Course saved');
+};
+document.getElementById('btnLoad').onclick=()=>document.getElementById('fileIn').click();
+document.getElementById('fileIn').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ const j=JSON.parse(r.result); rebuild(j.cones||[]); pushHistory(); toast('Course loaded'); }
+    catch(err){ toast('Bad file'); } };
+  r.readAsText(f); e.target.value='';
+};
+document.getElementById('btnGeo').onclick=()=>{
+  if(!GEO) return;
+  const feats=cones.map((c,i)=>{ const g=localToLonLat(c.position.x,c.position.z);
+    return { type:'Feature', geometry:{type:'Point',coordinates:[g.lon,g.lat]},
+      properties:{ id:i+1, cone:c.userData.type, state:c.userData.laid?'laid':'standing',
+        heading_deg:+(c.userData.heading*180/Math.PI).toFixed(1),
+        easting:+g.E.toFixed(2), northing:+g.N.toFixed(2) } }; });
+  download('autox_course.geojson', JSON.stringify(
+    { type:'FeatureCollection', crs:{type:'name',properties:{name:'EPSG:4326'}}, features:feats }, null, 2));
+  toast('GeoJSON exported');
+};
+document.getElementById('btnCsv').onclick=()=>{
+  if(!GEO) return;
+  let csv='id,type,state,heading_deg,lat,lon,easting_m,northing_m\n';
+  cones.forEach((c,i)=>{ const g=localToLonLat(c.position.x,c.position.z);
+    csv+=`${i+1},${c.userData.type},${c.userData.laid?'laid':'standing'},`+
+      `${(c.userData.heading*180/Math.PI).toFixed(1)},${g.lat.toFixed(7)},${g.lon.toFixed(7)},`+
+      `${g.E.toFixed(2)},${g.N.toFixed(2)}\n`; });
+  download('autox_course.csv', csv, 'text/csv');
+  toast('CSV exported');
+};
+document.getElementById('btnClear').onclick=()=>{ if(confirm('Delete all cones?')){ rebuild([]); pushHistory(); } };
+
+// ---------- toast ----------
+let toastT=null;
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.style.opacity=1;
+  clearTimeout(toastT); toastT=setTimeout(()=>t.style.opacity=0,1600); }
+
+// ---------- loop ----------
+const clock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(0.1,clock.getDelta());
+  if(fly.isLocked){
+    const s=60*dt*((flyKeys['ControlLeft']||flyKeys['ControlRight'])?4:1);
+    if(flyKeys['KeyW']) fly.moveForward(s);
+    if(flyKeys['KeyS']) fly.moveForward(-s);
+    if(flyKeys['KeyA']) fly.moveRight(-s);
+    if(flyKeys['KeyD']) fly.moveRight(s);
+    if(flyKeys['Space']) camera.position.y+=s;
+    if(flyKeys['ShiftLeft']||flyKeys['ShiftRight']) camera.position.y-=s;
+  } else { orbit.update(); }
+  updateMeasureLabels();
+  renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize', ()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight); });
+</script>
+</body>
+</html>

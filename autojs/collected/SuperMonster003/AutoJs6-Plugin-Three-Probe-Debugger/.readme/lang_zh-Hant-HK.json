@@ -1,0 +1,154 @@
+{
+  "$name": "繁體中文 (香港)",
+  "text_current_lowercase": "目前",
+  "text_plugin_synopsis": "在 VS Code, JetBrains IDE 等 DAP 客戶端中調試腳本, 支援斷點, 單步執行, 調用堆疊與變量檢視",
+  "h3_languages_with_ascii": "語言 (Languages)",
+  "p_languages_all_supported_for_readme": "目前 README.md 支援以下語言",
+  "h3_introduction": "簡介",
+  "h3_features": "功能亮點",
+  "h3_usage": "使用方法",
+  "h3_client_setup": "連接調試客戶端",
+  "h3_faq": "常見問題",
+  "h3_security": "權限與安全",
+  "h3_architecture": "架構",
+  "h3_plugin_interface": "插件接口",
+  "p_plugin_interface": "以下資訊面向 AutoJs6 宿主與插件開發者, 宿主透過這些標識發現插件並完成能力協商",
+  "h3_roadmap": "開發路線圖",
+  "text_link_roadmap": "查看 ROADMAP.md",
+  "h3_release_history": "發行歷史",
+  "h5_for_more_release_history": "更多發行歷史可參閱",
+  "h3_build": "構建",
+  "p_build_intro": "本節面向希望從源碼構建插件的開發者.",
+  "h3_license": "許可",
+  "h3_links": "相關連結",
+  "text_link_autojs6": "AutoJs6 項目",
+  "text_link_vscode_extension": "AutoJs6 VSCode 擴充功能",
+  "p_roadmap": "功能規劃, 設計決策與完成情況以可勾選清單記錄在 ROADMAP.md 中. 未勾選的條目沒有實施.",
+  "p_introduction_what": "3-Probe Debugger 是 AutoJs6 的遠端調試插件. 它在裝置上運行 Debug Adapter Protocol (DAP) 服務, 讓 VS Code, JetBrains IDE, Neovim 等支援 DAP 的編輯器直接調試裝置上的 AutoJs6 腳本: 設定斷點, 單步執行, 檢視調用堆疊與變量, 在調試控制台中求值. 支援 Rhino JavaScript, TypeScript (按 Source Map 在原始源碼上斷點) 與 Node.js 腳本.",
+  "p_introduction_how": "DAP 服務運行在插件自己的進程中, 經 AutoJs6 宿主的調試核心控制腳本執行, 因此任何 DAP 客戶端都能連接, 不綁定某一個編輯器. AutoJs6 VSCode 擴充功能 {{ vscode_extension_version }} 起可以在電腦上按 F5 一鍵調試; 其他客戶端經 ADB 端口轉發連接裝置上的 DAP 端口 {{ dap_port }}. Node.js 腳本由編輯器自帶的 Node 調試器經本插件的 Inspector 中繼 (端口 {{ relay_port }}) 附加.",
+  "p_status_note": "需要 AutoJs6 {{ required_host_version_name }} ({{ required_host_version_code }}) 或更高版本. 調試 Node.js 腳本還需要 Node.js 運行時插件 {{ node_runtime_version }} 或更高版本; 在 VS Code 中調試需要 AutoJs6 VSCode 擴展 {{ vscode_extension_version }} 或更高版本. 完整用法見項目文檔 [調試腳本]({{ docs_debug_scripts_url }}) 與 [3-Probe Debugger]({{ docs_plugin_page_url }}).",
+  "features": [
+    "斷點: 行斷點, `debugger` 語句, 條件斷點, 命中次數斷點, 日誌點與例外斷點 (全部 / 未捕獲); 腳本載入前設定的斷點會在載入後自動校正到可斷的行.",
+    "數據斷點 (1.1.0 起): 腳本暫停時在變量視圖中選擇對象的屬性, 數組元素或變量 (局部, 閉包, 全局), 它被寫入後腳本停在寫入之後的一句, 停下的說明寫明新值與寫入所在的行; 條件中可用 `$newValue` 取寫入的值, 命中次數按寫入次數計算, 每個腳本至多 32 個. 只在寫入時暫停, 只適用於在 Rhino 上運行的腳本, 調試結束後不保留.",
+    "執行控制: 繼續, 暫停, 單步跳過 / 進入 / 跳出與重新啟動會話; 一個線程停下時, 同一腳本的其他線程預設一起暫停, 亦可只停命中的線程.",
+    "調用堆疊與變量: 多線程調用堆疊 (含 `threads.start` 子線程, 計時器與介面回調), 局部 / 閉包 / 全域作用域的變量樹, Java 物件可以展開, 變量值可以修改.",
+    "求值: 監看表達式, 懸停求值, 帶自動完成的調試控制台; 腳本的控制台輸出會回顯到編輯器.",
+    "三種開始方式: 從電腦端啟動腳本並調試, 附加到正在運行的腳本, 或讓腳本啟動後先等待調試器附加 (應用程式內的 \"調試運行\" 入口與腳本模組 `debugging`).",
+    "TypeScript 與 Node.js: TypeScript 腳本 (需要 TypeScript Engine 插件) 按 Source Map 在原始源碼上斷點與單步; Node.js 腳本 (需要 Node.js 運行時插件 {{ node_runtime_version }} 或更高版本) 可以以調試模式啓動並在首行等待, 由編輯器自帶的 Node 調試器附加.",
+    "子腳本: `engines.execScript` 啟動的子腳本預設併入同一會話; 支援子會話的客戶端 (如 VS Code) 亦可以為每個子腳本開獨立會話.",
+    "客戶端: AutoJs6 VSCode 擴充功能一鍵調試, 自動查詢端口並完成 ADB 轉發; JetBrains IDE 可以用 LSP4IJ 的通用 DAP 配置附加, Neovim (nvim-dap) 等通用客戶端按地址與端口附加.",
+    "手機端: 插件首頁顯示調試服務是否在運行, 連接方式 (地址, 區域網絡地址的二維碼, adb forward 命令), 開啓的會話與暫停的線程, 以及待確認的配對請求; 系統限制插件的背景活動時給出提示與保持運行的説明. 腳本暫停時顯示帶 \"繼續\" 按鈕的通知; 設定中可調整端口, 監聽範圍, 令牌模式, 已配對的電腦與外觀.",
+    "連接與配對: 經 ADB 轉發, 區域網絡直連或 AutoJs6 的開發連接調試. 區域網絡電腦首次連接時手機以通知 (熄屏時全屏) 詢問 \"允許並記住 / 僅限今次 / 拒絕\", 允許並記住後憑配對密鑰識別電腦, 換了地址也不再詢問; 無人看管的測試機可以改用令牌模式."
+  ],
+  "usage_steps": [
+    "從 [Releases]({{ repo_url }}/releases) 下載 APK 並安裝. 所有 ABI 共用一個安裝套件.",
+    "把 AutoJs6 升級到內部版本 {{ required_host_version_code }} ({{ required_host_version_name }}) 或更高, 在插件中心啟用本插件 (預設不啟用), 然後在 AutoJs6 的抽屜選單中開啟調試服務.",
+    "在電腦上用 AutoJs6 VSCode 擴充功能連接裝置後按 F5 調試目前腳本; 使用其他 DAP 客戶端時, 先執行 `adb forward tcp:{{ dap_port }} tcp:{{ dap_port }}`, 再讓客戶端附加到 `127.0.0.1:{{ dap_port }}`."
+  ],
+  "p_usage_note": "插件支援 Android {{ min_android_version }} (API {{ android_min_sdk }}) 或以上的裝置. 唯一的原生程式庫來自 Jetpack Compose, 已按 16 KB 記憶體分頁對齊, 因此所有 ABI 共用一個安裝套件. AutoJs6 打包生成的應用程式不能被調試.",
+  "p_client_setup_intro": "在 VS Code 中 (AutoJs6 VSCode 擴展 {{ vscode_extension_version }} 或更高版本) 使用調試器類型 `autojs6`, 沒有 launch.json 時按 F5 會直接調試當前文件",
+  "p_client_setup_generic": "通用 DAP 客戶端先用 ADB 轉發端口, 再附加到本機地址, 例如 Neovim (nvim-dap)",
+  "client_points": [
+    "`launch` 在裝置上以調試模式運行腳本, 常用屬性有 `program`, `stopOnEntry` 與 `localRoot` / `remoteRoot`; `attach` 附加到正在運行的腳本, 用 `targetId` / `targetName` 選擇目標, `waitForTarget` 等待下一個啟動的腳本.",
+    "`justMyCode` (預設 `true`) 讓單步不進入 AutoJs6 內置模組; `stopAllThreads` (預設 `true`) 決定命中斷點時是否暫停全部線程; `uiThreadPauseTimeoutMs` (預設 `60000`, `0` 為不自動繼續) 限制介面線程的暫停時長.",
+    "通用 DAP 客戶端用 `host` 與 `port` 指定地址, 跳過 VSCode 擴充功能的自動引導; DAP 端口 {{ dap_port }} 預設只監聽裝置的回環地址, 需要先用 ADB 轉發.",
+    "Node.js 腳本由編輯器自帶的 Node 調試器 (VS Code 的 js-debug, WebStorm) 經 Inspector 中繼端口 {{ relay_port }} 調試; 通用 DAP 客戶端需要自行配置."
+  ],
+  "faq": [
+    {
+      "q": "必須使用 VS Code 嗎?",
+      "a": "不必. 插件實現標準的 Debug Adapter Protocol, VS Code, JetBrains IDE (經 LSP4IJ), Neovim (nvim-dap) 等 DAP 客戶端都能連接; VSCode 擴充功能額外提供一鍵調試與自動端口轉發."
+    },
+    {
+      "q": "能調試 AutoJs6 打包生成的應用程式嗎?",
+      "a": "不能. 打包應用程式不帶調試核心的對外入口, 任何情況下都不能附加."
+    },
+    {
+      "q": "開啟調試服務會令腳本變慢嗎?",
+      "a": "調試服務開啓期間, 新啓動的 Rhino 腳本帶調試鈎子, 純 JavaScript 計算約慢 25% - 57%, 調用自動化 API 的腳本影響很小 (實測見項目文檔 [調試腳本]({{ docs_debug_scripts_url }})); 關閉調試服務後, 新啓動的腳本沒有額外開銷."
+    },
+    {
+      "q": "在介面線程上暫停會令應用程式無回應嗎?",
+      "a": "允許在介面回調中暫停, 電腦端與手機通知都會提示主線程已暫停; 預設 60 秒後自動繼續, 可以用啟動配置的 `uiThreadPauseTimeoutMs` 調整或關閉."
+    },
+    {
+      "q": "哪些變量不能設數據斷點, 數據斷點何時失效?",
+      "a": "getter / setter 屬性 (可改為在其 setter 中設斷點), 由 Java 實現的內置屬性 (如數組的 `length`), 常量與只讀屬性, 以及 Java 對象, 類型化數組, Map / Set 的條目與 Proxy 不能監視, VS Code 對它們不顯示 \"Break on Value Change\". 局部變量所在的函數返回 (函數中有嵌套函數時除外), 屬性被刪除或改成 getter / setter, 數組縮短或對象被回收後, 數據斷點失效; VS Code 不把它變灰, 懸停在斷點視圖中它的一行上可見說明. 詳見項目文檔 [調試腳本]({{ docs_debug_scripts_url }}?id=数据断点)."
+    },
+    {
+      "q": "手機上沒有出現配對詢問?",
+      "a": "詢問以通知彈出, 熄屏時亮屏並全屏顯示. 沒有通知權限 (Android 13 及以上要允許插件發送通知) 或系統沒有彈出通知 (MIUI / HyperOS 預設關閉新應用程式的懸浮通知) 時, 開啓插件首頁即可回答. 90 秒內未回答視為拒絕, 同一地址連續失敗 3 次會被暫時拒絕."
+    },
+    {
+      "q": "AutoJs6 被系統結束後, 調試服務沒有恢復?",
+      "a": "沒有鎖屏時, AutoJs6 被結束後重新啓動, 數秒內自動恢復調試服務. AutoJs6 在鎖屏狀態或由定時任務等在背景拉起時, 調試服務要等下次開啓 AutoJs6 主介面才恢復. 為減少被系統結束, 可按插件首頁 \"保持運行\" 一欄的説明設定電池與自動啓動."
+    },
+    {
+      "q": "調試 Node.js 腳本時調試器連不上中繼?",
+      "a": "Node.js 調試器經 HTTP 訪問中繼端口 {{ relay_port }}. 電腦設定了 HTTP 代理 (例如環境變量 `HTTP_PROXY`) 時, 經區域網絡的請求可能被代理攔下並返回 503, 此時把手機地址加入不經代理的列表 (例如 `NO_PROXY`). AutoJs6 VSCode 擴展 {{ vscode_extension_version }} 經本機管道連接中繼, 不受影響."
+    }
+  ],
+  "p_security_intro": "插件在設計上盡量收窄權限範圍:",
+  "security_points": [
+    "受保護的入口: 調試服務與啟動入口都受 AutoJs6 插件權限 (`org.autojs.permission.PLUGIN`) 保護, 其他應用程式無法直接調用; 插件在插件中心預設不啟用.",
+    "監聽範圍: DAP 端口預設只監聽設備的回環地址, 只能經 ADB 轉發訪問; 在插件中手動開啓區域網絡監聽後, 新電腦首次連接需要在手機上確認, 選擇 \"允許並記住\" 後憑配對密鑰識別電腦 (手機上只保存密鑰的摘要), 已配對的電腦可以隨時撤銷; Node.js 中繼只放行本機與已獲准的電腦.",
+    "令牌模式: 預設關閉的 \"僅校驗令牌\" 模式供無人值守的測試機使用; 令牌為 256 位元隨機值, 按常數時間比較, 連續失敗會被限速.",
+    "日誌: 求值內容, 變量值, 腳本源碼, 令牌與配對密鑰不寫進普通日誌."
+  ],
+  "p_architecture_intro": "調試由 AutoJs6 宿主與本插件分工完成:",
+  "architecture_points": [
+    "宿主調試核心: AutoJs6 {{ required_host_version_name }} 起內置的調試核心管理斷點, 線程暫停, 調用堆疊與變量, 經受簽名權限保護的 Binder 契約 `debug-adapter-api` 把調試代理交給插件; 宿主編輯器內的調試器與遠端調試共用這個核心.",
+    "插件: 在獨立進程 `{{ service_process }}` 的前台服務中監聽 DAP 端口, 把 DAP 請求轉換為調試代理調用, 並負責配對, 令牌校驗與 Node.js Inspector 中繼.",
+    "連接通道: 除標準 DAP 端口外, DAP 訊息亦可以封裝在 AutoJs6 的開發連接 (端口 6347 / 7347) 中透傳, VSCode 擴充功能因此可以不做端口轉發直接調試.",
+    "原生程式庫與依賴: 插件只含 Jetpack Compose 帶來的 `libandroidx.graphics.path.so`; DAP 編解碼庫的選型記錄在路線圖附錄 F."
+  ],
+  "p_license": "項目代碼使用 [Mozilla Public License 2.0]({{ license_url }}). 第三方元件與數據的授權見第三方聲明.",
+  "text_link_third_party": "第三方聲明 (THIRD_PARTY_NOTICES.md)",
+  "instruction_p_what": "3-Probe Debugger 用於在電腦上調試手機中的 AutoJs6 腳本. VS Code, JetBrains IDE, Neovim 等支援 DAP (Debug Adapter Protocol) 的編輯器連接本插件後, 可以設定斷點, 單步執行, 查看調用堆疊與變量. 支援 JavaScript 腳本, 安裝相應插件後亦可調試 TypeScript 與 Node.js 腳本.",
+  "instruction_h3_start": "開始使用",
+  "instruction_start_steps": [
+    "在 AutoJs6 的 \"插件中心\" 啓用 3-Probe Debugger.",
+    "在 AutoJs6 主頁的抽屜中開啓 \"調試服務\". AutoJs6 經開發連線連接電腦時, 預設亦會自動開啓.",
+    "使用 VS Code 時, 用 AutoJs6 VSCode 擴充功能連接手機, 在腳本中按 F5 開始調試.",
+    "使用其他編輯器時, 開啓本插件, 按首頁 \"連接電腦\" 一欄的說明連接其中列出的地址與端口."
+  ],
+  "instruction_h3_features": "主要功能",
+  "instruction_features": [
+    "**斷點**: 行斷點, 條件斷點, 日誌點與異常斷點等, 亦支援 `debugger` 語句; 腳本暫停時還可以對變量或對象屬性設定數據斷點, 在值被寫入時停下.",
+    "**單步與變量**: 單步跳過, 單步進入與單步跳出; 查看各線程的調用堆疊與變量, 修改變量值, 在調試控制台中求值.",
+    "**開始方式**: 由電腦啓動腳本, 附加到正在運行的腳本, 或在 AutoJs6 的編輯器與文件管理器中選擇 \"調試運行\", 讓腳本先等待調試器附加.",
+    "**TypeScript 與 Node.js**: TypeScript 腳本按 `.ts` 源碼設定斷點與單步; Node.js 腳本以調試模式啓動, 在 VS Code 中由其內置的 JavaScript 調試器接手.",
+    "**連接方式**: 經數據線 (`adb forward`), AutoJs6 的開發連線或同一區域網絡連接; 經區域網絡連接時, 先在 \"設定\" 中把 \"監聽範圍\" 改為 \"區域網絡 (所有網絡介面)\".",
+    "**電腦配對**: 區域網絡中的電腦首次連接時, 手機會詢問是否允許; 選擇 \"允許並記住\" 的電腦在 \"已配對的電腦\" 中管理, 可以隨時撤銷.",
+    "**插件首頁**: 顯示調試服務的狀態, 連接地址與二維碼, 以及進行中的調試會話; 腳本暫停時, 通知中附有 \"繼續\" 按鈕.",
+    "**腳本配合**: 腳本可以用 `debugging` 模組判斷自身是否正被調試, 或等待調試器附加, 見 AutoJs6 文檔的 [debugging](https://supermonster003.github.io/AutoJs6-Documentation/#/debugging) 一章."
+  ],
+  "instruction_h3_requirements": "運行要求",
+  "instruction_requirements": [
+    "Android {{ min_android_version }} 或更高版本, AutoJs6 {{ required_host_version_name }} 或更高版本.",
+    "在 VS Code 中調試需要 AutoJs6 VSCode 擴充功能 {{ vscode_extension_version }} 或更高版本.",
+    "調試 TypeScript 腳本需要 TypeScript Engine 插件 (建議 {{ typescript_engine_version }} 或更高版本: 0.6.x 在插件啟動後的第一次編譯可能報 `Compiler process supervisor registration is not ready`, 再運行一次腳本即可); 調試 Node.js 腳本需要 Node.js Runtime 插件 {{ node_runtime_version }} 或更高版本.",
+    "通知權限用於顯示電腦的連接請求與腳本暫停通知.",
+    "建議按插件首頁 \"保持運行\" 一欄的說明設定電池與自動啓動, 以免系統在背景停止調試服務."
+  ],
+  "instruction_h3_faq": "常見問題",
+  "instruction_faq": [
+    {
+      "q": "使用 VS Code 以外的編輯器調試",
+      "a": "JetBrains IDE (經 LSP4IJ 插件), Neovim (nvim-dap) 等編輯器以 TCP 方式連接插件首頁列出的地址與端口即可. VS Code 擴充功能另外提供一鍵調試與自動端口轉發."
+    },
+    {
+      "q": "調試器無法附加到腳本的原因",
+      "a": "只有在 \"調試服務\" 開啓之後開始運行的腳本可以附加, 之前已在運行的腳本需要重新運行. Node.js 腳本只能以調試模式啓動, AutoJs6 打包生成的應用程式不能調試."
+    },
+    {
+      "q": "手機上沒有出現連接詢問時的處理",
+      "a": "詢問以通知彈出, 需要通知權限. 系統沒有彈出通知時 (例如 MIUI 與 HyperOS 預設不彈出新應用程式的浮動通知), 開啓插件首頁即可回答. 90 秒內不回答視為拒絕."
+    },
+    {
+      "q": "調試服務開啓時腳本變慢的原因",
+      "a": "調試服務開啓期間新啓動的 JavaScript 腳本都處於可調試狀態, 純計算會變慢, 調用自動化 API 的腳本影響很小. 不調試時關閉 \"調試服務\", 之後新啓動的腳本沒有額外開銷."
+    }
+  ],
+  "instruction_p_more": "調試配置, 連接方式與數據斷點的詳細說明見 AutoJs6 文檔 [3-Probe Debugger]({{ docs_plugin_page_url }}) 與 [調試腳本]({{ docs_debug_scripts_url }})."
+}

@@ -1,0 +1,298 @@
+<!--
+ * @Author: NeiDeMing
+ * @Date: 2020-04-17 15:56:57
+ * @LastEditors: NeiDeMing
+ * @LastEditTime: 2020-06-10 09:24:37
+ * @FilePath: \autoJs\electronChanDao\index.html
+ -->
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="./public/layui/css/layui.css" media="all">
+  <meta rel="last">
+  <title>禅道助手</title>
+  <style>
+    .contain {
+      display: flex;
+    }
+
+    .contain>div {
+      flex: 1;
+    }
+  </style>
+</head>
+
+<body style="margin-bottom: 100px;">
+  <input type="hidden" id="gitData">
+  <div class="contain">
+    <div>
+      <button id='getBug'>
+        启动禅道定时任务(2,1)
+      </button>
+      <p>
+        <span>上次获取bug数量：<strong id="preBugNum"></strong></span>
+      </p>
+      <p>
+        <span>本次获取bug数量：<strong id="lastBugNum"></strong></span>
+      </p>
+      <p>
+        <span>本次获取bug新增：<strong id="lastAddBugNum"></strong></span>
+      </p>
+    </div>
+    <div>
+      <h4 style="color: skyblue;">4月16号开始不同分支开发</h4>
+      <h4 style="color: skyblue;">2020/05/21 及 之前所有commit已经合进production分支</h4>
+      <form class="layui-form" id="layui-form">
+        <div class="layui-input-inline">
+          Start：<input type="text" name="dateStart" id="dateStart" lay-verify="dateStart" placeholder="yyyy-MM-dd"
+            autocomplete="off" class="layui-input">
+        </div>
+        <div class="layui-input-inline">
+          End：<input type="text" name="dateEnd" id="dateEnd" lay-verify="dateEnd" placeholder="yyyy-MM-dd"
+            autocomplete="off" class="layui-input">
+        </div>
+        <br>
+        <div class="layui-input-inline" style="margin-top: 10px;">
+          <select name="gitBranch" lay-filter="gitBranch" lay-verify="">
+            <option value="">请选择一个分支</option>
+            <option value="develop">develop</option>
+          </select>
+        </div>
+        <div class="layui-input-inline" style="margin-top: 10px;">
+          <select name="filterData" lay-filter="filterData" lay-verify="">
+            <option value="">过滤数据</option>
+            <option value="1">已合并进Master</option>
+            <option value="0">未合并进Master</option>
+          </select>
+        </div>
+      </form>
+      总数：<span id="gitBranch-all">0</span>
+      ---
+      已请求：<span id="gitBranch-requested">0</span>
+      </br>
+      <label for="generateTable" style="display: flex;margin-top: 10px;">
+        <button class="layui-btn" id="generateTable" name="generateTable">
+          生成表格
+        </button>
+        <button style="margin-left: 10px;" class="layui-btn layui-btn-danger">获取已关闭Bug</button>
+        <button style="margin-left: 10px;" class="layui-btn">还原</button>
+        <button style="margin-left: 10px;" class="layui-btn" id="exportExcel">导出</button>
+      </label>
+      <p style="margin-top: 10px;">
+        <button class="layui-btn" id="cherry-pick" data-type="getCheckData">单个commit合并(develop2master)</button>
+        <button class="layui-btn" id="btn-close" data-value="前端已fix/done，待发包后，请测试。">关闭禅道Bug</button>
+      </p>
+      <p style="margin-top: 10px;">
+        <button class="layui-btn" id="view-done-bug">导出已解决Bug</button>
+        <button class="layui-btn" id="view-close-bug">导出已关闭Bug</button>
+        <button class="layui-btn" id="removeData">清空缓存</button>
+      </p>
+    </div>
+  </div>
+  <div id="qiniuImg-wrap"
+    style="display:none;position: fixed;top: 0;width: 100%;height: 100%;z-index: 99;background: grey;overflow: scroll;text-align: center;">
+    <img src="" alt="" id="qiniuImg">
+  </div>
+  <table class="layui-hide" id="chanDaoTable" lay-filter="chanDaoTable"></table>
+  <script type="text/javascript">
+    require('./renderer')
+  </script>
+  <script src="./public/layui/layui.js" charset="utf-8"></script>
+  <script type="text/html" id="btn-develop2Master">
+    <a class="layui-btn layui-btn-xs" lay-event="solved" title="已解决">已解决</a>
+    <a class="layui-btn layui-btn-xs" lay-event="preview" title="预览">预览</a>
+    <a class="layui-btn layui-btn-danger layui-btn-xs" lay-event="cherry-pick" title="Develop To Master">c-pick</a>
+    <a class="layui-btn layui-btn-xs" lay-event="qiniuUpdate" title="更新七牛云图片">U</a>
+  </script>
+  <script>
+    const {
+      cherryPick,
+      onSolvedHandle,
+      store,
+      getBranchMsg,
+      setStartTime,
+      setEndTime
+    } = require('./renderer')
+    const {
+      getPicUrl
+    } = require('./middlewares/qiniu')
+    const qiniuImgDom = document.querySelector('#qiniuImg')
+    const qiniuImgWrapDom = document.querySelector('#qiniuImg-wrap')
+    document.querySelector('#layui-form').addEventListener('click', (e) => {
+      e.stopPropagation()
+      e.preventDefault()
+    })
+    document.querySelector('#generateTable').addEventListener('click', (e) => {
+      setTable(store.get('chandao-BugStatus'))
+    })
+    document.documentElement.addEventListener('keydown', event => {
+      if (event.isComposing || event.keyCode === 27) {
+        qiniuImgWrapDom.style.display = 'none'
+      }
+      // do something
+    })
+
+    layui.use('laydate', function () {
+      var laydate = layui.laydate;
+      laydate.render({
+        elem: '#dateStart',
+        done: function (value, date, endDate) {
+          if (value)
+            setStartTime(value)
+        }
+      });
+      laydate.render({
+        elem: '#dateEnd',
+        done: function (value, date, endDate) {
+          if (value)
+            setEndTime(value)
+        }
+      });
+    });
+
+    layui.use('form', function () {
+      var form = layui.form;
+      form.on('select(gitBranch)', function (data) {
+        if (data.value) {
+          getBranchMsg(data.value)
+        }
+      });
+      form.on('select(filterData)', function (data) {
+        let notD2M = []
+        let d2M = []
+        if (data.value) {
+          store.get('chandao-BugStatus').forEach(item => {
+            if (!item.develop2Master) {
+              notD2M.push(item)
+            } else {
+              d2M.push(item)
+            }
+          })
+          setTable(data.value === '0' ? notD2M : d2M)
+        }
+      });
+    });
+
+    // cherryPick()
+    function setTable(data) {
+      layui.use('table', function () {
+        let table = layui.table
+        let form = layui.form;
+
+        table.render({
+          elem: '#chanDaoTable',
+          url: '',
+          cellMinWidth: 80,
+          height: 500,
+          id: 'idTest',
+          cols: [
+            [{
+              type: 'numbers'
+            }, {
+              type: 'checkbox'
+            }, {
+              field: 'committed_date',
+              title: 'committed_date',
+              sort: true
+            }, {
+              field: 'committer_name',
+              title: 'name',
+              width: 120,
+              sort: true
+            }, {
+              field: 'message',
+              title: 'commit message',
+              sort: true
+            }, {
+              field: 'type',
+              title: 'type',
+              width: 80,
+              sort: true
+            }, {
+              field: 'typeId',
+              title: 'type_id',
+              width: 80,
+              sort: true
+            }, {
+              field: 'content',
+              title: 'Bug状态',
+              width: 100,
+              templet: function (d) {
+                if (d.content === '已关闭') {
+                  return '<span style="color:red;">' + d.content + '</span>'
+                }
+                return d.content ? d.content : ''
+              },
+              sort: true
+            }, {
+              field: 'status',
+              title: '获取状态',
+              width: 100,
+              templet: function (d) {
+                if (d.status === '成功') {
+                  return '<span style="color:red;">' + d.status + '</span>'
+                }
+                return d.status ? d.status : ''
+              },
+              sort: true
+            }, {
+              field: 'develop2Master',
+              title: '2Master',
+              sort: true,
+              width: 100,
+            }, {
+              field: 'bugBranch',
+              title: 'bugBranch',
+              width: 100,
+            }, {
+              field: '',
+              title: '操作',
+              toolbar: '#btn-develop2Master',
+              fixed: 'right'
+            }]
+          ],
+          data: data,
+          limit: 999
+        });
+
+        table.on('tool(chanDaoTable)', function (obj) {
+          let data = obj.data;
+          if (obj.event === 'cherry-pick' && data.content === '已关闭') {
+            layer.confirm('Develop 2 Master ?', function (index) {
+              console.log(data)
+            });
+          } else if (obj.event === 'preview') {
+            console.log(data)
+            qiniuImgWrapDom.style.display = 'block'
+            if (data.typeId) {
+              qiniuImgDom.src = getPicUrl(data.typeId)
+            }
+          } else if (obj.event === 'solved') {
+            if (data.content === '激活') {
+              onSolvedHandle(layer, data, newData => {
+                setTable(newData)
+              })
+            } else {
+              layer.alert('此数据不能已解决')
+            }
+          }
+        });
+        let active = {
+          getCheckData: function () { //获取选中数据
+            var checkStatus = table.checkStatus('idTest'),
+              data = checkStatus.data;
+            console.log(data)
+          }
+        };
+        document.querySelector('#cherry-pick').addEventListener('click', function () {
+          let type = this.getAttribute('data-type');
+          active[type] ? active[type].call(this) : '';
+        });
+      });
+    }
+  </script>
+</body>
+
+</html>

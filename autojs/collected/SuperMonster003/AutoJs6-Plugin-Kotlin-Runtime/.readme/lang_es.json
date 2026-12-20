@@ -1,0 +1,136 @@
+{
+  "$name": "Español",
+  "text_current_lowercase": "actual",
+  "text_plugin_synopsis": "Plugin de compilación y ejecución de código Kotlin {{ kotlin_version }} de archivo único para AutoJs6",
+  "h3_languages_with_ascii": "Idiomas (Languages)",
+  "p_languages_all_supported_for_readme": "El README.md actual admite los siguientes idiomas",
+  "h3_introduction": "Introducción",
+  "p_introduction": "El plugin AutoJs6 Kotlin Runtime permite a AutoJs6 compilar y ejecutar directamente código fuente Kotlin de archivo único (`.kt`). Integra el compilador Kotlin/JVM {{ kotlin_version }} (K2) y el conversor de bytecode D8 {{ d8_version }}, y ejecuta el resultado compilado en un proceso worker desechable; ni el compilador ni el script se ejecutan nunca dentro del proceso de AutoJs6.",
+  "p_introduction_extra": "Este plugin y [Java Runtime]({{ java_runtime_repo_url }}) son plugins hermanos: pueden instalarse juntos, sirviendo respectivamente al código Kotlin / Java, y AutoJs6 recuerda el componente de compilación elegido para cada lenguaje.",
+  "h3_functions": "Funciones",
+  "features": [
+    "Proporciona el servicio de compilación/ejecución `org.autojs.plugin.JVM_SOURCE` y el servicio de descubrimiento `org.autojs.plugin.INFO` del centro de plugins, ambos protegidos por firma y ejecutados en procesos auxiliares separados.",
+    "Integra el compilador Kotlin/JVM {{ kotlin_version }} (K2); los scripts generan bytecode JVM 1.8, convertido a DEX por D8 {{ d8_version }} antes de ejecutarse.",
+    "Admite cuatro puentes de capacidades del host autorizados individualmente: salida de consola en vivo `console().log/error`, lanzamiento de aplicaciones `app().launch`, `sleep` interrumpible y mensajes `toast`.",
+    "Admite la biblioteca estándar de Kotlin y la concurrencia estructurada de `kotlinx-coroutines-core-jvm` {{ coroutines_version }} (`Dispatchers.Default` / `IO` / `Unconfined`).",
+    "Caché de compilación autenticada: mediana de ~46 ms en aciertos calientes frente a ~577 ms de compilación en frío (unas 12,5 veces más rápido en dispositivo); mediana de ejecución de ~30 ms.",
+    "Los errores de compilación conservan los diagnósticos K2 originales con línea/columna; BOM, diferencias de rutas de Windows y truncado de chino/emoji se tratan de forma determinista.",
+    "Cada ejecución se realiza en un proceso worker desechable nuevo que se retira después; detener el script desde el host interrumpe rápidamente sleep y las corrutinas.",
+    "README y CHANGELOG están disponibles en diez idiomas: chino simplificado, chino tradicional (HK/TW), inglés, francés, español, japonés, coreano, ruso y árabe."
+  ],
+  "h3_quick_start": "Inicio rápido",
+  "quick_start_install_title": "Instalar",
+  "quick_start_install": "Descargue el APK desde [Releases]({{ repo_url }}/releases) e instálelo, o compile localmente como se describe en la sección Compilación. Atención: el plugin debe firmarse con el mismo certificado que AutoJs6; el APK debug con certificado temporal generado por GitHub Actions solo sirve para inspección de build y no puede integrarse con un host real. El código de versión del host AutoJs6 debe ser al menos {{ host_min_version_code }}.",
+  "quick_start_enable_title": "Activar",
+  "quick_start_enable": "No hace falta activar ningún interruptor ni seleccionar nada a mano: cuando AutoJs6 ejecuta un archivo `.kt` y solo hay instalado un componente de compilación Kotlin utilizable (este plugin), se selecciona automáticamente. Si hay varios componentes de compilación Kotlin utilizables instalados, no se selecciona ninguno automáticamente y la ejecución informa el código de error `JVM_SOURCE_PROVIDER_NOT_SELECTED`; basta con conservar solo este plugin.",
+  "quick_start_run_title": "Ejecutar",
+  "quick_start_run": "Cree un archivo `.kt` en el editor de AutoJs6, escriba una clase de entrada que implemente la interfaz `AutoJsJvmEntry` y pulse ejecutar (vea el ejemplo de uso más abajo). El host actual normaliza el nombre del código a `Main.kt` con el nombre simple de entrada fijado en `Main`; un paquete ASCII ordinario y los imports son opcionales.",
+  "quick_start_debug_title": "Solucionar problemas",
+  "quick_start_debug": "Si la compilación falla, la consola muestra los diagnósticos K2 con línea/columna; las explicaciones bilingües de los cuatro errores comunes (import ausente, tipos incompatibles, interfaz de entrada ausente, paquete no conforme) están en [samples/errors]({{ samples_errors_url }}). Los fallos de ejecución solo exponen códigos estables (como `JVM_SOURCE_COMPILE_FAILED`, `JVM_SOURCE_TIMEOUT`) y nunca filtran rutas internas.",
+  "h3_usage": "Ejemplo de uso",
+  "p_usage_intro": "Un ejemplo mínimo listo para ejecutar que demuestra las cuatro capacidades actuales del host",
+  "p_usage_note": "`console().log/error` se transmite línea a línea mientras el script se ejecuta; `sleep` se interrumpe rápidamente con una acción de parada. Más ejemplos en el directorio [samples]({{ samples_url }}): prueba de capacidades `m5-capabilities.kt`, demostración de cancelación `m6-cancellation.kt` y ejemplo de corrutinas `coroutines.kt`.",
+  "p_editor_completion": "Autocompletado en el editor: a partir del `protocol/jvm-source-api.aar` congelado de este plugin (JVM Entry API 2), el plugin Ace Editor incluye el autocompletado de `AutoJsJvmEntry`, `JvmScriptContext` y los demás tipos, 6 tipos con 13 métodos (Entry API 2 no tiene `args()` ni `clipboard()`). Con otros IDE, añada el `classes.jar` de ese AAR al classpath de compilación.",
+  "h3_boundaries": "Límites",
+  "p_boundaries_intro": "Para garantizar un comportamiento seguro y predecible, la versión actual mantiene deliberadamente los siguientes límites",
+  "boundaries": [
+    "Solo código Kotlin de archivo único, hasta 4 MiB; proyectos multiarchivo, archivos class, JAR y entradas DEX aún no se admiten.",
+    "La clase de entrada debe implementar `AutoJsJvmEntry` (Entry API {{ entry_api }}); solo se aceptan identificadores de paquete ASCII ordinarios — los paquetes con backticks o no ASCII se rechazan explícitamente.",
+    "No se resuelven dependencias Maven ni de terceros; las bibliotecas disponibles son exactamente las de la lista Bibliotecas de script.",
+    "El bytecode de los scripts apunta a JVM 1.8; los archivos class superiores a Java 8 se rechazan antes de D8.",
+    "El proceso worker se retira tras cada ejecución: las corrutinas y otras tareas en segundo plano no sobreviven al retorno de `run`; no use `GlobalScope`.",
+    "El protocolo publicado es JVM Source Protocol {{ protocol_version }}; Protocol 1.2 es solo una propuesta — portapapeles/documentos/HTTPS/notificaciones aún no están disponibles."
+  ],
+  "h3_runtime_profile": "Bibliotecas de script",
+  "p_runtime_profile_intro": "Las bibliotecas disponibles para compilar y ejecutar scripts forman una lista blanca exactamente fijada",
+  "h4_runtime_available": "Disponible",
+  "runtime_available": [
+    "Framework de Android: los símbolos de compilación provienen de stubs class-only de API 24; el comportamiento en ejecución sigue dependiendo de la versión del sistema del dispositivo.",
+    "AutoJs6 JVM Entry API {{ entry_api }}: `JvmScriptContext` es el único puente de host admitido.",
+    "Biblioteca estándar de Kotlin {{ kotlin_version }} (fijada a la versión del compilador integrado).",
+    "`kotlinx-coroutines-core-jvm` {{ coroutines_version }}: se admiten `runBlocking`, `async` estructurado, `delay` y `Dispatchers.Default` / `IO` / `Unconfined`."
+  ],
+  "h4_runtime_unavailable": "No disponible",
+  "runtime_unavailable": [
+    "`kotlinx-coroutines-android` y `Dispatchers.Main`: el proceso worker no tiene UI/Looper, por lo que despachar a Main falla.",
+    "`kotlin-reflect` completo: solo quedan referencias básicas de clases de la stdlib; `kotlin.reflect.full.*` no está admitido.",
+    "kotlinx-serialization, módulos debug/test de corrutinas, plugins del compilador y cualquier dependencia Maven transitiva."
+  ],
+  "h3_security": "Seguridad y aislamiento",
+  "p_security_intro": "El plugin está diseñado con denegación por defecto; las siguientes restricciones siempre están en vigor",
+  "security_limits": [
+    "El compilador y el worker se ejecutan en procesos separados y nunca entran en el proceso de AutoJs6; los servicios solo aceptan llamadas de un host con la misma firma.",
+    "Cada capacidad del host (lanzar aplicaciones, toast, etc.) se autoriza por petición; las capacidades no autorizadas se rechazan antes del despacho.",
+    "El código, los artefactos y los diagnósticos tienen límites de tamaño; los diagnósticos solo se truncan en fronteras de puntos de código Unicode — nunca medio emoji ni UTF-8 malformado.",
+    "Los mensajes de error externos solo contienen códigos estables y texto saneado, nunca rutas privadas, huellas ni identidades de procesos.",
+    "La caché de compilación está autenticada; cualquier cambio de herramientas o bibliotecas invalida automáticamente todas las cachés anteriores."
+  ],
+  "h3_release_history": "Historial de versiones",
+  "h5_for_more_release_history": "Para más historial, consulte",
+  "h3_build": "Compilación",
+  "p_build_intro": "El repositorio incluye AAR de protocolo congelados (`protocol/`) y se compila sin conexión sin checkout de AutoJs6. Se recomienda JDK 21; el SDK de Android debe proporcionar las platforms 24 y 36. Build debug",
+  "text_release_build": "Build release",
+  "p_build_params": "Los parámetros de build se centralizan en `version.properties`: versión actual {{ version_name }} (build {{ version_build }}), minSdk {{ min_api }}, targetSdk 37",
+  "p_build_signing": "Los APK release/debug deben firmarse con el mismo certificado que AutoJs6 para que el host los acepte; el material de firma local reside en `sign.properties` y `app/sm003.jks`, ignorados por el control de versiones. Vea [RELEASE_CHECKLIST]({{ release_checklist_url }}) para los comandos de control y el flujo de publicación",
+  "h3_resource_layout": "Estructura de recursos",
+  "p_resource_layout": "`strings.xml` localiza el nombre y la descripción del plugin; README y CHANGELOG se generan con `.python/generate_markdown.py` a partir de las fuentes JSON. Para modificar la documentación, edite las fuentes JSON en lugar del Markdown generado",
+  "h3_links": "Enlaces",
+  "text_link_autojs6_docs": "Documentación de AutoJs6",
+  "text_link_autojs6_repo": "Página del proyecto AutoJs6",
+  "text_link_java_runtime": "Plugin hermano Java Runtime",
+  "text_link_kotlin_official": "Proyecto oficial de Kotlin",
+  "text_link_samples": "Directorio de ejemplos",
+  "text_link_roadmap": "Hoja de ruta (con registros de verificación por hito)",
+  "text_link_third_party": "Avisos de terceros",
+  "p_icon_artwork": "El [diseño original]({{ icon_source_url }}) fue proporcionado por el mantenedor. `.icons/recipe.json` guarda los ajustes; use `python .python/generate_icon_studio.py --check` para verificar la receta y los recursos.",
+  "instruction_p_what": "Kotlin Runtime permite que AutoJs6 ejecute directamente código fuente Kotlin: cuando ejecuta un archivo `.kt` en AutoJs6, este plugin lo compila con el compilador Kotlin {{ kotlin_version }} integrado y D8 {{ d8_version }}, y luego lo ejecuta en el proceso independiente de este plugin. Mediante el `context` que recibe el método de entrada, el script usa funciones de AutoJs6 como la consola, los toasts y el inicio de aplicaciones, y también puede usar las corrutinas de Kotlin.",
+  "instruction_h3_start": "Primeros pasos",
+  "instruction_start_steps": [
+    "Compruebe que este plugin está activado en el Centro de plugins de AutoJs6.",
+    "Cree un archivo `.kt` en AutoJs6 (el nombre del archivo es libre) y escriba una clase de entrada `Main` que implemente `AutoJsJvmEntry`; vea el ejemplo más abajo.",
+    "Ejecute el archivo como de costumbre: AutoJs6 elige automáticamente este plugin para compilarlo y ejecutarlo, y la salida aparece en la consola de AutoJs6."
+  ],
+  "instruction_h3_features": "Funciones principales",
+  "instruction_features": [
+    "**Sin ordenador**: el compilador se ejecuta en el teléfono, así que no hacen falta Android Studio ni otras herramientas.",
+    "**Proceso independiente**: la compilación y la ejecución ocurren en el proceso de este plugin, que termina después de cada ejecución; los errores no afectan a AutoJs6 ni a otros scripts.",
+    "**Funciones de AutoJs6**: `context` ofrece salida de consola, toasts, una espera que la acción de detener puede interrumpir e inicio de aplicaciones.",
+    "**Corrutinas**: están disponibles `runBlocking`, `async`, `delay` y otras funciones de kotlinx.coroutines {{ coroutines_version }}; las corrutinas se interrumpen al detener el script.",
+    "**Caché de compilación**: si el código fuente no ha cambiado, una nueva ejecución reutiliza el resultado de la compilación anterior.",
+    "**Errores localizados**: los errores de compilación aparecen en la consola con su línea y columna."
+  ],
+  "instruction_h3_script": "Uso en scripts",
+  "instruction_p_script": "La clase de entrada debe llamarse `Main` e implementar `AutoJsJvmEntry`:",
+  "instruction_p_script_coroutines": "Si usa corrutinas, espere a todas las tareas dentro de `run` con `runBlocking`. El fragmento siguiente va dentro de la función `run`, y el archivo necesita `import kotlinx.coroutines.*` al principio:",
+  "instruction_script_notes": [
+    "Solo se admite un único archivo `.kt`. Las bibliotecas disponibles son la biblioteca estándar de Kotlin, kotlinx.coroutines y las API del sistema Android; no se pueden usar otros archivos fuente, dependencias de Maven ni otros JAR.",
+    "El proceso de este plugin termina en cuanto `run` devuelve y las tareas en segundo plano no siguen ejecutándose, así que espere a las corrutinas dentro de `run` y no use `GlobalScope`. El proceso no tiene hilo de interfaz, por lo que `Dispatchers.Main` no está disponible.",
+    "Cada ejecución (incluida la compilación) dura como máximo 30 segundos de forma predeterminada; al detener el script, `sleep` y las corrutinas se interrumpen de inmediato."
+  ],
+  "instruction_h3_requirements": "Requisitos",
+  "instruction_requirements": [
+    "Android 8.0 o posterior y AutoJs6 6.8.0 o posterior.",
+    "AutoJs6 y este plugin deben estar firmados con la misma firma.",
+    "Este plugin no necesita permisos adicionales."
+  ],
+  "instruction_h3_faq": "Preguntas frecuentes",
+  "instruction_faq": [
+    {
+      "q": "La compilación indica `Unresolved reference`",
+      "a": "La causa más habitual es un import que falta; las corrutinas, por ejemplo, necesitan `import kotlinx.coroutines.*`. Este plugin solo ofrece la biblioteca estándar de Kotlin y kotlinx.coroutines, así que no se pueden usar clases de otras bibliotecas."
+    },
+    {
+      "q": "La ejecución indica `JVM_SOURCE_PROVIDER_BUSY`",
+      "a": "Este plugin ejecuta un solo script Kotlin a la vez. Espere a que termine el script anterior o deténgalo primero en AutoJs6, y vuelva a ejecutar."
+    },
+    {
+      "q": "La ejecución indica `JVM_SOURCE_TIMEOUT`",
+      "a": "La ejecución superó su límite de tiempo (30 segundos de forma predeterminada, incluida la compilación). Acorte cada ejecución, por ejemplo dividiendo una tarea grande en varias ejecuciones."
+    },
+    {
+      "q": "La ejecución indica `JVM_SOURCE_PROVIDER_DISABLED` o `JVM_SOURCE_PROVIDER_UNTRUSTED`",
+      "a": "El primero significa que este plugin está desactivado en el Centro de plugins: actívelo de nuevo. El segundo significa que este plugin y AutoJs6 tienen firmas distintas: asegúrese de que ambos procedan de la misma fuente de publicación."
+    }
+  ],
+  "instruction_p_more": "Todos los métodos de `context` están en [Documentación de AutoJs6 > Kotlin Runtime]({{ docs_autojs6_url }}/#/kotlinRuntime); más información en la [página del proyecto]({{ repo_url }})."
+}

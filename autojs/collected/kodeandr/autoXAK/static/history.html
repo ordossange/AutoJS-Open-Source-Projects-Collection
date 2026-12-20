@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>autoXAK — История поездок</title>
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="/static/icon-192.png">
+    <script src="/static/session.js"></script>
+    <script src="/static/offline_store.js"></script>
+    <script src="/static/progress.js"></script>
+    <style>
+        :root {
+            --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+            --bg-root: #121417;
+            --bg-card: #1C1E22;
+            --bg-modal: #22252A;
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --border-card: rgba(255, 255, 255, 0.07);
+            --lime: #D2FA58;
+            --lime-dim-bg: #262C1A;
+            --text-primary: #FFFFFF;
+            --text-secondary: #8C919B;
+            --radius-md: 16px;
+            --radius-lg: 22px;
+            --radius-xl: 26px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-sans);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #08090B;
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow: hidden;
+            overscroll-behavior: none;
+        }
+
+        .mobile-container {
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            background-color: var(--bg-root);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+
+
+        .history-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: max(20px, env(safe-area-inset-top)) 16px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            scrollbar-width: none;
+        }
+        .history-scroll::-webkit-scrollbar { display: none; }
+
+        .page-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+            padding: 6px 4px 0;
+            letter-spacing: -0.3px;
+        }
+
+        /* Карточка "Моя копилка" (Макет 10) */
+        .piggy-bank-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .piggy-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .piggy-title {
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .wallet-icon {
+            width: 22px;
+            height: 22px;
+            color: var(--lime);
+        }
+
+        .piggy-total-val {
+            font-size: 44px;
+            font-weight: 700;
+            color: var(--lime);
+            letter-spacing: -1px;
+            line-height: 1.1;
+            margin-bottom: 12px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .piggy-trips-count {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        /* Секция списка поездок */
+        .list-section-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            padding: 2px 4px 0;
+        }
+
+        .trips-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .trip-row-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 18px;
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .trip-row-left {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .trip-row-amount {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .trip-row-date {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .btn-trip-details {
+            background: none;
+            border: none;
+            color: var(--lime);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            padding: 8px 0 8px 12px;
+        }
+
+        .empty-history {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 18px;
+            padding: 32px 20px;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* Нижняя панель навигации */
+        .bottom-tab-bar {
+            height: calc(64px + env(safe-area-inset-bottom));
+            padding-bottom: env(safe-area-inset-bottom);
+            border-top: 1px solid var(--border-subtle);
+            background: var(--bg-root);
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            align-items: center;
+            justify-items: center;
+            flex-shrink: 0;
+            z-index: 20;
+        }
+
+        .tab-item {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 48px;
+            height: 32px;
+            border-radius: 16px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .tab-item.active {
+            background: var(--lime-dim-bg);
+            color: var(--lime);
+        }
+
+        .tab-item svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* ---------------- МОДАЛКА "ПОДРОБНЕЕ" (МАКЕТ 9) ---------------- */
+        .details-modal-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(8, 9, 11, 0.72);
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px 16px calc(74px + env(safe-area-inset-bottom));
+        }
+        .details-modal-overlay.active {
+            display: flex;
+        }
+
+        .details-modal-card {
+            width: 100%;
+            background: var(--bg-modal);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: var(--radius-xl);
+            padding: 22px 18px 20px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+        }
+
+        .details-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .details-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .btn-close-details {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .details-date {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 22px;
+        }
+
+        .details-big-amount {
+            font-size: 46px;
+            font-weight: 700;
+            color: var(--text-primary);
+            text-align: center;
+            letter-spacing: -1px;
+            line-height: 1.1;
+            margin-bottom: 8px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .details-sub-caption {
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-align: center;
+            line-height: 1.4;
+            margin-bottom: 22px;
+        }
+
+        .stats-grid-6 {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .stat-cell {
+            background: #2A2D34;
+            border-radius: 14px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .stat-cell-val {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-cell-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+            html, body {
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            background-color: var(--bg-root, var(--bg-screen, #121417));
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            overscroll-behavior: none;
+        }
+
+        .mobile-container {
+            width: 100%;
+            max-width: 414px;
+            height: 100%;
+            height: 100dvh;
+            max-height: none !important;
+            margin: 0 auto;
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+        }
+    </style>
+    <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<div class="mobile-container">
+
+    <div class="history-scroll">
+        <h1 class="page-title">История поездок</h1>
+
+        <!-- Карточка "Моя копилка" -->
+        <div class="piggy-bank-card">
+            <div class="piggy-top-row">
+                <span class="piggy-title">Моя копилка</span>
+                <svg class="wallet-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 12V8H6a2 2 0 0 1-2-2c0-1.1.9-2 2-2h12v4"/>
+                    <path d="M4 6v12c0 1.1.9 2 2 2h14v-4"/>
+                    <path d="M18 12a2 2 0 0 0-2 2c0 1.1.9 2 2 2h4v-4h-4z"/>
+                </svg>
+            </div>
+            <div class="piggy-total-val" id="hist-total-savings">+0.00 ₽</div>
+            <div class="piggy-trips-count" id="hist-trips-count">0 поездок</div>
+        </div>
+
+        <section class="progress-card" id="history-progress"><h2>Динамика прогресса</h2><div class="progress-controls"><button data-days="7" aria-pressed="true" onclick="AutoXAKProgress.refresh('history-progress',7)">7 дней</button><button data-days="30" aria-pressed="false" onclick="AutoXAKProgress.refresh('history-progress',30)">30 дней</button></div>
+            <div class="progress-values" style="display:none"><span class="progress-value"><span class="progress-number">—</span> <small>/ 100</small></span> <span class="progress-delta"></span></div>
+            <p class="progress-empty">Недостаточно данных. Совершите поездку, чтобы увидеть прогресс.</p>
+            <p class="progress-caption">Среднее за последние 7 дней</p><svg class="progress-chart" viewBox="0 0 310 150" role="img" aria-label="Динамика индекса плавности" style="display:none"></svg></section>
+
+        <div class="list-section-label">Расчетная экономия по поездкам</div>
+
+        <p id="pending-status" class="status-message" role="status"></p>
+        <div class="trips-list" id="hist-trips-list">
+            <div class="empty-history">Недостаточно данных</div>
+        </div>
+    </div>
+
+    <!-- Модальное окно "Подробнее" (Макет 9) -->
+    <div class="details-modal-overlay" id="details-modal" onclick="handleBackdropClick(event)">
+        <div class="details-modal-card" role="dialog" aria-modal="true" aria-label="Подробнее о поездке">
+            <div class="details-header">
+                <span class="details-title">Подробнее</span>
+                <button class="btn-close-details" onclick="closeDetailsModal()" aria-label="Закрыть">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="details-date" id="det-date">17 октября, 12:30</div>
+
+            <div class="details-big-amount" id="det-savings">+0.00 ₽</div>
+            <div class="details-sub-caption">
+                Сэкономлено на топливе<br>относительно лихача
+            </div>
+
+            <div class="stats-grid-6">
+                <div class="stat-cell">
+                    <span class="stat-cell-val" id="det-starts">0</span>
+                    <span class="stat-cell-label">Резкие старты</span>
+                </div>
+                <div class="stat-cell">
+                    <span class="stat-cell-val" id="det-brakes">0</span>
+                    <span class="stat-cell-label">Резкие торможения</span>
+                </div>
+                <div class="stat-cell">
+                    <span class="stat-cell-val" id="det-idle">0 мин</span>
+                    <span class="stat-cell-label">Время в пробках</span>
+                </div>
+                <div class="stat-cell">
+                    <span class="stat-cell-val" id="det-bumps">0</span>
+                    <span class="stat-cell-label">Неровности</span>
+                </div>
+                <div class="stat-cell">
+                    <span class="stat-cell-val" id="det-distance">0 км</span>
+                    <span class="stat-cell-label">Дистанция</span>
+                </div>
+                <div class="stat-cell">
+                    <span class="stat-cell-val" id="det-duration">0 ч 00 мин</span>
+                    <span class="stat-cell-label">Время поездки</span>
+                </div>
+            </div>
+            <div class="smoothness-bar"><span>Индекс плавности</span><span id="det-smooth">— / 100</span></div>
+        </div>
+    </div>
+
+    <!-- Нижняя панель навигации -->
+    <nav class="bottom-tab-bar" id="bottom-tab-bar">
+        <a href="/history" class="tab-item active" aria-label="История поездок">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+                <path d="M12 7v5l4 2"/>
+            </svg>
+        </a>
+        <a href="/" class="tab-item" aria-label="Главный экран">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1V9.5z"/>
+            </svg>
+        </a>
+        <a href="/setup" class="tab-item" aria-label="Мой автомобиль">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/>
+                <circle cx="6.5" cy="16.5" r="2.5"/>
+                <circle cx="16.5" cy="16.5" r="2.5"/>
+            </svg>
+        </a>
+    </nav>
+
+</div>
+
+<script>
+    let userId = '';
+    let loadedTrips = [];
+
+    function pluralizeTrips(count) {
+        const mod10 = count % 10;
+        const mod100 = count % 100;
+        if (mod10 === 1 && mod100 !== 11) return `${count} поездка`;
+        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return `${count} поездки`;
+        return `${count} поездок`;
+    }
+
+    function formatRuDateTime(isoString) {
+        const d = new Date(isoString);
+        if (isNaN(d.getTime())) return 'Сегодня';
+        const datePart = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+        const timePart = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        return `${datePart}, ${timePart}`;
+    }
+
+    function formatDurationHoursMins(totalSec) {
+        const sec = Math.max(0, Number(totalSec) || 0);
+        const hrs = Math.floor(sec / 3600);
+        const mins = Math.floor((sec % 3600) / 60);
+        return `${hrs} ч ${String(mins).padStart(2, '0')} мин`;
+    }
+
+    function getLocalDetailsMap() {
+        try {
+            return JSON.parse(localStorage.getItem('autoXAK_trip_details_map') || '{}');
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function getLocalOfflineTrips() {
+        try {
+            return JSON.parse(localStorage.getItem('autoXAK_offline_trips') || '[]').filter(trip => trip.user_id === userId);
+        } catch (e) {
+            return [];
+        }
+    }
+
+    let historyRefresh = null;
+    function fetchHistory() {
+        if (!historyRefresh) historyRefresh=loadHistory().finally(()=>{historyRefresh=null;});
+        return historyRefresh;
+    }
+    async function loadHistory() {
+        const session = await AutoXAKSession.ensureAuthenticated();
+        userId = session.userId;
+        const owner = userId;
+        try {
+            await AutoXAKOfflineStore.recoverInterruptedTrips();
+            await AutoXAKOfflineStore.syncPendingTrips();
+        } catch (_) {}
+        if (AutoXAKSession.getUserId() !== owner) return;
+        const localDetails = getLocalDetailsMap();
+        const offlineList = getLocalOfflineTrips();
+        // IndexedDB is authoritative even if localStorage caching was unavailable.
+        try {
+            for (const trip of await AutoXAKOfflineStore.getPendingTrips()) {
+                if (offlineList.some(item=>item.session_id===trip.session_id)) continue;
+                const raw = trip.raw_recording;
+                offlineList.push({...localDetails[trip.session_id], user_id:owner, session_id:trip.session_id,
+                    created_at:new Date(raw?.started_at_ms ?? trip.created_at).toISOString(),
+                    duration_seconds:raw ? (raw.ended_at_ms-raw.started_at_ms)/1000 : 0,
+                    total_savings_rub:null, capture_quality:{style_metrics_available:false}});
+            }
+        } catch (_) {}
+
+        let serverTrips = [], serverTotalRub = 0, serverTotalTrips = 0, complete = false;
+        const end = new Date(Date.now()+300000).toISOString();
+        try {
+            for (let offset=0; ; offset+=200) {
+                const params = new URLSearchParams({all_time:'true', limit:'200', offset:String(offset), end_date:end});
+                const {response, data} = await AutoXAKSession.fetchJSON(`/api/v1/users/${encodeURIComponent(owner)}/analytics/period?${params}`,
+                    {headers:AutoXAKSession.getAuthHeaders()});
+                if (!response.ok) break;
+                const batch = Array.isArray(data.trips) ? data.trips : [];
+                serverTrips.push(...batch);
+                serverTotalRub = Number(data.summary?.total_savings_rub) || 0;
+                serverTotalTrips = Number(data.summary?.total_trips) || 0;
+                if (batch.length<200 || serverTrips.length>=serverTotalTrips) {complete=true; break;}
+            }
+        } catch (_) {}
+        if (AutoXAKSession.getUserId() !== owner) return;
+
+        let archive = [];
+        try {archive=JSON.parse(localStorage.getItem('autoXAK_local_history') || '[]').filter(trip=>trip.user_id===owner);} catch (_) {}
+        const seenIds = new Set(), merged = [];
+        // Responses from the server supersede every provisional local value.
+        for (const trip of [...serverTrips,...archive]) {
+            const sid=trip.session_id || trip.id;
+            if (!sid || seenIds.has(sid)) continue;
+            seenIds.add(sid);
+            merged.push({...localDetails[sid],...trip,user_id:owner});
+        }
+        merged.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+        loadedTrips = merged;
+        if (complete) {
+            try {localStorage.setItem('autoXAK_local_history',JSON.stringify(merged));} catch (_) {}
+        }
+        const pendingOnly=offlineList.filter(trip=>!serverTrips.some(saved=>saved.session_id===trip.session_id));
+        const totalRub=complete ? serverTotalRub : merged.reduce((sum,trip)=>sum+(Number(trip.total_savings_rub)||0),0);
+        document.getElementById('hist-total-savings').innerText = `+${totalRub.toFixed(2)} ₽`;
+        document.getElementById('hist-trips-count').innerText = pluralizeTrips(complete ? Math.max(merged.length,serverTotalTrips) : merged.length);
+        document.getElementById("pending-status").textContent=pendingOnly.length?`Ожидают синхронизации: ${pendingOnly.length}`:"";
+        renderTripsList(merged);
+        AutoXAKProgress.refresh("history-progress", Number(document.querySelector("[data-days][aria-pressed=true]")?.dataset.days)||7);
+    }
+
+    function renderTripsList(trips) {
+        const container = document.getElementById('hist-trips-list');
+        if (!trips || trips.length === 0) {
+            container.innerHTML = `<div class="empty-history">Пока нет сохраненных поездок<a href="/">Начать поездку</a></div>`;
+            return;
+        }
+
+        container.innerHTML = trips.map((t, idx) => {
+            const rub = Number.isFinite(t.total_savings_rub) ? t.total_savings_rub.toFixed(2) : null;
+            const dateStr = formatRuDateTime(t.created_at);
+            return `
+                <div class="trip-row-card">
+                    <div class="trip-row-left">
+                        <span class="trip-row-amount">${rub===null?'—':`${Number(rub)>=0?'+':''}${rub} ₽`}</span>
+                        <span class="trip-row-date">${dateStr}</span>
+                    </div>
+                    <button class="btn-trip-details" onclick="openDetailsModal(${idx})">Подробнее</button>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function openDetailsModal(index) {
+        const t = loadedTrips[index];
+        if (!t) return;
+
+        const rub = Number.isFinite(t.total_savings_rub) ? t.total_savings_rub.toFixed(2) : null;
+        const durSec = Number(t.duration_seconds) || 0;
+        const idleMin = t.idle_minutes !== undefined
+            ? t.idle_minutes
+            : Math.round(((Number(t.idle_ratio) || 0) * durSec) / 60);
+        const distance = Math.max(0,Number(t.distance_km)||0);
+        const distLabel = distance>0 && distance<1 ? `${Math.round(distance*1000)} м` : `${distance.toFixed(1).replace(/\.0$/,'')} км`;
+
+        document.getElementById('det-date').innerText = formatRuDateTime(t.created_at);
+        document.getElementById('det-savings').innerText = rub===null?'—':`${Number(rub)>=0?'+':''}${rub} ₽`;
+        document.querySelector('#details-modal .details-sub-caption').innerText = rub===null?'Данные поездки сохранены':'Сохранённая оценка поездки';
+        document.getElementById('det-starts').innerText = t.hard_accel_count===null?'—':String(t.hard_accel_count ?? 0);
+        document.getElementById('det-brakes').innerText = t.hard_brake_count===null?'—':String(t.hard_brake_count ?? 0);
+        document.getElementById('det-idle').innerText = `${idleMin} мин`;
+        document.getElementById('det-idle').title='Время при скорости менее 1 м/с; остановку в пробке нельзя отличить от парковки только по датчикам.';
+        document.getElementById('det-bumps').innerText = String(t.bumps_count ?? t.z_veto_count ?? 0);
+        document.getElementById('det-distance').innerText = distLabel;
+        document.getElementById('det-duration').innerText = formatDurationHoursMins(durSec);
+        if (t.capture_quality && !t.capture_quality.style_metrics_available) {
+            for (const id of ['det-starts','det-brakes','det-idle','det-bumps']) document.getElementById(id).innerText = '—';
+        }
+
+        document.getElementById('det-smooth').textContent=Number.isFinite(t.smooth_score)?`${t.smooth_score}/100`:'— / 100';
+        document.getElementById('details-modal').classList.add('active');
+    }
+
+    function closeDetailsModal() {
+        document.getElementById('details-modal').classList.remove('active');
+    }
+
+    function handleBackdropClick(e) {
+        // Details are dismissed with the explicit close button (PRODUKT-0008).
+    }
+
+    window.addEventListener('online', () => {fetchHistory().catch(error=>console.warn('History refresh:',error));});
+    window.addEventListener('DOMContentLoaded', ()=>fetchHistory().catch(()=>{}));
+</script>
+</body>
+</html>

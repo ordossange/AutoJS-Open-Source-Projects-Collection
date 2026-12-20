@@ -1,0 +1,108 @@
+{
+  "$name": "日本語",
+  "text_current": "現在",
+  "text_synopsis": "AutoJs6 のスクリプトと MCP に独自のツールを追加するサードパーティー製プラグインのサンプル (Kotlin 版と Java 版)",
+  "h3_languages": "言語",
+  "p_languages": "この README は以下の言語で提供されています",
+  "h3_introduction": "はじめに",
+  "p_intro_what": "プラグインツール契約 v1 以降, Android アプリは [AutoJs6]({{ autojs6_url }}) に一切手を加えずにツールを追加できます: プラグインはツールカタログで各ツール (名前, 説明, パラメーター, リスクレベル) を記述し, AutoJs6 はツールを一覧表示し, すべての呼び出しを検証して転送します. スクリプトは `plugins.tools` から, AI クライアントは [MCP Server]({{ mcp_server_url }}) からツールを呼び出します. このリポジトリはそのようなプラグインの完全に動作するサンプルであり, 独自のプラグインを作成するためのガイドでもあります.",
+  "p_intro_modules": "同じ 3 つのツールを持つ 2 つのモジュールを含みます: `ktsample` は Kotlin で, `javasample` は Java で書かれています. どちらも契約ライブラリのオプションの基底クラス `PluginToolProviderService` をベースにしており, Maven Central と Google の公開ライブラリのみを使用します.",
+  "p_intro_signing": "APK は AutoJs6 公式プラグインの証明書ではなく, 独自の鍵で署名されています. そのため AutoJs6 はこれらを他のサードパーティー製プラグインと同様に扱います: プラグインセンターに表示され, そこで許可するまで使用されず, そのツールは有効にするまで MCP でオフのままです. このサンプルはこの一連の流れを示します.",
+  "h3_requirements": "要件",
+  "requirements": [
+    "AutoJs6 6.8.0 以降 (プラグインツール契約 v1, およびツールのみを提供するプラグインのプラグインセンターでの検出)",
+    "Android 7.0 (API 24) 以降",
+    "ビルド: JDK 17 以降, Android Gradle Plugin 9.x, compileSdk 36 以降; Kotlin コードには Kotlin 2.1 以降"
+  ],
+  "h3_tools": "ツール",
+  "th_tool": "ツール",
+  "th_risk": "リスク",
+  "th_does": "機能",
+  "tool_hash_does": "ファイルの MD5, SHA-1, SHA-256 ダイジェストを計算します (ファイルパラメーター, コピーせずにディスクリプター経由で読み取り)",
+  "tool_thumbnail_does": "画像ファイルまたは現在の画面を縮小し, PNG ファイルとして書き出します (画像パラメーターとファイル出力)",
+  "tool_split_does": "テキストファイルを N 行ずつのパートに分割してディレクトリに書き出し, 既存のパートはスキップします (ディレクトリ出力)",
+  "p_tool_names": "AutoJs6 はツールを `<short name>_<tool>` と命名します: Kotlin モジュールは `ktsample_hash`, `ktsample_thumbnail`, `ktsample_split` を提供し, Java モジュールは同じツールを `javasample_` で始まる名前で提供します. MCP クライアントからは `mcp__autojs6__ktsample_hash` のように見えます.",
+  "h3_quick_start": "クイックスタート",
+  "quick_steps": [
+    "[Auto.js SDK Plugins Garage]({{ garage_url }}) から `ktsample` または `javasample` (または両方) をインストールするか, APK を自分でビルドします (下記参照).",
+    "AutoJs6 > プラグインセンターを開き, プラグインを有効にして許可します. それまで AutoJs6 はサードパーティー製プラグインにバインドしません.",
+    "スクリプトから, または MCP Server 経由で AI クライアントからツールを呼び出します."
+  ],
+  "p_script_example": "スクリプトでは (パスはスクリプトの作業ディレクトリからの相対パス):",
+  "code_comment_list": "Kotlin モジュールのツール",
+  "code_comment_hash": "読み取り専用ツール: result はツールの JSON オブジェクト",
+  "code_comment_thumbnail": "画像パラメーター ('screen' またはパス) と, 指定したパスに書き出されるファイル出力",
+  "code_comment_split": "ディレクトリ出力: パートはディレクトリに書き出される; overwrite: true を渡さない限り既存のパートはそのまま",
+  "code_comment_providers": "ツールが見つからない? プロバイダー一覧で理由がわかる (無効, 未許可, カタログ拒否...)",
+  "p_mcp": "MCP Server では, サードパーティー製プラグインのツールは設定で有効にするまでオフです. その説明文が作者の書いたとおりに AI モデルに渡るためです. `readonly` ツールはプラグインのスイッチに従います; `write` ツールはデフォルトでオフの 2 つ目のスイッチで守られています.",
+  "h3_guide": "独自のツールプラグインを作成する",
+  "p_guide_intro": "以下の手順は Kotlin モジュールに沿っています; Java モジュールは同じことを Java で行います. 完全なルールは [プロトコル文書]({{ protocol_url }}) にあります.",
+  "h4_dependency": "1. 契約ライブラリを追加する",
+  "p_dependency": "このライブラリには Binder 契約, 定数, `PluginToolProviderService` が含まれます. `autojs6-common-plugin-api` (`PluginInfo` 用) と Kotlin 標準ライブラリも一緒に導入され, `minSdk` 24 と `compileSdk` 36 以降が必要です.",
+  "p_dependency_staging": "ライブラリは AutoJs6 のソースからローカルリポジトリに公開し, Gradle プロパティ `autojs6.pluginApiRepo` でそこを指定して使うこともできます ([契約ライブラリの公開]({{ maven_doc_url }}) を参照); このリポジトリは `settings.gradle.kts` ですでにこのプロパティを読み取っています.",
+  "h4_manifest": "2. プロバイダーサービスをエクスポートする",
+  "p_manifest": "アクション `org.autojs.plugin.TOOL_PROVIDER` 用のエクスポートされたサービスを 1 つ用意し, AutoJs6 だけがバインドできるようパーミッション `org.autojs.permission.PLUGIN` で保護します. ほかに必要なものはありません: AutoJs6 はツールのみを提供するプラグインをプラグインセンターに表示し, 名前とバージョンは `createPluginInfo` から, 説明は文字列リソース `plugin_description` があればそこから取得します.",
+  "p_wake": "任意ですが推奨: ColorOS などの一部のシステムは, 一度も起動していないアプリへのバインドを拒否します. アクション `org.autojs.plugin.action.WAKE` 用の非表示のアクティビティを追加すると (このリポジトリの `WakeActivity` とマニフェストを参照), AutoJs6 がそれを一度起動してプラグインを起こします.",
+  "h4_catalog": "3. ツールをカタログに記述する",
+  "p_catalog": "カタログは JSON ドキュメントです; このサンプルでは `src/main/assets/catalog.json` に置いています. 抜粋:",
+  "catalog_rules": [
+    "`shortName`: 英字で始まる 2 から 16 文字の英小文字と数字で, すべてのプラグインの中で一意です. 同じ信頼レベルの 2 つのプラグインが同じ名前を主張すると両方とも拒否されるため, 独自の名前を選んでください.",
+    "`name`: `_` でつないだ小文字の単語; `<shortName>_<name>` は最大 50 文字. `description` は英語で書き, 書いたとおりに AI モデルに渡ります.",
+    "`inputSchema`: 小さなサブセットに収まる閉じた JSON Schema オブジェクト (`additionalProperties: false`): `type`, `description`, `default`, `enum`, `properties`, `required`, `minLength` / `maxLength`, `minimum` / `maximum`, `items`, `minItems` / `maxItems`, `oneOf`. 未知のキーワードがあるとツールは無効になります. AutoJs6 はコードが実行される前に, すべての呼び出しをスキーマで検証し, デフォルト値を補完します.",
+    "トップレベルの文字列に `x-autojs6-type` を付けると, `image` (`'screen'` またはパス), `file` または `directory` になります: AutoJs6 がパスを検査してファイルを開き, 文字列の代わりにディスクリプターを渡します.",
+    "`outputSchema` (任意) は結果オブジェクトを記述します; `risk` は `readonly`, `write`, `destructive`, `network` のいずれかです; `timeoutMs` (デフォルト 30000, 最大 300000) と `maxConcurrency` (デフォルト 1, 最大 4) は任意です.",
+    "`outputs` はバイナリ出力を宣言します: ファイルは `{name, mimeType}`, ディレクトリは `{name, kind: 'directory'}`. 出力先は呼び出し側が決めます."
+  ],
+  "h4_provider": "4. プロバイダーを実装する",
+  "p_provider": "`PluginToolProviderService` を継承します: このクラスは AutoJs6 からの Binder 呼び出しに応答し, 契約バージョンを確認し, カタログにないツールを拒否し, すべての呼び出しをワーカースレッドで実行し, キャンセルを転送し, 制限を適用し, すべてのディスクリプターを閉じ, 各呼び出しをちょうど 1 回だけ報告します. 書くのは 3 つのメソッドです:",
+  "p_provider_java": "Java では同じクラスが `PluginToolProviderService` を継承し, 同じ 3 つのメソッドをオーバーライドします; 契約ライブラリのすべてのヘルパーには Java 向けの static 形式または getter 形式があります (`javasample` モジュールを参照).",
+  "h4_io": "5. 入力, 出力, キャンセル",
+  "io_rules": [
+    "`call.arguments` は通常の引数の JSON オブジェクトです. 画像, ファイル, ディレクトリのパラメーターはここに含まれません: `call.requireInput(name)` / `call.input(name)` (1 ファイル) または `call.inputsOf(name)` (ディレクトリ内のファイル) で取得し, `openStream()` または `readBytes(maxBytes)` で読み取ります.",
+    "`PluginToolResult(json)` を返します. 必要に応じて `.withText(summary)` や, ファイル出力用の `.withOutput(name, mimeType, file | bytes | descriptor)` を付けます. 誰も求めていない処理を省くため, 先に `call.wantsOutput(name)` を確認してください.",
+    "ディレクトリ出力では, `call.directoryOutput(name)` が `createDirectory(path)` と `openFile(path)` を提供します. ファイルが存在し, 呼び出し側が上書きを許可していない場合, `openFile` は null を返します: そのファイルはスキップして続行してください (`existing` にそれらのパスが列挙されます). AutoJs6 は呼び出しが成功した場合にのみファイルを所定の場所に移動します.",
+    "時間のかかる処理では, ときどき `call.isCancelled` を確認するか `call.throwIfCancelled()` を呼び出します. キャンセルはワーカースレッドにも割り込みをかけ, `call.onCancel { ... }` でブロッキング処理を止めることができます."
+  ],
+  "h4_errors": "6. エラー",
+  "error_rules": [
+    "`PluginToolErrorCodes` のコードを指定して `PluginToolException(code, message)` をスローします. 例えばモデルがない間は `NOT_READY`, 壊れた画像には `INPUT_UNREADABLE` を使います. メッセージは英語で書き, 呼び出し側に渡ります.",
+    "`IllegalArgumentException` (Kotlin の `require` によるものなど) は `INVALID_ARGUMENTS`, その他の例外は `FAILED`, キャンセル後のすべては `CANCELLED` として報告されます."
+  ],
+  "h4_trust": "7. 信頼とスイッチ",
+  "trust_rules": [
+    "AutoJs6 の作者が署名したプラグインは OFFICIAL です; 他の作者のプラグインは, ユーザーがプラグインセンターで許可すると USER_GRANTED になります.",
+    "スクリプトは, 有効かつ許可されたプラグインのすべてのツールを呼び出せます.",
+    "MCP Server は, ユーザーが有効にするまで USER_GRANTED プラグインのツールをオフにしておきます; リスクが `write`, `destructive`, `network` のツールには 2 つ目のスイッチが必要です. 実態に即したリスクを宣言してください: それによってどのスイッチがツールを守るかが決まります."
+  ],
+  "h4_limits": "8. 制限",
+  "limits": [
+    "カタログ: UTF-8 で最大 256 KiB, 64 ツール",
+    "引数: 64 KiB; 結果の JSON とテキストの合計: UTF-8 で 512 KiB, かつ UTF-16 で 192 Ki 単位まで",
+    "画像入力とファイル出力: 各 8 MiB; ファイル入力: 各 512 MiB; ディレクトリパラメーターごとに最大 16 ファイル",
+    "ディレクトリ出力: 最大 100000 ファイル, パスは最大 4096 バイト (セグメントごとに 255)",
+    "時間: ツールの `timeoutMs`, 最大 300000 ms"
+  ],
+  "h4_testing": "9. テスト",
+  "testing_rules": [
+    "可能な限り各ツールのロジックを Android クラスに依存させず, JVM 上でテストしてください (両モジュールの `ToolLogicTest` を参照).",
+    "端末上では, `plugins.tools.providers()` が各プロバイダーの状態と, AutoJs6 がカタログやツールを拒否した理由を示します; `plugins.tools.list()` は利用可能なものを示します."
+  ],
+  "h3_build": "このリポジトリのビルド",
+  "p_build": "2 番目のコマンドは, Maven Central の代わりにローカルリポジトリの契約ライブラリを使用します:",
+  "p_build_sign": "`sign.properties` がない場合, リリース APK は未署名のままです. `sign.properties.example` を `sign.properties` (git では無視されます) にコピーし, リポジトリ外にある自分のキーストアを指定してパスワードを入力してください.",
+  "h3_changelog": "変更履歴",
+  "label_feature": "新機能",
+  "label_fix": "修正",
+  "label_improvement": "改善",
+  "label_dependency": "依存関係",
+  "h3_links": "リンク",
+  "links": [
+    "[AutoJs6]({{ autojs6_url }})",
+    "[プラグインツールプロトコル v1]({{ protocol_url }}) (英語)",
+    "[契約ライブラリの Maven Central への公開]({{ maven_doc_url }}) (英語)",
+    "[AutoJs6 MCP Server]({{ mcp_server_url }})",
+    "[Auto.js SDK Plugins Garage]({{ garage_url }})"
+  ],
+  "h3_license": "ライセンス",
+  "p_license": "このサンプルは [MIT ライセンス]({{ license_url }}) で公開されています: どの部分でも自分のプラグインにコピーして構いません."
+}

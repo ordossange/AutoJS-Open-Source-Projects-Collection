@@ -1,0 +1,171 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Run gate-config guard
+        id: gate_guard
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          bash scripts/gate-guard_test.sh
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$PR_BASE" ]; then
+            bash scripts/gate-guard.sh --base "$PR_BASE"
+          elif [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            bash scripts/gate-guard.sh --base "$PUSH_BEFORE"
+          else
+            bash scripts/gate-guard.sh --base HEAD^
+          fi
+
+      - name: Run checks, race tests, design-docs drift, and cross-compile
+        id: check
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p build
+          {
+            status=0
+            if node --test scripts/gen-design-docs.test.mjs; then echo "PASS design-docs tests"; else echo "FAIL design-docs tests"; status=1; fi
+            if node scripts/gen-design-docs.mjs --check; then echo "PASS design-docs drift"; else echo "FAIL design-docs drift"; status=1; fi
+            if [ -z "$(gofmt -l .)" ]; then echo "PASS gofmt"; else echo "FAIL gofmt"; status=1; fi
+            if go vet ./...; then echo "PASS go vet"; else echo "FAIL go vet"; status=1; fi
+            if go test -race -cover -count=1 ./...; then echo "PASS tests"; else echo "FAIL tests"; status=1; fi
+            if CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o build/mill ./cmd/mill; then echo "PASS build"; else echo "FAIL build"; status=1; fi
+            [ "$status" -eq 0 ] && echo "verdict: GREEN" || echo "verdict: RED"
+            exit "$status"
+          } 2>&1 | tee build/ci-check.out
+
+      - name: Publish verification-report PR artifact
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.head_ref }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GATE_GUARD_OUTCOME: ${{ steps.gate_guard.outcome }}
+          CHECK_OUTCOME: ${{ steps.check.outcome }}
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          VERDICT="GREEN"
+          if [ "$GATE_GUARD_OUTCOME" != "success" ] || [ "$CHECK_OUTCOME" != "success" ]; then
+            VERDICT="RED"
+          fi
+
+          step_status() {
+            local label="$1"
+            if [ -f build/ci-check.out ] && grep -qx "PASS ${label}" build/ci-check.out; then
+              echo "PASS"
+            elif [ -f build/ci-check.out ] && grep -qx "FAIL ${label}" build/ci-check.out; then
+              echo "FAIL"
+            else
+              echo "SKIP"
+            fi
+          }
+
+          GATE_STATUS="PASS"
+          [ "$GATE_GUARD_OUTCOME" != "success" ] && GATE_STATUS="FAIL"
+
+          {
+            echo "# Verification Report"
+            echo ""
+            echo "- **Verdict:** \`${VERDICT}\`"
+            echo "- **Commit:** \`${HEAD_SHA}\` (\`${HEAD_REF}\`)"
+            echo "- **Workflow Run:** [GitHub Actions](${RUN_URL})"
+            echo ""
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| \`gate-guard\` | \`${GATE_STATUS}\` |"
+            echo "| \`design-docs tests\` | \`$(step_status "design-docs tests")\` |"
+            echo "| \`design-docs drift\` | \`$(step_status "design-docs drift")\` |"
+            echo "| \`gofmt\` | \`$(step_status "gofmt")\` |"
+            echo "| \`go vet\` | \`$(step_status "go vet")\` |"
+            echo "| \`go test -race -cover\` | \`$(step_status "tests")\` |"
+            echo "| \`linux/amd64 build\` | \`$(step_status "build")\` |"
+            if [ "$VERDICT" != "GREEN" ] && [ -f build/ci-check.out ]; then
+              echo ""
+              echo "## Failure Tail"
+              echo ""
+              echo '```text'
+              tail -n 40 build/ci-check.out
+              echo '```'
+            fi
+          } > build/verification-report.md
+
+          if ! gh extension list | grep -q 'github/gh-pr-artifact'; then
+            gh extension install github/gh-pr-artifact
+          fi
+          gh pr-artifact publish "$PR_NUMBER" \
+            --repo "$REPO" \
+            --name verification-report \
+            --commit "$HEAD_SHA" \
+            --body-file build/verification-report.md
+
+      # Check whether Tailscale + mill ingest secrets are configured (secrets.* is disallowed in step if:).
+      - name: Check advisory mill ingest config
+        id: mill_env
+        if: always()
+        env:
+          TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+          MILL_URL: ${{ secrets.MILL_URL }}
+          MILL_API_TOKEN: ${{ secrets.MILL_API_TOKEN }}
+        run: |
+          if [ -n "$TS_OAUTH_CLIENT_ID" ] && [ -n "$TS_OAUTH_SECRET" ] && [ -n "$MILL_URL" ] && [ -n "$MILL_API_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Optional advisory telemetry ingest into self-hosted mill over Tailscale.
+      # Skipped automatically on forks or when Tailscale/mill secrets are unset.
+      - name: Connect Tailscale (ephemeral CI node)
+        if: always() && steps.mill_env.outputs.enabled == 'true'
+        continue-on-error: true
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Advisory ingest to mill
+        if: always() && steps.mill_env.outputs.enabled == 'true'
+        continue-on-error: true
+        env:
+          MILL_URL: ${{ secrets.MILL_URL }}
+          MILL_API_TOKEN: ${{ secrets.MILL_API_TOKEN }}
+        run: |
+          BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          if [ -x ./build/mill ] && [ -f build/ci-check.out ]; then
+            ./build/mill ingest \
+              --source check \
+              --branch "$BRANCH" \
+              --harness github-actions \
+              --phase ci \
+              --file build/ci-check.out || true
+          fi

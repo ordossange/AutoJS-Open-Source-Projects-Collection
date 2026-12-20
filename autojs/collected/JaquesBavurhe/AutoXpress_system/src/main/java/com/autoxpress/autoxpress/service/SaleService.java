@@ -1,0 +1,152 @@
+package com.autoxpress.autoxpress.service;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.sql.Date;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Service
+public class SaleService {
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    // Save the customer, sale, and items together.
+    @Transactional
+    public int createSale(int customerId,
+                          int userId, String paymentType, LocalDate dueDate,
+                          List<Integer> batchIds, List<Integer> quantities) {
+
+        // Validate the sale details.
+        if (batchIds == null || quantities == null
+                || batchIds.isEmpty() || batchIds.size() != quantities.size()) {
+            throw new IllegalArgumentException("Add at least one item to the sale.");
+        }
+        boolean deferred = "Deferred".equals(paymentType);
+        if (!deferred && !"Cash".equals(paymentType)) {
+            throw new IllegalArgumentException("Choose Cash or Deferred.");
+        }
+
+        if (customerId <= 0) {
+            if (deferred) {
+                throw new IllegalArgumentException("Walk-in customers can only buy products with cash.");
+            }
+        } else {
+            List<Map<String, Object>> customers = jdbc.queryForList(
+                    "SELECT customer_id, name, customer_type, " +
+                            "CASE WHEN LOWER(TRIM(name)) IN ('walk-in', 'walk in', 'walk-in customer', 'walk in customer') " +
+                            "THEN TRUE ELSE FALSE END AS walk_in " +
+                            "FROM customer WHERE customer_id = ?", customerId);
+            if (customers.isEmpty()) {
+                throw new IllegalArgumentException("Choose a registered customer.");
+            }
+            Map<String, Object> customer = customers.get(0);
+            boolean walkIn = Boolean.TRUE.equals(customer.get("walk_in"));
+            if (walkIn && deferred) {
+                throw new IllegalArgumentException("Walk-in customers can only buy products with cash.");
+            }
+        }
+
+        Date due = null;
+        if (deferred) {
+            if (dueDate == null || dueDate.isBefore(LocalDate.now())) {
+                throw new IllegalArgumentException("Choose a due date that is today or later.");
+            }
+            due = Date.valueOf(dueDate);
+        }
+
+        // Create the sale record.
+        SimpleJdbcInsert insert = new SimpleJdbcInsert(jdbc)
+                .withTableName("sale")
+                .usingColumns("customer_id", "user_id", "payment_type", "total_amount", "due_date")
+                .usingGeneratedKeyColumns("sale_id");
+
+        Map<String, Object> row = new HashMap<>();
+        row.put("customer_id", customerId);
+        row.put("user_id", userId);
+        row.put("payment_type", paymentType);
+        row.put("total_amount", BigDecimal.ZERO);
+        row.put("due_date", due);
+        int saleId = insert.executeAndReturnKey(row).intValue();
+
+        // Add each item and update stock.
+        BigDecimal total = BigDecimal.ZERO;
+
+        for (int i = 0; i < batchIds.size(); i++) {
+            int batchId = batchIds.get(i);
+            int qty = quantities.get(i);
+
+            if (qty <= 0) {
+                throw new IllegalArgumentException("Quantities must be above zero.");
+            }
+
+            // Use the current price stored for this batch.
+            List<BigDecimal> prices = jdbc.queryForList(
+                    "SELECT resale_price FROM stock_batch WHERE batch_id = ?", BigDecimal.class, batchId);
+            if (prices.isEmpty()) {
+                throw new IllegalArgumentException("An item in the cart no longer exists.");
+            }
+            BigDecimal price = prices.get(0);
+
+            // Update stock only when enough remains.
+            int updated = jdbc.update(
+                    "UPDATE stock_batch SET quantity_remaining = quantity_remaining - ? " +
+                            "WHERE batch_id = ? AND quantity_remaining >= ?",
+                    qty, batchId, qty);
+            if (updated == 0) {
+                throw new IllegalStateException(
+                        "Not enough stock left in one of the batches. Reload the page and try again.");
+            }
+
+            jdbc.update(
+                    "INSERT INTO sale_item (sale_id, batch_id, quantity, unit_price) VALUES (?, ?, ?, ?)",
+                    saleId, batchId, qty, price);
+
+            total = total.add(price.multiply(BigDecimal.valueOf(qty)));
+        }
+
+        // Save the final total.
+        jdbc.update("UPDATE sale SET total_amount = ? WHERE sale_id = ?", total, saleId);
+        return saleId;
+    }
+
+    @Transactional
+    public void recordPayment(int saleId, int userId, BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new IllegalArgumentException("Enter a payment above zero.");
+        }
+        amount = amount.setScale(2, java.math.RoundingMode.HALF_UP);
+
+        // Lock the sale while checking its balance.
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT payment_type, total_amount FROM sale WHERE sale_id = ? FOR UPDATE", saleId);
+        if (rows.isEmpty()) {
+            throw new IllegalArgumentException("That sale does not exist.");
+        }
+        if (!"Deferred".equals(rows.get(0).get("payment_type"))) {
+            throw new IllegalArgumentException("Only deferred sales take payments. Cash sales are already paid.");
+        }
+
+        BigDecimal total = (BigDecimal) rows.get(0).get("total_amount");
+        BigDecimal paid = jdbc.queryForObject(
+                "SELECT COALESCE(SUM(amount), 0) FROM payment WHERE sale_id = ?",
+                BigDecimal.class, saleId);
+        BigDecimal balance = total.subtract(paid);
+
+        if (amount.compareTo(balance) > 0) {
+            throw new IllegalArgumentException(
+                    "That is more than the balance owed (UGX " + String.format("%,.0f", balance) + ").");
+        }
+
+        jdbc.update("INSERT INTO payment (sale_id, user_id, amount) VALUES (?, ?, ?)",
+                saleId, userId, amount);
+    }
+}

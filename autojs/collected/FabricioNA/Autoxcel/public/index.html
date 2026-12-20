@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Visualizador de Planilhas</title>
+  <script>
+    // aplica o tema antes de pintar a página (evita "piscar" em branco no modo escuro)
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('theme'); } catch (e) {}
+      if (t !== 'dark' && t !== 'light') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="ribbonTabs">
+    <button class="rtab active" data-tab="home">Início</button>
+    <button class="rtab" data-tab="fmt">Formatar</button>
+    <button class="rtab" data-tab="data">Dados</button>
+    <button class="rtab" data-tab="gen">Gerador de Dados</button>
+    <div class="undoredo">
+      <button id="btnUndo" title="Desfazer (Ctrl+Z)">↶</button>
+      <button id="btnRedo" title="Refazer (Ctrl+Y)">↷</button>
+    </div>
+    <div id="fileInfo"><span id="fileName">Nenhum arquivo</span><span id="dirty" hidden>●</span></div>
+  </div>
+
+  <header id="toolbar" class="panel" data-panel="home">
+    <div class="group">
+      <button id="btnOpen" title="Abrir arquivo (Ctrl+O)">📂 Abrir</button>
+      <button id="btnSave" title="Salvar sobrescrevendo o arquivo (Ctrl+S)">💾 Salvar</button>
+      <button id="btnSaveAs" title="Salvar como novo arquivo (Ctrl+Shift+S)">📄 Salvar como…</button>
+    </div>
+    <div class="group">
+      <button id="btnCopy" title="Copiar (Ctrl+C)">⧉ Copiar</button>
+      <button id="btnCut" title="Recortar (Ctrl+X)">✂ Recortar</button>
+      <button id="btnPaste" title="Colar (Ctrl+V)">📋 Colar</button>
+      <select id="pasteSpecial" title="Colar especial (depois de copiar)">
+        <option value="">Colar especial…</option>
+        <option value="values">Somente valores</option>
+        <option value="formulas">Somente fórmulas</option>
+        <option value="formats">Somente formatos</option>
+        <option value="transpose">Transpor</option>
+      </select>
+    </div>
+    <div class="group fillgroup" title="Escolha antes de arrastar a alça azul da célula. Ctrl ao arrastar inverte o modo.">
+      <label for="fillMode">Arrastar:</label>
+      <select id="fillMode">
+        <option value="copy">Copiar valores</option>
+        <option value="series">Sequência (1, 2, 3…)</option>
+      </select>
+    </div>
+    <div class="group">
+      <button id="btnAddRow" title="Inserir linha acima da seleção">＋ Linha</button>
+      <button id="btnAddCol" title="Inserir coluna à esquerda da seleção">＋ Coluna</button>
+      <button id="btnDelRow" title="Excluir linhas selecionadas">🗑 Linha</button>
+      <button id="btnDelCol" title="Excluir colunas selecionadas">🗑 Coluna</button>
+    </div>
+    <div class="group grow">
+      <input id="search" type="search" placeholder="Localizar… (Enter = próximo)" />
+    </div>
+  </header>
+
+  <section id="fmtbar" class="panel gbar" data-panel="fmt" hidden>
+    <div class="ggroup">
+      <div class="gbody gstack">
+        <div class="grow2">
+          <select id="fmtFont" title="Fonte">
+            <option value="">Fonte padrão</option>
+            <option>Arial</option><option>Calibri</option><option>Cambria</option><option>Comic Sans MS</option>
+            <option>Consolas</option><option>Courier New</option><option>Georgia</option><option>Impact</option>
+            <option>Segoe UI</option><option>Tahoma</option><option>Times New Roman</option><option>Trebuchet MS</option><option>Verdana</option>
+          </select>
+          <select id="fmtSize" title="Tamanho da fonte (pt)">
+            <option value="">Tam.</option>
+            <option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>14</option>
+            <option>16</option><option>18</option><option>20</option><option>24</option><option>28</option><option>36</option><option>48</option><option>72</option>
+          </select>
+        </div>
+        <div class="grow2">
+          <button id="fmtBold" class="tg" title="Negrito (Ctrl+B)"><b>N</b></button>
+          <button id="fmtItalic" class="tg" title="Itálico (Ctrl+I)"><i>I</i></button>
+          <button id="fmtUnder" class="tg" title="Sublinhado (Ctrl+U)"><u>S</u></button>
+          <button id="fmtStrike" class="tg" title="Tachado"><s>ab</s></button>
+          <label class="colorbtn" title="Cor da fonte"><span class="sw" id="swFont" style="--sw:#000000">A</span><input type="color" id="fmtFontColor" value="#000000" /></label>
+          <label class="colorbtn" title="Cor de preenchimento"><span class="sw bgsw" id="swFill" style="--sw:#ffff00">▮</span><input type="color" id="fmtFillColor" value="#ffff00" /></label>
+          <button id="fmtNoFill" title="Remover o preenchimento">Sem cor</button>
+        </div>
+      </div>
+      <div class="gtitle">Fonte</div>
+    </div>
+    <div class="ggroup">
+      <div class="gbody gstack">
+        <div class="grow2">
+          <button id="fmtLeft" class="tg" title="Alinhar à esquerda">⇤</button>
+          <button id="fmtCenter" class="tg" title="Centralizar">↔</button>
+          <button id="fmtRight" class="tg" title="Alinhar à direita">⇥</button>
+          <button id="fmtWrap" class="tg" title="Quebrar texto automaticamente">↵ Quebrar</button>
+        </div>
+        <div class="grow2">
+          <button id="fmtTop" class="tg" title="Alinhar em cima">⤒</button>
+          <button id="fmtMiddle" class="tg" title="Centralizar verticalmente">↕</button>
+          <button id="fmtBottom" class="tg" title="Alinhar embaixo">⤓</button>
+        </div>
+      </div>
+      <div class="gtitle">Alinhamento</div>
+    </div>
+    <div class="ggroup">
+      <div class="gbody gstack">
+        <div class="grow2">
+          <select id="fmtNumber" title="Formato do número">
+            <option value="">Formato…</option>
+            <option value="General">Geral</option>
+            <option value="0">Número inteiro</option>
+            <option value="0.00">Número (2 decimais)</option>
+            <option value="#,##0.00">Milhares (#,##0.00)</option>
+            <option value="&quot;R$&quot; #,##0.00">Moeda (R$)</option>
+            <option value="0%">Porcentagem</option>
+            <option value="0.00%">Porcentagem (2 decimais)</option>
+            <option value="dd/mm/yyyy">Data (dd/mm/aaaa)</option>
+            <option value="hh:mm:ss">Hora</option>
+            <option value="dd/mm/yyyy hh:mm">Data e hora</option>
+            <option value="@">Texto</option>
+          </select>
+        </div>
+        <div class="grow2">
+          <button id="fmtDecInc" title="Aumentar casas decimais">+,0</button>
+          <button id="fmtDecDec" title="Diminuir casas decimais">−,0</button>
+        </div>
+      </div>
+      <div class="gtitle">Número</div>
+    </div>
+    <div class="ggroup">
+      <div class="gbody gstack">
+        <div class="grow2">
+          <select id="fmtBorder" title="Aplicar bordas à seleção">
+            <option value="">Bordas…</option>
+            <option value="all">Todas as bordas</option>
+            <option value="outer">Borda externa</option>
+            <option value="top">Superior</option>
+            <option value="bottom">Inferior</option>
+            <option value="left">Esquerda</option>
+            <option value="right">Direita</option>
+            <option value="none">Sem bordas</option>
+          </select>
+        </div>
+        <div class="grow2">
+          <select id="fmtBorderStyle" title="Estilo da linha">
+            <option value="thin">Fina</option><option value="medium">Média</option><option value="thick">Grossa</option>
+            <option value="dashed">Tracejada</option><option value="dotted">Pontilhada</option><option value="double">Dupla</option>
+          </select>
+          <label class="colorbtn" title="Cor da borda"><span class="sw" id="swBorder" style="--sw:#000000">▭</span><input type="color" id="fmtBorderColor" value="#000000" /></label>
+        </div>
+      </div>
+      <div class="gtitle">Bordas</div>
+    </div>
+    <div class="ggroup">
+      <div class="gbody gstack">
+        <div class="grow2">
+          <button id="fmtFitCol" title="Ajusta a largura das colunas selecionadas ao conteúdo (ou duplo clique na borda do cabeçalho)">↔ Ajustar largura</button>
+          <button id="fmtFitRow" title="Ajusta a altura das linhas selecionadas ao conteúdo (ou duplo clique na borda do cabeçalho)">↕ Ajustar altura</button>
+        </div>
+        <div class="grow2">
+          <button id="fmtHideRows" title="Ocultar as linhas selecionadas">Ocultar linhas</button>
+          <button id="fmtShowRows" title="Reexibe as linhas ocultas da seleção ou, se não houver, todas as linhas ocultas da planilha">Reexibir linhas</button>
+        </div>
+        <div class="grow2">
+          <button id="fmtHideCols" title="Ocultar as colunas selecionadas">Ocultar colunas</button>
+          <button id="fmtShowCols" title="Reexibe as colunas ocultas da seleção ou, se não houver, todas as colunas ocultas da planilha">Reexibir colunas</button>
+        </div>
+      </div>
+      <div class="gtitle">Linhas e colunas</div>
+    </div>
+    <div class="ggroup">
+      <div class="gbody gstack">
+        <div class="grow2"><button id="fmtClear" title="Remove fonte, cores, bordas, alinhamento e formato numérico da seleção">🧹 Limpar formatação</button></div>
+      </div>
+      <div class="gtitle">Células</div>
+    </div>
+  </section>
+
+  <section id="databar" class="panel gbar" data-panel="data" hidden>
+    <div class="ggroup">
+      <div class="gbody gstack">
+        <div class="grow2">
+          <button id="sortAsc" title="Ordena as linhas pela coluna da célula ativa (A→Z, menor→maior)">↑ A→Z</button>
+          <button id="sortDesc" title="Ordena as linhas pela coluna da célula ativa (Z→A, maior→menor)">↓ Z→A</button>
+        </div>
+        <div class="grow2"><label class="chk"><input type="checkbox" id="sortHeader" checked /> A 1ª linha é cabeçalho</label></div>
+      </div>
+      <div class="gtitle">Ordenar</div>
+    </div>
+    <div class="ggroup">
+      <div class="gbody gstack">
+        <div class="grow2">
+          <button id="btnFilter" class="tg" title="Liga/desliga o filtro na linha do cabeçalho">⏷ Filtro</button>
+          <button id="btnFilterClear" title="Remove os critérios de filtro e mostra todas as linhas">Limpar filtros</button>
+        </div>
+      </div>
+      <div class="gtitle">Filtrar</div>
+    </div>
+    <div class="ggroup">
+      <div class="gbody gstack">
+        <div class="grow2"><button id="btnFind" title="Localizar e substituir (Ctrl+H / Ctrl+F)">🔍 Localizar e substituir…</button></div>
+      </div>
+      <div class="gtitle">Localizar</div>
+    </div>
+    <div class="ggroup">
+      <div class="gbody gstack">
+        <div class="grow2">
+          <select id="freezeMode" title="Congelar painéis (apenas nesta sessão; não é gravado no arquivo)">
+            <option value="none">Sem congelar</option>
+            <option value="row">Congelar linha superior</option>
+            <option value="col">Congelar primeira coluna</option>
+            <option value="sel">Congelar até a seleção</option>
+          </select>
+        </div>
+      </div>
+      <div class="gtitle">Janela</div>
+    </div>
+  </section>
+
+  <section id="genbar" class="panel" data-panel="gen" hidden title="Clique em uma célula: gera a Quantidade informada para baixo. Selecione um intervalo: preenche o intervalo. Dados fictícios, só para testes.">
+    <div class="ggroup">
+      <div class="gbody gopts">
+        <label>Quantidade <input id="genQty" type="number" min="1" max="2000" value="10" /></label>
+        <label class="chk"><input id="genMask" type="checkbox" checked /> Com máscara</label>
+        <label class="chk"><input id="genHeader" type="checkbox" checked /> Cabeçalho</label>
+      </div>
+      <div class="gtitle">Opções</div>
+    </div>
+    <div class="ggroup">
+      <div class="gbody">
+        <button data-gen="cpf">CPF</button>
+        <button data-gen="cnpj">CNPJ</button>
+        <button data-gen="rg">RG</button>
+        <button data-gen="cnh">CNH</button>
+        <button data-gen="pis">PIS/PASEP</button>
+        <button data-gen="titulo">Título de eleitor</button>
+      </div>
+      <div class="gtitle">Documentos</div>
+    </div>
+    <div class="ggroup ggroup-wide">
+      <div class="gbody">
+        <button data-gen="placaMercosul">Placa Mercosul</button>
+        <button data-gen="placaAntiga">Placa antiga</button>
+        <button data-gen="chassi">Chassi</button>
+        <button data-gen="renavam">Renavam</button>
+        <button data-gen="montadora">Montadora</button>
+        <button data-gen="modeloVeiculo" title="Nome do modelo (Onix, Hilux, CG 160…)">Modelo</button>
+        <button data-gen="tipoVeiculo" title="Hatch, Sedã, SUV, Picape, Moto, Caminhão…">Tipo de veículo</button>
+        <button data-gen="anoModelo">Ano modelo</button>
+        <button data-gen="veiculo" title="Montadora, modelo e tipo coerentes entre si, mais anos, cor, combustível, placa, chassi e renavam">Veículo completo</button>
+      </div>
+      <div class="gtitle">Veículos</div>
+    </div>
+    <div class="ggroup">
+      <div class="gbody">
+        <button data-gen="nome">Nome</button>
+        <button data-gen="email">E-mail</button>
+        <button data-gen="celular">Celular</button>
+        <button data-gen="fixo">Telefone fixo</button>
+        <button data-gen="nascimento">Nascimento</button>
+        <button data-gen="cep">CEP</button>
+        <button data-gen="endereco">Endereço</button>
+        <button data-gen="pessoa">Pessoa completa</button>
+      </div>
+      <div class="gextra">
+        <label>Sexo
+          <select id="genGender" title="Vale para Nome, E-mail e Pessoa completa">
+            <option value="any">Aleatório</option>
+            <option value="m">Masculino</option>
+            <option value="f">Feminino</option>
+          </select>
+        </label>
+      </div>
+      <div class="gtitle">Pessoais</div>
+    </div>
+    <div class="ggroup">
+      <div class="gbody">
+        <button data-gen="cartao">Nº do cartão</button>
+        <button data-gen="cartaoCompleto">Cartão completo</button>
+        <button data-gen="uuid">UUID</button>
+      </div>
+      <div class="gextra">
+        <label>Bandeira
+          <select id="genBrand" title="Vale para Nº do cartão e Cartão completo">
+            <option value="any">Aleatória</option>
+            <option value="visa">Visa</option>
+            <option value="mastercard">Mastercard</option>
+            <option value="elo">Elo</option>
+            <option value="amex">Amex</option>
+            <option value="hipercard">Hipercard</option>
+            <option value="diners">Diners Club</option>
+          </select>
+        </label>
+      </div>
+      <div class="gtitle">Financeiro / outros</div>
+    </div>
+    <div class="ggroup">
+      <div class="gbody">
+        <button data-gen="loremTitulo" title="Título curto (3 a 6 palavras)">Título</button>
+        <button data-gen="loremPalavras" title="Tamanho = quantidade de palavras por célula">Palavras</button>
+        <button data-gen="loremFrases" title="Tamanho = quantidade de frases por célula">Frases</button>
+        <button data-gen="loremParagrafo" title="Um parágrafo (4 a 7 frases) por célula">Parágrafo</button>
+        <button data-gen="loremCaracteres" title="Tamanho = quantidade exata de caracteres por célula">Caracteres</button>
+      </div>
+      <div class="glorem">
+        <label>Tamanho <input id="genSize" type="number" min="1" max="32000" value="5" title="Palavras, frases ou caracteres por célula, conforme o botão" /></label>
+        <label class="chk" title='Primeira célula começa com "Lorem ipsum dolor sit amet…"'><input id="genLoremStart" type="checkbox" checked /> Iniciar com Lorem ipsum</label>
+      </div>
+      <div class="gtitle">Lorem Ipsum</div>
+    </div>
+    <div class="ghint">
+      Clique em uma célula: gera a <b>Quantidade</b> informada para baixo.<br />
+      Selecione um intervalo: preenche o intervalo. Dados fictícios, só para testes.
+    </div>
+  </section>
+
+  <div id="formulaBar">
+    <input id="cellAddr" readonly />
+    <span class="fx">fx</span>
+    <input id="formulaInput" spellcheck="false" autocomplete="off" />
+  </div>
+
+  <main id="gridWrap">
+    <div id="corner"></div>
+    <div id="colHeaders"><div id="colHeadersInner"></div></div>
+    <div id="rowHeaders"><div id="rowHeadersInner"></div></div>
+    <div id="body" tabindex="-1">
+      <div id="sizer">
+        <div id="cells"></div>
+        <div id="fillPreview" hidden></div>
+        <div id="clipBox" hidden></div>
+        <div id="fillHandle" hidden title="Arraste para preencher"></div>
+        <textarea id="editor" hidden spellcheck="false" rows="1" wrap="off" autocomplete="off"></textarea>
+      </div>
+    </div>
+    <div id="empty">
+      <h2>Arraste um arquivo aqui ou clique em “Abrir”</h2>
+      <p>Formatos: .xlsx .xlsm .xlsb .xls .ods .csv .tsv .txt</p>
+    </div>
+  </main>
+
+  <nav id="tabs"></nav>
+  <footer id="status">
+    <span id="statusMsg"></span>
+    <span class="status-right">
+      <span id="statusSel"></span>
+      <label id="themeSwitch" title="Alternar entre tema claro e escuro">
+        <span id="themeLabel">☀️ Modo claro</span>
+        <input type="checkbox" id="themeToggle" role="switch" />
+        <span class="track"></span>
+      </label>
+    </span>
+  </footer>
+
+  <input id="fileInput" type="file" hidden
+    accept=".xlsx,.xlsm,.xlsb,.xls,.ods,.fods,.csv,.tsv,.txt,.html,.htm" />
+  <div id="fnHints" hidden></div>
+  <div id="filterMenu" hidden></div>
+  <div id="findDlg" hidden>
+    <div class="fd-head"><b>Localizar e substituir</b><button id="fdClose" title="Fechar (Esc)">✕</button></div>
+    <label>Localizar <input id="fdFind" spellcheck="false" autocomplete="off" /></label>
+    <label>Substituir por <input id="fdRepl" spellcheck="false" autocomplete="off" /></label>
+    <div class="fd-opts">
+      <label class="chk"><input type="checkbox" id="fdCase" /> Diferenciar maiúsculas</label>
+      <label class="chk"><input type="checkbox" id="fdWhole" /> Célula inteira</label>
+      <label class="chk"><input type="checkbox" id="fdFormulas" /> Procurar dentro das fórmulas</label>
+    </div>
+    <div class="fd-btns">
+      <button id="fdPrev">◀ Anterior</button>
+      <button id="fdNext">Próximo ▶</button>
+      <button id="fdReplace">Substituir</button>
+      <button id="fdAll">Substituir tudo</button>
+    </div>
+    <div id="fdInfo"></div>
+  </div>
+  <div id="toast" hidden></div>
+
+  <script src="vendor/xlsx-style.min.js"></script>
+  <script>window.XLSXW = window.XLSX; /* biblioteca que grava estilos (só .xlsx) */</script>
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="xlsxstyles.js"></script>
+  <script src="formula.js"></script>
+  <script src="generators.js"></script>
+  <script src="io.js"></script>
+  <script src="app.js"></script>
+  <script src="format.js"></script>
+  <script src="tools.js"></script>
+</body>
+</html>
