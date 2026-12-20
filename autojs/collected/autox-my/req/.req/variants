@@ -1,0 +1,21 @@
+# One release per line: a `key=value ...` context for `req gate`. `req check` reads this file
+# (ADR 0023) — `scripts/check.sh` and any CI that runs it call `req check`, so req owns the
+# grammar: `#` starts a comment, a line that is empty after stripping it is skipped, a trailing CR
+# is stripped, a line is split on whitespace with no pathname expansion, and a final line without
+# a newline counts. A line is `key=value` words, never an option. This file is tracked here, so
+# `scripts/check.sh` also treats its absence as a FAIL (to `req check` an absent list is the
+# default variant, exit 3 on a corpus carrying a selector).
+#
+# Each line is a **complete** release context, and two are declared because `corpus_set` takes two
+# mutually exclusive values: no single line can apply both REQ-0008 (parity and adversarial) and
+# REQ-0010 (parity).
+#
+# Since ADR 0015 the per-line property enforces itself: a dropped `set`, `deployment_mode`
+# or `field` makes `req gate` exit 3, and the gate's own `undecided (not examined by this
+# invocation): …` line names the claim it cost. (Only `corpus_set` is dependency-guarded:
+# REQ-0009/10 relate to REQ-0008, so leaving it undecided also makes `dependencies_decided`
+# answer UNVERIFIABLE.) What needs the words here is the property **across** lines: a claim that
+# applies in no declared release is examined by none of them, and `tests/release_gate.rs::
+# every_claim_applies_in_at_least_one_declared_release` is what pins it.
+corpus_set=parity_and_adversarial set=direction_gold_structural deployment_mode=air_gapped field=value
+corpus_set=parity set=direction_gold_structural deployment_mode=air_gapped field=value
