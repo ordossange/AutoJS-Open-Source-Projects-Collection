@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "D2D — Discogs & Bandcamp to Douban",
+  "version": "0.7.1",
+  "description": "Discogs + Bandcamp to Douban; Discogs and Bandcamp default missing publishers to Self-Released; Bandcamp Collect downloads cover art; isolated drafts and first-tag genre.",
+  "permissions": [
+    "storage",
+    "downloads"
+  ],
+  "host_permissions": [
+    "https://api.discogs.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.discogs.com/release/*",
+        "https://www.discogs.com/master/*",
+        "https://music.douban.com/new_subject*"
+      ],
+      "js": [
+        "genre_mapper.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.discogs.com/release/*",
+        "https://www.discogs.com/master/*"
+      ],
+      "js": [
+        "content_search.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.bandcamp.com/*"
+      ],
+      "js": [
+        "genre_mapper.js",
+        "bandcamp_paste_parser.js",
+        "bandcamp_page_parser.js",
+        "bandcamp_auto.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
