@@ -1,0 +1,108 @@
+esphome:
+  name: cdrrmo-test
+  friendly_name: CDRRMO-Test
+esp32: 
+  board: esp32dev
+  framework:
+    type: arduino
+logger:
+api:
+  encryption:
+    key: "myKey"
+ota:
+  platform: esphome
+  password: "myPassword"
+wifi:
+  networks:
+   - ssid: "LG V60"
+    password: "password"
+    hidden: false
+    priority: 22
+  - ssid: "GlobeAtHome_9068E"
+    password: "password"
+    hidden: false
+    priority: 20
+  - ssid: "Ugyon-Sipalay❤️Free-WiFi"
+    hidden: false
+    priority: 10    
+  fast_connect: false
+  output_power: 20dB
+  power_save_mode: none
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: Asia/Manila
+    servers:
+     - asia.pool.ntp.org
+     - 1.pool.ntp.org
+     - 2.pool.ntp.org
+wireguard:
+  private_key: myPrivateKey
+  peer_public_key: myPeerPublicKey
+  peer_preshared_key: myPresharedKey
+  peer_endpoint: vpn.server.com
+  peer_port: 51820
+  peer_persistent_keepalive: 25s
+  address: 10.255.0.2
+  netmask: 255.255.255.255
+globals:
+  - id: zero_calibration
+    type: float
+    restore_value: true
+    initial_value: '0.4980'  # Initial calibration value
+sensor:
+  - platform: wifi_signal
+    name: "WiFi Signal"
+    id: wifi_signal_sensor
+    accuracy_decimals: 2
+    update_interval: 10s
+  - platform: adc
+    pin: GPIO35
+    attenuation: 12db
+    name: "Pressure Depth"
+    id: pressure_meters
+    accuracy_decimals: 2
+    unit_of_measurement: "m"
+    icon: "mdi:ruler"
+    update_interval: 100ms 
+    filters:
+      - median:
+          window_size: 25
+          send_every: 10
+      - lambda: |-
+          const float psi_rating = 5.0;
+          float psi_value = (psi_rating / 4.0) * (x - id(zero_calibration));
+          float meters = 0.703249 * psi_value;
+          return round(meters * 100.0) / 100.0;
+  - platform: adc
+    pin: GPIO34
+    attenuation: 12db
+    name: "Pressure Raw"
+    id: pressure_raw
+    accuracy_decimals: 4
+    unit_of_measurement: "v"
+    update_interval: 100ms
+    filters:
+      - median:
+          window_size: 50
+          send_every: 10
+switch:
+  - platform: gpio
+    name: "led"
+    pin:
+      number: 2
+      inverted: false
+  - platform: restart
+    name: "Restart ESP"
+    id: restart_action
+  - platform: template
+    name: "Calibrate Pressure Sensor"
+    id: calibration_switch
+    optimistic: true
+    turn_on_action:
+      - lambda: |-
+          float current_raw = id(pressure_raw).state;
+          id(zero_calibration) = current_raw;
+          ESP_LOGD("calibrate", "New zero calibration set to: %.4f", current_raw);
+      - delay: 500ms  
+      - switch.turn_off: calibration_switch  
