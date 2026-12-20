@@ -1,0 +1,74 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  client-and-configuration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node --check android/PadPaste.js
+      - run: node --test tests/formats.test.js
+      - run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - run: for script in scripts/*.sh; do bash -n "$script"; done
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: test "$(uname -m)" = arm64
+      - run: bash scripts/build-macos.sh
+      - run: python3 tests/integration.py
+      - run: bash scripts/package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: padpaste-macos-arm64
+          path: |
+            dist/padpaste-*.zip
+            dist/SHA256SUMS
+
+  android-native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          log-accepted-android-sdk-licenses: false
+      - uses: gradle/actions/setup-gradle@v4
+      - run: cd android-native && ./gradlew assembleDebug testDebugUnitTest --no-daemon
+      - run: cd android-native && ./gradlew lintDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: padpaste-android-debug
+          path: android-native/app/build/outputs/apk/debug/*.apk
+      - name: Build signed Android APK
+        if: github.event_name == 'push'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PADPASTE_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          PADPASTE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then exit 0; fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/padpaste.p12"
+          export PADPASTE_KEYSTORE="$RUNNER_TEMP/padpaste.p12"
+          cd android-native && ./gradlew assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: padpaste-android-release
+          path: android-native/app/build/outputs/apk/release/*.apk
+          if-no-files-found: ignore

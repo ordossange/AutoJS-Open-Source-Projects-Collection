@@ -1,0 +1,1654 @@
+:root {
+  color-scheme: dark;
+  font-family: "Aptos", "Segoe UI", sans-serif;
+  background:
+    radial-gradient(circle at top left, rgba(82, 180, 255, 0.18), transparent 26%),
+    radial-gradient(circle at 82% 18%, rgba(62, 255, 210, 0.12), transparent 24%),
+    linear-gradient(180deg, #050816 0%, #09111f 52%, #05070f 100%);
+  color: #edf6ff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.app-shell {
+  position: relative;
+  min-height: 100vh;
+  padding: 40px;
+  overflow: hidden;
+}
+
+.ambient {
+  position: absolute;
+  inset: auto;
+  width: 420px;
+  height: 420px;
+  border-radius: 999px;
+  filter: blur(64px);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.ambient-a {
+  top: -120px;
+  right: -80px;
+  background: rgba(0, 187, 255, 0.14);
+}
+
+.ambient-b {
+  bottom: -140px;
+  left: -100px;
+  background: rgba(0, 255, 170, 0.1);
+}
+
+.hero,
+.focus-panel,
+.device-wall {
+  position: relative;
+  z-index: 1;
+  border: 1px solid rgba(167, 201, 255, 0.14);
+  background: linear-gradient(180deg, rgba(12, 19, 34, 0.88), rgba(7, 11, 22, 0.92));
+  backdrop-filter: blur(18px);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.hero {
+  display: grid;
+  /* 单列：标题整行在上、指标卡整行在下。
+     原来是 1.15fr / 0.85fr 两列，配上 h1 的 max-width: 8ch ——
+     8ch 在 76px 字号下只有约 320px，而「单设备实时控制」要 530px，
+     于是标题被硬拆成「单设备实 / 时控制」两行，右侧还留一大块空的。 */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  padding: 28px;
+  border-radius: 28px;
+}
+
+.eyebrow,
+.panel-kicker,
+.metric-label,
+.meta-label {
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #8ca5c9;
+  font-size: 12px;
+}
+
+.hero-copy h1,
+.panel-header h2 {
+  margin: 10px 0 12px;
+  font-family: "Aptos Display", "Segoe UI Variable Display", "Trebuchet MS", sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.hero-copy h1 {
+  /* 不再用 max-width 卡宽度：让它自然占一行。
+     字号也收敛一点 —— 76px 在 1600 宽下过于抢眼，把内容区压下去了。 */
+  font-size: clamp(32px, 3.4vw, 52px);
+  line-height: 1.08;
+  margin: 8px 0 10px;
+  max-width: none;
+}
+
+.hero-copy p {
+  max-width: 54ch;
+  margin: 0;
+  color: #b8c8e4;
+  line-height: 1.7;
+  font-size: 15px;
+}
+
+.stats-grid {
+  display: grid;
+  /* auto-fit：宽屏 4 张铺满一行；管理页只有 3 张时也不会留空档；
+     窄屏自动折成 2 列。原来写死 repeat(2, ...) 会把 4 张卡挤成 2×2。 */
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+}
+
+.metric-card {
+  padding: 18px;
+  border-radius: 22px;
+  background: rgba(14, 21, 36, 0.75);
+  border: 1px solid rgba(123, 155, 204, 0.14);
+}
+
+.metric-card.accent {
+  box-shadow: inset 0 0 0 1px rgba(84, 201, 255, 0.08);
+}
+
+.metric-value {
+  margin-top: 18px;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.metric-hint {
+  margin-top: 10px;
+  color: #88a0c7;
+  font-size: 13px;
+}
+
+.dashboard-grid {
+  position: relative;
+  z-index: 1;
+  /* 整个主区域的两列布局，第一列就是左侧主设备面板宽度 */
+  display: grid;
+  grid-template-columns: 520px minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 24px;
+  align-items: start;
+}
+
+.focus-panel,
+.device-wall {
+  border-radius: 28px;
+  padding: 24px;
+}
+
+.focus-panel {
+  /* 左侧主设备面板本身的宽度 */
+  width: 520px;
+  justify-self: start;
+}
+
+.panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.panel-header h2 {
+  font-size: 32px;
+}
+
+.panel-note {
+  margin-top: 6px;
+  color: #8ea4c8;
+  font-size: 13px;
+  text-align: right;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 88px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 11px;
+}
+
+.status-pill.compact {
+  min-width: 70px;
+  padding: 8px 12px;
+}
+
+.status-pill.online {
+  color: #5dffbd;
+  background: rgba(42, 104, 78, 0.28);
+}
+
+.status-pill.offline,
+.status-pill.unknown {
+  color: #ffcf7a;
+  background: rgba(109, 80, 28, 0.24);
+}
+
+.status-pill.unauthorized {
+  color: #ff8c8c;
+  background: rgba(122, 37, 37, 0.24);
+}
+
+.screen-frame {
+  position: relative;
+  margin-top: 22px;
+  /* 主画面容器的整体高度 */
+  min-height: 600px;
+  border-radius: 26px;
+  overflow: hidden;
+  border: 1px solid rgba(120, 160, 255, 0.18);
+  background:
+    linear-gradient(145deg, rgba(26, 36, 58, 0.98), rgba(8, 12, 20, 0.96)),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.02) 0,
+      rgba(255, 255, 255, 0.02) 1px,
+      transparent 1px,
+      transparent 52px
+    );
+}
+
+.screen-glow {
+  position: absolute;
+  inset: auto 10% -10% 10%;
+  height: 160px;
+  border-radius: 999px;
+  background: rgba(53, 205, 255, 0.18);
+  filter: blur(60px);
+}
+
+.screen-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  /* 主画面内部可用高度，通常和 .screen-frame 一起调 */
+  min-height: 600px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 0;
+}
+
+.video-stage {
+  overflow: hidden;
+}
+
+.device-video-shell {
+  position: relative;
+  /* 手机预览框尺寸，改这里就是直接改“视频框大小” */
+  width: 300px;
+  height: 600px;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid rgba(120, 160, 255, 0.2);
+  background:
+    linear-gradient(180deg, rgba(4, 7, 15, 0.88), rgba(9, 13, 22, 0.96));
+  box-shadow:
+    0 24px 48px rgba(0, 0, 0, 0.32),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.device-video-shell.interactive {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.device-video {
+  display: block;
+  /* video 元素始终铺满手机预览框，实际外观受上面的 .device-video-shell 限制 */
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  background: #05070f;
+}
+
+.device-video.visible {
+  opacity: 1;
+}
+
+.video-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: linear-gradient(180deg, rgba(4, 7, 15, 0.4), rgba(4, 7, 15, 0.68));
+  transition: opacity 180ms ease;
+}
+
+.video-overlay.subtle {
+  background: linear-gradient(180deg, rgba(4, 7, 15, 0.06), rgba(4, 7, 15, 0.18));
+  pointer-events: none;
+}
+
+.video-overlay.subtle .screen-label,
+.video-overlay.subtle .screen-resolution {
+  opacity: 0;
+}
+
+.screen-label {
+  font-family: "Aptos Display", "Segoe UI Variable Display", sans-serif;
+  font-size: 24px;
+  letter-spacing: -0.04em;
+}
+
+.screen-resolution {
+  margin-top: 12px;
+  color: #8ea5ca;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+
+.device-meta-grid {
+  display: grid;
+  /* 两列：7 条元数据原来一行一条，纵向吃掉约 250px，看着像一段调试输出。
+     两列后高度减半，也更像「信息面板」。 */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.control-toolbar {
+  margin-top: 18px;
+}
+
+.control-status {
+  min-height: 42px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(143, 176, 226, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  color: #d6e4ff;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.control-status.busy {
+  border-color: rgba(95, 234, 255, 0.28);
+  color: #f2f8ff;
+}
+
+.control-button-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.control-button {
+  border: 1px solid rgba(120, 160, 255, 0.18);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(18, 27, 44, 0.92), rgba(9, 14, 25, 0.96));
+  color: #eff6ff;
+  padding: 12px 0;
+  letter-spacing: 0.04em;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.control-button:hover {
+  transform: translateY(-1px);
+  border-color: rgba(95, 234, 255, 0.42);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+}
+
+.meta-item {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(143, 176, 226, 0.12);
+}
+
+/* 两列布局下标签不要拉那么开，否则「DEVICE SYNC」会被挤到换行 */
+.meta-label {
+  letter-spacing: 0.08em;
+  font-size: 11px;
+}
+
+.meta-value {
+  margin-top: 6px;
+  color: #eff6ff;
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.device-grid {
+  display: grid;
+  /* 设备卡片槽位尺寸，减小这里会让右侧设备墙更紧凑 */
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.device-card {
+  /* 设备卡片本身的内边距 */
+  padding: 12px;
+  border: 1px solid rgba(135, 165, 216, 0.12);
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, rgba(18, 27, 44, 0.94), rgba(10, 15, 27, 0.94));
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.device-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(104, 210, 255, 0.42);
+  box-shadow: 0 18px 30px rgba(0, 0, 0, 0.24);
+}
+
+.device-card.selected {
+  border-color: rgba(95, 234, 255, 0.78);
+  box-shadow:
+    0 18px 34px rgba(0, 0, 0, 0.26),
+    inset 0 0 0 1px rgba(95, 234, 255, 0.2);
+}
+
+.device-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.device-index {
+  color: #7c93b7;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+}
+
+.device-model {
+  margin-top: 12px;
+  font-family: "Aptos Display", "Segoe UI Variable Display", sans-serif;
+  font-size: 17px;
+  letter-spacing: -0.03em;
+}
+
+.device-serial {
+  margin-top: 6px;
+  color: #95aad0;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.device-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.device-details span {
+  display: inline-flex;
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #bfd1eb;
+  font-size: 10.5px;
+}
+
+@media (max-width: 1100px) {
+  .hero,
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .focus-panel {
+    width: 100%;
+  }
+}
+
+@media (max-width: 720px) {
+  .app-shell {
+    padding: 18px;
+  }
+
+  .hero,
+  .focus-panel,
+  .device-wall {
+    padding: 18px;
+    border-radius: 22px;
+  }
+
+  .stats-grid,
+  .device-meta-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .screen-frame,
+  .screen-content {
+    min-height: 400px;
+  }
+
+  .device-video-shell {
+    width: 200px;
+    height: 400px;
+  }
+}
+
+/* ─────────────────────────── 登录页 ─────────────────────────── */
+
+.auth-shell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 32px;
+  overflow: hidden;
+}
+
+.auth-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 420px;
+  padding: 36px;
+  border: 1px solid rgba(167, 201, 255, 0.14);
+  border-radius: 26px;
+  background: linear-gradient(180deg, rgba(12, 19, 34, 0.9), rgba(7, 11, 22, 0.94));
+  backdrop-filter: blur(18px);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.auth-brand h1 {
+  margin: 6px 0 8px;
+  font-size: 28px;
+  letter-spacing: -0.01em;
+}
+
+.auth-brand p {
+  margin: 0 0 24px;
+  color: rgba(196, 216, 255, 0.72);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.auth-form {
+  display: grid;
+  gap: 16px;
+}
+
+.auth-field {
+  display: grid;
+  gap: 7px;
+}
+
+.auth-field span {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(167, 201, 255, 0.7);
+}
+
+.auth-field input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid rgba(167, 201, 255, 0.18);
+  border-radius: 12px;
+  background: rgba(4, 8, 18, 0.72);
+  color: #edf6ff;
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.auth-field input::placeholder {
+  color: rgba(167, 201, 255, 0.34);
+}
+
+.auth-field input:focus {
+  border-color: rgba(82, 180, 255, 0.6);
+  box-shadow: 0 0 0 3px rgba(82, 180, 255, 0.16);
+}
+
+/* 验证码输入 + 「获取验证码」并排：输入框占满剩余宽度，按钮保持自身宽度 */
+.auth-code-row {
+  display: flex;
+  gap: 10px;
+}
+
+.auth-code-row input {
+  flex: 1;
+  min-width: 0;
+  letter-spacing: 0.18em;
+}
+
+.auth-code-button {
+  flex: 0 0 auto;
+  padding: 0 16px;
+  border: 1px solid rgba(82, 180, 255, 0.4);
+  border-radius: 12px;
+  background: rgba(20, 46, 82, 0.7);
+  color: #9fd4ff;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, opacity 140ms ease;
+}
+
+.auth-code-button:hover:not(:disabled) {
+  border-color: rgba(82, 180, 255, 0.75);
+  color: #d6ecff;
+}
+
+.auth-code-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.auth-message {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.auth-message.error {
+  border: 1px solid rgba(255, 118, 118, 0.32);
+  background: rgba(255, 80, 80, 0.1);
+  color: #ffc9c9;
+}
+
+.auth-message.notice {
+  border: 1px solid rgba(0, 255, 170, 0.28);
+  background: rgba(0, 255, 170, 0.08);
+  color: #b9ffe6;
+}
+
+.auth-submit {
+  margin-top: 4px;
+  padding: 13px 18px;
+  border: 1px solid rgba(82, 180, 255, 0.5);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(46, 132, 220, 0.9), rgba(28, 88, 168, 0.9));
+  color: #f2f8ff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease, opacity 120ms ease;
+}
+
+.auth-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgba(30, 110, 200, 0.35);
+}
+
+.auth-submit:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.auth-switch {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 13px;
+  color: rgba(196, 216, 255, 0.6);
+}
+
+.auth-switch button {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #6fc0ff;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-switch-sep {
+  margin: 0 6px;
+  opacity: 0.5;
+}
+
+/* ── 账号设置弹窗 ───────────────────────────────────────────── */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 16px;
+  overflow-y: auto;
+  background: rgba(3, 6, 14, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 520px;
+  padding: 28px 30px;
+  border: 1px solid rgba(167, 201, 255, 0.16);
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(12, 19, 34, 0.96), rgba(7, 11, 22, 0.98));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.modal-header h2 {
+  margin: 4px 0 0;
+  font-size: 22px;
+}
+
+/* ─────────────────────────── 顶栏 ─────────────────────────── */
+
+.top-bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+  padding: 12px 18px;
+  border: 1px solid rgba(167, 201, 255, 0.14);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(12, 19, 34, 0.82), rgba(7, 11, 22, 0.86));
+  backdrop-filter: blur(18px);
+}
+
+.top-bar-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.top-bar-username {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top-bar-note {
+  font-size: 12px;
+  color: rgba(167, 201, 255, 0.6);
+}
+
+.top-bar-action {
+  padding: 8px 14px;
+  border: 1px solid rgba(167, 201, 255, 0.22);
+  border-radius: 10px;
+  background: rgba(12, 19, 34, 0.7);
+  color: #d8e8ff;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease;
+}
+
+.top-bar-action:hover {
+  border-color: rgba(255, 118, 118, 0.5);
+  color: #ffd0d0;
+}
+
+/* 「账号设置」与弹窗里的按钮都不是危险操作，不该跟着「退出登录」一起变红 */
+.top-bar-action.neutral:hover {
+  border-color: rgba(82, 180, 255, 0.6);
+  color: #d6ecff;
+}
+
+.top-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.role-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.role-badge.admin {
+  border: 1px solid rgba(255, 196, 92, 0.4);
+  background: rgba(255, 196, 92, 0.12);
+  color: #ffdca6;
+}
+
+.role-badge.customer {
+  border: 1px solid rgba(82, 180, 255, 0.36);
+  background: rgba(82, 180, 255, 0.12);
+  color: #b6dcff;
+}
+
+/* ─────────────────────────── 空状态 ─────────────────────────── */
+
+.empty-panel {
+  position: relative;
+  z-index: 1;
+  max-width: 560px;
+  margin: 12vh auto 0;
+  padding: 44px 36px;
+  text-align: center;
+  border: 1px solid rgba(167, 201, 255, 0.14);
+  border-radius: 26px;
+  background: linear-gradient(180deg, rgba(12, 19, 34, 0.88), rgba(7, 11, 22, 0.92));
+  backdrop-filter: blur(18px);
+}
+
+.empty-icon {
+  font-size: 40px;
+  margin-bottom: 12px;
+}
+
+.empty-panel h2 {
+  margin: 0 0 10px;
+  font-size: 22px;
+}
+
+.empty-panel p {
+  margin: 0;
+  color: rgba(196, 216, 255, 0.7);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* ─────────────────────────── 控件状态 ─────────────────────────── */
+
+.control-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .auth-shell {
+    padding: 18px;
+  }
+
+  .auth-card {
+    padding: 26px 22px;
+  }
+
+  .top-bar {
+    flex-wrap: wrap;
+  }
+}
+
+/* ─────────────────────────── 顶栏导航 ─────────────────────────── */
+
+.top-bar-nav {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.top-bar-nav button {
+  padding: 7px 14px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: none;
+  color: rgba(196, 216, 255, 0.66);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.top-bar-nav button:hover {
+  color: #e8f2ff;
+  background: rgba(82, 180, 255, 0.1);
+}
+
+.top-bar-nav button.active {
+  border-color: rgba(82, 180, 255, 0.42);
+  background: rgba(82, 180, 255, 0.16);
+  color: #dceeff;
+}
+
+/* ─────────────────────────── 管理后台 ─────────────────────────── */
+
+.admin-tabs {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+  margin: 22px 0 0;
+}
+
+.admin-tabs button {
+  padding: 9px 18px;
+  border: 1px solid rgba(167, 201, 255, 0.16);
+  border-radius: 11px;
+  background: rgba(12, 19, 34, 0.7);
+  color: rgba(196, 216, 255, 0.7);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+
+.admin-tabs button:hover {
+  color: #e8f2ff;
+}
+
+.admin-tabs button.active {
+  border-color: rgba(82, 180, 255, 0.5);
+  background: rgba(82, 180, 255, 0.14);
+  color: #dceeff;
+}
+
+.admin-banner {
+  position: relative;
+  z-index: 1;
+  margin-top: 16px;
+  padding: 11px 15px;
+  border-radius: 11px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.admin-banner.error {
+  border: 1px solid rgba(255, 118, 118, 0.32);
+  background: rgba(255, 80, 80, 0.1);
+  color: #ffc9c9;
+}
+
+.admin-banner.notice {
+  border: 1px solid rgba(0, 255, 170, 0.28);
+  background: rgba(0, 255, 170, 0.08);
+  color: #b9ffe6;
+}
+
+.admin-loading {
+  position: relative;
+  z-index: 1;
+  padding: 40px;
+  text-align: center;
+  color: rgba(196, 216, 255, 0.6);
+  font-size: 14px;
+}
+
+.admin-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  gap: 22px;
+  margin-top: 22px;
+}
+
+.admin-panel {
+  position: relative;
+  z-index: 1;
+  margin-top: 22px;
+  padding: 24px;
+  border: 1px solid rgba(167, 201, 255, 0.14);
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(12, 19, 34, 0.88), rgba(7, 11, 22, 0.92));
+  backdrop-filter: blur(18px);
+}
+
+.admin-grid .admin-panel {
+  margin-top: 0;
+}
+
+.admin-empty {
+  padding: 22px;
+  border: 1px dashed rgba(167, 201, 255, 0.2);
+  border-radius: 14px;
+  color: rgba(196, 216, 255, 0.6);
+  font-size: 13px;
+  text-align: center;
+  line-height: 1.6;
+}
+
+/* 客户列表 */
+
+.admin-user-list {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-user-card {
+  display: grid;
+  gap: 6px;
+  padding: 13px 15px;
+  border: 1px solid rgba(167, 201, 255, 0.14);
+  border-radius: 14px;
+  background: rgba(6, 11, 22, 0.6);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.admin-user-card:hover {
+  border-color: rgba(82, 180, 255, 0.36);
+}
+
+.admin-user-card.selected {
+  border-color: rgba(82, 180, 255, 0.6);
+  background: rgba(82, 180, 255, 0.1);
+}
+
+.admin-user-card.disabled {
+  opacity: 0.6;
+}
+
+.admin-user-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.admin-user-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-user-meta {
+  font-size: 12px;
+  color: rgba(167, 201, 255, 0.62);
+}
+
+/* 邮箱可能很长，单行省略号，完整值放 title 里 */
+.admin-user-email {
+  font-size: 12px;
+  color: rgba(167, 201, 255, 0.42);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 区块标题 */
+
+.admin-section-title {
+  margin: 26px 0 10px;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  color: rgba(220, 238, 255, 0.9);
+}
+
+.admin-section-title:first-of-type {
+  margin-top: 8px;
+}
+
+.admin-hint {
+  margin: -4px 0 12px;
+  font-size: 12px;
+  color: rgba(167, 201, 255, 0.6);
+  line-height: 1.6;
+}
+
+.admin-hint.warn {
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 196, 92, 0.32);
+  border-radius: 10px;
+  background: rgba(255, 196, 92, 0.08);
+  color: #ffdca6;
+}
+
+/* 权限开关 */
+
+.admin-capabilities {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.admin-capability {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid rgba(167, 201, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(6, 11, 22, 0.55);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.admin-capability:hover {
+  border-color: rgba(82, 180, 255, 0.34);
+}
+
+.admin-capability.on {
+  border-color: rgba(0, 255, 170, 0.4);
+  background: rgba(0, 255, 170, 0.08);
+}
+
+.admin-capability input {
+  width: 16px;
+  height: 16px;
+  accent-color: #34d8a8;
+  cursor: pointer;
+}
+
+/* 配额 */
+
+.admin-quota {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.admin-quota-field {
+  display: grid;
+  gap: 6px;
+}
+
+.admin-quota-label {
+  font-size: 12px;
+  color: rgba(167, 201, 255, 0.7);
+}
+
+.admin-quota-field input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid rgba(167, 201, 255, 0.18);
+  border-radius: 10px;
+  background: rgba(4, 8, 18, 0.72);
+  color: #edf6ff;
+  outline: none;
+}
+
+.admin-quota-field input:focus {
+  border-color: rgba(82, 180, 255, 0.6);
+  box-shadow: 0 0 0 3px rgba(82, 180, 255, 0.14);
+}
+
+.admin-quota-hint {
+  font-size: 11px;
+  color: rgba(167, 201, 255, 0.5);
+}
+
+/* 设备列表与表格 */
+.admin-device-list {
+  display: grid;
+  gap: 8px;
+}
+
+.admin-device-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid rgba(167, 201, 255, 0.12);
+  border-radius: 11px;
+  background: rgba(6, 11, 22, 0.55);
+}
+
+.admin-device-serial {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: "Cascadia Mono", "Consolas", monospace;
+  font-size: 12.5px;
+}
+
+.device-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 999px;
+  background: rgba(167, 201, 255, 0.3);
+}
+
+.device-dot.online {
+  background: #2ee6a8;
+  box-shadow: 0 0 8px rgba(46, 230, 168, 0.6);
+}
+
+.device-dot.offline {
+  background: rgba(255, 118, 118, 0.6);
+}
+
+.admin-assign-target {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 18px;
+  font-size: 13px;
+  color: rgba(196, 216, 255, 0.75);
+}
+
+.admin-assign-target select {
+  padding: 8px 12px;
+  border: 1px solid rgba(167, 201, 255, 0.18);
+  border-radius: 10px;
+  background: rgba(4, 8, 18, 0.8);
+  color: #edf6ff;
+  outline: none;
+}
+
+.admin-table {
+  display: grid;
+  gap: 2px;
+}
+
+.admin-table-head,
+.admin-table-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) 0.8fr 1fr 0.9fr;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+
+.admin-table-head {
+  color: rgba(167, 201, 255, 0.6);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin-table-row {
+  border: 1px solid rgba(167, 201, 255, 0.1);
+  border-radius: 11px;
+  background: rgba(6, 11, 22, 0.5);
+}
+
+.admin-table.audit .admin-table-head,
+.admin-table.audit .admin-table-row {
+  grid-template-columns: 1.3fr 0.8fr 1.2fr minmax(0, 1.2fr);
+}
+
+.admin-action {
+  font-family: "Cascadia Mono", "Consolas", monospace;
+  font-size: 12px;
+  color: #9fd0ff;
+}
+
+.admin-row-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.muted {
+  color: rgba(167, 201, 255, 0.45);
+  font-style: normal;
+}
+
+.top-bar-action.primary {
+  border-color: rgba(82, 180, 255, 0.5);
+  background: rgba(82, 180, 255, 0.16);
+  color: #dceeff;
+}
+
+.top-bar-action.primary:hover:not(:disabled) {
+  border-color: rgba(82, 180, 255, 0.75);
+  background: rgba(82, 180, 255, 0.24);
+  color: #f0f8ff;
+}
+
+.top-bar-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ────────────────────── 发视频面板 ────────────────────── */
+
+/* 素材库里的单行：左边是可点的选择区，右边固定放删除按钮 */
+.video-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid rgba(167, 201, 255, 0.1);
+  border-radius: 11px;
+  background: rgba(6, 11, 22, 0.5);
+}
+
+.video-row-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+/* 长中文名要能省略，否则会把删除按钮挤出卡片 */
+.video-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.video-quota {
+  margin-top: 14px;
+}
+
+.video-quota-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(167, 201, 255, 0.12);
+  overflow: hidden;
+}
+
+.video-quota-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(82, 180, 255, 0.9), rgba(160, 120, 255, 0.9));
+  transition: width 0.25s ease;
+}
+
+/* 表单项：标签在上，控件在下，与 admin-quota-field 视觉一致 */
+.video-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.video-field select,
+.video-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(167, 201, 255, 0.18);
+  border-radius: 10px;
+  background: rgba(4, 8, 18, 0.8);
+  color: #edf6ff;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.video-textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.video-field select:focus,
+.video-textarea:focus {
+  border-color: rgba(82, 180, 255, 0.6);
+}
+
+.video-assign-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.video-assign-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid rgba(167, 201, 255, 0.1);
+  border-radius: 11px;
+  background: rgba(6, 11, 22, 0.5);
+  font-size: 13px;
+}
+
+.video-assign-row select {
+  flex: 0 0 42%;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid rgba(167, 201, 255, 0.18);
+  border-radius: 9px;
+  background: rgba(4, 8, 18, 0.8);
+  color: #edf6ff;
+  outline: none;
+}
+
+@media (max-width: 900px) {
+  .admin-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-table-head,
+  .admin-table-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .admin-table-head {
+    display: none;
+  }
+
+  /* 窄屏下账号选择与视频名上下排，避免下拉被压到不可用 */
+  .video-assign-row {
+    flex-wrap: wrap;
+  }
+
+  .video-assign-row select {
+    flex: 1 1 100%;
+  }
+}
+
+/* ────────────────────── 试用版功能门（置灰项）──────────────────────
+ *
+ * 目标：把 autojs 桌面端的全部可调项都展示出来，但试用版只开放一部分。
+ * 置灰项必须**能收到点击**才能弹升级提示 —— 而浏览器不给 disabled 表单元素
+ * 派发鼠标事件，所以关键在这些规则：
+ *   - 控件 pointer-events: none  → 点击穿透到外层容器
+ *   - 外层容器挂 onClick         → 稳定拿到点击
+ * 只写 disabled 的话，点了会毫无反应（第一版就是这么错的）。
+ */
+
+.locked-field {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.locked-field input,
+.locked-field select,
+.locked-field textarea {
+  pointer-events: none;
+}
+
+.locked-field:hover,
+.locked-block:hover {
+  opacity: 0.62;
+}
+
+.locked-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 196, 92, 0.32);
+  background: rgba(255, 196, 92, 0.12);
+  color: #ffcf72;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+}
+
+/* 整块被锁的功能（如 AI 方案生成），带一个虚线框以示区别 */
+.locked-block {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px dashed rgba(167, 201, 255, 0.22);
+  border-radius: 14px;
+  background: rgba(6, 11, 22, 0.4);
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.locked-block-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  color: rgba(167, 201, 255, 0.7);
+}
+
+.locked-block-title {
+  font-weight: 600;
+}
+
+.locked-block input,
+.locked-block textarea,
+.locked-block button {
+  pointer-events: none;
+}
+
+/* 升级提示：固定底部，因为被锁的项可能已经滚出视口 */
+.locked-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: min(90vw, 520px);
+  padding: 12px 18px;
+  border: 1px solid rgba(255, 196, 92, 0.34);
+  border-radius: 14px;
+  background: rgba(28, 22, 8, 0.94);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  color: #ffe6b0;
+  font-size: 13px;
+  line-height: 1.5;
+  cursor: pointer;
+  animation: locked-toast-in 160ms ease-out;
+}
+
+.locked-toast-icon {
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.locked-toast-target {
+  display: block;
+  color: rgba(255, 230, 176, 0.72);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.locked-toast-message {
+  display: block;
+  font-weight: 600;
+  color: #ffd987;
+}
+
+@keyframes locked-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* 一批置灰项：和可用的项排在一起，但整组降饱和 */
+.locked-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+/* ────────────────────── 风格切换器（仅预览模式）──────────────────────
+ *
+ * 颜色全部走主题变量，所以切换器自己也会跟着换皮 ——
+ * 否则在浅色主题下会冒出一个深色小控件。
+ * 变量定义在 themes/themes.css（:root 上始终有值，不依赖 data-theme）。
+ */
+
+.theme-picker {
+  position: relative;
+}
+
+.theme-picker-toggle {
+  padding: 8px 14px;
+  border: 1px solid var(--border-strong, rgba(167, 201, 255, 0.18));
+  border-radius: var(--radius-control, 12px);
+  background: var(--button-bg, rgba(255, 255, 255, 0.05));
+  color: var(--text-dim, #b8c8e4);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.theme-picker-toggle:hover {
+  border-color: var(--accent-border, rgba(82, 180, 255, 0.5));
+  color: var(--text-strong, #fff);
+}
+
+.theme-picker-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 50;
+  display: grid;
+  gap: 4px;
+  min-width: 240px;
+  padding: 8px;
+  border: 1px solid var(--border, rgba(167, 201, 255, 0.14));
+  border-radius: var(--radius-card, 18px);
+  background: var(--surface-solid, rgba(14, 21, 36, 0.95));
+  box-shadow: var(--shadow-panel, 0 24px 60px rgba(0, 0, 0, 0.35));
+  backdrop-filter: var(--panel-blur, blur(18px));
+}
+
+.theme-picker-item {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control, 12px);
+  background: transparent;
+  color: var(--text-dim, #b8c8e4);
+  text-align: left;
+  cursor: pointer;
+}
+
+.theme-picker-item:hover {
+  border-color: var(--border-faint, rgba(143, 176, 226, 0.12));
+  background: var(--accent-soft, rgba(82, 180, 255, 0.16));
+}
+
+.theme-picker-item.active {
+  border-color: var(--accent-border, rgba(82, 180, 255, 0.5));
+  background: var(--accent-soft, rgba(82, 180, 255, 0.16));
+}
+
+.theme-picker-item-label {
+  font-size: 13px;
+  color: var(--text-strong, #fff);
+}
+
+.theme-picker-item-hint {
+  font-size: 11px;
+  color: var(--text-muted, #8ea4c8);
+}
+
+.theme-picker-note {
+  padding: 6px 10px 2px;
+  color: var(--text-muted, #8ea4c8);
+  font-size: 11px;
+}
+
+.theme-picker-note code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--chip-bg, rgba(255, 255, 255, 0.06));
+  color: var(--accent-text-strong, #cfe8ff);
+}
