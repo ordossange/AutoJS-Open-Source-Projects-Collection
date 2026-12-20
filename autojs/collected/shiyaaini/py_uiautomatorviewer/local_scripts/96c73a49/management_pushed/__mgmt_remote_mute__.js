@@ -1,1 +1,0 @@
-device.setMusicVolume(0);

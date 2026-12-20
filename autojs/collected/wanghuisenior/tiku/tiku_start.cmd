@@ -1,2 +1,0 @@
-python tiku.py
-pause

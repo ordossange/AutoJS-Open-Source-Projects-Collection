@@ -1,2 +1,0 @@
-# AutoJs
-Автотесты cypress JS

@@ -1,2 +1,0 @@
--keep class org.autojs.plugin.pdf.api.** { *; }
--dontwarn org.autojs.plugin.pdf.api.**

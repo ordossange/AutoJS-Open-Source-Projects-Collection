@@ -1,2 +1,0 @@
--keep class org.autojs.plugin.mediastudio.api.** { *; }
--dontwarn org.autojs.plugin.mediastudio.api.**

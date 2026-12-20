@@ -1,2 +1,0 @@
-# autojsScripts
-scripts of autojs

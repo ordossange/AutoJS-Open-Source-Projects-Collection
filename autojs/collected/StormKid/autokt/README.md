@@ -1,2 +1,0 @@
-# autokt
-autojs kotlin

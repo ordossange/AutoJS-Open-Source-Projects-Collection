@@ -1,2 +1,0 @@
-engines.stopAllAndToast();
-console.hide()

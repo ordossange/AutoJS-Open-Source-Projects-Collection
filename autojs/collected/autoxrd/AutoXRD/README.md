@@ -1,1 +1,0 @@
-# AutoXRD project page

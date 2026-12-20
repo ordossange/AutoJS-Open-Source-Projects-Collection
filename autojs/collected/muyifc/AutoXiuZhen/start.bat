@@ -1,1 +1,0 @@
-py Scripts/main.py

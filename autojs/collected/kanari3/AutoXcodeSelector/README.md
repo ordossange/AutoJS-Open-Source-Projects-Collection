@@ -1,2 +1,0 @@
-# AutoXcodeSelector
-Auto Xcode Selector

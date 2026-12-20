@@ -1,1 +1,0 @@
-# auto-js-course-cypress

@@ -1,2 +1,0 @@
-# AutoXPost
-Created with CodeSandbox

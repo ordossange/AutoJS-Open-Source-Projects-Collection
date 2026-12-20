@@ -1,1 +1,0 @@
-"""AutoXslide Core Engine Package."""

@@ -1,1 +1,0 @@
--keep class org.autojs.plugin.editor.api.** { *; }

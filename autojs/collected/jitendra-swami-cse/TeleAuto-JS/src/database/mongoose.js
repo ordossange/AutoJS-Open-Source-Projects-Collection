@@ -1,1 +1,0 @@
-import mongoose from "mongoose";import { config } from "../config/config.js";export async function connectMongo(){await mongoose.connect(config.mongodbUri);}

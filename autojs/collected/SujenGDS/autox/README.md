@@ -1,3 +1,0 @@
-# AutoX
-
-### FYP OF SUJEN

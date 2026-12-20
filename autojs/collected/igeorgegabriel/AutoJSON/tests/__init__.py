@@ -1,1 +1,0 @@
-"""AutoJSON test suite."""

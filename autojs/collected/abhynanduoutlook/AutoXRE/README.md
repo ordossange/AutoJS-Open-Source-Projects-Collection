@@ -1,2 +1,0 @@
-# AutoXRE
-Royal Enfield Tally 

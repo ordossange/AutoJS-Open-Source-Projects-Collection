@@ -1,2 +1,0 @@
-
-      "sec-fetch-dest": "empty",

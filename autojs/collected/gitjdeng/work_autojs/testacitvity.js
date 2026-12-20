@@ -1,2 +1,0 @@
-console.show();
-log(currentActivity());

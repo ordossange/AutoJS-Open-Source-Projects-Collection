@@ -1,2 +1,0 @@
-# autojs
-for android autojs

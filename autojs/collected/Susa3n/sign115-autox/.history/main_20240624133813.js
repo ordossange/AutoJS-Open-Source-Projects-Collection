@@ -1,1 +1,0 @@
-toast('Hello, AutoX.js');

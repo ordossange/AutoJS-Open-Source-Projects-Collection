@@ -1,2 +1,0 @@
-# autoJS
-auto.js 

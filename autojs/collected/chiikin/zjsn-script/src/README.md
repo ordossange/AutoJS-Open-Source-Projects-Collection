@@ -1,2 +1,0 @@
-# zjsn-script
-autojs javascript

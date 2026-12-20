@@ -1,2 +1,0 @@
-# xmrig
-Miner xmrig

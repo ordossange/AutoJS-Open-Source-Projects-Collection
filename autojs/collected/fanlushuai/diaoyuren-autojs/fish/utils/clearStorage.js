@@ -1,1 +1,0 @@
-storages.create("diaoyuren").clear();
