@@ -1,0 +1,200 @@
+/* Older or Newer – nur das, was es in der Basis (css/base.css aus Musik-Bingo) nicht gibt */
+/* Farben wie im Logo „Zeitstrahl“: Rot = älter (früher, links), Grün = neuer (heute, rechts).
+   Darum zeigen richtig/falsch NICHT Grün/Rot: richtig = Gold mit ✓, falsch = Grau mit ✗ (sonst sähe ein richtiger Tipp
+   auf „Älter“ wie ein Fehler aus). */
+:root{--oon1:#22c55e;--oon2:#ef4444;--neu2:#86efac;--alt2:#fca5a5;--cat:#22c55e;--accent:#22c55e;--good:#facc15;--good2:#fde68a;--bad:#a1a1aa}
+.center{text-align:center}
+main{max-width:640px}
+header{max-width:640px}
+.logo img{box-shadow:0 6px 20px -6px rgba(0,0,0,.6)}
+.logo span{background:linear-gradient(90deg,#fff,#ccfbf1);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo-btn{background:none;color:inherit;padding:0;border-radius:12px;box-shadow:none;font-size:1.4rem}
+.logo-btn:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.logo-btn:hover{filter:brightness(1.12)}}
+.panel{margin-top:16px;padding:6px 18px 20px}
+.panel .group-h:first-child{margin-top:16px}
+.cat-sub{font-size:.92rem;color:var(--muted);line-height:1.4;max-width:30em}
+
+/* ---------- Start ---------- */
+.home-title{font-family:Outfit,system-ui,sans-serif;font-weight:900;font-size:clamp(2rem,8vw,3rem);line-height:1.25;padding:.12em .05em 0;letter-spacing:-.02em;
+  color:var(--text)}
+.demo{display:flex;align-items:center;justify-content:center;gap:14px;margin:26px auto 24px}
+.demo-card{width:min(130px,34vw);aspect-ratio:1;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.03));border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 14px 30px -14px #000;transform:rotate(-4deg)}
+.demo-card.q{background:linear-gradient(145deg,color-mix(in srgb,var(--oon2) 30%,transparent),color-mix(in srgb,var(--oon1) 30%,transparent));box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 14px 30px -14px #000;transform:rotate(4deg)}
+.demo-y{font-family:Outfit,system-ui,sans-serif;font-weight:900;font-size:2.2rem;line-height:1}
+.demo-card small{font-size:.72rem;color:var(--muted)}
+.demo-vs{display:flex;flex-direction:column;color:var(--muted)}
+.demo-vs .ic{width:22px;height:22px}
+.demo-vs .ic:first-child{color:var(--oon1)}.demo-vs .ic:last-child{color:var(--oon2)}
+
+/* ---------- Spiel ---------- */
+.streak-pill{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--text)}
+.streak-pill .ic{width:1em;height:1em;color:var(--muted)}
+.streak-pill.hot{border-color:color-mix(in srgb,#fb923c 60%,transparent);color:#fdba74}
+.streak-pill.hot .ic{color:#fb923c;fill:#fb923c33}
+.board{display:flex;flex-direction:column;gap:10px;transition:transform .32s cubic-bezier(.5,0,.3,1),opacity .32s}
+.board.shift{transform:translateY(-40px);opacity:0}
+
+.song{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:12px;border-radius:22px;text-align:left;
+  background:rgba(255,255,255,.055);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);cursor:pointer;
+  transition:background .3s,border-color .3s,box-shadow .3s}
+.song.next{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.22)}
+.song.enter{animation:enter .42s cubic-bezier(.3,1.4,.5,1)}
+@keyframes enter{from{transform:translateY(24px) scale(.96);opacity:0}}
+.song{position:relative}
+.song.ok{background:color-mix(in srgb,var(--good) 16%,rgba(255,255,255,.04));border-color:var(--good);box-shadow:0 0 0 1px var(--good) inset,0 12px 34px -12px var(--good)}
+.song.ok::after,.song.bad::after{position:absolute;top:-10px;right:-8px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:1rem;animation:pop .3s cubic-bezier(.3,1.6,.5,1)}
+.song.ok::after{content:"✓";background:var(--good);color:#1a1405;box-shadow:0 4px 14px -4px var(--good)}
+.song.bad::after{content:"✗";background:#3f3f46;color:#fff;border:1px solid #71717a}
+@keyframes pop{from{transform:scale(0)}}
+.song.bad{background:rgba(255,255,255,.03);border-color:#52525b;animation:shake .35s}
+.song.bad .cv img{filter:grayscale(1) brightness(.75)}
+@keyframes shake{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+
+/* Cover mit Abspiel-Knopf; ohne Cover (oder „Nur hören“) eine Platte */
+.cv{position:relative;width:clamp(76px,22vw,104px);aspect-ratio:1;padding:0;border-radius:16px;overflow:hidden;background:#111;box-shadow:0 8px 22px -10px #000}
+.cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.vinyl{position:absolute;inset:6%;border-radius:50%;
+  background:radial-gradient(circle,#111 0 7%,transparent 7.5% 26%,#151518 26.5%),conic-gradient(var(--oon1) 0 50%,var(--oon2) 50% 100%)}
+.song.playing .vinyl{animation:spin 2.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pp{position:absolute;inset:0;z-index:2;display:grid;place-items:center;background:rgba(0,0,0,.28);transition:background .2s}
+.pp .i-play{width:30px;height:30px;color:#fff;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+.eq{display:none;align-items:flex-end;gap:3px;height:26px}
+.eq i{width:4px;background:#fff;border-radius:2px;animation:eq .9s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}.eq i:nth-child(4){animation-delay:-.15s}
+@keyframes eq{0%,100%{height:6px}50%{height:26px}}
+.song.playing .i-play{display:none}
+.song.playing .eq{display:flex}
+.song.waiting .pp{background:rgba(0,0,0,.45)}
+.song.waiting .i-play{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+.info{min-width:0}
+.info .t{font-weight:800;font-size:1.08rem;line-height:1.2;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.info .a{color:var(--muted);font-size:.9rem;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song.blind .info .t{letter-spacing:.2em;color:var(--muted)}
+.yr{font-family:Outfit,system-ui,sans-serif;font-weight:900;font-size:clamp(1.9rem,8vw,2.6rem);line-height:1;padding-right:6px;font-variant-numeric:tabular-nums;min-width:2.4em;text-align:right}
+.song.known .yr{color:var(--text)}
+.song.next .yr{color:var(--text);opacity:.7}
+.song.ok .yr{color:var(--good)}
+.song.bad .yr{color:var(--bad)}
+.yr.counting{opacity:.85}
+
+.vs{text-align:center;font-size:.95rem;color:var(--muted);padding:4px 0;min-height:1.6em}
+.vs b{font-weight:800}
+.vs .good{color:var(--good)}.vs .wrong{color:var(--text)}
+
+/* Älter / Neuer: links die Vergangenheit (gold), rechts die Zukunft (türkis) – wie im Logo */
+.answer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.ans{--c:var(--oon2);--c2:var(--alt2);position:relative;display:flex;align-items:center;justify-content:flex-start;gap:12px;
+  padding:14px 16px;border-radius:20px;text-align:left;white-space:normal;color:var(--text);
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 30%,rgba(255,255,255,.04)),color-mix(in srgb,var(--c) 10%,rgba(0,0,0,.25)));
+  border:1px solid color-mix(in srgb,var(--c) 55%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 14px 30px -16px var(--c);transition:transform .12s,box-shadow .2s,opacity .25s,filter .2s}
+.ans.newer{--c:var(--oon1);--c2:var(--neu2)}
+.ans-ic{width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;color:#0b1020;
+  background:linear-gradient(160deg,var(--c2),var(--c));box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 6px 16px -6px var(--c)}
+.ans-ic .ic{width:26px;height:26px;stroke-width:2.8}
+.ans-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ans-tx b{font-family:Outfit,system-ui,sans-serif;font-size:1.35rem;font-weight:900;line-height:1;letter-spacing:-.01em}
+.ans-tx small{font-size:.82rem;font-weight:600;color:color-mix(in srgb,var(--c2) 75%,var(--muted))}
+.ans-key{position:absolute;top:9px;right:10px;font:inherit;font-size:.7rem;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 .4em;line-height:1.5}
+@media (hover:hover) and (pointer:fine){.ans:not(:disabled):hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 18px 34px -14px var(--c);filter:brightness(1.1)}}
+@media (hover:none){.ans-key{display:none}}
+.ans:active:not(:disabled){transform:scale(.97)}
+/* nach dem Tipp: gewählter Knopf bleibt hervorgehoben, der andere tritt zurück – nichts springt */
+.ans:disabled{cursor:default;opacity:.35;filter:saturate(.6)}
+.ans.picked:disabled{opacity:1;filter:none;box-shadow:0 0 0 2px var(--c) inset,0 14px 30px -14px var(--c)}
+.status{margin-top:14px;min-height:0}
+.status:empty{display:none}
+.hint{color:var(--muted);font-size:.78rem;margin:16px 0 0}
+.hint kbd{font:inherit;font-size:.72rem;border:1px solid var(--line);border-radius:5px;padding:0 .35em;margin:0 1px}
+@media (hover:none){.hint{display:none}}
+
+/* ---------- Ende ---------- */
+.miss{margin:14px 0 4px;text-align:left}
+.miss-row{display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid #52525b;font-size:.92rem;line-height:1.4}
+.miss-row img{width:56px;height:56px;border-radius:10px;flex:none;object-fit:cover;background:#111}
+.endlist{text-align:left;margin-top:8px}
+.endlist .trail{color:var(--good);font-weight:800;font-variant-numeric:tabular-nums}
+.endlist .trail.zero{color:var(--bad)}
+
+/* ---------- Laden / Meldung ---------- */
+.loading{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(var(--deep),.55);
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);color:var(--muted)}
+.loading .loader{width:36px;height:36px;border-width:3px}
+#toast{position:fixed;left:50%;bottom:calc(max(var(--sab),8px) + 18px);transform:translateX(-50%);z-index:90;padding:.8em 1.15em;border-radius:16px;
+  max-width:calc(100% - 32px);font-size:.92rem;background:rgba(var(--surf),.96);border:1px solid var(--line);box-shadow:0 14px 30px -10px #000}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:300;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+#statsBox .cell b{font-variant-numeric:tabular-nums}
+/* Lautstärke direkt im Spiel (iPhone/iPad: Lautstärke regeln nur die Tasten – dort nur Stumm-Knopf) */
+.vol-game{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px auto 0;max-width:300px;color:var(--muted)}
+.vol-game input{flex:1;min-width:0}
+.vol-game button{background:none;color:var(--text);padding:6px;border-radius:50%}
+.vol-game button .ic{width:1.4em;height:1.4em}
+.vol-game #volVal{min-width:3ch;text-align:right;font-size:.85rem;font-variant-numeric:tabular-nums}
+.vol-game.off input{opacity:.4}
+html.ios .vol-game input,html.ios .vol-game #volVal{display:none}
+
+/* Versionsnummer → Neuerungen (wie Musik-Bingo) */
+.app-version{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;margin-top:28px;padding:10px;background:none;box-shadow:none;
+  color:var(--muted);font-size:.8rem;font-weight:500;opacity:.75;white-space:normal;text-align:center}
+.app-version span{font-size:.78rem;font-weight:700;color:var(--accent)}
+.changes{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.chg{background:var(--cell);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.chg-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.chg-d{margin-left:auto;font-size:.78rem;color:var(--muted)}
+.chg-now{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);
+  border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);border-radius:99px;padding:.1em .55em}
+.chg ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px}
+.chg li{font-size:.85rem;line-height:1.45}
+
+@media (max-width:640px){
+  main{padding:0 12px calc(30px + var(--sab))}
+  /* Start und Ergebnis haben unten die schwebende Knopf-Leiste (.controls aus base.css, ca. 68 px hoch, plus Abstand
+     zum iPhone-Balken) – so viel Platz freihalten, sonst liegt sie beim Runterscrollen über dem Inhalt */
+  #home,#end{margin-bottom:calc(max(var(--sab), 6px) + 96px)}
+  /* Meldungen über der Leiste statt dahinter */
+  #toast{bottom:calc(max(var(--sab), 6px) + 92px)}
+  .panel{padding:4px 12px 16px}
+  .stage{padding:18px 14px 22px}
+  .seg button small{font-size:.66rem}
+  .song{gap:11px;padding:10px}
+  .info .t{font-size:1rem}
+}
+
+/* Schwierigkeit: Balken wie bei einer Signalanzeige (1–4 gefüllt) */
+.seg.diff button{gap:3px}
+.lvl{display:flex;align-items:flex-end;gap:2px;height:14px;margin-bottom:3px}
+.lvl b{width:4px;border-radius:2px;background:rgba(255,255,255,.18)}
+.lvl b:nth-child(1){height:5px}.lvl b:nth-child(2){height:8px}.lvl b:nth-child(3){height:11px}.lvl b:nth-child(4){height:14px}
+[data-v="easy"] .lvl b:nth-child(-n+1),[data-v="normal"] .lvl b:nth-child(-n+2),[data-v="hard"] .lvl b:nth-child(-n+3),[data-v="pro"] .lvl b{background:var(--oon1)}
+[data-v="hard"] .lvl b:nth-child(-n+3){background:#f59e0b}
+[data-v="pro"] .lvl b{background:var(--oon2)}
+
+/* Bedenkzeit (Profi) */
+.timebar{position:relative;height:22px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:2px}
+.timebar i{position:absolute;inset:0;transform-origin:left;background:linear-gradient(90deg,var(--oon1),var(--neu2));transition:background .3s}
+.timebar span{position:relative;display:block;text-align:center;font-size:.75rem;font-weight:800;line-height:22px;color:#0b1416;font-variant-numeric:tabular-nums}
+.timebar.urgent i{background:linear-gradient(90deg,#f59e0b,#f97316)}
+.timebar.urgent span{color:#fff}
+
+/* Links, die wie Einstellungs-Zeilen aussehen (z. B. „Alle Spiele“): nicht unterstreichen – wie in Needle Drop */
+a.cell{color:inherit;text-decoration:none}
+/* Schmale Handys (iPhone SE): Antwort-Knöpfe kompakter, damit „Neuer“ nicht aus dem Bild läuft */
+@media (max-width:360px){.answer{gap:8px}.ans{gap:8px;padding:12px 10px;min-width:0}.ans-ic{width:38px;height:38px}.ans-ic .ic{width:21px;height:21px}.ans-tx b{font-size:1.15rem}.ans-tx small{font-size:.76rem}}
+/* Rückfrage (statt confirm) – wie in Gold Record */
+.ask{width:min(360px,calc(100vw - 32px));margin:auto;padding:22px 20px 18px;border-radius:24px;text-align:center;background:var(--sheet);border:1px solid var(--line2,rgba(255,255,255,.12));box-shadow:0 30px 80px -20px #000;color:var(--text)}
+.ask[open]{animation:askIn .25s cubic-bezier(.3,1.3,.5,1)}
+@keyframes askIn{from{opacity:0;transform:scale(.94)}}
+.ask::backdrop{background:rgba(0,0,0,.6)}
+.ask p{margin:0 0 18px;font-size:1.05rem;font-weight:700;line-height:1.4}
+.ask-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ask-btns button{padding:.8em 1em;font-size:1rem}
+.ask-btns .ghost{color:var(--text);border:1px solid var(--line2,rgba(255,255,255,.12));background:rgba(255,255,255,.05)}
+.ask-btns .big.danger{background:linear-gradient(180deg,#f87171,#dc2626);color:#fff;box-shadow:0 10px 26px -10px rgba(220,38,38,.7)}
