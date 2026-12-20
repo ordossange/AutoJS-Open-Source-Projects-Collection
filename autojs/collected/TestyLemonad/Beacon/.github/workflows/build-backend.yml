@@ -1,0 +1,116 @@
+name: Build Beacon API
+on:
+  push:
+    paths: ['backend/**', 'server-launcher/**', 'firebase-messaging-sw.js', 'tools/test-push.mjs', '.github/workflows/build-backend.yml']
+  pull_request:
+    paths: ['backend/**', 'server-launcher/**', 'firebase-messaging-sw.js', 'tools/test-push.mjs', '.github/workflows/build-backend.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      # Actions pinned to full commit SHAs (supply-chain hardening).
+      # v4 -> 11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # v4 -> 49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: node tools/test-push.mjs
+      # stable branch -> 39008827e6b4319a349e9a42dfc90579dd25f1ca
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+          targets: x86_64-unknown-linux-musl
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: test -f backend/Cargo.lock || cargo generate-lockfile --manifest-path backend/Cargo.toml
+      - run: test -f server-launcher/Cargo.lock || cargo generate-lockfile --manifest-path server-launcher/Cargo.toml
+      - run: cargo test --manifest-path backend/Cargo.toml --locked
+      - run: cargo check --manifest-path server-launcher/Cargo.toml --locked
+      - run: cargo test --manifest-path server-launcher/Cargo.toml --locked
+      - run: cargo install cross --version 0.2.5 --locked
+      - run: cross build --manifest-path backend/Cargo.toml --release --locked --target x86_64-unknown-linux-musl
+      - name: Verify static API executable
+        run: |
+          set -euo pipefail
+          file backend/target/x86_64-unknown-linux-musl/release/beacon-api
+          ! readelf -l backend/target/x86_64-unknown-linux-musl/release/beacon-api | grep INTERP
+      - name: Package API and official CloudPub CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p deploy-artifact
+          cp backend/target/x86_64-unknown-linux-musl/release/beacon-api deploy-artifact/beacon-api
+
+          workdir=$(mktemp -d)
+          trap 'rm -rf "$workdir"' EXIT
+          docs="$workdir/cloudpub-docs.html"
+          archive="$workdir/clo-linux-x86_64.tar.gz"
+
+          # The official quick-start page is the source of truth for the
+          # current stable CLI URL. Fall back to the official open-source
+          # release if the website is temporarily unavailable.
+          cloudpub_url=""
+          if curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' \
+            https://cloudpub.ru/docs/ -o "$docs"; then
+            cloudpub_url=$(grep -oE '(https://cloudpub\.ru)?/download/stable/clo-[A-Za-z0-9._-]+-stable-linux-x86_64\.tar\.gz' "$docs" | head -n 1 || true)
+            if [[ "$cloudpub_url" == /* ]]; then
+              cloudpub_url="https://cloudpub.ru${cloudpub_url}"
+            fi
+          fi
+          if [ -z "$cloudpub_url" ]; then
+            echo 'Could not resolve the stable CLI from cloudpub.ru; using the official GitHub release.' >&2
+            cloudpub_url=$(curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' \
+              https://api.github.com/repos/ermak-dev/cloudpub/releases/latest \
+              | python3 -c 'import json,sys; data=json.load(sys.stdin); print(next(a["browser_download_url"] for a in data["assets"] if a["name"].endswith("-linux-x86_64.tar.gz") and "-stable-" not in a["name"]))')
+          fi
+          if [ -z "$cloudpub_url" ]; then
+            echo 'CloudPub CLI download URL is empty.' >&2
+            exit 1
+          fi
+          printf 'CloudPub CLI source: %s\n' "$cloudpub_url"
+          curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' \
+            "$cloudpub_url" -o "$archive"
+          mkdir "$workdir/extract"
+          tar -xzf "$archive" -C "$workdir/extract" --no-same-owner
+          clo_bin=$(find "$workdir/extract" -maxdepth 2 -type f -name clo -print -quit)
+          if [ -z "$clo_bin" ]; then
+            echo 'Downloaded CloudPub archive does not contain clo.' >&2
+            tar -tzf "$archive" >&2
+            exit 1
+          fi
+          install -m 0755 "$clo_bin" deploy-artifact/clo
+
+          file deploy-artifact/clo
+          readelf -h deploy-artifact/clo | grep -E 'Machine:.*(X86-64|Advanced Micro Devices)'
+          clo_version=$(deploy-artifact/clo --version 2>&1)
+          printf '%s\n' "$clo_version"
+          clo_publish_help="$workdir/clo-publish-help.txt"
+          deploy-artifact/clo publish --help > "$clo_publish_help" 2>&1 || true
+          if ! grep -q -- '--name' "$clo_publish_help"; then
+            echo 'Downloaded CloudPub CLI does not advertise the required --name option.' >&2
+            cat "$clo_publish_help" >&2
+            exit 1
+          fi
+          chmod +x deploy-artifact/beacon-api
+          cloudpub_version=$(basename "$cloudpub_url" | sed -E 's/^clo-//; s/-stable-linux-x86_64\.tar\.gz$//; s/-linux-x86_64\.tar\.gz$//')
+          printf 'Rust build commit: %s\nCloudPub CLI version: %s\nCloudPub CLI source: %s\n' \
+            "$GITHUB_SHA" "${cloudpub_version:-$clo_version}" "$cloudpub_url" > deploy-artifact/VERSIONS.txt
+          (cd deploy-artifact && sha256sum beacon-api clo > SHA256SUMS)
+      # v4 -> ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: beacon-api-linux-amd64
+          path: deploy-artifact/
+          if-no-files-found: error
+      # v4 -> ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cargo-lockfiles
+          path: |
+            backend/Cargo.lock
+            server-launcher/Cargo.lock

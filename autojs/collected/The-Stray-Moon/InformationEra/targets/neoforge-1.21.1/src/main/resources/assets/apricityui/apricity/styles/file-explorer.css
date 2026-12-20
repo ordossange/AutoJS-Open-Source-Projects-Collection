@@ -1,0 +1,4385 @@
+/* Windows 文件资源管理器窗口布局。
+ * 结构：标题栏(标签页+窗口控制) -> 导航栏(后退/前进/上级 + 面包屑 + 搜索) -> 命令栏(操作 + 排序/视图 + 预览) -> 导航窗格/内容区/预览窗格 -> 状态栏。
+ * 视觉复用 AUI t01-ore 主题 token 与核心组件。 */
+
+/* 主题没有声明字体族时（t02-create 刻意留空以使用原版位图字体），AUI 对中日韩
+ * 字形量出的宽度小于实际光栅宽度，长句会出现叠字。这里只给文档根一个可用的
+ * CJK 回退；主题作用域类上的 font-family 优先级更高，仍按主题字体渲染。 */
+body {
+    font-family: "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", sans-serif;
+}
+
+/* 页面根：点击穿透，只有窗口本体接收指针事件。 */
+.fe-body {
+    margin: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: transparent;
+    pointer-events: none;
+    user-select: none;
+    /* Document 之间的前后顺序由 translateZ 决定（z-index 跨不了 Document）。
+       资源管理器窗口必须浮在普通 HUD 之上，下界与 FileExplorerWindow.BASE_Z 保持一致；
+       多窗口时由 Java 侧把它们抬到 500 以上区分前后。 */
+    transform: translateZ(500px);
+}
+
+/* 任务栏 Overlay：按钮、预览、Jump List 与开始面板都不应选中文字。 */
+.fe-trigger-body {
+    user-select: none;
+}
+
+.fe-trigger-body .aui-theme-switcher-panel {
+    pointer-events: auto;
+}
+
+/* 拖拽/框选期间的全局鼠标捕获层。 */
+.fe-capture {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 9999;
+    pointer-events: none;
+}
+
+/* ---------- 窗口 ---------- */
+.fe {
+    position: absolute;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    /* 文件夹搜索框与筛选输入框共用的常规宽度；窄窗时各自按可用空间收缩。 */
+    --fe-search-field-width: 240px;
+    color: var(--ink);
+    background: var(--canvas);
+    border: 3px solid var(--edge);
+    box-shadow: inset 2px 2px var(--edge-light), inset -2px -2px var(--edge);
+    pointer-events: auto;
+    user-select: none;
+}
+
+/* AUI 的 user-select 沿父链取最近的非 auto 值（不是浏览器式继承）：
+ * 页面容器设为 none 后，文本编辑控件必须显式声明 text 才能恢复选择。
+ * 规则只作用于 fe-ui 页面内的编辑控件，避免使用无作用域的全局选择器。 */
+.fe-ui input,
+.fe-ui textarea,
+.fe-ui [contenteditable] {
+    user-select: text !important;
+}
+
+/* ---------- 标题栏：标签页 + 窗口控制 ---------- */
+.fe-titlebar {
+    flex: 0 0 40px;
+    display: flex;
+    align-items: stretch;
+    background: var(--surface-deep);
+    border-bottom: 3px solid var(--edge);
+}
+
+.fe-titlebar-icon {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--gold);
+    border-right: 2px solid var(--edge);
+}
+
+.fe-titlebar-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.fe-tabstrip {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: stretch;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-bottom: 0;
+    flex-wrap: nowrap;
+}
+
+.fe-tab {
+    flex: 0 0 200px;
+    width: 200px;
+    min-width: 0;
+    max-width: 200px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    cursor: default;
+}
+
+
+.fe-tab-icon {
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    color: var(--gold);
+}
+
+.fe-tab-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fe-tab-close {
+    margin-left: auto;
+    flex: 0 0 14px;
+    width: 14px;
+    height: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+
+.fe-tab-close svg {
+    width: 12px;
+    height: 12px;
+}
+
+.fe-tab-new {
+    flex: 0 0 auto;
+    width: 40px;
+    min-width: 40px;
+    max-width: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+}
+
+
+.fe-tab-new svg {
+    width: 12px;
+    height: 12px;
+}
+
+.fe-window-controls {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: stretch;
+}
+
+.fe-window-btn {
+    width: 46px;
+    padding: 0;
+    height: 40px;
+    border-left: 2px solid var(--edge);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+
+.fe-window-close:hover {
+    background: var(--red);
+}
+
+.fe-window-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+/* ---------- 导航栏：后退/前进/上级 + 面包屑 + 搜索 ---------- */
+.fe-addressbar {
+    flex: 0 0 44px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 8px;
+}
+
+.fe-addressbar.toolbar,
+.fe-commandbar.toolbar {
+    border-left: 0;
+    border-right: 0;
+    border-top: 0;
+}
+
+.fe-breadcrumb {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 32px;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 8px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.fe-address-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    display: none;
+}
+
+.fe-addressbar.editing .fe-address-wrap {
+    display: block;
+}
+
+.fe-address-input {
+    width: 100%;
+    height: 32px;
+    min-height: 32px;
+    padding: 5px 10px;
+    font-size: var(--font-sm);
+    box-sizing: border-box;
+}
+
+.fe-addressbar.editing .fe-breadcrumb {
+    display: none;
+}
+
+.fe-address-suggest {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 700;
+    display: none;
+    max-height: 240px;
+    overflow: auto;
+}
+
+.fe-address-suggest-item {
+    font-size: var(--font-sm);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fe-crumb {
+    padding: 3px 8px;
+    color: var(--ink);
+    cursor: pointer;
+    font-size: var(--font-sm);
+}
+
+.fe-crumb:hover {
+    color: var(--ink);
+    background: var(--surface);
+}
+
+.fe-crumb.current {
+    color: var(--ink-muted);
+    cursor: default;
+}
+
+.fe-crumb.current:hover {
+    background: transparent;
+}
+
+.fe-searchbar {
+    position: relative;
+    flex: 0 1 var(--fe-search-field-width);
+    min-width: 120px;
+}
+
+.fe-searchbar .form-input-2 {
+    min-height: 32px;
+    height: 32px;
+    padding: 5px 30px 5px 10px;
+    font-size: var(--font-sm);
+}
+
+.fe-search-icon {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 16px;
+    height: 16px;
+    color: var(--ink-muted);
+    pointer-events: none;
+}
+
+/* ---------- 命令栏 ---------- */
+.fe-commandbar {
+    flex: 0 0 44px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 8px;
+}
+
+.fe-cmd-btn {
+    min-height: 30px;
+    min-width: 32px;
+    padding: 4px 8px;
+    font-size: var(--font-sm);
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.fe-cmd-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* ---------- 主体：导航窗格 + 内容区 + 预览窗格 ---------- */
+.fe-body-area {
+    flex: 1 1 auto;
+    display: flex;
+    min-height: 0;
+}
+
+.fe-nav {
+    flex: 0 0 auto;
+    width: 240px;
+    min-width: 0;
+    /* 只纵向滚动：横向靠 .fe-nav-label 的省略号收住，否则长名称会撑出横向滚动条。 */
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 6px 0;
+    background: var(--surface-deep);
+    border-right: 3px solid var(--edge);
+}
+
+.fe-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.fe-ui.fe-body,
+.fe-ui.fe-body * {
+    scrollbar-width: 6px;
+}
+
+.fe-ui.fe-body::-webkit-scrollbar,
+.fe-ui.fe-body ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.fe-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    background: var(--canvas);
+}
+
+.fe-preview-pane {
+    flex: 0 0 auto;
+    width: 240px;
+    min-width: 0;
+    overflow: auto;
+    padding: 14px 12px;
+    background: var(--surface-deep);
+    border-left: 3px solid var(--edge);
+    color: var(--ink);
+    display: none;
+}
+
+/* 导航 / 预览 / 筛选窗格之间的可拖拽分隔条。 */
+.fe-pane-resizer {
+    flex: 0 0 6px;
+    width: 6px;
+    min-width: 0;
+    cursor: ew-resize;
+    background: transparent;
+}
+
+.fe-pane-resizer:hover {
+    background: var(--edge-light);
+}
+
+/* 右上角的两个放大镜按钮：加号放大、减号缩小。 */
+.fe-preview-head {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-bottom: 10px;
+}
+
+.fe-preview-zoom {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid transparent;
+    color: var(--ink-muted);
+    background: transparent;
+    cursor: pointer;
+}
+
+.fe-preview-zoom svg {
+    width: 16px;
+    height: 16px;
+}
+
+.fe-preview-zoom:hover {
+    color: var(--ink);
+    background: var(--surface);
+}
+
+/* 已经到上下限：按钮变暗，点了也不动。 */
+.fe-preview-zoom.disabled {
+    color: var(--edge);
+    cursor: default;
+}
+
+.fe-preview-zoom.disabled:hover {
+    background: transparent;
+}
+
+.fe-preview-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+
+.fe-preview-name {
+    color: var(--ink);
+    font-size: var(--font-md);
+    margin-bottom: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fe-preview-line {
+    color: var(--ink-muted);
+    font-size: var(--font-sm);
+    margin-bottom: 4px;
+}
+
+.fe-preview-empty {
+    color: var(--ink-muted);
+    font-size: var(--font-sm);
+}
+
+/* 预览里的物品提示框：按行排，颜色用原版样式（附魔灰、属性蓝之类），
+   所以每行再拆成若干 span，颜色由 Java 侧按已解析的样式写进内联样式。 */
+.fe-preview-tips {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 2px solid var(--edge);
+}
+
+.fe-preview-tip {
+    color: var(--ink);
+    font-size: var(--font-sm);
+    margin-bottom: 2px;
+}
+
+/* 可展开折叠的 NBT 查看器。 */
+.fe-nbt {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 2px solid var(--edge);
+}
+
+.fe-nbt-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink-muted);
+    font-size: var(--font-sm);
+    cursor: pointer;
+}
+
+.fe-nbt-head:hover {
+    color: var(--ink);
+}
+
+.fe-nbt-chevron {
+    width: 12px;
+    text-align: center;
+}
+
+.fe-nbt-body {
+    margin: 6px 0 0;
+    padding: 6px 8px;
+    max-height: 240px;
+    overflow: auto;
+    color: var(--ink);
+    background: var(--canvas);
+    border: 2px solid var(--edge);
+    font-size: var(--font-sm);
+    white-space: pre-wrap;
+}
+
+/* NBT 用等宽字体更好读；页面顶部那条 !important 的雅黑规则要靠更高的选择器压过去。 */
+.fe .fe-nbt-body {
+    font-family: Consolas, "Courier New", monospace !important;
+}
+
+.fe-details-pane {
+    flex: 0 0 auto;
+    max-height: 140px;
+    min-height: 0;
+    overflow: auto;
+    padding: 10px 12px;
+    background: var(--surface-deep);
+    border-top: 3px solid var(--edge);
+    color: var(--ink);
+    display: none;
+}
+
+.fe-details-name {
+    color: var(--ink);
+    font-size: var(--font-md);
+    margin-bottom: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fe-details-line {
+    color: var(--ink-muted);
+    font-size: var(--font-sm);
+    margin-bottom: 2px;
+}
+
+.fe-details-empty {
+    color: var(--ink-muted);
+    font-size: var(--font-sm);
+}
+
+.fe-nav-title {
+    padding: 6px 12px 2px;
+    color: var(--ink-muted);
+    font-size: var(--font-sm);
+    white-space: nowrap;
+}
+
+/* 导航树各段之间的分割线：快速访问 / 常用文件夹 / 主目录 / 回收站彼此隔开。 */
+.fe-nav-sep {
+    height: 1px;
+    margin: 6px 8px;
+    background: var(--edge);
+}
+
+.fe-nav-item {
+    min-height: 32px;
+    padding: 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: var(--font-sm);
+    white-space: nowrap;
+}
+
+.fe-nav-item > svg {
+    flex: 0 0 20px;
+}
+
+.fe-nav-label {
+    /* flex 子项默认 min-width:auto 不会收缩，长名称会撑破行；必须显式置 0 才能出省略号。 */
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fe-chevron {
+    flex: 0 0 18px;
+    width: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.fe-chevron svg {
+    width: 12px;
+    height: 12px;
+    color: var(--ink-muted);
+}
+
+.fe-chevron-empty {
+    flex: 0 0 18px;
+    width: 18px;
+}
+
+/* 磁盘图标：直接用储存卡那张 16×16 贴图，放大时保持像素感、不要糊。 */
+.fe-disk-icon {
+    flex: 0 0 auto;
+    image-rendering: pixelated;
+}
+
+/* ---------- 列表视图 ---------- */
+.fe-ui .table.fe-table {
+    width: 100%;
+    /* 列宽由表头 th 的内联 width 决定；auto 布局会按内容重新分配，
+       导致列宽设置/拖动/自适应在视觉上不生效。 */
+    table-layout: fixed;
+    background: transparent;
+}
+
+.fe-ui .table.fe-table th,
+.fe-ui .table.fe-table td {
+    padding: 6px 12px;
+    font-size: var(--font-sm);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 内容视图：更矮的行高、更小 padding，多列表格。 */
+.fe-ui .table.fe-content-table th,
+.fe-ui .table.fe-content-table td {
+    padding: 3px 12px;
+    line-height: 24px;
+}
+
+.fe-ui .table.fe-table th {
+    position: relative;
+}
+
+.fe-ui .table.fe-table tbody tr {
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.fe-grid-item,
+.fe-list-item {
+    transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
+}
+
+.fe-ui .table.fe-table tbody tr.selected,
+.fe-ui .table.fe-table tbody tr.selected:hover {
+    color: #ffffff;
+    background: var(--blue);
+}
+
+/* 剪切的条目虚化。 */
+.fe-item.cut {
+    opacity: 0.45;
+}
+
+.fe-item.cut.selected,
+.fe-item.cut.selected:hover {
+    opacity: 0.55;
+}
+
+.fe-ui .table.fe-table th.sortable {
+    cursor: pointer;
+}
+
+.fe-ui .table.fe-table th.sort-active {
+    color: var(--gold);
+}
+
+.fe-ui .table.fe-table tr.fe-group-row {
+    cursor: default;
+}
+
+.fe-ui .table.fe-table tbody tr.fe-group-row:hover {
+    background: transparent;
+}
+
+.fe-ui .table.fe-table .fe-group-header {
+    /* 保持表格单元格，让 tr 的高度由分组头撑开；flex 单元格不会参与表格行高计算，
+       会把 tr 压成 0 高，导致分组标题与第一条目画在同一位置。 */
+    display: table-cell;
+    vertical-align: middle;
+    padding: 6px 12px;
+    color: var(--ink);
+    background: var(--surface-deep);
+    border-right: 0;
+    border-bottom: 2px solid var(--edge);
+    font-size: var(--font-sm);
+    white-space: nowrap;
+}
+
+.fe-group-toggle {
+    /* 分组头整体经过 AUI 缩放后只有几个 GUI 像素；扩大箭头的可点击区域，
+       避免点击落在标题上而只选中、不折叠。 */
+    flex: 0 0 24px;
+    width: 24px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    margin-right: 4px;
+    cursor: pointer;
+}
+
+.fe-group-title {
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+.fe-group-title:hover {
+    color: var(--gold);
+}
+
+.fe-group-count {
+    color: var(--ink-muted);
+    font-size: var(--font-sm);
+}
+
+/* 非表格视图的分组：每个分组是独立 section，组内条目各自重新排布。 */
+.fe-group-section {
+    display: block;
+    margin-bottom: 8px;
+}
+
+/* 非表格视图的分组头（div 形式），占据整行。 */
+.fe-group-div {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 6px 12px;
+    color: var(--ink);
+    background: var(--surface-deep);
+    border-bottom: 2px solid var(--edge);
+    font-size: var(--font-sm);
+    cursor: default;
+}
+
+/* 驱动器容量条 */
+.fe-drive-bar {
+    width: 100%;
+    height: 6px;
+    margin: 4px 0 2px;
+    background: var(--surface-deep);
+    border: 1px solid var(--edge);
+    overflow: hidden;
+}
+
+.fe-drive-bar-fill {
+    height: 100%;
+    background: var(--info);
+}
+
+.fe-drive-bar-text {
+    color: var(--ink-muted);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.fe-grid-item .fe-drive-bar {
+    width: 100%;
+    max-width: 140px;
+}
+
+/* 线性视图行高固定，供虚拟滚动使用 */
+.fe-vtable {
+    width: 100%;
+    background: var(--canvas);
+}
+
+.fe-vthead {
+    display: grid;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface-deep);
+    border-bottom: 2px solid var(--edge);
+}
+
+.fe-vthead .sortable {
+    position: relative;
+    padding: 6px 12px;
+    color: var(--ink);
+    background: var(--surface-deep);
+    border-right: 2px solid var(--edge);
+    font-size: var(--font-sm);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.fe-vthead .sortable:hover {
+    background: var(--surface);
+}
+
+.fe-vthead .sort-active {
+    color: var(--gold);
+}
+
+.fe-vbody {
+    position: relative;
+}
+
+.fe-vrow {
+    display: grid;
+    height: 34px;
+    border-bottom: 2px solid var(--edge);
+    align-items: center;
+    font-size: var(--font-sm);
+    cursor: pointer;
+}
+
+.fe-vrow:hover {
+    background: var(--surface);
+}
+
+.fe-vrow.selected,
+.fe-vrow.selected:hover {
+    background: var(--blue);
+}
+
+.fe-vrow .fe-cell,
+.fe-vrow .fe-vcell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 0 12px;
+    border-right: 2px solid var(--edge);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fe-vrow .fe-vcell {
+    display: block;
+    line-height: 34px;
+}
+
+.fe-col-resizer {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 6px;
+    height: 100%;
+    cursor: ew-resize;
+}
+
+.fe-col-resizer:hover {
+    background: var(--edge-light);
+}
+
+.fe-cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.fe-cell > svg {
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+}
+
+/* 物品图标：真实物品由 <item> 绘制。
+   <item> 只会按 16px 画，放大靠 Java 侧写在元素上的 transform: scale()（AUI 支持
+   transform-origin，以盒子中心为原点缩放）。这一层只负责占位与居中，不参与命中，
+   行的点击与拖拽仍由行容器统一处理。 */
+.fe-item-icon {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
+    vertical-align: middle;
+    pointer-events: none;
+}
+
+/* 中/大图标的附魔词条覆盖层；字号由条目数和最长词条共同缩放。 */
+.fe-enchantment-overlay {
+    position: absolute;
+    inset: 2px;
+    z-index: 1;
+    transform: translateZ(210px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    color: #ffffff;
+    text-align: center;
+    text-stroke: 1px #000000;
+    pointer-events: none;
+}
+
+.fe-enchantment-line {
+    display: block;
+    flex: 0 0 auto;
+    max-width: 100%;
+    white-space: nowrap;
+}
+
+/* 大图标时的数量角标。小图标仍用 AUI 自带的角标（那个会跟着缩放，所以大图标不能用）。 */
+.fe-item-count {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    padding: 0 3px;
+    color: #ffffff;
+    background: rgba(0, 0, 0, 0.6);
+    font-size: 11px;
+    line-height: 14px;
+}
+
+.fe-cell > .fe-item-icon {
+    flex: 0 0 16px;
+}
+
+.fe-name-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---------- 图标视图 ---------- */
+.fe-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 4px;
+    padding: 12px;
+}
+
+/* 视图尺寸影响网格布局：列宽随图标大小变化，而不是单纯缩放图标。 */
+.fe-content.fe-view-small .fe-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+.fe-content.fe-view-medium .fe-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+.fe-content.fe-view-large .fe-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.fe-content.fe-view-xlarge .fe-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+
+.fe-grid-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 6px;
+    border: 2px solid transparent;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.fe-grid-item:hover {
+    border-color: var(--edge-light);
+    background: var(--surface-deep);
+}
+
+.fe-grid-item.selected,
+.fe-grid-item.selected:hover {
+    border-color: var(--blue);
+    background: var(--surface);
+}
+
+.fe-grid-item .fe-icon {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.fe-grid-item .fe-icon svg {
+    display: block;
+}
+
+.fe-grid-item .fe-name {
+    max-width: 100%;
+    text-align: center;
+    font-size: var(--font-sm);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fe-content.fe-view-slots .fe-grid {
+    grid-template-columns: repeat(auto-fill, 44px);
+    gap: 0;
+    padding: 0;
+}
+.fe-content.fe-view-slots .slot { box-sizing: border-box; position: relative; }
+.fe-content.fe-view-slots .slot.selected { outline: 2px solid var(--blue); outline-offset: -2px; }
+.fe-content.fe-view-slots .fe-name { display: none; }
+
+/* ---------- 平铺视图 ---------- */
+.fe-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 4px;
+    padding: 8px;
+}
+
+/* 平铺视图的列宽随「查看」档位变化，与 tileIconSize() 的图标尺寸配套，
+   否则切到大图标时图标会挤在同一列宽里。 */
+.fe-content.fe-view-small .fe-tiles { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.fe-content.fe-view-medium .fe-tiles { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.fe-content.fe-view-large .fe-tiles { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.fe-content.fe-view-xlarge .fe-tiles { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+
+.fe-tile-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.fe-tile-item:hover {
+    border-color: var(--edge-light);
+    background: var(--surface-deep);
+}
+
+.fe-tile-item.selected,
+.fe-tile-item.selected:hover {
+    border-color: var(--blue);
+    background: var(--surface);
+}
+
+.fe-tile-item .fe-icon {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.fe-tile-meta {
+    min-width: 0;
+}
+
+.fe-tile-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fe-tile-line {
+    color: var(--ink-muted);
+    font-size: var(--font-sm);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ---------- 列表视图（小图标 + 名称，多列自动换行） ---------- */
+.fe-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 2px;
+    padding: 8px;
+}
+
+.fe-list-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    color: var(--ink);
+    cursor: pointer;
+    border: 1px solid transparent;
+}
+
+.fe-list-item:hover {
+    border-color: var(--edge-light);
+    background: var(--surface);
+}
+
+.fe-list-item.selected,
+.fe-list-item.selected:hover {
+    color: #ffffff;
+    background: var(--blue);
+}
+
+.fe-list-item .fe-icon {
+    flex: 0 0 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.fe-list-item .fe-icon svg {
+    display: block;
+}
+
+.fe-list-item .fe-name-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---------- 内容视图（单列，图标 + 名称 + 元数据行） ---------- */
+.fe-content-list {
+    display: flex;
+    flex-direction: column;
+    padding: 4px 0;
+}
+
+.fe-content-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    color: var(--ink);
+    cursor: pointer;
+    border: 1px solid transparent;
+}
+
+.fe-content-item:hover {
+    border-color: var(--edge-light);
+    background: var(--surface);
+}
+
+.fe-content-item.selected,
+.fe-content-item.selected:hover {
+    color: #ffffff;
+    background: var(--blue);
+}
+
+.fe-content-item .fe-icon {
+    flex: 0 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.fe-content-meta {
+    min-width: 0;
+}
+
+.fe-content-name {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fe-content-details {
+    color: var(--ink-muted);
+    font-size: var(--font-sm);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 紧凑视图 */
+.fe-content.fe-compact .table.fe-table th,
+.fe-content.fe-compact .table.fe-table td {
+    padding: 4px 12px;
+}
+
+.fe-content.fe-compact .fe-list-item {
+    padding: 3px 8px;
+}
+
+.fe-content.fe-compact .fe-content-item {
+    padding: 4px 12px;
+}
+
+/* ---------- 状态栏 ---------- */
+.fe-statusbar {
+    flex: 0 0 26px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    color: var(--ink-muted);
+    background: var(--surface);
+    border-top: 3px solid var(--edge);
+    font-size: var(--font-sm);
+}
+
+.fe-statusbar span {
+    white-space: nowrap;
+}
+
+.fe-status-sep {
+    width: 0;
+    height: 14px;
+    border-left: 2px solid var(--edge);
+}
+
+.fe-status-spacer {
+    flex: 1 1 auto;
+}
+
+.fe-status-views {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.fe-status-view {
+    width: 28px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    color: var(--ink-muted);
+    background: transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.fe-status-view:hover {
+    color: var(--ink);
+    background: var(--surface-deep);
+}
+
+.fe-status-view.active {
+    color: var(--ink);
+    background: var(--surface-deep);
+}
+
+.fe-status-view svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* ---------- 框选矩形 ---------- */
+.fe-selection-rect {
+    position: absolute;
+    z-index: 500;
+    display: none;
+    pointer-events: none;
+    border: 2px solid var(--info);
+    background: rgba(88, 166, 210, 0.15);
+}
+
+/* ---------- 右键菜单 ---------- */
+.fe-ctx-menu {
+    position: absolute;
+    z-index: 600;
+    /* 物品模型/附魔/前景走固定的 GUI Z（Base 中为 150/200/200.125），大图标还要用
+       transform:scale(...) 放大，会被 AUI 推进带变换的绘制路径，z-index 无法排序。
+       菜单必须高于这些固定 Z，否则大图标、数量角标和附魔光效会盖在菜单上；
+       300 留出余量，且仍低于资源管理器物品提示框的 Z=5000。 */
+    transform: translateZ(300px);
+    display: none;
+    pointer-events: auto;
+}
+
+.fe-ui .fe-ctx-menu.menu,
+.fe-ui .fe-ctx-submenu.menu {
+    min-width: 158px;
+    padding: 2px 0;
+    font-size: 13px;
+}
+
+.fe-ui .fe-ctx-item.menu-item {
+    position: relative;
+    white-space: nowrap;
+    box-sizing: border-box;
+    min-height: 24px;
+    padding: 3px 8px;
+    gap: 5px;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.fe-ui .fe-ctx-header.menu-label {
+    padding: 2px 8px;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.fe-ui .fe-ctx-sep.menu-separator {
+    margin: 2px 0;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+}
+
+.fe-ui .fe-ctx-shortcut.menu-shortcut {
+    font-size: 11px;
+}
+
+.fe-ctx-mark {
+    flex: 0 0 12px;
+    width: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.fe-ctx-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fe-ctx-item.danger {
+    color: var(--danger);
+}
+
+.fe-ctx-item.danger:hover {
+    color: #ffffff;
+    background: var(--red);
+}
+
+.fe-ctx-submenu {
+    position: absolute;
+    left: 100%;
+    top: 0;
+    display: none;
+    min-width: 160px;
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+}
+
+.fe-ctx-item.fe-has-sub:hover > .fe-ctx-submenu {
+    display: block;
+}
+
+/* ---------- 拖拽虚影 ---------- */
+.fe-drag-ghost {
+    position: absolute;
+    z-index: 900;
+    display: none;
+    pointer-events: none;
+    padding: 4px 8px;
+    color: var(--ink);
+    background: var(--surface-deep);
+    border: 2px solid var(--edge);
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.25);
+    opacity: 0.9;
+    font-size: var(--font-sm);
+    white-space: nowrap;
+}
+
+.fe-drag-ghost .fe-ghost-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.fe-ghost-badge {
+    margin-left: 2px;
+    min-width: 14px;
+    height: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: bold;
+    color: #ffffff;
+    background: var(--blue);
+    border-radius: 3px;
+    padding: 0 2px;
+}
+
+.fe-drag-ghost svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* 最小化：只保留标题栏。 */
+.fe.fe-minimized .fe-commandbar,
+.fe.fe-minimized .fe-addressbar,
+.fe.fe-minimized .fe-body-area,
+.fe.fe-minimized .fe-statusbar,
+.fe.fe-minimized .fe-resize {
+    display: none;
+}
+
+/* ---------- 窗口缩放热区 ---------- */
+.fe-resize {
+    position: absolute;
+    z-index: 50;
+}
+
+.fe-resize-n { top: 0; left: 8px; right: 8px; height: 8px; cursor: ns-resize; }
+.fe-resize-s { bottom: 0; left: 8px; right: 8px; height: 8px; cursor: ns-resize; }
+.fe-resize-e { right: 0; top: 8px; bottom: 8px; width: 8px; cursor: ew-resize; }
+.fe-resize-w { left: 0; top: 8px; bottom: 8px; width: 8px; cursor: ew-resize; }
+.fe-resize-ne { top: 0; right: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+.fe-resize-nw { top: 0; left: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+.fe-resize-se { bottom: 0; right: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+.fe-resize-sw { bottom: 0; left: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+
+.fe-resize-se svg {
+    position: absolute;
+    right: 1px;
+    bottom: 1px;
+    width: 12px;
+    height: 12px;
+}
+
+/* ---------- 冲突对话框 ---------- */
+.fe-conflict-dialog {
+    position: absolute;
+    z-index: 700;
+    display: none;
+    width: 420px;
+    max-width: calc(100vw - 24px);
+    max-height: 60vh;
+    padding: 0;
+    pointer-events: auto;
+    flex-direction: column;
+}
+
+.fe-conflict-title {
+    padding: 10px 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fe-conflict-list {
+    flex: 1 1 auto;
+    min-height: 60px;
+    max-height: 280px;
+    overflow: auto;
+    padding: 6px 12px;
+}
+
+.fe-conflict-item {
+    padding: 6px 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fe-conflict-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 12px;
+}
+
+
+
+
+
+/* ---------- 属性对话框 ---------- */
+
+.fe-properties-dialog {
+    position: absolute;
+    z-index: 760;
+    display: none;
+    width: 380px;
+    max-width: calc(100vw - 24px);
+    pointer-events: auto;
+    flex-direction: column;
+}
+
+.fe-properties-titlebar {
+    display: flex;
+    align-items: center;
+    height: 32px;
+    min-height: 32px;
+    padding: 0 6px 0 12px;
+}
+
+.fe-properties-title {
+    flex: 1 1 auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fe-properties-close {
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+
+.fe-properties-close svg {
+    width: 12px;
+    height: 12px;
+}
+
+.fe-properties-content {
+    padding: 12px;
+    max-height: 60vh;
+    overflow: auto;
+    font-size: var(--font-sm);
+}
+
+.fe-properties-row {
+    display: flex;
+    gap: 8px;
+    padding: 4px 0;
+}
+
+.fe-properties-label {
+    flex: 0 0 96px;
+}
+
+.fe-properties-value {
+    flex: 1 1 auto;
+    word-break: break-all;
+}
+
+/* ---------- 重命名输入框 ----------
+   复用 t01-ore 的 .form-input-2 观感，但尺寸收敛到条目行高，
+   否则它会比原标签明显高出一截。定位与宽高由 Java 按被重命名标签的矩形给出，
+   这里只负责「把边框和内边距算进去」——用 border-box 让给定宽高就是最终占地，
+   文字才不会因为盒模型偏差而错位。 */
+.fe-rename-input {
+    position: absolute;
+    z-index: 700;
+    display: none;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 3px 6px;
+    font-size: var(--font-sm);
+    line-height: 1.25;
+}
+
+/* ---------- 悬停元数据提示（跟随鼠标，多行） ---------- */
+.fe-tooltip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 650;
+    /* 同右键菜单：抬 2px 的 Z，避免被同文档里的物品图标盖住。 */
+    transform: translateZ(2px);
+    display: none;
+    pointer-events: none;
+    max-width: 360px;
+    padding: 6px 10px;
+    color: var(--ink);
+    background: var(--surface-deep);
+    border: 2px solid var(--edge);
+    font-size: var(--font-sm);
+    white-space: pre-line;
+}
+
+/* ---------- 复选框选择 ---------- */
+.fe-check {
+    flex: 0 0 20px;
+}
+
+
+/* ---------- 左下角任务栏（独立 Overlay）：开始菜单 + 资源管理器 ---------- */
+.fe-trigger-body {
+    margin: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    background: transparent;
+    /* 提升整个 Overlay 的层叠，确保入口按钮与拖拽虚影位于所有窗口之上。 */
+    transform: translateZ(1000px);
+}
+
+/* 五个入口按钮同处一行：位置由整组统一设置，右键拖动任意按钮移动整组。 */
+.fe-taskbar-group {
+    position: fixed;
+    left: 8px;
+    bottom: 8px;
+    /* 高于预览拦截层（55）与预览（60），保证预览打开时任务栏按钮仍可直接点击。 */
+    z-index: 70;
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    pointer-events: none;
+}
+
+.fe-taskbar-group > * {
+    pointer-events: auto;
+}
+
+.fe-trigger-body .fe-taskbar-btn.icon-button {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    position: relative;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    box-sizing: border-box;
+    z-index: 40;
+    /* 任务栏图标与底色保持完全不透明；状态只改颜色/边框/底色，不用 opacity。 */
+    opacity: 1;
+    background: var(--surface-deep);
+    background-image: none;
+    border: 2px solid var(--edge);
+    color: var(--ink);
+}
+
+.fe-trigger-body .fe-taskbar-btn.icon-button:hover,
+.fe-trigger-body .fe-taskbar-btn.icon-button:focus-visible {
+    opacity: 1;
+    background: var(--surface);
+    border-color: var(--edge-light);
+    color: var(--gold);
+}
+
+/* 皮肤按钮由 AUI 的 theme-switcher 动态创建；统一成与另外四个按钮相同的尺寸。 */
+.fe-taskbar-group > theme-switcher {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    position: relative;
+    box-sizing: border-box;
+}
+
+/* AUI 主题面板的宽度/min-width 写在行内样式里；用 !important 才能让 16px 字体的
+ * 主题不把名称/ID 截断。名称与 ID 分成两行：长名称在 360px 面板里仍有整行宽度，
+ * ID 用更小字号跟在下一行；面板自带 max-height/滚动，不增加总高度上限。 */
+.fe-trigger-body .aui-theme-switcher-panel {
+    width: 360px !important;
+}
+
+.fe-trigger-body .aui-theme-switcher-panel .aui-theme-switcher-row {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 3px 10px !important;
+    line-height: 1.2 !important;
+    gap: 0 !important;
+}
+
+.fe-trigger-body .aui-theme-switcher-panel .aui-theme-switcher-row > span {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+.fe-trigger-body .aui-theme-switcher-panel .aui-theme-switcher-row > span:first-child {
+    font-size: 14px !important;
+    line-height: 1.2 !important;
+}
+
+.fe-trigger-body .aui-theme-switcher-panel .aui-theme-switcher-row .menu-shortcut {
+    margin-left: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    font-size: 9.5px !important;
+    line-height: 1.2 !important;
+    letter-spacing: 0 !important;
+    text-align: left;
+    opacity: .9;
+}
+
+/* 窄窗口：引擎按 240px 面板计算 left，360px 面板可能越出右边界；
+ * 这里改为贴左并占满可用宽度。 */
+@media (max-width: 760px) {
+    .fe-trigger-body .aui-theme-switcher-panel {
+        left: 8px !important;
+        right: auto !important;
+        width: calc(100vw - 16px) !important;
+    }
+}
+
+.fe-taskbar-btn svg {
+    width: 22px;
+    height: 22px;
+}
+
+/* 任务栏按钮的运行/聚焦/最小化状态：全部不透明，状态用颜色、边框和底纹表达。 */
+.fe-trigger-body .fe-taskbar-btn.fe-taskbar-active {
+    opacity: 1;
+    background: var(--surface);
+    border-color: var(--gold);
+    color: var(--gold);
+    box-shadow: inset 0 -3px 0 var(--gold);
+}
+
+.fe-trigger-body .fe-taskbar-btn.fe-taskbar-minimized {
+    opacity: 1;
+    background: var(--canvas);
+    border-color: var(--edge-light);
+    color: var(--ink-muted);
+    box-shadow: inset 0 0 0 2px var(--edge);
+}
+
+.fe-taskbar-preview-kind {
+    color: var(--ink-muted);
+    font-size: 10px;
+    line-height: 1.2;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.fe-taskbar-preview-item.fe-taskbar-preview-focused {
+    border-color: var(--gold);
+    background: var(--surface);
+}
+
+.fe-taskbar-preview-item.fe-taskbar-preview-minimized {
+    background: var(--canvas);
+    border-color: var(--edge-light);
+    color: var(--ink-muted);
+}
+
+/* ---------- 开始菜单：独立受管窗口（标题栏 + 内容区 + 顶部/底部工具条） ---------- */
+.sm-body {
+    margin: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: transparent;
+    pointer-events: none;
+    user-select: none;
+    /* 窗口服务会按焦点写入 translateZ；这里的静态值只作为文档创建瞬间的兜底。 */
+    transform: translateZ(650px);
+}
+
+.sm-window {
+    pointer-events: auto;
+}
+
+.sm-content-host {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.sm-content-host > .fe-start-content {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.sm-content-host > .fe-start-content-compact {
+    padding: 0;
+    overflow: hidden;
+}
+
+/* ---------- 开始菜单：设置页式大窗口（封面 + 插槽表 + 自绘背包） ---------- */
+.fe-start-panel {
+    position: fixed;
+    left: 8px;
+    top: 12px;
+    z-index: 70;
+    display: none;
+    flex-direction: column;
+    width: 760px;
+    height: 412px;
+    padding: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+    pointer-events: auto;
+}
+
+.fe-start-titlebar {
+    flex: 0 0 40px;
+}
+
+.fe-start-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    color: var(--ink);
+    font-family: OreDisplay, "Microsoft YaHei";
+    font-size: 18px;
+    line-height: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fe-start-disk {
+    flex: 0 1 240px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 10px;
+    color: var(--ink-muted);
+    font-size: var(--font-sm);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fe-start-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 8px 12px 12px;
+    box-sizing: border-box;
+}
+
+.fe-start-cover {
+    display: flex;
+    justify-content: center;
+    margin: 0 0 8px;
+}
+
+.fe-start-cover-img {
+    display: block;
+    width: 256px;
+    height: 160px;
+    border: 2px solid var(--edge);
+    box-sizing: border-box;
+    image-rendering: pixelated;
+}
+
+/* 插槽表：左列名称，右列真实设备槽。 */
+.fe-start-table {
+    margin: 0 0 8px;
+    border: 2px solid var(--edge);
+    background: var(--surface-deep);
+    box-sizing: border-box;
+}
+
+.fe-start-table-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 8px;
+    min-height: 34px;
+    padding: 2px 10px;
+    border-top: 2px solid var(--edge);
+    box-sizing: border-box;
+}
+
+.fe-start-table-row:first-child {
+    border-top: 0;
+}
+
+.fe-start-table-head {
+    min-height: 22px;
+    color: var(--ink-muted);
+    font-size: var(--font-sm);
+}
+
+.fe-start-table-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink);
+    font-size: var(--font-sm);
+    line-height: 1.3;
+}
+
+.fe-start-table-head .fe-start-table-name,
+.fe-start-table-head .fe-start-table-slot {
+    color: var(--ink-muted);
+}
+
+.fe-start-table-slot {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+.fe-start-install-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+.fe-start-append {
+    border-style: dashed;
+    color: var(--ink-muted);
+}
+
+.fe-start-append-mark {
+    font-size: 18px;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.fe-start-table-row-reserved .fe-start-table-name {
+    color: var(--ink-muted);
+}
+
+.fe-start-badge {
+    flex: 0 0 auto;
+    padding: 1px 6px;
+    border: 1px solid var(--edge);
+    color: var(--ink-muted);
+    font-size: 11px;
+    line-height: 1.2;
+}
+
+.fe-start-reserved {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px dashed var(--edge);
+    box-sizing: border-box;
+    color: var(--ink-muted);
+    opacity: 0.55;
+    cursor: default;
+}
+
+.fe-start-reserved-mark {
+    font-size: 16px;
+    line-height: 1;
+}
+
+/* 紧凑互换页：没有标题/说明/标题文字，只包裹 36 个格子。 */
+.fe-start-content-compact {
+    padding: 0;
+    overflow: hidden;
+}
+
+.fe-start-pickerbar {
+    flex: 0 0 40px;
+}
+
+.fe-start-picker-spacer {
+    flex: 1 1 auto;
+}
+
+.fe-start-pickerbar .fe-start-back {
+    border-left: 0;
+    border-right: 2px solid var(--edge);
+}
+
+.fe-start-inv-grid {
+    display: grid;
+    grid-template-columns: repeat(9, 32px);
+    gap: 4px;
+    justify-content: center;
+}
+
+.fe-start-inv-gap {
+    width: 320px;
+    height: 5px;
+    margin: 0 auto;
+    border: 0;
+}
+
+.fe-start-inv-empty {
+    cursor: pointer;
+}
+
+.fe-start-inv-hidden {
+    pointer-events: none;
+    cursor: default;
+}
+
+.fe-start-slot {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--edge);
+    background: var(--surface-deep);
+    box-sizing: border-box;
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+.fe-start-device-slot:hover,
+.fe-start-inv-empty:hover,
+.fe-start-tip:hover {
+    border-color: var(--gold);
+}
+
+/* 格子里的物品图标：靠 Java 侧写在 <item> 上的 transform 放大，这里只负责占位与居中。 */
+.fe-start-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    pointer-events: none;
+}
+
+.fe-start-hint {
+    margin-top: 8px;
+    font-size: var(--font-sm);
+    color: var(--ink-muted);
+}
+
+.fe-taskbar-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    color: #ffffff;
+    background: var(--red);
+    font-size: 11px;
+    line-height: 16px;
+    text-align: center;
+    display: none;
+}
+
+/* 预览固定时的全屏透明拦截层：点击空白关闭预览。 */
+.fe-taskbar-capture {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 55;
+    display: none;
+    pointer-events: auto;
+    background: rgba(0, 0, 0, 0.01);
+}
+
+/* 任务栏缩略图预览 */
+.fe-taskbar-preview {
+    position: fixed;
+    left: 8px;
+    bottom: 56px;
+    z-index: 60;
+    display: none;
+    pointer-events: auto;
+}
+
+.fe-taskbar-preview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 8px;
+    border-bottom: 2px solid var(--edge);
+    background: var(--surface-deep);
+}
+
+.fe-taskbar-preview-app {
+    color: var(--ink);
+    font-size: var(--font-sm);
+    font-weight: bold;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.fe-taskbar-preview-new {
+    padding: 2px 8px;
+    border: 2px solid var(--edge);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--font-sm);
+    cursor: pointer;
+}
+
+.fe-taskbar-preview-new:hover {
+    background: var(--surface-deep);
+    border-color: var(--gold);
+    color: var(--gold);
+}
+
+.fe-taskbar-preview-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px;
+    max-width: calc(100vw - 32px);
+}
+
+.fe-taskbar-preview-item {
+    position: relative;
+    width: 180px;
+    min-height: 64px;
+    padding: 8px 20px 8px 8px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+}
+
+
+.fe-taskbar-preview-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink);
+}
+
+.fe-taskbar-preview-path {
+    font-size: var(--font-sm);
+    color: var(--ink-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fe-taskbar-preview-close {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 14px;
+    height: 14px;
+    color: var(--ink-muted);
+    cursor: pointer;
+    text-align: center;
+    line-height: 14px;
+}
+
+.fe-taskbar-preview-close:hover {
+    color: #ffffff;
+    background: var(--red);
+}
+
+/* Jump List */
+
+
+
+
+
+/* ---------- 列选择对话框（详情表头右键 → 其他…） ---------- */
+
+.fe-columns-dialog {
+    position: absolute;
+    z-index: 760;
+    /* 同上：压过物品的固定 Z，保证勾选/宽度输入不被图标或光效盖住。 */
+    transform: translateZ(300px);
+    display: none;
+    width: 640px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 16px);
+    pointer-events: auto;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.fe-columns-titlebar {
+    display: flex;
+    align-items: center;
+    height: 32px;
+    min-height: 32px;
+    flex: 0 0 32px;
+    padding: 0 6px 0 12px;
+}
+
+.fe-columns-title {
+    flex: 1 1 auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fe-columns-close {
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+
+.fe-columns-close svg {
+    width: 12px;
+    height: 12px;
+}
+
+.fe-columns-hint {
+    flex: 0 0 auto;
+    padding: 6px 12px;
+    font-size: var(--font-sm);
+    white-space: normal;
+    line-height: 1.4;
+}
+
+.fe-columns-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    padding: 6px 12px;
+}
+
+.fe-columns-head,
+.fe-columns-row {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) 92px 68px;
+    gap: 8px;
+    align-items: center;
+}
+
+.fe-columns-head {
+    padding: 4px 0;
+    color: var(--ink-muted);
+    font-size: var(--font-sm);
+    border-bottom: 2px solid var(--edge);
+}
+
+.fe-columns-row {
+    min-height: 32px;
+    padding: 2px 0;
+    border-bottom: 1px solid var(--edge);
+}
+
+
+
+
+.fe-columns-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink);
+    font-size: var(--font-sm);
+}
+
+.fe-columns-width {
+    width: 84px;
+    min-height: 26px;
+    height: 26px;
+    padding: 2px 6px;
+    font-size: var(--font-sm);
+}
+
+.fe-columns-move-group {
+    display: flex;
+    gap: 3px;
+    justify-content: flex-end;
+}
+
+.fe-columns-move {
+    width: 28px;
+    height: 26px;
+    padding: 0;
+}
+
+
+
+.fe-columns-actions {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 10px 12px;
+}
+
+
+/* 自动列宽测量尺：与表格同字号，脱离文档流、不可见、不可命中。 */
+.fe-measure {
+    position: absolute;
+    left: -10000px;
+    top: 0;
+    visibility: hidden;
+    pointer-events: none;
+    white-space: nowrap;
+    font-size: var(--font-sm);
+}
+
+/* ---------- 筛选窗格 ---------- */
+/* 命令栏上的筛选按钮处于打开状态时，和按下的工具按钮同一观感。 */
+.fe-cmd-btn.active {
+    color: #ffffff;
+    background: var(--green);
+    border-color: var(--green);
+}
+
+.fe-cmd-btn.active:hover {
+    color: #ffffff;
+    background: var(--green);
+    border-color: var(--green);
+}
+
+.fe-filter-pane {
+    flex: 0 0 auto;
+    width: 240px;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0;
+    background: var(--surface-deep);
+    border-left: 3px solid var(--edge);
+    color: var(--ink);
+    display: none;
+    flex-direction: column;
+}
+
+.fe-filter-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 8px 8px 0;
+}
+
+.fe-filter-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 3px;
+}
+
+.fe-filter-title {
+    flex: 1 1 auto;
+    color: var(--ink);
+    font-size: var(--font-md);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fe-filter-clear {
+    flex: 0 0 auto;
+    min-height: 24px;
+    padding: 2px 8px;
+    font-size: var(--font-sm);
+}
+
+
+
+/* 两个开关：去重在最上，平铺紧随其后。 */
+.fe-filter-switch-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 1px 2px 3px;
+    cursor: pointer;
+    user-select: none;
+}
+
+
+
+
+
+.fe-filter-switch-label {
+    flex: 1 1 auto;
+    color: var(--ink);
+    font-size: var(--font-sm);
+    line-height: 1.3;
+}
+
+.fe-filter-section {
+    padding-top: 4px;
+    margin-top: 4px;
+    border-top: 1px solid var(--edge);
+}
+
+.fe-filter-section:first-of-type {
+    border-top: 0;
+}
+
+.fe-filter-section-head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 3px;
+}
+
+.fe-filter-section-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--ink-muted);
+    font-size: var(--font-sm);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fe-filter-more {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 55%;
+    min-height: 22px;
+    padding: 1px 4px;
+    font-size: var(--font-sm);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+
+.fe-filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-bottom: 3px;
+}
+
+.fe-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    min-height: 20px;
+    padding: 1px 3px 1px 6px;
+    font-size: 11px;
+}
+
+
+.fe-filter-chip-text {
+    min-width: 0;
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fe-filter-chip-x {
+    flex: 0 0 auto;
+    width: 14px;
+    height: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-muted);
+    font-size: 12px;
+    line-height: 1;
+}
+
+
+.fe-filter-none {
+    color: var(--ink-muted);
+    font-size: 11px;
+    opacity: 0.8;
+}
+
+.fe-filter-input-wrap {
+    position: relative;
+}
+
+/* 筛选条件输入与文件夹搜索框共用 240px 常规宽度；窗格更窄时收缩到可用宽度。 */
+.fe-filter-pane .fe-filter-input-wrap {
+    max-width: var(--fe-search-field-width);
+    min-width: 0;
+}
+
+.fe-filter-input {
+    width: 100%;
+    min-height: 32px;
+    height: 32px;
+    padding: 5px 10px;
+    font-size: var(--font-sm);
+    box-sizing: border-box;
+}
+
+/* 提高优先级，覆盖 t01-ore 对 input.form-input-2 的默认高度/字号/内边距，
+   与文件夹搜索框的 32px、13px、5px 10px 对齐。 */
+.fe-filter-pane .fe-filter-input,
+.fe-filter-dialog .fe-filter-input {
+    min-height: 32px;
+    height: 32px;
+    padding: 5px 10px;
+    font-size: var(--font-sm);
+    box-sizing: border-box;
+}
+
+
+.fe-filter-suggest:empty {
+    display: none;
+}
+
+
+
+/* ---------- 分组依据弹窗（排序 → 更多分组依据…） ---------- */
+
+.fe-group-dialog {
+    position: absolute;
+    z-index: 760;
+    transform: translateZ(300px);
+    display: none;
+    width: 620px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 16px);
+    pointer-events: auto;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.fe-group-titlebar {
+    display: flex;
+    align-items: center;
+    height: 32px;
+    min-height: 32px;
+    flex: 0 0 32px;
+    padding: 0 6px 0 12px;
+}
+
+.fe-group-title {
+    flex: 1 1 auto;
+    color: inherit;
+    font-size: var(--font-md);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fe-group-close {
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+
+.fe-group-close svg {
+    width: 12px;
+    height: 12px;
+}
+
+.fe-group-search {
+    flex: 0 0 auto;
+    margin: 8px 12px 4px;
+    width: calc(100% - 24px);
+}
+
+.fe-group-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px 12px 8px;
+}
+
+.fe-group-section-head {
+    padding: 8px 2px 4px;
+    border-bottom: 2px solid var(--edge);
+    position: sticky;
+    top: 0;
+    background: var(--surface-deep);
+}
+
+.fe-group-option {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 22px;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+    min-height: 32px;
+    padding: 4px 2px;
+    text-align: left;
+}
+
+
+
+.fe-group-option-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fe-group-option-example {
+    min-width: 0;
+    color: var(--ink-muted);
+    font-size: var(--font-sm);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fe-group-option-check {
+    text-align: center;
+    color: var(--gold);
+}
+
+.fe-group-empty {
+    padding: 12px 2px;
+    color: var(--ink-muted);
+}
+
+.fe-group-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    padding: 8px 12px;
+}
+
+.fe-group-actions-spacer {
+    flex: 1 1 auto;
+}
+
+
+/* ---------- 筛选条件弹窗 ---------- */
+
+.fe-filter-dialog {
+    position: absolute;
+    z-index: 760;
+    transform: translateZ(300px);
+    display: none;
+    width: 560px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 16px);
+    pointer-events: auto;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.fe-filter-dialog-titlebar {
+    display: flex;
+    align-items: center;
+    height: 32px;
+    min-height: 32px;
+    flex: 0 0 32px;
+    padding: 0 6px 0 12px;
+}
+
+.fe-filter-dialog-title {
+    flex: 1 1 auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fe-filter-dialog-close {
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+
+.fe-filter-dialog-close svg {
+    width: 12px;
+    height: 12px;
+}
+
+.fe-filter-dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.fe-filter-dialog-search-wrap {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+.fe-filter-dialog-suggest {
+    max-height: 220px;
+}
+
+.fe-filter-dialog-section {
+    flex: 0 0 auto;
+    border-top: 1px solid var(--edge);
+    padding-top: 6px;
+}
+
+.fe-filter-dialog-section:first-of-type {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.fe-filter-dialog-head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 4px;
+    color: var(--ink-muted);
+    font-size: var(--font-sm);
+}
+
+.fe-filter-count {
+    color: var(--ink-muted);
+    font-size: 11px;
+    opacity: 0.8;
+}
+
+.fe-filter-history-row {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    min-height: 22px;
+}
+
+.fe-filter-history-value {
+    flex: 0 0 auto;
+    max-width: 150px;
+    min-height: 22px;
+    padding: 1px 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+
+.fe-filter-dialog-candidates {
+    flex: 1 1 auto;
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+}
+
+.fe-filter-value-list {
+    flex: 1 1 auto;
+    min-height: 80px;
+    overflow-y: auto;
+    border: 2px solid var(--edge);
+    background: var(--canvas);
+    padding: 3px;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 3px;
+}
+
+.fe-filter-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    min-height: 22px;
+    padding: 1px 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+
+.fe-filter-check {
+    color: var(--green);
+    font-size: 11px;
+}
+
+
+/* 筛选窗格底部固定保存模板操作；内容在上方滚动区，避免小窗遮住内容。 */
+.fe-filter-footer {
+    flex: 0 0 auto;
+    display: flex;
+    margin: 0;
+    padding: 6px 8px;
+}
+
+.fe-filter-action {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 30px;
+    padding: 3px 6px;
+    font-size: var(--font-sm);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+
+
+
+/* 模板选择区和三类条件同结构，只多一条分隔线。 */
+.fe-filter-template-section {
+    margin-top: 8px;
+}
+
+/* ---------- 保存模板命名弹窗 ---------- */
+
+.fe-template-save-dialog {
+    position: absolute;
+    z-index: 780;
+    transform: translateZ(320px);
+    display: none;
+    width: 420px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 16px);
+    pointer-events: auto;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.fe-template-save-titlebar {
+    display: flex;
+    align-items: center;
+    height: 32px;
+    min-height: 32px;
+    flex: 0 0 32px;
+    padding: 0 6px 0 12px;
+}
+
+.fe-template-save-title {
+    flex: 1 1 auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fe-template-save-close {
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+
+.fe-template-save-close svg {
+    width: 12px;
+    height: 12px;
+}
+
+.fe-template-save-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.fe-template-save-name {
+    width: 100%;
+    min-height: 28px;
+    height: 28px;
+    padding: 3px 8px;
+    font-size: var(--font-sm);
+    box-sizing: border-box;
+}
+
+.fe-template-save-message {
+    min-height: 16px;
+    color: var(--gold);
+    font-size: var(--font-sm);
+    white-space: normal;
+    line-height: 1.35;
+}
+
+.fe-template-save-actions {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 10px 12px;
+}
+
+
+/* 主题 modal-backdrop 的层级是 900；应用对话框与遮罩保持同栈并压在其上。 */
+.fe-ui .fe-properties-dialog,
+.fe-ui .fe-columns-dialog,
+.fe-ui .fe-filter-dialog,
+.fe-ui .fe-template-save-dialog,
+.fe-ui .fe-group-dialog,
+.fe-ui .fe-conflict-dialog,
+.fe-ui .fe-withdraw-alias-dialog,
+.fe-ui .pr-folder-dialog {
+    z-index: 910;
+}
+
+
+/* Jump List 只保留任务栏定位；皮肤来自 .menu。 */
+.fe-jump-list {
+    position: fixed;
+    z-index: 60;
+    display: none;
+    pointer-events: auto;
+}
+
+
+/* 筛选/模板补全列表：皮肤来自 .menu，这里只负责定位与滚动。 */
+.fe-filter-suggest {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 2px);
+    z-index: 50;
+    max-height: 180px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.fe-filter-suggest:empty {
+    display: none;
+}
+
+.fe-filter-chip-x {
+    flex: 0 0 auto;
+    width: 14px;
+    height: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ---------- 核心组件的应用布局覆盖 ----------
+   主题核心类负责皮肤；这里只把尺寸、间距、层叠和应用状态拉回资源管理器的紧凑布局。
+   统一使用 .fe-ui 前缀，避免与主题的组件规则比顺序。 */
+.fe-ui .fe-tabstrip.tabs {
+    border-bottom: 0;
+    flex-wrap: nowrap;
+    gap: 0;
+}
+
+.fe-ui .fe-tab.tab {
+    min-height: 40px;
+    padding: 0 14px;
+    border-bottom: 0;
+}
+
+.fe-ui .fe-tab-new.icon-button {
+    width: 40px;
+    min-width: 40px;
+    max-width: 40px;
+    height: 40px;
+    padding: 0;
+}
+
+.fe-ui .fe-window-btn.icon-button {
+    width: 46px;
+    height: 40px;
+    padding: 0;
+    border-left: 2px solid var(--edge);
+}
+
+.fe-ui .fe-addressbar.toolbar,
+.fe-ui .fe-commandbar.toolbar {
+    border-radius: 0;
+    padding: 0 8px;
+    border-left: 0;
+    border-right: 0;
+    border-top: 0;
+}
+
+.fe-ui .fe-addressbar .fe-tool-btn.icon-button {
+    width: auto;
+    height: auto;
+    flex: 0 0 auto;
+}
+
+.fe-ui .fe-tool-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+.fe-ui .fe-addressbar .fe-tool-btn.icon-button,
+.fe-ui .fe-cmd-btn.button {
+    min-height: 30px;
+    min-width: 32px;
+    padding: 4px 8px;
+}
+
+.fe-ui .fe-filter-clear.button {
+    min-height: 24px;
+    padding: 2px 8px;
+}
+
+.fe-ui .fe-filter-more.button {
+    min-height: 22px;
+    padding: 1px 4px;
+}
+
+.fe-ui .fe-filter-switch.switch {
+    transform-origin: left center;
+    transform: scale(0.65);
+    margin-right: -19px;
+    margin-top: -4px;
+    margin-bottom: -4px;
+}
+
+.fe-filter-value.tag,
+.fe-filter-history-value.tag {
+    cursor: pointer;
+}
+
+.fe-ui .fe-filter-action.button {
+    min-height: 30px;
+    padding: 3px 6px;
+}
+
+.fe-ui .fe-start-panel.panel {
+    width: auto;
+    padding: 0;
+}
+
+.fe-ui .fe-start-slot.slot {
+    width: 32px;
+    height: 32px;
+}
+
+.fe-ui .fe-start-inventory.inventory-grid {
+    grid-template-columns: repeat(auto-fill, minmax(32px, 32px));
+}
+
+.fe-ui .fe-taskbar-preview.panel {
+    border: 3px solid var(--edge);
+}
+
+.fe-ui .fe-taskbar-preview-item.list-group-item {
+    width: 180px;
+    min-height: 64px;
+    padding: 8px 20px 8px 8px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+}
+
+.fe-ui .fe-group-option.list-group-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 22px;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+    min-height: 32px;
+    padding: 4px 2px;
+}
+
+.fe-ui .fe-filter-suggest.menu,
+.fe-ui .fe-address-suggest.menu {
+    min-width: 0;
+}
+
+.fe-ui .fe-properties-dialog.modal {
+    width: 380px;
+    max-width: calc(100vw - 24px);
+}
+
+.fe-ui .fe-columns-dialog.modal {
+    width: 640px;
+    max-width: calc(100vw - 24px);
+}
+
+.fe-ui .fe-filter-dialog.modal {
+    width: 560px;
+    max-width: calc(100vw - 24px);
+}
+
+.fe-ui .fe-template-save-dialog.modal {
+    width: 420px;
+    max-width: calc(100vw - 24px);
+}
+
+.fe-ui .fe-group-dialog.modal {
+    width: 620px;
+    max-width: calc(100vw - 24px);
+}
+
+.fe-ui .fe-conflict-dialog.modal {
+    width: 420px;
+    max-width: calc(100vw - 24px);
+}
+
+.fe-ui .fe-withdraw-alias-dialog.modal {
+    width: 520px;
+    max-width: calc(100vw - 24px);
+}
+
+.fe-ui .fe-cross-drive-dialog.modal {
+    width: 440px;
+    max-width: calc(100vw - 24px);
+}
+
+.fe-ui .fe-cross-alias-dialog.modal {
+    width: 560px;
+    max-width: calc(100vw - 24px);
+}
+
+.fe-cross-drive-body {
+    padding: 6px 16px 2px;
+}
+
+.fe-cross-batch-hint {
+    padding: 4px 2px 10px;
+    color: var(--ink);
+    font-size: var(--font-sm);
+    line-height: 1.5;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* AUI 的 item 图标/数量装饰在独立 GUI item 层绘制；确认框打开时隐藏源 item 元素。 */
+.fe-ui .fe-cross-modal-open .fe-item item {
+    display: none;
+}
+
+.fe-cross-drive-value-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 2px;
+}
+
+.fe-cross-drive-scale {
+    margin: 2px 4px 0;
+}
+
+.fe-cross-drive-actions.modal-footer,
+.fe-cross-alias-actions.modal-footer {
+    justify-content: flex-end;
+}
+
+.fe-cross-alias-body {
+    padding: 8px 16px 2px;
+    line-height: 1.5;
+}
+
+.fe-ui .fe-properties-titlebar.modal-header,
+.fe-ui .fe-columns-titlebar.modal-header,
+.fe-ui .fe-filter-dialog-titlebar.modal-header,
+.fe-ui .fe-template-save-titlebar.modal-header,
+.fe-ui .fe-group-titlebar.modal-header {
+    height: 32px;
+    min-height: 32px;
+    padding: 0 6px 0 12px;
+}
+
+.fe-ui .fe-conflict-title.modal-header {
+    min-height: 32px;
+    padding: 10px 12px;
+}
+
+/* 取出确认框标题的字母上缘比内容盒高约 6px；沿用 10px 上内边距会被对话框上边框裁掉。 */
+.fe-ui #fe-withdraw-alias-title.modal-header {
+    padding-top: 16px;
+}
+
+.fe-ui #fe-cross-drive-title.modal-header {
+    padding-top: 16px;
+}
+
+.fe-ui .fe-properties-content.modal-body {
+    padding: 12px;
+    max-height: 60vh;
+    overflow: auto;
+}
+
+.fe-ui .fe-columns-body.modal-body {
+    padding: 6px 12px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+.fe-ui .fe-filter-dialog-body.modal-body {
+    padding: 8px 10px 10px;
+}
+
+.fe-ui .fe-group-body.modal-body {
+    padding: 4px 12px 8px;
+}
+
+.fe-ui .fe-template-save-body.modal-body {
+    padding: 12px;
+}
+
+.fe-ui .fe-conflict-list.modal-body {
+    padding: 6px 12px;
+    max-height: 280px;
+    overflow: auto;
+}
+
+.fe-ui .fe-properties-close.icon-button,
+.fe-ui .fe-columns-close.icon-button,
+.fe-ui .fe-filter-dialog-close.icon-button,
+.fe-ui .fe-template-save-close.icon-button,
+.fe-ui .fe-group-close.icon-button {
+    width: 26px;
+    height: 26px;
+    min-height: 26px;
+    padding: 0;
+}
+
+.fe-ui .fe-columns-hint.modal-body {
+    padding: 6px 12px;
+}
+
+.fe-ui .fe-columns-actions.modal-footer,
+.fe-ui .fe-template-save-actions.modal-footer,
+.fe-ui .fe-group-actions.modal-footer,
+.fe-ui .fe-conflict-actions.modal-footer {
+    padding: 8px 12px;
+    gap: 6px;
+}
+
+.fe-ui .fe-address-input.form-input-2 {
+    min-height: 32px;
+    height: 32px;
+    padding: 5px 10px;
+}
+
+.fe-ui .fe-rename-input.form-input-2 {
+    min-height: 0;
+    padding: 3px 6px;
+}
+
+.fe-ui .fe-columns-width.form-input-2 {
+    width: 84px;
+    min-height: 26px;
+    height: 26px;
+    padding: 2px 6px;
+}
+
+.fe-ui .fe-conflict-item.list-group-item {
+    padding: 6px 0;
+}
+
+.fe-ui .fe-group-search.form-input-2 {
+    width: calc(100% - 24px);
+    margin: 8px 12px 4px;
+}
+
+
+.fe-ui .fe-columns-move.button {
+    width: 28px;
+    height: 26px;
+    min-height: 26px;
+    padding: 0;
+}
+
+.fe-ui .fe-properties-dialog.modal,
+.fe-ui .fe-columns-dialog.modal,
+.fe-ui .fe-filter-dialog.modal,
+.fe-ui .fe-template-save-dialog.modal,
+.fe-ui .fe-group-dialog.modal,
+.fe-ui .fe-conflict-dialog.modal {
+    position: absolute;
+}
+
+.fe-ui .fe-filter-chip.tag {
+    min-height: 20px;
+    padding: 1px 3px 1px 6px;
+    font-size: 11px;
+}
+
+.fe-ui .fe-nav-item.tree-item {
+    min-height: 32px;
+    padding: 0 8px;
+}
+
+
+/* ============================================================
+ * 路径规则窗口（screens/path-rules.html）
+ * 与资源管理器同级的独立大窗口：列表 + 完整筛选视图 + 目标/优先级/预览/校验。
+ * ============================================================ */
+
+.pr-body {
+    /* 规则窗口浮在资源管理器（500 + 聚焦自增）之上；两者是不同 Document，只有 translateZ 能排序。
+       留足余量，避免长时间会话里资源管理器的层叠值追上规则窗口。 */
+    transform: translateZ(9000px);
+}
+
+.pr-body .fe-filter-dialog,
+.pr-body .fe-template-save-dialog {
+    /* 规则窗口里的弹窗不能再叠加 translateZ：Document 的基础深度会随同时打开的窗口数量变化，
+       固定 translateZ 会把弹窗推出裁剪范围（遮罩可见、弹窗不可见）。层级由 setTopLayer 负责。 */
+    transform: none;
+}
+
+.pr-window {
+    min-width: 480px;
+    min-height: 320px;
+}
+
+.pr-titlebar {
+    align-items: center;
+}
+
+.pr-titleblock {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    padding: 0 10px;
+}
+
+.pr-title {
+    color: var(--ink);
+    font-size: var(--font-md);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pr-subtitle {
+    color: var(--ink-muted);
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pr-title-dirty {
+    flex: 0 0 auto;
+    display: none;
+    align-items: center;
+    margin-right: 8px;
+    padding: 1px 7px;
+    min-height: 20px;
+    color: #1b1204;
+    background: var(--gold);
+    font-size: 11px;
+}
+
+.pr-toolbar {
+    flex: 0 0 44px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+    border-bottom: 3px solid var(--edge);
+    overflow: hidden;
+}
+
+.pr-toolbar-scroll {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.pr-toolbar-actions {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.pr-auto-switch {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 2px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.pr-auto-label {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+}
+
+.pr-footer-switches {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-right: 10px;
+}
+
+.pr-primary {
+    color: #ffffff;
+    background: var(--green);
+    border-color: var(--green);
+}
+
+.pr-primary:hover {
+    color: #ffffff;
+    background: var(--green);
+    border-color: var(--green);
+}
+
+.pr-main {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+}
+
+.pr-list-pane {
+    flex: 0 0 auto;
+    width: 340px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface-deep);
+    border-right: 3px solid var(--edge);
+}
+
+.pr-pane-resizer {
+    flex: 0 0 5px;
+    cursor: ew-resize;
+    background: var(--edge);
+}
+
+.pr-list-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    border-bottom: 2px solid var(--edge);
+}
+
+.pr-list-head-icon {
+    flex: 0 0 14px;
+    width: 14px;
+    height: 14px;
+    color: var(--gold);
+}
+
+.pr-list-head-icon svg {
+    width: 14px;
+    height: 14px;
+}
+
+.pr-list-title {
+    flex: 1 1 auto;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pr-list-count {
+    flex: 0 0 auto;
+    color: var(--ink-muted);
+    font-size: 11px;
+}
+
+.pr-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pr-list-foot {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    color: var(--ink-muted);
+    font-size: 11px;
+    border-top: 2px solid var(--edge);
+}
+
+.pr-list-empty {
+    padding: 18px 8px;
+    color: var(--ink-muted);
+    text-align: center;
+}
+
+.pr-conflict-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    color: #2a1204;
+    background: #e0a23a;
+    font-size: var(--font-sm);
+}
+
+.pr-conflict-reload {
+    margin-left: auto;
+    min-height: 24px;
+}
+
+.pr-rule-row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 6px;
+    background: var(--canvas);
+    border: 2px solid var(--edge);
+    border-left: 5px solid transparent;
+    cursor: pointer;
+}
+
+.pr-rule-row:hover {
+    border-color: var(--edge-light);
+    border-left-color: var(--gold);
+}
+
+.pr-rule-row.selected {
+    border-left-color: var(--gold);
+    box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+.pr-rule-row.disabled {
+    opacity: 0.62;
+}
+
+.pr-rule-row.invalid {
+    border-left-color: var(--red);
+}
+
+.pr-rule-row.pr-rule-root {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+}
+
+/* 两条固定规则只占一行：名称/优先级与磁盘/路径并排，说明留在右侧详情。 */
+.pr-rule-root .pr-rule-body,
+.pr-rule-special .pr-rule-body {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+
+.pr-rule-root .pr-rule-line,
+.pr-rule-special .pr-rule-line {
+    flex: 0 0 auto;
+    min-width: 0;
+}
+
+.pr-rule-root .pr-rule-meta,
+.pr-rule-special .pr-rule-meta {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.pr-rule-toggle {
+    margin-top: 0;
+    width: 16px;
+    height: 16px;
+}
+
+.pr-rule-lock {
+    margin-top: 0;
+    text-align: center;
+    font-size: 12px;
+    color: var(--gold);
+}
+
+.pr-rule-body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.pr-rule-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.pr-rule-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pr-rule-meta {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    color: var(--ink-muted);
+    font-size: 10.5px;
+}
+
+.pr-rule-disk {
+    flex: 0 0 auto;
+    max-width: 44%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--gold);
+}
+
+.pr-rule-dest {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pr-rule-base {
+    flex: 0 0 auto;
+    color: var(--ink-muted);
+    white-space: nowrap;
+}
+
+.pr-rule-priority {
+    flex: 0 0 auto;
+    margin-left: auto;
+    color: var(--gold);
+    font-size: 10.5px;
+}
+
+.pr-rule-flag {
+    flex: 0 0 6px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+}
+
+.pr-rule-flag-error {
+    background: var(--red);
+}
+
+.pr-rule-flag-warn {
+    background: var(--gold);
+}
+
+.pr-rule-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+}
+
+.pr-rule-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-top: 2px;
+}
+
+.pr-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 18px;
+    padding: 0 5px;
+    font-size: 10px;
+    color: var(--ink);
+    background: var(--surface-deep);
+    border: 1px solid var(--edge);
+}
+
+.pr-badge-error {
+    color: #ffffff;
+    background: var(--red);
+    border-color: var(--red);
+}
+
+.pr-badge-warn {
+    color: #2a1204;
+    background: var(--gold);
+    border-color: var(--gold);
+}
+
+.pr-badge-root {
+    color: #1b1204;
+    background: var(--gold);
+    border-color: var(--gold);
+}
+
+.pr-rule-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.pr-rule-btn {
+    width: 24px;
+    height: 22px;
+    min-height: 22px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    background: var(--surface);
+    border: 2px solid var(--edge);
+}
+
+.pr-rule-btn:hover {
+    background: var(--surface-deep);
+    color: var(--ink);
+}
+
+.pr-detail-pane {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: auto;
+    padding: 10px 12px 14px;
+}
+
+.pr-detail-empty {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-muted);
+    text-align: center;
+}
+
+.pr-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pr-editor-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--edge);
+}
+
+.pr-editor-title {
+    flex: 0 0 auto;
+    color: var(--ink);
+    font-size: var(--font-md);
+}
+
+.pr-name-input {
+    flex: 0 1 360px;
+    min-width: 120px;
+    height: 32px;
+    min-height: 32px;
+    padding: 5px 10px;
+}
+
+.pr-editor-id {
+    flex: 0 0 auto;
+    color: var(--ink-muted);
+    font-size: 11px;
+}
+
+.pr-editor-enabled {
+    flex: 0 0 auto;
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 6px;
+    cursor: pointer;
+    font-size: var(--font-sm);
+}
+
+.pr-editor-switch {
+    width: 16px;
+    height: 16px;
+}
+
+.pr-editor-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+    gap: 10px;
+    align-items: start;
+}
+
+.pr-editor-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pr-editor-side {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pr-section-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pr-section-title {
+    flex: 1 1 auto;
+    color: var(--ink-muted);
+    font-size: var(--font-sm);
+}
+
+.pr-template-pick {
+    flex: 0 0 auto;
+    min-height: 24px;
+    padding: 2px 8px;
+    font-size: var(--font-sm);
+}
+
+.pr-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.pr-search-wrap input {
+    width: 100%;
+    height: 32px;
+    min-height: 32px;
+    padding: 5px 30px 5px 10px;
+    box-sizing: border-box;
+}
+
+.pr-search-wrap .fe-search-icon {
+    position: absolute;
+    right: 8px;
+    width: 14px;
+    height: 14px;
+    color: var(--ink-muted);
+    pointer-events: none;
+}
+
+/* 规则编辑器里的筛选窗格始终展开，并占满左栏。 */
+.pr-filter-pane {
+    display: flex;
+    width: 100%;
+    max-height: 460px;
+    border: 2px solid var(--edge);
+    background: var(--canvas);
+}
+
+.pr-filter-pane .fe-filter-scroll {
+    padding: 6px 8px 0;
+}
+
+.pr-filter-pane .fe-filter-input-wrap {
+    max-width: none;
+}
+
+.pr-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 6px 0 2px;
+}
+
+.pr-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 20px;
+    padding: 0 7px;
+    font-size: 11px;
+    background: var(--surface-deep);
+    border: 1px solid var(--edge);
+    color: var(--ink);
+}
+
+.pr-chip-search {
+    color: var(--gold);
+}
+
+.pr-chip-flag {
+    color: var(--ink-muted);
+}
+
+.pr-chip-empty {
+    color: var(--ink-muted);
+    border-style: dashed;
+}
+
+.pr-card {
+    border: 2px solid var(--edge);
+    background: var(--surface-deep);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pr-card-title {
+    color: var(--ink-muted);
+    font-size: var(--font-sm);
+}
+
+.pr-card-help {
+    color: var(--ink-muted);
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+.pr-destination-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pr-destination-path {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 5px 8px;
+    min-height: 30px;
+    display: flex;
+    align-items: center;
+    background: var(--canvas);
+    border: 2px solid var(--edge);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pr-browse {
+    flex: 0 0 auto;
+    min-height: 30px;
+}
+
+.pr-priority-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.pr-priority-input {
+    flex: 1 1 auto;
+    width: 120px;
+    height: 30px;
+    min-height: 30px;
+    padding: 4px 8px;
+    box-sizing: border-box;
+}
+
+.pr-preview-count {
+    color: var(--ink);
+    font-size: var(--font-sm);
+}
+
+.pr-preview-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-height: 26px;
+}
+
+.pr-preview-item {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pr-preview-icon {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pr-preview-count-badge {
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    padding: 0 2px;
+    font-size: 9px;
+    line-height: 10px;
+    color: #ffffff;
+    background: rgba(0, 0, 0, 0.75);
+}
+
+.pr-preview-more {
+    color: var(--ink-muted);
+    font-size: 11px;
+}
+
+.pr-preview-note {
+    color: var(--ink-muted);
+    font-size: 10px;
+    line-height: 1.3;
+}
+
+.pr-issues {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pr-issue {
+    padding: 5px 7px;
+    font-size: var(--font-sm);
+    border: 2px solid var(--edge);
+    background: var(--canvas);
+}
+
+.pr-issue-ok {
+    color: var(--green);
+}
+
+.pr-issue-warn {
+    color: var(--gold);
+    border-color: var(--gold);
+}
+
+.pr-rule-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.pr-status-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 20px;
+    padding: 0 7px;
+    font-size: 11px;
+    color: var(--green);
+    border: 1px solid var(--green);
+}
+
+.pr-status-warn {
+    color: var(--gold);
+    border-color: var(--gold);
+}
+
+.pr-root-note {
+    padding: 8px 10px;
+    color: var(--ink);
+    background: var(--surface-deep);
+    border-left: 4px solid var(--gold);
+    font-size: var(--font-sm);
+    line-height: 1.4;
+}
+
+.pr-footer {
+    flex: 0 0 30px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+    border-top: 2px solid var(--edge);
+    background: var(--surface-deep);
+}
+
+.pr-status-dot {
+    flex: 0 0 8px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ink-muted);
+}
+
+.pr-status-dot-ok {
+    background: var(--green);
+}
+
+.pr-status-dot-error {
+    background: var(--red);
+}
+
+.pr-status {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--font-sm);
+}
+
+.pr-status-ok {
+    color: var(--green);
+}
+
+.pr-status-error {
+    color: var(--red);
+}
+
+.pr-issue-count {
+    flex: 0 0 auto;
+    color: var(--ink-muted);
+    font-size: 11px;
+}
+
+.pr-issue-count-warn {
+    color: var(--gold);
+}
+
+/* ---------- 文件夹选择器 ---------- */
+
+.pr-folder-overlay {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 900;
+    background: rgba(0, 0, 0, 0.45);
+    display: none;
+    pointer-events: auto;
+}
+
+.pr-folder-dialog {
+    position: absolute;
+    pointer-events: auto;
+    z-index: 910;
+    /* 不要用 translateZ 调弹窗深度：Document 的基础深度会随其它窗口数量变化，
+       固定 translateZ 会把弹窗推出裁剪范围，表现为只看见遮罩、弹窗不可见。
+       层级由 AUI top layer（Element#setTopLayer）负责。 */
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 360px;
+    min-height: 300px;
+}
+
+.pr-folder-titlebar {
+    flex: 0 0 32px;
+    display: flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 6px 0 12px;
+}
+
+.pr-folder-title {
+    flex: 1 1 auto;
+    color: inherit;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pr-folder-close {
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pr-folder-close svg {
+    width: 12px;
+    height: 12px;
+}
+
+.pr-folder-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+}
+
+.pr-folder-nav {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    min-height: 30px;
+}
+
+.pr-folder-nav-btn {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    min-height: 28px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pr-folder-nav-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+.pr-folder-nav-btn[aria-disabled="true"] {
+    opacity: 0.4;
+}
+
+.pr-crumb-row {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    min-height: 28px;
+    min-width: 0;
+}
+
+.pr-crumb {
+    flex: 0 0 auto;
+    min-height: 24px;
+    padding: 1px 7px;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pr-crumb-sep {
+    color: var(--ink-muted);
+    padding: 0 2px;
+}
+
+.pr-folder-search-wrap {
+    flex: 0 0 auto;
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.pr-folder-search-wrap input {
+    width: 100%;
+    height: 30px;
+    min-height: 30px;
+    padding: 4px 30px 4px 10px;
+    box-sizing: border-box;
+}
+
+.pr-folder-search-wrap .fe-search-icon {
+    position: absolute;
+    right: 8px;
+    width: 14px;
+    height: 14px;
+    color: var(--ink-muted);
+    pointer-events: none;
+}
+
+.pr-folder-tree {
+    flex: 1 1 auto;
+    min-height: 120px;
+    overflow: auto;
+    border: 2px solid var(--edge);
+    background: var(--canvas);
+    padding: 4px;
+}
+
+.pr-folder-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 26px;
+    padding-right: 6px;
+    cursor: pointer;
+    border: 1px solid transparent;
+}
+
+.pr-folder-row:hover {
+    border-color: var(--edge-light);
+}
+
+.pr-folder-row.selected {
+    background: var(--gold);
+    color: #1b1204;
+    border-color: var(--gold);
+}
+
+.pr-folder-toggle,
+.pr-folder-toggle-spacer {
+    flex: 0 0 14px;
+    width: 14px;
+    height: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--gold);
+    font-size: 11px;
+}
+
+.pr-folder-icon {
+    flex: 0 0 14px;
+    width: 14px;
+    height: 14px;
+    color: var(--gold);
+}
+
+.pr-folder-icon svg {
+    width: 14px;
+    height: 14px;
+}
+
+.pr-folder-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pr-folder-empty {
+    padding: 16px 8px;
+    color: var(--ink-muted);
+    text-align: center;
+}
+
+.pr-folder-path {
+    flex: 0 0 auto;
+    color: var(--ink-muted);
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pr-folder-actions {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 8px 10px;
+}
+
+.fe-ui .pr-folder-dialog.modal {
+    position: absolute;
+}
+
+.fe-ui .pr-primary.button {
+    color: #ffffff;
+    background: var(--green);
+    border-color: var(--green);
+}
+
+.fe-ui .pr-filter-pane .fe-filter-input,
+.fe-ui .pr-filter-pane .fe-filter-input.form-input-2 {
+    min-height: 30px;
+    height: 30px;
+    padding: 4px 9px;
+    font-size: var(--font-sm);
+}
+
+.fe-ui .pr-rule-btn.button {
+    min-height: 22px;
+}
+
+/* 这些遮罩/弹窗挂在铺满屏幕、默认点击穿透的页面上，必须显式接收指针事件。 */
+.fe-filter-dialog-overlay,
+.fe-template-save-overlay,
+.fe-withdraw-alias-overlay,
+.fe-withdraw-alias-dialog,
+.fe-cross-drive-overlay,
+.fe-cross-drive-dialog,
+.fe-cross-alias-overlay,
+.fe-cross-alias-dialog,
+.pr-folder-overlay,
+.pr-folder-dialog,
+.fe-filter-dialog,
+.fe-template-save-dialog {
+    pointer-events: auto;
+}
+
+/* 手册入口：静态标题栏用 .fe-window-btn；菜单/区块里的文字链接共用这套小尺寸。 */
+.guide-help-link {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 2px 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--gold);
+    font-family: inherit;
+    font-size: var(--font-sm);
+    line-height: 1.3;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+}
+
+.guide-help-link:hover {
+    border-color: var(--edge);
+    background: var(--surface);
+    color: var(--ink);
+}
+
+.fe-titlebar .guide-help-btn,
+.st-titlebar .guide-help-btn,
+.pr-titlebar .guide-help-btn {
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+}
+
+.fe-titlebar .guide-help-btn svg,
+.st-titlebar .guide-help-btn svg,
+.pr-titlebar .guide-help-btn svg {
+    width: 15px;
+    height: 15px;
+}

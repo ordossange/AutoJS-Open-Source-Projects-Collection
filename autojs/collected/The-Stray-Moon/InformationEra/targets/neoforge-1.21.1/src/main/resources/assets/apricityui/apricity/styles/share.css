@@ -1,0 +1,636 @@
+/* 共享窗口：左「共享给我」、右访问规则编辑器。
+ * 皮肤全部来自 AUI t01-ore 主题（panel/list-group/table/modal/toolbar 等），
+ * 这里只保留窗口几何、滚动、列宽和文本截断；颜色一律走主题 token，换主题时自动跟随。 */
+
+.sh-body {
+    margin: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+    transform: translateZ(650px);
+}
+
+.sh-window {
+    position: absolute;
+    display: none;
+    flex-direction: column;
+    min-width: 640px;
+    min-height: 420px;
+    overflow: hidden;
+    pointer-events: auto;
+}
+
+.sh-titleblock {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    padding: 0 6px;
+}
+
+.sh-title {
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sh-subtitle {
+    color: var(--ink-muted);
+    font-size: var(--font-sm);
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sh-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    gap: 8px;
+    padding: 8px;
+    overflow: hidden;
+    background: var(--canvas);
+}
+
+/* ---------- 左右面板 ---------- */
+
+.sh-left,
+.sh-right {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.sh-left {
+    flex: 0 0 292px;
+    width: 292px;
+}
+
+.sh-right {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.sh-left > .panel-header,
+.sh-right > .panel-header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.sh-panel-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sh-left-body,
+.sh-right-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+.sh-left-body {
+    padding: 12px;
+}
+
+/* 右侧分成「可滚动规则区 + 固定预览卡」：规则再多也不会把有效访问预览推到首屏之外。 */
+/* 不使用 AUI 的 flex 高度分配：右面板给头部固定高度，内容区绝对铺满剩余空间；
+ * 规则区和预览卡再各自绝对定位，滚到底也不会互相覆盖。 */
+.sh-window .sh-right.panel {
+    position: relative;
+    padding: 0;
+    overflow: hidden;
+}
+
+.sh-window .sh-right .panel-header {
+    flex: 0 0 auto;
+    height: 46px;
+    min-height: 46px;
+    margin: 0;
+    padding: 8px 12px;
+}
+
+.sh-window .sh-right .sh-right-body {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 46px;
+    bottom: 0;
+    padding: 0;
+    display: block;
+    overflow: hidden;
+    line-height: 1.35;
+}
+
+.sh-rule-scroll {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: 10px;
+    bottom: 116px;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+}
+
+.sh-window .sh-right .sh-right-body > .empty-state {
+    margin: 12px;
+}
+
+/* ---------- 左侧：共享给我 ---------- */
+
+.sh-prereq {
+    margin: 0 0 10px;
+}
+
+.sh-empty {
+    padding: 18px 12px;
+}
+
+.sh-empty-text {
+    margin: 0;
+}
+
+.sh-share-group {
+    margin-bottom: 12px;
+}
+
+.sh-share-group:last-child {
+    margin-bottom: 0;
+}
+
+.sh-share-group .divider-label {
+    margin: 6px 0;
+}
+
+.sh-group-name {
+    min-width: 0;
+    max-width: 62%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sh-share-list {
+    margin: 0;
+}
+
+.sh-share-list .sh-share-item {
+    gap: 8px;
+    cursor: pointer;
+}
+
+.sh-share-item[tabindex]:focus-visible,
+.sh-subject-cell[tabindex]:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+}
+
+/* 名称按剩余空间收缩：主题的徽标带粗边框/阴影/字重，不能靠内容宽度参与分配，
+ * 否则徽标会贴到甚至压住名称。basis 0 + min-width 0 让名称只吃徽标之外的空间。 */
+.sh-share-name {
+    flex: 1 1 0;
+    min-width: 0;
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sh-share-item .badge,
+.sh-right-body .badge {
+    flex: 0 0 auto;
+}
+
+.sh-share-item .badge {
+    margin-left: 4px;
+}
+
+.sh-offline {
+    color: var(--ink-muted);
+}
+
+/* ---------- 右侧：规则编辑器 ---------- */
+
+.sh-editor-head {
+    justify-content: flex-start;
+}
+
+.sh-right-body .sh-path {
+    height: auto;
+    min-height: 28px;
+    margin: 0 0 8px;
+    padding: 0 0 4px;
+    border-bottom: 2px solid var(--edge);
+}
+
+.sh-path span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sh-note {
+    margin: 0 0 10px;
+}
+
+.sh-inherited-title {
+    margin: 8px 0 4px;
+}
+
+.sh-inherited-list {
+    margin-bottom: 8px;
+}
+
+.sh-window .sh-inherited-list .list-group-item {
+    min-height: 30px;
+    padding: 4px 8px;
+    gap: 8px;
+}
+
+.sh-inherited-list .list-group-item > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---------- 规则表 ---------- */
+
+.sh-rule-table {
+    margin: 6px 0 8px;
+}
+
+.sh-rule-table .table {
+    min-width: 430px;
+}
+
+/* 表头只占一行：主题（如 t12）会给 th 加大 letter-spacing/行高，
+ * 「等级 + 权限说明」/「ACCESS + PERMISSION HELP」放不下时会把表头撑成两行。
+ * 这里把 tracking 收回、禁止折行，等级列加宽，窄窗口走表格横向滚动。 */
+.sh-window .sh-right .sh-rule-table th {
+    padding: 8px 10px;
+    line-height: 1.3;
+    letter-spacing: 0;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.sh-window .sh-right .sh-rule-table td {
+    padding: 8px 10px;
+    line-height: 1.35;
+    vertical-align: middle;
+}
+
+.sh-window .sh-rule-table .empty-state {
+    padding: 10px 8px;
+}
+
+.sh-window .sh-rule-table .empty-state-text {
+    margin: 0;
+}
+
+/* 等级列按表头内容撑开：英文 ACCESS / PERMISSION HELP 不能被塞进 150px 后折行。
+ * 表格本身仍有 min-width，窗口更窄时由 .table-wrap 横向滚动。 */
+.sh-col-level {
+    width: 220px;
+}
+
+.sh-col-actions {
+    width: 112px;
+}
+
+.sh-level-head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.sh-level-label {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+/* 表头链接继承 th 的前景色：t02 的 gold 链接与 gold 表头同为 #c99a52，
+ * 继承后与“等级/权限说明”标题同色；hover 使用主题正文色 + 表头表面。 */
+.sh-col-level .guide-help-link {
+    flex: 0 0 auto;
+    margin-left: 0;
+    color: inherit;
+}
+
+.sh-col-level .guide-help-link:hover {
+    color: var(--ink);
+    border-color: var(--edge);
+    background: var(--surface);
+}
+
+.sh-subject-cell {
+    min-width: 0;
+    cursor: pointer;
+}
+
+.sh-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+.sh-chip {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sh-cell-actions {
+    text-align: right;
+}
+
+.sh-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+}
+
+.sh-mini-btn {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+    font-size: 14px;
+    line-height: 1;
+}
+
+.sh-actions .sh-mini-btn {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+    font-size: 14px;
+    line-height: 1;
+}
+
+.sh-cell-level .sh-level {
+    width: 100%;
+    min-height: 34px;
+    padding: 6px 8px;
+    font-size: var(--font-sm);
+}
+
+.sh-window .sh-right-body .sh-add {
+    align-self: flex-start;
+    min-height: 30px;
+    margin: 0 0 8px;
+    padding: 3px 10px;
+    line-height: 1.2;
+}
+
+/* ---------- 访问预览 ---------- */
+
+/* 固定预览压到「标题 + 当前有效权限 + 查看身份」两行，默认就能看到有效权限；
+ * 不再用大卡片，避免规则多时把首条规则挤出首屏。 */
+.sh-window .sh-right .sh-preview {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    height: 96px;
+    margin: 0;
+    padding: 0;
+    transform: none;
+    flex: none;
+}
+
+.sh-window .sh-preview .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 26px;
+    margin: 0;
+    padding: 3px 8px;
+    font-size: var(--font-sm);
+    line-height: 1.2;
+}
+
+.sh-preview-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sh-preview-access-label {
+    flex: 0 0 auto;
+    margin-left: 6px;
+    color: inherit;
+    font-size: var(--font-sm);
+    white-space: nowrap;
+}
+
+.sh-preview-head .badge {
+    flex: 0 0 auto;
+    margin-left: 6px;
+}
+
+.sh-window .sh-preview .card-body {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding: 6px 8px;
+}
+
+.sh-window .sh-preview .form-label {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+.sh-window .sh-preview .sh-preview-select {
+    flex: 1 1 140px;
+    width: auto;
+    min-width: 0;
+    min-height: 34px;
+    padding: 5px 8px;
+    font-size: var(--font-sm);
+}
+
+/* ---------- 底部工具条 ---------- */
+
+.sh-window .sh-footer {
+    flex: 0 0 auto;
+    gap: 8px;
+    padding: 4px 8px;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+}
+
+.sh-status {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 46%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--font-sm);
+    color: var(--ink-muted);
+}
+
+.sh-status.is-error {
+    color: var(--danger);
+}
+
+.sh-status.is-ok {
+    color: var(--success);
+}
+
+/* ---------- 模态：主语选择 / 确认 ---------- */
+
+.sh-modal-backdrop {
+    pointer-events: auto;
+}
+
+.sh-subject-modal,
+.sh-confirm-modal {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+/* 主题的 .modal 没有高度约束；AUI 下百分比 max-height 与 calc(100vh ...) 都不会
+ * 把 flex 子项压进视口。直接用 vh 限高，主体才能滚动、底部按钮始终可见。 */
+.sh-modal-backdrop .sh-subject-modal,
+.sh-modal-backdrop .sh-confirm-modal {
+    max-height: 88vh;
+}
+
+.sh-modal-backdrop .sh-subject-modal {
+    width: min(620px, 100%);
+}
+
+.sh-modal-backdrop .sh-confirm-modal {
+    width: min(440px, 100%);
+}
+
+.sh-modal-backdrop .modal-header,
+.sh-modal-backdrop .modal-footer {
+    flex: 0 0 auto;
+}
+
+.sh-modal-backdrop .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+.sh-modal-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sh-dialog-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sh-subject-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.sh-subject-search {
+    margin: 0 0 4px;
+}
+
+.sh-subject-search .form-input-2 {
+    min-width: 0;
+}
+
+.sh-subject-body .divider-label {
+    margin: 8px 0 4px;
+}
+
+.sh-subject-list {
+    gap: 6px 10px;
+}
+
+.sh-option {
+    min-height: 32px;
+    max-width: 100%;
+    padding: 4px 8px;
+    border: 2px solid transparent;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.sh-option:hover {
+    background: var(--surface);
+}
+
+.sh-option[aria-pressed="true"] {
+    border-color: var(--edge-light);
+    background: var(--surface-deep);
+}
+
+.sh-option:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+}
+
+.sh-option .checkbox {
+    flex: 0 0 20px;
+}
+
+.sh-option-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sh-option .tag {
+    flex: 0 0 auto;
+}
+
+.sh-confirm-message {
+    margin: 0;
+    color: var(--ink);
+    white-space: pre-wrap;
+}

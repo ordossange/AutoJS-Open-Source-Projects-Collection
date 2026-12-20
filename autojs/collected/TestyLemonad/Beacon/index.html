@@ -1,0 +1,2166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
+  <title>Beacon</title>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+
+  <!-- Заранее открываем соединения с Firebase: восстановление сессии не ждёт TLS -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://testy-beacon.firebaseapp.com" />
+  <link rel="preconnect" href="https://testy-beacon-default-rtdb.firebaseio.com" />
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com" />
+  <link rel="preconnect" href="https://securetoken.googleapis.com" />
+  <!-- Картинки эмодзи приходят с домена форка Twemoji -->
+  <link rel="preconnect" href="https://emoji.beacon.testylemonad.ru" />
+  <meta name="theme-color" content="#121212" />
+  <!-- Запрещаем эвристическое кеширование, чтобы браузер всегда брал свежие модули -->
+  <meta http-equiv="Cache-Control" content="no-cache" />
+  <!-- Не отправляем Referer наружу: в адресе может быть ?invite_code= и другие параметры -->
+  <meta name="referrer" content="no-referrer" />
+
+  <link rel="stylesheet" href="styles.css?v=26.12.19.03" />
+  <link rel="stylesheet" href="vendor/katex-0.19.1/katex.min.css?v=26.12.19.03" />
+
+  <!-- Модули грузим параллельно, а не водопадом «app.js → сервисы → SDK».
+       Без этого браузер узнаёт о зависимостях только после разбора app.js. -->
+  <link rel="modulepreload" href="app.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="services/auth.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="services/chat.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="services/sessions.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="services/invites.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="emoji.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="color-picker.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="firebase-config.js?v=26.12.19.03" />
+  <!-- Экраны интерфейса: раньше жили в app.js, теперь отдельные модули -->
+  <link rel="modulepreload" href="ui/dom.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/state.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/utils.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/access.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/admin-target.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/admin-usernames.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/auth-screen.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/avatar-editor.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/chat-list.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/chat-list-menu.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/chat-menu.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/chat-settings.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/chat-view.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/composer.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/extras.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/hotkeys.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/message-menu.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/messages.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/markdown.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="vendor/markdown-it-15.0.3.esm.min.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="vendor/markdown-it-footnote-4.0.0.esm.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="vendor/dompurify-3.5.0.es.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="vendor/katex-0.19.1/katex.esm.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/new-chat.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/notifications.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/prefs.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/profile-modal.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/profile-view.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/router.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/search.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/status-admin.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="ui/subscriptions.js?v=26.12.19.03" />
+  <!-- Снег: включается флагами .snow / .nosnow в корне сайта (см. snow.js) -->
+  <link rel="modulepreload" href="snow.js?v=26.12.19.03" />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js" crossorigin />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js" crossorigin />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.0.0/firebase-database.js" crossorigin />
+
+  <!-- Тема до первой отрисовки: тёмная по умолчанию, светлая — из localStorage -->
+  <script>
+    try {
+      if (localStorage.getItem('beacon-theme') === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    } catch (e) { /* приватный режим — остаётся тёмная тема */ }
+  </script>
+</head>
+<body>
+  <!-- ============================================================
+       Экран загрузки: пока Firebase восстанавливает сессию, форма
+       входа не мелькает. Скрывается из app.js, когда экран выбран.
+       ============================================================ -->
+  <div id="boot-screen" class="boot-screen">
+    <img src="icon.png" alt="Beacon" class="auth-logo" />
+    <h1 class="auth-title">Beacon</h1>
+    <p id="boot-status" class="boot-status" role="status" aria-live="polite">Загружаем…</p>
+    <div class="boot-spinner" aria-hidden="true"></div>
+    <button id="boot-logout-btn" type="button" class="link-btn hidden">Выйти из аккаунта</button>
+  </div>
+  <script>
+    // Если вход сохранён, сразу говорим, что восстанавливаем сессию, а не «входите заново».
+    // Старые версии Firebase хранят вход в localStorage, текущие — в IndexedDB.
+    (function () {
+      var bootScreen = document.getElementById('boot-screen');
+      var bootStatus = document.getElementById('boot-status');
+      var bootLogoutBtn = document.getElementById('boot-logout-btn');
+      var restoring = false;
+
+      function markRestoring() {
+        if (restoring) return;
+        restoring = true;
+        bootStatus.textContent = 'Восстанавливаем сессию…';
+        // Выход доступен, только если есть что восстанавливать.
+        bootLogoutBtn.classList.remove('hidden');
+      }
+
+      // Запасной выход, если модули так и не загрузились: стираем сохранённый
+      // вход так же, как это делает signOut, и перезагружаем страницу.
+      function clearSavedAuthAndReload() {
+        bootStatus.textContent = 'Выходим…';
+        bootLogoutBtn.disabled = true;
+
+        function finish() { window.location.reload(); }
+
+        var done = false;
+        function once() { if (!done) { done = true; finish(); } }
+
+        try {
+          for (var i = localStorage.length - 1; i >= 0; i--) {
+            var key = String(localStorage.key(i));
+            if (key.indexOf('firebase:authUser:') === 0) localStorage.removeItem(key);
+          }
+        } catch (e) { /* приватный режим */ }
+
+        if (!window.indexedDB || !indexedDB.databases) { once(); return; }
+        indexedDB.databases().then(function (databases) {
+          var exists = (databases || []).some(function (db) {
+            return db && db.name === 'firebaseLocalStorageDb';
+          });
+          if (!exists) { once(); return; }
+
+          var request = indexedDB.open('firebaseLocalStorageDb');
+          request.onerror = once;
+          request.onupgradeneeded = function () { request.transaction.abort(); once(); };
+          request.onsuccess = function () {
+            var db = request.result;
+            if (!db.objectStoreNames.contains('firebaseLocalStorage')) {
+              db.close();
+              once();
+              return;
+            }
+            var store = db.transaction('firebaseLocalStorage', 'readwrite')
+              .objectStore('firebaseLocalStorage');
+            var keys = store.getAllKeys();
+            keys.onsuccess = function () {
+              var removed = 0;
+              keys.result.forEach(function (key) {
+                if (String(key).indexOf('firebase:authUser:') === 0) {
+                  store.delete(key);
+                  removed++;
+                }
+              });
+              db.close();
+              // Даём транзакции завершиться, затем перезагружаем.
+              window.setTimeout(once, removed ? 150 : 0);
+            };
+            keys.onerror = function () { db.close(); once(); };
+          };
+        }).catch(once);
+
+        // Не застреваем на экране выхода, даже если IndexedDB не отвечает.
+        window.setTimeout(once, 3000);
+      }
+
+      bootLogoutBtn.addEventListener('click', function () {
+        // app.js подменяет это на настоящий signOut, как только загрузится.
+        if (typeof window.beaconBootLogout === 'function') {
+          window.beaconBootLogout();
+          return;
+        }
+        clearSavedAuthAndReload();
+      });
+
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          if (String(localStorage.key(i)).indexOf('firebase:authUser:') === 0) {
+            markRestoring();
+            break;
+          }
+        }
+      } catch (e) { /* приватный режим — останется «Загружаем…» */ }
+
+      // IndexedDB открываем только если база уже существует: создавать её
+      // раньше Firebase нельзя, иначе SDK не создаст своё хранилище.
+      if (!restoring && window.indexedDB && indexedDB.databases) {
+        indexedDB.databases().then(function (databases) {
+          var exists = (databases || []).some(function (db) {
+            return db && db.name === 'firebaseLocalStorageDb';
+          });
+          if (!exists) return;
+
+          var request = indexedDB.open('firebaseLocalStorageDb');
+          request.onerror = function () {};
+          request.onupgradeneeded = function () { request.transaction.abort(); };
+          request.onsuccess = function () {
+            var db = request.result;
+            if (!db.objectStoreNames.contains('firebaseLocalStorage')) {
+              db.close();
+              return;
+            }
+            var keys = db.transaction('firebaseLocalStorage', 'readonly')
+              .objectStore('firebaseLocalStorage').getAllKeys();
+            keys.onsuccess = function () {
+              db.close();
+              for (var j = 0; j < keys.result.length; j++) {
+                if (String(keys.result[j]).indexOf('firebase:authUser:') === 0) {
+                  markRestoring();
+                  return;
+                }
+              }
+            };
+            keys.onerror = function () { db.close(); };
+          };
+        }).catch(function () {});
+      }
+
+      // Страховка: если модули так и не загрузились, не держим пустой экран вечно.
+      window.setTimeout(function () {
+        if (bootScreen && !bootScreen.classList.contains('hidden')) {
+          bootStatus.textContent = 'Загрузка затянулась. Проверьте соединение и обновите страницу.';
+        }
+      }, 20000);
+    })();
+  </script>
+
+  <!-- ============================================================
+       Экран авторизации
+       Google используется только для почты и вместо пароля:
+       все данные профиля юзер заполняет после входа.
+       ============================================================ -->
+  <div id="auth-screen" class="screen auth-screen hidden">
+    <div class="auth-card">
+      <img src="icon.png" alt="Beacon" class="auth-logo" />
+      <h1 class="auth-title">Beacon</h1>
+      <p class="auth-subtitle">Простой мессенджер</p>
+
+      <form id="auth-form" class="auth-form">
+        <div class="field">
+          <label for="auth-email" id="auth-identifier-label">Email или юзернейм</label>
+          <input id="auth-email" class="input" type="text" placeholder="smotritel@mayak.ru или @smotritel_mayaka"
+                 autocomplete="username" required />
+          <p id="auth-identifier-hint" class="field-hint">Можно войти по почте или по @username.</p>
+        </div>
+
+        <div class="field">
+          <label for="auth-password">Пароль</label>
+          <input id="auth-password" class="input" type="password" placeholder="••••••"
+                 autocomplete="current-password" minlength="6" required />
+        </div>
+
+        <div class="auth-forgot-row">
+          <button id="auth-forgot-btn" type="button" class="link-btn">Забыли пароль?</button>
+        </div>
+
+        <!-- Инвайт-код: регистрация закрыта, код нужен и для почты, и для Google -->
+        <div class="field hidden" id="auth-invite-field">
+          <label for="auth-invite">Инвайт-код</label>
+          <input id="auth-invite" class="input" type="text" placeholder="ABCD-EFGH-JKLM-NPQR"
+                 autocomplete="off" spellcheck="false" />
+          <p class="field-hint">Без инвайт-кода зарегистрироваться нельзя. Код выдаёт администратор Beacon.</p>
+        </div>
+
+        <p id="auth-error" class="form-error hidden"></p>
+
+        <button id="auth-submit" type="submit" class="btn primary full">Войти</button>
+      </form>
+
+      <!-- Привязка Google к аккаунту с паролем: показывается, когда вход через
+           Google наткнулся на account-exists-with-different-credential -->
+      <div id="auth-link-panel" class="auth-link-panel hidden">
+        <p class="auth-link-text">Этот email уже зарегистрирован с паролем. Введите пароль — привяжем Google к аккаунту и войдём.</p>
+        <div class="field">
+          <label for="auth-link-password">Пароль аккаунта</label>
+          <input id="auth-link-password" class="input" type="password" placeholder="••••••"
+                 autocomplete="current-password" />
+        </div>
+        <div class="modal-actions">
+          <button id="auth-link-cancel" class="btn ghost" type="button">Отмена</button>
+          <button id="auth-link-submit" class="btn primary" type="button">Привязать и войти</button>
+        </div>
+      </div>
+
+      <!-- Сброс пароля письмом: открывается по «Забыли пароль?» на экране входа.
+           Firebase присылает ссылку, по которой задаётся новый пароль. -->
+      <form id="auth-reset-panel" class="auth-link-panel hidden">
+        <p class="auth-link-text">Пришлём на почту письмо от Firebase со ссылкой для нового пароля. Сброс работает только по email — юзернейм не подойдёт.</p>
+        <div class="field">
+          <label for="auth-reset-email">Email аккаунта</label>
+          <input id="auth-reset-email" class="input" type="text" inputmode="email"
+                 placeholder="smotritel@mayak.ru" autocomplete="email" spellcheck="false" />
+        </div>
+        <p id="auth-reset-status" class="auth-reset-status hidden"></p>
+        <div class="modal-actions">
+          <button id="auth-reset-cancel" class="btn ghost" type="button">Отмена</button>
+          <button id="auth-reset-submit" class="btn primary" type="submit">Отправить письмо</button>
+        </div>
+      </form>
+
+      <button id="auth-toggle-mode" type="button" class="link-btn">
+        Нет аккаунта? Зарегистрироваться
+      </button>
+
+      <a class="link-btn" href="dashboard/">Статистика Beacon →</a>
+
+      <div class="divider"><span>или</span></div>
+
+      <button id="google-btn" type="button" class="btn ghost full">
+        <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
+          <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/>
+          <path fill="#FF3D00" d="m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/>
+          <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/>
+          <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/>
+        </svg>
+        <span id="google-btn-label">Войти через Google</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       Онбординг: заполнение профиля после регистрации/входа
+       ============================================================ -->
+  <div id="onboarding-screen" class="screen auth-screen hidden">
+    <div class="auth-card">
+      <img src="icon.png" alt="Beacon" class="auth-logo" />
+      <h1 class="auth-title">Почти готово</h1>
+      <p class="auth-subtitle">Заполните профиль — так вас найдут другие</p>
+      <p id="onboarding-email" class="onboarding-email"></p>
+
+      <form id="onboarding-form" class="auth-form">
+        <div class="field">
+          <label for="ob-username">Юзернейм</label>
+          <input id="ob-username" class="input" type="text" placeholder="smotritel_mayaka" autocomplete="username" />
+          <p class="field-hint">По нему вас будут находить в поиске: 3–32 символа (a–z, 0–9, «_»).</p>
+        </div>
+
+        <div class="field">
+          <label for="ob-firstname">Имя</label>
+          <input id="ob-firstname" class="input" type="text" placeholder="Семён" autocomplete="given-name" />
+        </div>
+
+        <div class="field">
+          <label for="ob-lastname">Фамилия (необязательно)</label>
+          <input id="ob-lastname" class="input" type="text" placeholder="Маяковский" autocomplete="family-name" />
+        </div>
+
+        <div class="field">
+          <label for="ob-bio">О себе (необязательно)</label>
+          <textarea id="ob-bio" class="textarea" rows="2" placeholder="Держу свет включённым, чтобы корабли не сбивались с пути"></textarea>
+        </div>
+
+        <p id="onboarding-error" class="form-error hidden"></p>
+
+        <button id="onboarding-submit" type="submit" class="btn primary full">Сохранить и продолжить</button>
+      </form>
+
+      <button id="onboarding-logout" type="button" class="link-btn">Выйти из аккаунта</button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       Требование инвайт-кода: аккаунт вошёл, но регистрация закрыта
+       без приглашения (например, новый Google-аккаунт из режима «Войти»)
+       ============================================================ -->
+  <div id="invite-gate-screen" class="screen auth-screen hidden">
+    <div class="auth-card">
+      <img src="icon.png" alt="Beacon" class="auth-logo" />
+      <h1 class="auth-title">Нужен инвайт</h1>
+      <p class="auth-subtitle">Регистрация в Beacon — по приглашению</p>
+      <p id="invite-gate-email" class="onboarding-email"></p>
+
+      <form id="invite-gate-form" class="auth-form">
+        <div class="field">
+          <label for="invite-gate-code">Инвайт-код</label>
+          <input id="invite-gate-code" class="input" type="text" placeholder="ABCD-EFGH-JKLM-NPQR"
+                 autocomplete="off" spellcheck="false" required />
+          <p class="field-hint">Вставьте код или откройте ссылку-приглашение — код подставится сам.</p>
+        </div>
+
+        <p id="invite-gate-error" class="form-error hidden"></p>
+
+        <button id="invite-gate-submit" type="submit" class="btn primary full">Продолжить</button>
+      </form>
+
+      <button id="invite-gate-logout" type="button" class="link-btn">Выйти из аккаунта</button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       Мессенджер
+       ============================================================ -->
+  <div id="messenger-screen" class="screen messenger hidden">
+    <!-- Боковая панель: профиль, поиск, список чатов -->
+    <aside id="sidebar">
+      <header class="sidebar-header">
+        <button id="settings-btn" class="logo-btn" type="button" title="Настройки" aria-label="Настройки">
+          <img src="icon.png" alt="" class="logo" />
+        </button>
+        <div class="brand">
+          <h1>Beacon</h1>
+          <span id="current-user-name" class="current-user">…</span>
+        </div>
+        <button id="profile-btn" class="avatar-btn" type="button" title="Профиль" aria-label="Профиль">
+          <span id="sidebar-avatar" class="avatar avatar-sm"></span>
+        </button>
+      </header>
+
+      <div class="sidebar-actions">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input id="search-input" type="text" placeholder="Кого ищем, капитан?" autocomplete="off" />
+          <button id="search-clear" class="search-clear hidden" type="button" aria-label="Очистить">×</button>
+        </div>
+      </div>
+
+      <!-- Папки чатов: первая всегда «Все чаты» -->
+      <div id="folders-bar" class="folders-bar" role="tablist" aria-label="Папки чатов"></div>
+
+      <div id="chat-list-wrap" class="chat-list-wrap">
+        <ul id="chat-list" class="chat-list"></ul>
+        <p id="chat-list-empty" class="sidebar-empty hidden">
+          У вас пока нет чатов.<br />Создайте первый или найдите канал через поиск!
+        </p>
+      </div>
+
+      <div id="search-results" class="chat-list-wrap hidden"></div>
+
+      <!-- Создание чата: «+» в правом нижнем углу докбара -->
+      <button id="new-chat-btn" class="fab" type="button" title="Создать чат" aria-label="Создать чат">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+             stroke-width="2.5" stroke-linecap="round">
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+      </button>
+    </aside>
+
+    <!-- Панель чата / предпросмотра канала -->
+    <main id="chat-panel" class="chat-panel">
+      <div id="chat-panel-empty" class="panel-empty">
+        <img src="icon.png" alt="" />
+        <p>Выберите чат слева или найдите<br />собеседника по @юзернейму</p>
+      </div>
+
+      <!-- Предпросмотр канала (поиск -> подписка) -->
+      <div id="channel-preview" class="chat-view hidden">
+        <header class="chat-header">
+          <button id="preview-back-btn" class="icon-btn" type="button" title="Назад" aria-label="Назад">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <div class="chat-header-info">
+            <h2 id="preview-heading">Предпросмотр</h2>
+          </div>
+        </header>
+
+        <div class="panel-empty">
+          <div id="preview-avatar" class="avatar avatar-lg"></div>
+          <h2 id="preview-title" class="preview-title"></h2>
+          <p id="preview-meta" class="preview-meta"></p>
+          <p id="preview-description" class="preview-description hidden"></p>
+          <button id="preview-subscribe" class="btn primary" type="button">Подписаться</button>
+        </div>
+      </div>
+
+      <!-- Открытый чат -->
+      <div id="chat-view" class="chat-view hidden">
+        <header class="chat-header">
+          <button id="back-btn" class="icon-btn" type="button" title="К списку чатов" aria-label="К списку чатов">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <button id="chat-menu-btn" class="avatar-btn chat-header-avatar-btn" type="button"
+                  title="О чате" aria-label="О чате">
+            <span id="chat-header-avatar" class="avatar"></span>
+          </button>
+          <div class="chat-header-info">
+            <h2 id="chat-title">…</h2>
+            <p id="chat-status"></p>
+          </div>
+          <div class="chat-header-actions">
+            <button id="call-audio-btn" class="icon-btn chat-call-btn hidden" type="button"
+                    title="Аудиозвонок" aria-label="Аудиозвонок">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+              </svg>
+            </button>
+            <button id="call-video-btn" class="icon-btn chat-call-btn hidden" type="button"
+                    title="Видеозвонок" aria-label="Видеозвонок">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M23 7l-7 5 7 5V7z" />
+                <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- Закреп: показывается самое свежее, клик листает закрепы по кругу -->
+        <button id="pin-bar" class="pin-bar hidden" type="button" title="Следующий закреп">
+          <span class="pin-bar-icon">📌</span>
+          <span class="pin-bar-body">
+            <span id="pin-bar-title" class="pin-bar-title"></span>
+            <span id="pin-bar-text" class="pin-bar-text"></span>
+          </span>
+          <span id="pin-bar-count" class="pin-bar-count"></span>
+        </button>
+
+        <div class="messages-wrap">
+          <div id="messages" class="messages"></div>
+          <button id="scroll-bottom-btn" class="scroll-bottom-btn hidden" type="button"
+                  title="Вниз" aria-label="Прокрутить вниз">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                 stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+            <span id="scroll-bottom-badge" class="scroll-bottom-badge hidden"></span>
+          </button>
+        </div>
+
+        <!-- Плашка для каналов: писать могут только администраторы -->
+        <div id="channel-locked" class="channel-locked hidden">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+          Только администраторы могут публиковать сообщения
+        </div>
+
+        <!-- Плашка для личных чатов: собеседник в чёрном списке -->
+        <div id="private-blocked" class="channel-locked hidden">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+          </svg>
+          Пользователь в чёрном списке
+          <button id="private-unblock-btn" class="unsubscribe-btn" type="button">Разблокировать</button>
+        </div>
+
+        <!-- Плашка «ответ / редактирование» над полем ввода -->
+        <div id="composer-context" class="composer-context hidden">
+          <div class="composer-context-body">
+            <span id="composer-context-title" class="composer-context-title"></span>
+            <span id="composer-context-text" class="composer-context-text"></span>
+          </div>
+          <button id="composer-context-cancel" class="icon-btn" type="button" title="Отменить" aria-label="Отменить">×</button>
+        </div>
+
+        <!-- Лоток выбранных вложений над полем ввода: от одного файла до альбома -->
+        <div id="composer-attachment" class="composer-attachment hidden">
+          <div class="composer-attachment-head">
+            <span id="composer-attachment-title" class="composer-attachment-title"></span>
+            <label id="composer-attachment-compress-label" class="composer-attachment-compress hidden">
+              <input id="composer-attachment-compress" type="checkbox" checked />
+              <span>Сжимать фото</span>
+            </label>
+            <button id="composer-attachments-clear" class="composer-attachment-clear" type="button">Очистить</button>
+          </div>
+          <div id="composer-attachments-list" class="composer-attachments-list" role="list" aria-label="Выбранные вложения"></div>
+          <div id="composer-attachment-progress" class="composer-attachment-progress hidden" role="progressbar"
+               aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Загрузка вложений">
+            <div id="composer-attachment-progress-bar" class="composer-attachment-progress-bar"></div>
+          </div>
+          <div id="composer-attachment-hint" class="composer-attachment-hint hidden"></div>
+        </div>
+
+        <div id="composer-counter" class="composer-counter hidden" aria-live="polite"></div>
+        <p id="composer-send-hint" class="composer-send-hint hidden" role="status"></p>
+        <form id="message-form" class="composer">
+          <!-- Поле ввода как в Telegram: пикер эмодзи слева, скрепка справа -->
+          <button id="emoji-btn" class="composer-icon-btn" type="button" title="Эмодзи" aria-label="Эмодзи"
+                  aria-expanded="false" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+                 stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M8.2 14.1a4.6 4.6 0 0 0 7.6 0" />
+              <line x1="9" y1="9.2" x2="9.01" y2="9.2" />
+              <line x1="15" y1="9.2" x2="15.01" y2="9.2" />
+            </svg>
+          </button>
+          <textarea id="message-input" rows="1" placeholder="Сообщение... (Markdown, LaTeX)" title="Markdown: **жирный**, *курсив*, `код`, [ссылка](URL). Формула: $E=mc^2$ или $$E=mc^2$$. Изображение: ![описание](https://адрес-картинки)" autocomplete="off"></textarea>
+          <button id="attach-btn" class="composer-icon-btn" type="button" title="Прикрепить" aria-label="Прикрепить"
+                  aria-expanded="false" aria-haspopup="menu">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+            </svg>
+          </button>
+          <button id="send-btn" class="send-btn" type="submit" title="Отправить" aria-label="Отправить">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path fill="currentColor" d="M22 2 2 9 10.5 12.8z" />
+              <path fill="currentColor" fill-opacity=".55" d="M22 2 10.5 12.8 13 22z" />
+            </svg>
+          </button>
+          <input id="attach-input" type="file" multiple hidden />
+        </form>
+
+        <!-- Меню скрепки (как в Telegram): опрос или файл -->
+        <div id="composer-attach-overlay" class="composer-attach-overlay hidden"></div>
+        <div id="composer-attach-menu" class="composer-attach-menu hidden" role="menu"
+             aria-label="Прикрепить к сообщению">
+          <button id="attach-menu-poll" class="attach-menu-item" type="button" role="menuitem">
+            <span class="attach-menu-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round">
+                <line x1="6" y1="20" x2="6" y2="12" />
+                <line x1="12" y1="20" x2="12" y2="4" />
+                <line x1="18" y1="20" x2="18" y2="9" />
+              </svg>
+            </span>
+            <span class="attach-menu-body">
+              <span class="attach-menu-title">Опрос</span>
+              <span class="attach-menu-hint">Вопрос и варианты ответа</span>
+            </span>
+          </button>
+          <button id="attach-menu-file" class="attach-menu-item" type="button" role="menuitem">
+            <span class="attach-menu-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+                <polyline points="13 2 13 9 20 9" />
+              </svg>
+            </span>
+            <span class="attach-menu-body">
+              <span class="attach-menu-title">Файл</span>
+              <span class="attach-menu-hint">Фото, видео, аудио или документ</span>
+            </span>
+          </button>
+        </div>
+        <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">
+          <div class="drop-overlay-box"><span id="drop-overlay-text">Отпустите файлы, чтобы прикрепить их к сообщению</span></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ============================================================
+       Звонки: входящий вызов и окно активного разговора
+       ============================================================ -->
+  <div id="call-incoming-overlay" class="overlay call-incoming-overlay hidden">
+    <div class="call-incoming-card" role="dialog" aria-modal="true" aria-labelledby="call-incoming-name">
+      <div id="call-incoming-avatar" class="avatar call-incoming-avatar"></div>
+      <h3 id="call-incoming-name">Входящий звонок</h3>
+      <p id="call-incoming-type" class="call-incoming-type">Аудиозвонок</p>
+      <div class="call-incoming-actions">
+        <button id="call-decline-btn" class="call-action-btn decline" type="button"
+                title="Отклонить" aria-label="Отклонить">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 2 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91" />
+            <line x1="23" y1="1" x2="1" y2="23" />
+          </svg>
+        </button>
+        <button id="call-accept-btn" class="call-action-btn accept" type="button"
+                title="Принять" aria-label="Принять">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="call-widget" class="call-widget hidden" role="dialog" aria-label="Активный звонок">
+    <div id="call-widget-head" class="call-widget-head">
+      <div class="call-widget-head-info">
+        <span id="call-widget-peer" class="call-widget-peer"></span>
+        <span id="call-widget-status" class="call-widget-status"></span>
+      </div>
+      <span id="call-widget-timer" class="call-widget-timer">00:00</span>
+      <button id="call-minimize-btn" class="call-minimize-btn" type="button"
+              title="Свернуть" aria-label="Свернуть">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+    </div>
+
+    <div id="call-stage" class="call-stage">
+      <video id="call-remote-video" class="call-video call-remote-video" autoplay playsinline></video>
+      <div class="call-audio-stage">
+        <div id="call-peer-avatar" class="avatar call-peer-avatar"></div>
+        <div id="call-local-avatar" class="avatar call-local-avatar"></div>
+      </div>
+      <video id="call-local-video" class="call-video call-local-video hidden" autoplay playsinline muted></video>
+    </div>
+    <!-- Запасной канал звука для мобильных, где нельзя выбрать выход через
+         setSinkId: <audio> использует маршрут трубки, <video> — динамика.
+         В видеозвонке картинка остаётся в приглушённом <video>. Вне
+         .call-stage, чтобы играть и в свёрнутом окне. controls нужен, иначе
+         браузер ставит display: none и элемент молчит. -->
+    <audio id="call-remote-audio" class="call-remote-audio" autoplay controls></audio>
+
+    <div class="call-controls">
+      <button id="call-mute-btn" class="call-control-btn" type="button"
+              title="Выключить микрофон" aria-label="Выключить микрофон">
+        <svg class="call-icon-on" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+          <line x1="12" y1="19" x2="12" y2="23" />
+          <line x1="8" y1="23" x2="16" y2="23" />
+        </svg>
+        <svg class="call-icon-off" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="1" y1="1" x2="23" y2="23" />
+          <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6" />
+          <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23" />
+          <line x1="12" y1="19" x2="12" y2="23" />
+          <line x1="8" y1="23" x2="16" y2="23" />
+        </svg>
+      </button>
+      <button id="call-camera-btn" class="call-control-btn is-off" type="button"
+              title="Включить камеру" aria-label="Включить камеру">
+        <svg class="call-icon-on" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M23 7l-7 5 7 5V7z" />
+          <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+        </svg>
+        <svg class="call-icon-off" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="1" y1="1" x2="23" y2="23" />
+          <path d="M21 7l-4 3M16 5H3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-3" />
+        </svg>
+      </button>
+      <button id="call-speaker-btn" class="call-control-btn hidden" type="button"
+              title="Громкая связь" aria-label="Громкая связь">
+        <svg class="call-icon-on" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5 6 9H2v6h4l5 4V5z" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </svg>
+        <svg class="call-icon-off" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5 6 9H2v6h4l5 4V5z" />
+          <line x1="22" y1="9" x2="16" y2="15" />
+          <line x1="16" y1="9" x2="22" y2="15" />
+        </svg>
+      </button>
+      <button id="call-hangup-btn" class="call-control-btn hangup" type="button"
+              title="Завершить" aria-label="Завершить">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 2 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91" />
+          <line x1="23" y1="1" x2="1" y2="23" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       Модальное окно: создание чата
+       ============================================================ -->
+  <div id="modal-overlay" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Новый чат</h3>
+        <button id="modal-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" type="button" data-tab="private">Личный</button>
+        <button class="tab" type="button" data-tab="group">Группа</button>
+        <button class="tab" type="button" data-tab="channel">Канал</button>
+      </div>
+
+      <form id="create-chat-form" class="create-form">
+        <div class="tab-pane" data-pane="private">
+          <div class="field">
+            <label for="private-username">Юзернейм пользователя</label>
+            <input id="private-username" class="input" type="text" placeholder="@smotritel_mayaka" autocomplete="off" />
+            <p class="field-hint">Собеседника можно найти через поиск в сайдбаре.</p>
+          </div>
+        </div>
+
+        <div class="tab-pane hidden" data-pane="group">
+          <div class="field">
+            <label for="group-title">Название группы</label>
+            <input id="group-title" class="input" type="text" placeholder="Ночная смена на маяке" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="group-description">Описание (необязательно)</label>
+            <textarea id="group-description" class="textarea" rows="2"
+                      placeholder="Светим, пока все спят"></textarea>
+          </div>
+          <div class="field">
+            <label>Тип группы</label>
+            <div class="segmented" id="group-type-toggle">
+              <button class="seg-btn active" type="button" data-group-type="private">Приватная</button>
+              <button class="seg-btn" type="button" data-group-type="public">Публичная</button>
+            </div>
+            <p class="field-hint">Приватная — участники добавляются по юзернеймам. Публичная — её находят по юзернейму и присоединяются сами.</p>
+          </div>
+          <div class="field hidden" id="group-username-field">
+            <label for="group-username">Юзернейм группы</label>
+            <input id="group-username" class="input" type="text" placeholder="@komanda_mayaka" autocomplete="off" />
+            <p class="field-hint">По нему группу найдут и смогут присоединиться.</p>
+          </div>
+          <div class="field" id="group-members-field">
+            <label for="group-members">Участники — юзернеймы</label>
+            <textarea id="group-members" class="textarea" rows="3"
+                      placeholder="@faros_far, @severny"></textarea>
+            <p class="field-hint">Через запятую или пробел; себя добавлять не нужно.</p>
+          </div>
+        </div>
+
+        <div class="tab-pane hidden" data-pane="channel">
+          <div class="field">
+            <label for="channel-username">Юзернейм канала</label>
+            <input id="channel-username" class="input" type="text" placeholder="@signaly_mayaka" autocomplete="off" />
+            <p class="field-hint">По нему пользователи найдут канал и смогут подписаться.</p>
+          </div>
+          <div class="field">
+            <label for="channel-title">Название канала</label>
+            <input id="channel-title" class="input" type="text" placeholder="Сигналы из тумана" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="channel-description">Описание (необязательно)</label>
+            <textarea id="channel-description" class="textarea" rows="2"
+                      placeholder="Сводки о погоде, судах и китах"></textarea>
+          </div>
+        </div>
+
+        <p id="modal-error" class="form-error hidden"></p>
+
+        <div class="modal-actions">
+          <button id="modal-cancel" class="btn ghost" type="button">Отмена</button>
+          <button id="modal-submit" class="btn primary" type="submit">Создать</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       Модальное окно: профиль (юзернейм, имя, фамилия, био)
+       ============================================================ -->
+  <div id="profile-overlay" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Профиль</h3>
+        <button id="profile-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+
+      <form id="profile-form" class="create-form">
+        <div class="field">
+          <label for="pf-username">Юзернейм</label>
+          <input id="pf-username" class="input" type="text" placeholder="smotritel_mayaka" autocomplete="off" />
+          <p class="field-hint">3–32 символа (a–z, 0–9, «_»). По нему вас находят другие.</p>
+          <p id="profile-aliases" class="field-hint hidden"></p>
+        </div>
+        <div class="field hidden" id="profile-admin-field">
+          <button id="profile-admin-open" class="settings-row" type="button">
+            <span class="settings-row-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+            </span>
+            <span class="settings-row-body">
+              <span class="settings-row-title">Юзернеймы и статус</span>
+              <span id="profile-admin-hint" class="settings-row-hint">Доп. имена, резерв, статус</span>
+            </span>
+            <span class="settings-row-chevron" aria-hidden="true">›</span>
+          </button>
+        </div>
+        <div class="field">
+          <label for="pf-firstname">Имя</label>
+          <input id="pf-firstname" class="input" type="text" placeholder="Семён" autocomplete="given-name" />
+        </div>
+        <div class="field">
+          <label for="pf-lastname">Фамилия (необязательно)</label>
+          <input id="pf-lastname" class="input" type="text" placeholder="Маяковский" autocomplete="family-name" />
+        </div>
+        <div class="field">
+          <label for="pf-bio">О себе (необязательно)</label>
+          <textarea id="pf-bio" class="textarea" rows="2" placeholder="Держу свет включённым, чтобы корабли не сбивались с пути"></textarea>
+        </div>
+
+        <div class="field">
+          <label>Аватарка</label>
+          <div class="avatar-editor">
+            <div class="avatar-editor-preview">
+              <span id="avatar-preview" class="avatar avatar-lg"></span>
+              <div class="avatar-editor-modes">
+                <div class="segmented" id="avatar-kind-toggle">
+                  <button class="seg-btn active" type="button" data-avatar-kind="letter">Буква</button>
+                  <button class="seg-btn" type="button" data-avatar-kind="emoji">Эмодзи</button>
+                </div>
+                <input id="avatar-value" class="input avatar-value-input" type="text" maxlength="1"
+                       placeholder="С" autocomplete="off" />
+                <div class="avatar-size-row">
+                  <span class="avatar-mini-label">Размер</span>
+                  <div class="stepper">
+                    <button id="avatar-size-minus" class="stepper-btn" type="button" aria-label="Меньше">−</button>
+                    <span id="avatar-size-value" class="stepper-value">100%</span>
+                    <button id="avatar-size-plus" class="stepper-btn" type="button" aria-label="Больше">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="segmented" id="avatar-bg-toggle">
+              <button class="seg-btn active" type="button" data-avatar-bg="solid">Цвет</button>
+              <button class="seg-btn" type="button" data-avatar-bg="gradient">Градиент</button>
+            </div>
+            <div class="avatar-color-row">
+              <span class="avatar-mini-label">Основной</span>
+              <div class="color-field">
+                <button id="avatar-pick-1" class="color-chip" type="button" title="Выбрать цвет"
+                        aria-label="Выбрать цвет"></button>
+                <input id="avatar-hex-1" class="input hex-input" type="text" maxlength="7" placeholder="#f0a24a"
+                       autocomplete="off" spellcheck="false" />
+              </div>
+            </div>
+            <div id="avatar-color-row-2" class="avatar-color-row hidden">
+              <span class="avatar-mini-label">Второй</span>
+              <div class="color-field">
+                <button id="avatar-pick-2" class="color-chip" type="button" title="Выбрать цвет"
+                        aria-label="Выбрать цвет"></button>
+                <input id="avatar-hex-2" class="input hex-input" type="text" maxlength="7" placeholder="#61afef"
+                       autocomplete="off" spellcheck="false" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p id="profile-error" class="form-error hidden"></p>
+
+        <div class="modal-actions">
+          <button id="profile-cancel" class="btn ghost" type="button">Отмена</button>
+          <button id="profile-submit" class="btn primary" type="submit">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       Модальное окно: чёрный список
+       ============================================================ -->
+  <div id="blocked-overlay" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Чёрный список</h3>
+        <button id="blocked-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+      <div id="blocked-list" class="blocked-list"></div>
+      <p id="blocked-empty" class="sidebar-empty hidden">
+        Чёрный список пуст.<br />Заблокировать человека можно из личного чата с ним.
+      </p>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       Модальное окно: настройки группы / канала
+       ============================================================ -->
+  <div id="settings-overlay" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="settings-heading">Настройки</h3>
+        <button id="settings-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+
+      <form id="settings-form" class="create-form">
+        <!-- Логотип канала: буква или эмодзи на цвете/градиенте -->
+        <div class="field hidden" id="settings-avatar-block">
+          <label>Логотип канала</label>
+          <div class="settings-avatar-row">
+            <div id="settings-avatar-preview" class="avatar avatar-lg"></div>
+            <div class="settings-avatar-controls">
+              <div class="segmented" id="settings-avatar-kind">
+                <button class="seg-btn" type="button" data-sa-kind="letter">Буква</button>
+                <button class="seg-btn" type="button" data-sa-kind="emoji">Эмодзи</button>
+              </div>
+              <input id="settings-avatar-value" class="input" type="text" maxlength="1"
+                     placeholder="А" autocomplete="off" />
+              <div class="segmented" id="settings-avatar-bg">
+                <button class="seg-btn" type="button" data-sa-bg="solid">Цвет</button>
+                <button class="seg-btn" type="button" data-sa-bg="gradient">Градиент</button>
+              </div>
+              <div class="avatar-color-row">
+                <span class="avatar-mini-label">Основной</span>
+                <div class="color-field">
+                  <button id="settings-avatar-pick1" class="color-chip" type="button" title="Выбрать цвет"
+                          aria-label="Выбрать цвет"></button>
+                  <input id="settings-avatar-hex1" class="input hex-input" type="text" maxlength="7"
+                         placeholder="#f0a24a" autocomplete="off" spellcheck="false" />
+                </div>
+              </div>
+              <div class="avatar-color-row hidden" id="settings-avatar-color-row2">
+                <span class="avatar-mini-label">Второй</span>
+                <div class="color-field">
+                  <button id="settings-avatar-pick2" class="color-chip" type="button" title="Выбрать цвет"
+                          aria-label="Выбрать цвет"></button>
+                  <input id="settings-avatar-hex2" class="input hex-input" type="text" maxlength="7"
+                         placeholder="#61afef" autocomplete="off" spellcheck="false" />
+                </div>
+              </div>
+              <button id="settings-avatar-reset" class="btn ghost full" type="button">Убрать логотип</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="settings-title">Название</label>
+          <input id="settings-title" class="input" type="text" placeholder="Ночная смена на маяке" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="settings-description">Описание (необязательно)</label>
+          <textarea id="settings-description" class="textarea" rows="2"
+                    placeholder="Светим, пока все спят"></textarea>
+        </div>
+
+        <div class="field hidden" id="settings-group-block">
+          <label>Тип группы</label>
+          <div class="segmented" id="settings-type-toggle">
+            <button class="seg-btn active" type="button" data-settings-type="private">Приватная</button>
+            <button class="seg-btn" type="button" data-settings-type="public">Публичная</button>
+          </div>
+          <p class="field-hint">Публичную группу находят по юзернейму и присоединяются сами.</p>
+        </div>
+        <div class="field hidden" id="settings-username-field">
+          <label for="settings-username">Юзернейм группы</label>
+          <input id="settings-username" class="input" type="text" placeholder="@komanda_mayaka" autocomplete="off" />
+          <p class="field-hint">По нему группу найдут и смогут присоединиться.</p>
+          <p id="settings-username-aliases" class="field-hint hidden"></p>
+        </div>
+
+        <!-- Канал: доступ к чтению без подписки -->
+        <div class="field hidden" id="settings-channel-block">
+          <label>Доступ к чтению</label>
+          <label class="check-row">
+            <input type="checkbox" id="settings-requires-subscription" checked />
+            <span>Требуется подписка для чтения</span>
+          </label>
+          <p class="field-hint">Если выключено, канал можно читать без подписки. Писать по-прежнему смогут только администраторы.</p>
+        </div>
+
+        <!-- Участники и администраторы: отдельные окна, чтобы настройки не разрастались -->
+        <div class="field hidden" id="settings-participants-block">
+          <label>Управление</label>
+          <div class="settings-list">
+            <button id="settings-members-btn" class="settings-row" type="button">
+              <span class="settings-row-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </span>
+              <span class="settings-row-body">
+                <span class="settings-row-title">Участники группы</span>
+                <span id="settings-members-hint" class="settings-row-hint">Список и добавление</span>
+              </span>
+              <span class="settings-row-chevron" aria-hidden="true">›</span>
+            </button>
+
+            <button id="settings-admins-btn" class="settings-row" type="button">
+              <span class="settings-row-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/></svg>
+              </span>
+              <span class="settings-row-body">
+                <span class="settings-row-title">Администраторы канала</span>
+                <span id="settings-admins-hint" class="settings-row-hint">Список и добавление</span>
+              </span>
+              <span class="settings-row-chevron" aria-hidden="true">›</span>
+            </button>
+          </div>
+        </div>
+
+        <p id="settings-error" class="form-error hidden"></p>
+
+        <div class="modal-actions">
+          <button id="settings-delete" class="btn danger push-left" type="button">Удалить</button>
+          <button id="settings-cancel" class="btn ghost" type="button">Отмена</button>
+          <button id="settings-submit" class="btn primary" type="submit">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Участники группы: отдельное окно из настроек группы -->
+  <div id="settings-members-overlay" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Участники группы</h3>
+        <button id="settings-members-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+
+      <div class="field" id="settings-members-block">
+        <div id="settings-members-list" class="blocked-list"></div>
+        <div class="admin-add-row" id="settings-member-add-row">
+          <input id="settings-member-input" class="input" type="text" placeholder="@username или ID"
+                 autocomplete="off" spellcheck="false" />
+          <button id="settings-member-add" class="btn ghost" type="button">Добавить</button>
+        </div>
+        <p class="field-hint">Добавлять участников могут владелец и администраторы группы. Администраторов назначает владелец.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Администраторы канала: отдельное окно из настроек канала -->
+  <div id="settings-admins-overlay" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Администраторы канала</h3>
+        <button id="settings-admins-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+
+      <div class="field" id="settings-admins-block">
+        <div id="settings-admins-list" class="blocked-list"></div>
+        <div class="admin-add-row">
+          <input id="settings-admin-input" class="input" type="text" placeholder="@username или ID"
+                 autocomplete="off" spellcheck="false" />
+          <button id="settings-admin-add" class="btn ghost" type="button">Добавить</button>
+        </div>
+        <p class="field-hint">Администраторы могут писать в канал и смотреть статистику. Новый админ автоматически подписывается на канал.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       Всплывающее меню чата: открывается по клику на аватарку в шапке
+       ============================================================ -->
+  <div id="chat-menu-overlay" class="overlay hidden">
+    <div class="chat-menu">
+      <button id="chat-menu-close" class="icon-btn chat-menu-close" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      <div class="chat-menu-head">
+        <div id="chat-menu-avatar" class="avatar avatar-lg"></div>
+        <h3 id="chat-menu-title" class="chat-menu-title"></h3>
+        <p id="chat-menu-type" class="chat-menu-type"></p>
+      </div>
+      <p id="chat-menu-description" class="chat-menu-description hidden"></p>
+      <p id="chat-menu-username" class="chat-menu-username"></p>
+      <p id="chat-menu-aliases" class="chat-menu-aliases hidden"></p>
+      <p id="chat-menu-presence" class="chat-menu-presence hidden"></p>
+      <div id="chat-menu-actions" class="chat-menu-actions"></div>
+      <div id="chat-menu-members-block" class="chat-menu-members hidden">
+        <p id="chat-menu-members-title" class="chat-menu-members-title"></p>
+        <div id="chat-menu-members" class="blocked-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       Меню сообщения: ПКМ или долгое нажатие на мобильных
+       ============================================================ -->
+  <div id="msg-menu-overlay" class="msg-menu-overlay hidden">
+    <div id="msg-menu" class="msg-menu">
+      <div class="msg-menu-top">
+        <div id="msg-menu-reactions" class="msg-menu-reactions"></div>
+        <button id="msg-menu-more" class="msg-more-btn" type="button" title="Все реакции" aria-label="Все реакции">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
+      </div>
+      <div id="msg-menu-actions" class="msg-menu-actions"></div>
+    </div>
+  </div>
+
+  <!-- Выбор удаления собственного сообщения -->
+  <div id="delete-choice-overlay" class="overlay hidden">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Удалить сообщение?</h3>
+        <button id="delete-choice-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+      <p class="modal-text">Это ваше сообщение. Удалить его у всех участников или только у себя?</p>
+      <div class="modal-actions">
+        <button id="delete-choice-all" class="btn danger" type="button">Удалить у всех</button>
+        <button id="delete-choice-local" class="btn ghost" type="button">Только у меня</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Промо-канал @dev: подписаться или скрыть -->
+  <div id="dev-promo-overlay" class="overlay hidden">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Канал @dev</h3>
+        <button id="dev-promo-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+      <div class="dev-promo-head">
+        <div id="dev-promo-avatar" class="avatar"></div>
+        <div class="dev-promo-head-text">
+          <div id="dev-promo-title" class="dev-promo-name">Разработка Beacon</div>
+          <div id="dev-promo-meta" class="dev-promo-meta"></div>
+        </div>
+      </div>
+      <p class="modal-text">Подпишитесь, чтобы получать новости проекта, или скройте канал — позже его всегда можно найти через поиск и подписаться.</p>
+      <div class="modal-actions">
+        <button id="dev-promo-hide" class="btn ghost" type="button">Скрыть</button>
+        <button id="dev-promo-subscribe" class="btn primary" type="button">Подписаться</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Пересылка сообщения: выбор чата -->
+  <div id="forward-overlay" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Переслать в…</h3>
+        <button id="forward-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+      <div id="forward-list" class="blocked-list"></div>
+      <p id="forward-empty" class="search-empty hidden">Нет других чатов для пересылки</p>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       Меню чата в списке: ПКМ или долгое нажатие
+       (закрепить / архивировать / переместить в папку)
+       ============================================================ -->
+  <div id="chat-ctx-overlay" class="msg-menu-overlay hidden">
+    <div id="chat-ctx-menu" class="ctx-menu">
+      <div id="chat-ctx-actions" class="ctx-actions"></div>
+      <div id="chat-ctx-folders" class="ctx-folders hidden"></div>
+      <div id="chat-ctx-notify" class="ctx-folders hidden"></div>
+    </div>
+  </div>
+
+  <!-- Настройки пользователя: компактный список категорий, подробности — в отдельных окнах -->
+  <div id="prefs-overlay" class="overlay hidden">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Настройки</h3>
+        <button id="prefs-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+
+      <div class="create-form">
+        <button id="prefs-profile-btn" class="settings-row settings-row-profile" type="button">
+          <span class="settings-row-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </span>
+          <span class="settings-row-body">
+            <span class="settings-row-title">Профиль</span>
+            <span id="prefs-profile-hint" class="settings-row-hint">Имя, юзернейм и аватарка</span>
+          </span>
+          <span class="settings-row-chevron" aria-hidden="true">›</span>
+        </button>
+
+        <div class="settings-section">
+          <p class="settings-section-title">Приложение</p>
+          <div class="settings-list">
+            <button id="prefs-appearance-btn" class="settings-row" type="button">
+              <span class="settings-row-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/></svg>
+              </span>
+              <span class="settings-row-body">
+                <span class="settings-row-title">Оформление</span>
+                <span id="prefs-appearance-hint" class="settings-row-hint">Тёмная тема</span>
+              </span>
+              <span class="settings-row-chevron" aria-hidden="true">›</span>
+            </button>
+
+            <button id="prefs-notifications-btn" class="settings-row" type="button">
+              <span class="settings-row-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              </span>
+              <span class="settings-row-body">
+                <span class="settings-row-title">Уведомления</span>
+                <span id="prefs-notifications-hint" class="settings-row-hint">Звук, текст и типы чатов</span>
+              </span>
+              <span class="settings-row-chevron" aria-hidden="true">›</span>
+            </button>
+
+            <button id="prefs-privacy-btn" class="settings-row" type="button">
+              <span class="settings-row-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </span>
+              <span class="settings-row-body">
+                <span class="settings-row-title">Приватность</span>
+                <span id="prefs-privacy-hint" class="settings-row-hint">Последний визит и чёрный список</span>
+              </span>
+              <span class="settings-row-chevron" aria-hidden="true">›</span>
+            </button>
+
+            <button id="prefs-security-btn" class="settings-row" type="button">
+              <span class="settings-row-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              </span>
+              <span class="settings-row-body">
+                <span class="settings-row-title">Безопасность</span>
+                <span id="prefs-security-hint" class="settings-row-hint">Пароль и активные сессии</span>
+              </span>
+              <span class="settings-row-chevron" aria-hidden="true">›</span>
+            </button>
+
+            <button id="prefs-data-btn" class="settings-row" type="button">
+              <span class="settings-row-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v11h16V9"/><line x1="10" y1="13" x2="14" y2="13"/></svg>
+              </span>
+              <span class="settings-row-body">
+                <span class="settings-row-title">Данные</span>
+                <span id="prefs-data-hint" class="settings-row-hint">Архив и статистика</span>
+              </span>
+              <span class="settings-row-chevron" aria-hidden="true">›</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <p class="settings-section-title">Аккаунт</p>
+          <div class="settings-list">
+            <button id="prefs-account-btn" class="settings-row" type="button">
+              <span class="settings-row-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+              </span>
+              <span class="settings-row-body">
+                <span class="settings-row-title">Вход и аккаунт</span>
+                <span id="prefs-account-hint" class="settings-row-hint">Способы входа и удаление</span>
+              </span>
+              <span class="settings-row-chevron" aria-hidden="true">›</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Админ-права: видны только супер-администраторам -->
+        <div class="field hidden" id="prefs-admin-field">
+          <label>Админ-права</label>
+          <label class="check-row">
+            <input type="checkbox" id="prefs-admin-toggle" />
+            <span>Включены (режим тестирования)</span>
+          </label>
+          <p class="field-hint">Позволяют банить пользователей, удалять чужие аккаунты, чаты, сообщения и комментарии. Выключите переключатель, чтобы проверить мессенджер как обычный пользователь: админ-разделы и действия скроются.</p>
+        </div>
+
+        <div class="settings-section hidden" id="prefs-admin-section">
+          <p class="settings-section-title">Администрирование</p>
+          <div class="settings-list">
+            <button id="prefs-admin-btn" class="settings-row" type="button">
+              <span class="settings-row-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/></svg>
+              </span>
+              <span class="settings-row-body">
+                <span class="settings-row-title">Администрирование</span>
+                <span class="settings-row-hint">Инвайты, юзернеймы, статусы и статистика</span>
+              </span>
+              <span class="settings-row-chevron" aria-hidden="true">›</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Подвал: название и версия сборки -->
+      <p class="settings-footer">
+        <span>Beacon</span>
+        <span id="prefs-version" class="settings-footer-version hidden"></span>
+      </p>
+    </div>
+  </div>
+
+  <!-- Оформление: тема -->
+  <div id="appearance-overlay" class="overlay hidden">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Оформление</h3>
+        <button id="appearance-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+
+      <div class="create-form">
+        <div class="field">
+          <label>Тема оформления</label>
+          <div class="segmented" id="prefs-theme-toggle">
+            <button class="seg-btn" type="button" data-theme-choice="dark">Тёмная</button>
+            <button class="seg-btn" type="button" data-theme-choice="light">Светлая</button>
+          </div>
+          <p class="field-hint">Тёмная тема включена по умолчанию. Выбор сохраняется на этом устройстве.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Уведомления: браузерные оповещения, звук, текст и типы чатов -->
+  <div id="notifications-overlay" class="overlay hidden">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Уведомления</h3>
+        <button id="notifications-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+
+      <div class="create-form">
+        <div class="field">
+          <label>Уведомления в браузере</label>
+          <div class="segmented" id="notif-enabled-toggle">
+            <button class="seg-btn" type="button" data-notif-enabled="on">Включены</button>
+            <button class="seg-btn" type="button" data-notif-enabled="off">Выключены</button>
+          </div>
+          <p id="notif-permission-hint" class="field-hint"></p>
+          <button id="notif-permission-btn" class="btn ghost full hidden" type="button">Разрешить уведомления</button>
+        </div>
+
+        <div class="field">
+          <label>Оповещения</label>
+          <div class="notif-checks">
+            <label class="check-row">
+              <input id="notif-sound" type="checkbox" />
+              <span>Звук</span>
+            </label>
+            <label class="check-row">
+              <input id="notif-preview" type="checkbox" />
+              <span>Показывать текст сообщения</span>
+            </label>
+          </div>
+          <p class="field-hint">Без текста в уведомлении будет только «Новое сообщение» — удобно, если экран виден окружающим.</p>
+        </div>
+
+        <div class="field">
+          <label>Где уведомлять</label>
+          <div class="notif-checks">
+            <label class="check-row">
+              <input id="notif-private" type="checkbox" />
+              <span>Личные чаты</span>
+            </label>
+            <label class="check-row">
+              <input id="notif-group" type="checkbox" />
+              <span>Группы</span>
+            </label>
+            <label class="check-row">
+              <input id="notif-channel" type="checkbox" />
+              <span>Каналы</span>
+            </label>
+          </div>
+          <p class="field-hint">После подключения Web Push уведомления доступны и при закрытой вкладке. Доставка зависит от разрешений браузера и настроек ОС. Открытый и сфокусированный чат не дублируется. Отдельный чат можно заглушить: правый клик по нему в списке → «Уведомления».</p>
+        </div>
+
+        <div class="field">
+          <label>Проверка</label>
+          <button id="notif-test-btn" class="btn ghost full" type="button">Отправить тестовое уведомление</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Приватность: последний визит и чёрный список -->
+  <div id="privacy-overlay" class="overlay hidden">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Приватность</h3>
+        <button id="privacy-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+
+      <div class="create-form">
+        <div class="field">
+          <label>Последний визит</label>
+          <div class="segmented" id="prefs-privacy-toggle">
+            <button class="seg-btn" type="button" data-privacy-choice="all">Виден всем</button>
+            <button class="seg-btn" type="button" data-privacy-choice="nobody">Скрыт</button>
+          </div>
+          <p class="field-hint">Если скрыт, собеседники не увидят, когда вы были в сети.</p>
+        </div>
+
+        <div class="field">
+          <label>Чёрный список</label>
+          <button id="prefs-blocked-btn" class="btn ghost full" type="button">
+            Открыть чёрный список (<span id="prefs-blocked-count">0</span>)
+          </button>
+          <p class="field-hint">Заблокированные пользователи не могут писать вам и открывать личный чат.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Безопасность: пароль и активные сессии -->
+  <div id="security-overlay" class="overlay hidden">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Безопасность</h3>
+        <button id="security-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+
+      <div class="create-form">
+        <div class="field hidden" id="prefs-password-field">
+          <label>Пароль</label>
+          <button id="prefs-password-btn" class="btn ghost full" type="button">Сменить пароль</button>
+          <button id="prefs-password-reset-btn" class="btn ghost full" type="button">Сбросить пароль по почте</button>
+          <p class="field-hint">Сброс письмом: ссылка для нового пароля придёт на почту аккаунта.</p>
+        </div>
+
+        <div class="field">
+          <label>Активные сессии</label>
+          <button id="prefs-sessions-btn" class="btn ghost full" type="button">Активные сессии</button>
+          <p class="field-hint">Устройства, где выполнен вход. Лишние сессии можно завершить.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Вход и аккаунт: способы входа, выход, удаление -->
+  <div id="account-overlay" class="overlay hidden">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Вход и аккаунт</h3>
+        <button id="account-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+
+      <div class="create-form">
+        <div class="field">
+          <label>Способы входа</label>
+          <div id="prefs-providers" class="providers-list"></div>
+          <p class="field-hint">Один аккаунт — два способа: можно входить и по паролю, и через Google. Привяжите или отвяжите способ входа здесь.</p>
+        </div>
+
+        <div class="field">
+          <label>Сеанс</label>
+          <button id="prefs-logout-btn" class="btn ghost full" type="button">Выйти из аккаунта</button>
+          <p class="field-hint">Завершит сеанс на этом устройстве.</p>
+        </div>
+
+        <div class="field">
+          <label>Удаление аккаунта</label>
+          <button id="prefs-delete-account-btn" class="btn danger full" type="button">Удалить аккаунт</button>
+          <p id="prefs-delete-account-hint" class="field-hint">
+            Профиль, настройки, чаты и подписки будут удалены. Сообщения останутся,
+            а имя изменится на «Удалённый аккаунт». Восстановить аккаунт нельзя.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Данные: архив и статистика -->
+  <div id="data-overlay" class="overlay hidden">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Данные</h3>
+        <button id="data-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+
+      <div class="create-form">
+        <div class="field">
+          <label>Архив</label>
+          <button id="prefs-archive-btn" class="btn ghost full" type="button">
+            Открыть архив (<span id="prefs-archive-count">0</span>)
+          </button>
+          <p class="field-hint">Чаты, убранные из основного списка. Архив доступен только вам.</p>
+        </div>
+
+        <div class="field">
+          <label>Статистика</label>
+          <a class="btn ghost full" href="dashboard/">Открыть статистику Beacon</a>
+          <p class="field-hint">Публичные цифры мессенджера, личная статистика и подробные отчёты по каналам.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Администрирование: только супер-администраторы с включёнными админ-правами -->
+  <div id="admin-overlay" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Администрирование</h3>
+        <button id="admin-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+
+      <p class="field-hint">Инструменты супер-администратора. Выключите «Админ-права» в настройках, чтобы скрыть этот раздел и все админ-действия.</p>
+
+      <div class="create-form">
+        <div class="field turn-settings">
+          <label>TURN-серверы для звонков</label>
+          <p class="field-hint">Укажите адреса, логин и пароль каждого сервера. Данные доступны всем авторизованным пользователям. Сохранение заменяет весь список.</p>
+          <fieldset id="prefs-turn-fields" class="turn-fields" disabled>
+            <div id="prefs-turn-servers" class="turn-servers"></div>
+            <button id="prefs-turn-add" class="btn ghost full" type="button">+ Добавить TURN-сервер</button>
+          </fieldset>
+          <p id="prefs-turn-status" class="field-hint" role="status" aria-live="polite"></p>
+          <button id="prefs-turn-save" class="btn ghost full" type="button" disabled>Сохранить TURN-серверы</button>
+          <button id="prefs-turn-reload" class="btn ghost full" type="button">Загрузить заново</button>
+        </div>
+
+        <div class="field" id="prefs-stats-auto-field">
+          <label>Публичная статистика</label>
+          <label class="check-row">
+            <input type="checkbox" id="prefs-stats-auto-toggle" />
+            <span>Обновлять автоматически, пока я в сети</span>
+          </label>
+          <div class="stats-auto-row">
+            <span>Как часто</span>
+            <input id="prefs-stats-auto-minutes" class="input" type="number" min="5" max="1440" step="5"
+                   value="15" inputmode="numeric" aria-label="Частота автообновления в минутах" />
+            <span>мин</span>
+          </div>
+          <p class="field-hint">Пока вы онлайн в мессенджере, снимок для /dashboard пересчитывается сам. Минимум — 5 минут, максимум — сутки.</p>
+        </div>
+
+        <div class="field" id="prefs-invites-field">
+          <label>Приглашения</label>
+          <button id="prefs-invites-btn" class="btn ghost full" type="button">Инвайт-коды</button>
+          <p class="field-hint">Регистрация в Beacon закрыта: новые аккаунты создаются только по приглашению.</p>
+        </div>
+
+        <div class="field" id="prefs-reserved-field">
+          <label>Зарезервированные юзернеймы</label>
+          <button id="prefs-reserved-btn" class="btn ghost full" type="button">Зарезервированные юзернеймы</button>
+          <p class="field-hint">Зарезервированные имена нельзя занять: они недоступны для смены юзернейма и создания каналов или публичных групп.</p>
+        </div>
+
+        <div class="field" id="prefs-aliases-field">
+          <label>Дополнительные юзернеймы</label>
+          <button id="prefs-aliases-btn" class="btn ghost full" type="button">Выдать доп. юзернеймы</button>
+          <p class="field-hint">Дополнительные имена для пользователей, каналов и публичных групп. Показываются в профиле под основным и ведут на него.</p>
+        </div>
+
+        <div class="field" id="prefs-status-field">
+          <label>Статус рядом с названием</label>
+          <div class="status-editor">
+            <div class="segmented" id="prefs-status-target">
+              <button class="seg-btn active" type="button" data-status-target="user">Пользователь</button>
+              <button class="seg-btn" type="button" data-status-target="chat">Канал или группа</button>
+            </div>
+            <input id="prefs-status-user" class="input" type="text" placeholder="@username"
+                   autocomplete="off" spellcheck="false" />
+            <div class="segmented" id="prefs-status-kind">
+              <button class="seg-btn active" type="button" data-status-kind="emoji">Эмодзи</button>
+              <button class="seg-btn" type="button" data-status-kind="text">Текст</button>
+            </div>
+            <div class="status-editor-row">
+              <input id="prefs-status-value" class="input" type="text" placeholder="Любой эмодзи"
+                     maxlength="24" autocomplete="off" />
+              <button id="prefs-status-emoji-btn" class="btn ghost status-emoji-btn" type="button"
+                      title="Выбрать эмодзи" aria-label="Выбрать эмодзи">🙂</button>
+            </div>
+            <div class="status-editor-row hidden" id="prefs-status-color-field">
+              <span class="status-editor-label">Цвет фона</span>
+              <div class="color-field">
+                <button id="prefs-status-color-pick" class="color-chip" type="button" title="Выбрать цвет"
+                        aria-label="Выбрать цвет"></button>
+                <input id="prefs-status-color" class="input hex-input" type="text" maxlength="7" value="#ffb84d"
+                       autocomplete="off" spellcheck="false" aria-label="Цвет фона в HEX" />
+              </div>
+            </div>
+            <div class="status-preview" id="prefs-status-preview"></div>
+            <p class="status-editor-current" id="prefs-status-current"></p>
+            <div class="admin-add-row">
+              <button id="prefs-status-save" class="btn primary" type="button">Выдать эмодзи</button>
+              <button id="prefs-status-clear" class="btn ghost" type="button">Снять</button>
+            </div>
+          </div>
+          <p class="field-hint">Один статус на пользователя, канал или группу: новый заменит старый. Эмодзи — любой, текст — до 10 символов на выбранном цвете.</p>
+          <p id="prefs-status-error" class="form-error hidden"></p>
+        </div>
+
+        <div class="field" id="prefs-limits-field">
+          <label>Лимиты и антиспам</label>
+          <div class="limits-grid">
+            <label class="limits-row">
+              <span>Макс. длина сообщения</span>
+              <input id="prefs-limit-message" class="input" type="number" min="1" step="1" inputmode="numeric" />
+            </label>
+            <label class="limits-row">
+              <span>Макс. длина комментария</span>
+              <input id="prefs-limit-comment" class="input" type="number" min="1" step="1" inputmode="numeric" />
+            </label>
+            <label class="limits-row">
+              <span>Пауза между сообщениями, мс</span>
+              <input id="prefs-limit-message-cooldown" class="input" type="number" min="0" step="1" inputmode="numeric" />
+            </label>
+            <label class="limits-row">
+              <span>Пауза между комментариями, мс</span>
+              <input id="prefs-limit-comment-cooldown" class="input" type="number" min="0" step="1" inputmode="numeric" />
+            </label>
+            <label class="limits-row">
+              <span>Макс. созданных чатов</span>
+              <input id="prefs-limit-chats" class="input" type="number" min="0" step="1" inputmode="numeric" />
+            </label>
+            <label class="limits-row">
+              <span>Картинок в сообщении</span>
+              <input id="prefs-limit-images" class="input" type="number" min="0" step="1" inputmode="numeric" />
+            </label>
+            <label class="limits-row">
+              <span>Реакций на сообщение</span>
+              <input id="prefs-limit-reactions" class="input" type="number" min="0" step="1" inputmode="numeric" />
+            </label>
+            <label class="limits-row">
+              <span>Вариантов в опросе</span>
+              <input id="prefs-limit-poll" class="input" type="number" min="2" step="1" inputmode="numeric" />
+            </label>
+          </div>
+          <label class="check-row">
+            <input type="checkbox" id="prefs-limit-antispam" />
+            <span>Антиспам включён</span>
+          </label>
+          <div class="admin-add-row">
+            <button id="prefs-limit-save" class="btn primary" type="button">Сохранить лимиты</button>
+            <button id="prefs-limit-reset" class="btn ghost" type="button">По умолчанию</button>
+          </div>
+          <p class="field-hint">Значения хранятся в /app_config и сразу применяются у всех. Паузы, длины и счётчик чатов проверяются правилами базы данных, поэтому действуют и против изменённого клиента. Число реакций и картинок проверяет только клиент.</p>
+          <p id="prefs-limit-error" class="form-error hidden"></p>
+        </div>
+
+        <div class="field" id="prefs-delete-user-field">
+          <label>Удалить аккаунт по юзернейму</label>
+          <div class="admin-add-row">
+            <input id="prefs-delete-user-input" class="input" type="text" placeholder="@username"
+                   autocomplete="off" spellcheck="false" />
+            <button id="prefs-delete-user-btn" class="btn danger" type="button">Удалить</button>
+          </div>
+          <p class="field-hint">Только для супер-администраторов. Другого супер-администратора удалить нельзя.</p>
+          <p id="prefs-delete-user-error" class="form-error hidden"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Карточка цели: юзернеймы, резерв, статус и удаление аккаунта.
+       Открывается из профиля, меню чата и раздела «Администрирование». -->
+  <div id="target-admin-overlay" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Юзернеймы и статус</h3>
+        <button id="target-admin-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+
+      <div class="target-admin-head">
+        <div id="target-admin-avatar" class="avatar"></div>
+        <div class="target-admin-head-text">
+          <p id="target-admin-title" class="target-admin-title"></p>
+          <p id="target-admin-meta" class="target-admin-meta"></p>
+        </div>
+      </div>
+
+      <div class="create-form">
+        <div class="field" id="target-admin-alias-field">
+          <label>Дополнительные юзернеймы</label>
+          <div id="target-admin-alias-list" class="username-admin-list"></div>
+          <div class="admin-add-row">
+            <input id="target-admin-alias-input" class="input" type="text" placeholder="@доп_юзернейм"
+                   autocomplete="off" spellcheck="false" />
+            <button id="target-admin-alias-add" class="btn ghost" type="button">Выдать</button>
+          </div>
+          <p class="field-hint">Дополнительные имена ведут на основной профиль.</p>
+        </div>
+
+        <div class="field" id="target-admin-reserve-field">
+          <label>Основной юзернейм</label>
+          <button id="target-admin-reserve" class="btn ghost full" type="button">Зарезервировать</button>
+          <p class="field-hint">Резерв не даёт занять имя после смены.</p>
+        </div>
+
+        <div class="field" id="target-admin-status-field">
+          <label>Статус рядом с названием</label>
+          <div class="segmented" id="target-admin-status-kind">
+            <button class="seg-btn active" type="button" data-status-kind="emoji">Эмодзи</button>
+            <button class="seg-btn" type="button" data-status-kind="text">Текст</button>
+          </div>
+          <div class="status-editor-row">
+            <input id="target-admin-status-value" class="input" type="text" placeholder="Любой эмодзи"
+                   maxlength="24" autocomplete="off" />
+            <button id="target-admin-status-emoji" class="btn ghost status-emoji-btn" type="button"
+                    title="Выбрать эмодзи" aria-label="Выбрать эмодзи">🙂</button>
+          </div>
+          <div class="status-editor-row hidden" id="target-admin-status-color-field">
+            <span class="status-editor-label">Цвет фона</span>
+            <div class="color-field">
+              <button id="target-admin-status-color-pick" class="color-chip" type="button" title="Выбрать цвет"
+                      aria-label="Выбрать цвет"></button>
+              <input id="target-admin-status-color" class="input hex-input" type="text" maxlength="7" value="#ffb84d"
+                     autocomplete="off" spellcheck="false" aria-label="Цвет фона в HEX" />
+            </div>
+          </div>
+          <div class="status-preview" id="target-admin-status-preview"></div>
+          <p class="status-editor-current hidden" id="target-admin-status-current"></p>
+          <div class="admin-add-row">
+            <button id="target-admin-status-save" class="btn primary" type="button">Выдать эмодзи</button>
+            <button id="target-admin-status-clear" class="btn ghost" type="button">Снять</button>
+          </div>
+          <p id="target-admin-status-error" class="form-error hidden"></p>
+        </div>
+
+        <div class="field hidden" id="target-admin-delete-field">
+          <label>Удаление аккаунта</label>
+          <button id="target-admin-delete" class="btn danger full" type="button">Удалить аккаунт</button>
+          <p class="field-hint">Профиль, настройки, чаты и подписки будут удалены, сообщения останутся. Действие необратимо.</p>
+          <p id="target-admin-delete-error" class="form-error hidden"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Смена пароля: отдельное окно, открывается из настроек -->
+  <div id="password-overlay" class="overlay hidden">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Смена пароля</h3>
+        <button id="password-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+
+      <form id="password-form" class="create-form">
+        <div class="field">
+          <label for="password-current">Текущий пароль</label>
+          <input id="password-current" class="input" type="password" placeholder="Введите текущий пароль"
+                 autocomplete="current-password" />
+        </div>
+        <div class="field">
+          <label for="password-new">Новый пароль</label>
+          <input id="password-new" class="input" type="password" placeholder="Минимум 6 символов"
+                 autocomplete="new-password" />
+        </div>
+        <div class="field">
+          <label for="password-repeat">Повторите новый пароль</label>
+          <input id="password-repeat" class="input" type="password" placeholder="Ещё раз новый пароль"
+                 autocomplete="new-password" />
+        </div>
+
+        <p id="password-error" class="form-error hidden"></p>
+
+        <div class="modal-actions">
+          <button id="password-cancel" class="btn ghost" type="button">Отмена</button>
+          <button id="password-submit" class="btn primary" type="submit">Сменить пароль</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Активные сессии: отдельное окно, открывается из настроек -->
+  <div id="sessions-overlay" class="overlay hidden">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Активные сессии</h3>
+        <button id="sessions-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+
+      <p class="field-hint">Здесь видны устройства, где выполнен вход в аккаунт. Завершённая сессия выйдет из аккаунта при следующем подключении.</p>
+
+      <div id="sessions-list" class="sessions-list"></div>
+      <p id="sessions-empty" class="sidebar-empty hidden">Активных сессий пока нет.</p>
+      <p id="sessions-error" class="form-error hidden"></p>
+
+      <div class="modal-actions sessions-actions">
+        <button id="sessions-refresh" class="btn ghost" type="button">Обновить</button>
+        <button id="sessions-revoke-others" class="btn danger" type="button">Выйти на других устройствах</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Инвайт-коды: отдельное окно, открывается из настроек (только root-админам) -->
+  <div id="invites-overlay" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Инвайт-коды</h3>
+        <button id="invites-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+
+      <p class="field-hint">Код одноразовый и хранится в базе только как соль и хэш. Показывайте его сразу после создания — восстановить код позже нельзя.</p>
+
+      <form id="invites-form" class="create-form">
+        <div class="field">
+          <label for="invites-count">Сколько кодов создать</label>
+          <input id="invites-count" class="input" type="number" min="1" max="20" step="1" value="1" />
+        </div>
+        <div class="field">
+          <label for="invites-note">Заметка (необязательно)</label>
+          <input id="invites-note" class="input" type="text" maxlength="80" placeholder="Например: для Вани" />
+        </div>
+
+        <p id="invites-error" class="form-error hidden"></p>
+
+        <div class="modal-actions">
+          <button id="invites-cancel" class="btn ghost" type="button">Закрыть</button>
+          <button id="invites-submit" class="btn primary" type="submit">Создать</button>
+        </div>
+      </form>
+
+      <div id="invites-created" class="invites-created hidden"></div>
+
+      <h4 class="stats-subtitle">Созданные коды</h4>
+      <div id="invites-list" class="invites-list"></div>
+      <p id="invites-empty" class="sidebar-empty hidden">Кодов пока нет.</p>
+      <p id="invites-load-error" class="form-error hidden"></p>
+    </div>
+  </div>
+
+  <!-- Зарезервированные юзернеймы: отдельное окно, открывается из настроек (только root-админам) -->
+  <div id="reserved-overlay" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Зарезервированные юзернеймы</h3>
+        <button id="reserved-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+
+      <p class="field-hint">Имена из списка нельзя занять: они блокируются при смене юзернейма, создании каналов и публичных групп. Уже занятые имена при добавлении пропускаются.</p>
+
+      <form id="reserved-form" class="create-form">
+        <div class="field">
+          <label for="reserved-input">Зарезервировать</label>
+          <input id="reserved-input" class="input" type="text" placeholder="@name, @other_name" autocomplete="off" spellcheck="false" />
+          <p class="field-hint">Можно несколько через запятую или пробел.</p>
+        </div>
+
+        <p id="reserved-error" class="form-error hidden"></p>
+
+        <div class="modal-actions">
+          <button id="reserved-cancel" class="btn ghost" type="button">Закрыть</button>
+          <button id="reserved-submit" class="btn primary" type="submit">Зарезервировать</button>
+        </div>
+      </form>
+
+      <div class="reserved-tools">
+        <input id="reserved-search" class="input" type="search" placeholder="Поиск по юзернейму" autocomplete="off" spellcheck="false" />
+        <div class="segmented" id="reserved-status-filter">
+          <button class="seg-btn active" type="button" data-status-filter="all">Все</button>
+          <button class="seg-btn" type="button" data-status-filter="free">Свободные</button>
+          <button class="seg-btn" type="button" data-status-filter="taken">Занятые</button>
+        </div>
+        <select id="reserved-type-filter" class="input" aria-label="Тип занятости">
+          <option value="all">Любой тип</option>
+          <option value="user">Пользователь</option>
+          <option value="channel">Канал</option>
+          <option value="group">Группа</option>
+          <option value="alias">Доп. юзернейм</option>
+        </select>
+      </div>
+
+      <p id="reserved-count" class="field-hint"></p>
+      <p id="reserved-result" class="reserved-result hidden"></p>
+
+      <div id="reserved-list" class="reserved-list"></div>
+      <p id="reserved-empty" class="sidebar-empty hidden">Пока ничего не зарезервировано.</p>
+      <p id="reserved-load-error" class="form-error hidden"></p>
+
+      <form id="reserved-remove-form" class="reserved-remove-form">
+        <input id="reserved-remove-input" class="input" type="text" placeholder="Снять резерв: @name, @other" autocomplete="off" spellcheck="false" />
+        <button id="reserved-remove-submit" class="btn ghost" type="submit">Снять</button>
+      </form>
+      <p id="reserved-remove-error" class="form-error hidden"></p>
+    </div>
+  </div>
+
+  <!-- Дополнительные юзернеймы: отдельное окно, открывается из настроек (только root-админам) -->
+  <div id="aliases-overlay" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Дополнительные юзернеймы</h3>
+        <button id="aliases-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+
+      <p class="field-hint">Дополнительные имена показываются в профиле под основным с припиской «А также». Поиск, ссылки, упоминания и вход ведут на основной профиль.</p>
+
+      <form id="aliases-form" class="create-form">
+        <div class="field">
+          <label for="aliases-target">Кому выдать</label>
+          <div class="aliases-target-row">
+            <select id="aliases-type" class="input" aria-label="Тип цели">
+              <option value="user">Пользователь</option>
+              <option value="channel">Канал</option>
+              <option value="group">Группа</option>
+            </select>
+            <input id="aliases-target" class="input" type="text" placeholder="@username или ID"
+                   autocomplete="off" spellcheck="false" />
+          </div>
+          <p class="field-hint">Основной @username или ID. Можно указать себя. Приватной группе сначала нужно стать публичной.</p>
+        </div>
+
+        <div class="field">
+          <label for="aliases-input">Дополнительные юзернеймы</label>
+          <input id="aliases-input" class="input" type="text" placeholder="@alias, @other_alias"
+                 autocomplete="off" spellcheck="false" />
+          <p class="field-hint">Можно несколько через запятую или пробел.</p>
+        </div>
+
+        <p id="aliases-error" class="form-error hidden"></p>
+
+        <div class="modal-actions">
+          <button id="aliases-cancel" class="btn ghost" type="button">Закрыть</button>
+          <button id="aliases-submit" class="btn primary" type="submit">Выдать</button>
+        </div>
+      </form>
+
+      <p id="aliases-result" class="reserved-result hidden"></p>
+
+      <div class="reserved-tools">
+        <input id="aliases-search" class="input" type="search" placeholder="Поиск по юзернейму"
+               autocomplete="off" spellcheck="false" />
+        <select id="aliases-filter" class="input" aria-label="Тип цели">
+          <option value="all">Все типы</option>
+          <option value="user">Пользователи</option>
+          <option value="channel">Каналы</option>
+          <option value="group">Группы</option>
+        </select>
+      </div>
+
+      <p id="aliases-count" class="field-hint"></p>
+      <div id="aliases-list" class="reserved-list"></div>
+      <p id="aliases-empty" class="sidebar-empty hidden">Дополнительных юзернеймов пока нет.</p>
+      <p id="aliases-load-error" class="form-error hidden"></p>
+    </div>
+  </div>
+
+  <!-- Архив: чаты, убранные из основного списка -->
+  <div id="archive-overlay" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Архив</h3>
+        <button id="archive-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+      <div id="archive-list" class="blocked-list"></div>
+      <p id="archive-empty" class="sidebar-empty hidden">
+        Архив пуст.<br />Архивировать чат можно правым кликом по нему в списке.
+      </p>
+    </div>
+  </div>
+
+  <!-- Создание опроса -->
+  <div id="poll-overlay" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Новый опрос</h3>
+        <button id="poll-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+
+      <form id="poll-form" class="create-form">
+        <div class="field">
+          <label for="poll-question">Вопрос</label>
+          <input id="poll-question" class="input" type="text" maxlength="300" placeholder="Кто заступает на ночную вахту?" autocomplete="off" />
+        </div>
+
+        <div class="field">
+          <label>Варианты ответа</label>
+          <div id="poll-options" class="poll-options"></div>
+          <button id="poll-add-option" class="btn ghost full" type="button">+ Добавить вариант</button>
+        </div>
+
+        <label class="check-row">
+          <input id="poll-multiple" type="checkbox" />
+          <span>Разрешить несколько ответов</span>
+        </label>
+
+        <p id="poll-error" class="form-error hidden"></p>
+
+        <div class="modal-actions">
+          <button id="poll-cancel" class="btn ghost" type="button">Отмена</button>
+          <button id="poll-submit" class="btn primary" type="submit">Создать опрос</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Комментарии к посту канала -->
+  <div id="comments-overlay" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Комментарии</h3>
+        <button id="comments-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+      <div id="comments-post" class="comments-post"></div>
+      <div id="comments-list" class="comments-list"></div>
+      <p id="comments-empty" class="search-empty hidden">Комментариев пока нет — будьте первым!</p>
+      <form id="comments-form" class="comments-form">
+        <input id="comments-input" type="text" placeholder="Комментарий..." autocomplete="off" />
+        <button id="comments-send" class="send-btn" type="submit" title="Отправить" aria-label="Отправить">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path fill="currentColor" d="M22 2 2 9 10.5 12.8z" />
+            <path fill="currentColor" fill-opacity=".55" d="M22 2 10.5 12.8 13 22z" />
+          </svg>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Статистика канала: только для администраторов -->
+  <div id="stats-overlay" class="overlay hidden">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3 id="stats-heading">Статистика канала</h3>
+        <button id="stats-close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть">×</button>
+      </div>
+      <div id="stats-cards" class="stats-cards"></div>
+      <h4 class="stats-subtitle">Просмотры за 14 дней</h4>
+      <div id="stats-chart" class="stats-chart"></div>
+      <h4 class="stats-subtitle">Лучшие посты</h4>
+      <div id="stats-top" class="blocked-list"></div>
+      <a id="stats-full-link" class="btn ghost full stats-full-link hidden" href="dashboard/"
+         target="_blank" rel="noopener">Полная статистика →</a>
+    </div>
+  </div>
+
+  <!-- Экран блокировки: аккаунт забанен администратором -->
+  <div id="banned-screen" class="banned-screen hidden">
+    <div class="banned-card">
+      <div class="banned-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="4.9" y1="4.9" x2="19.1" y2="19.1" />
+        </svg>
+      </div>
+      <h2 id="banned-title">Доступ ограничен</h2>
+      <p id="banned-text">Ваш аккаунт заблокирован администратором.<br />Если это ошибка — свяжитесь с поддержкой.</p>
+      <button id="banned-logout" class="btn ghost" type="button">Выйти из аккаунта</button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       Пикер эмодзи: общий для поля ввода и для реакций.
+       На ПК открывается поповером, на мобильных — панелью снизу.
+       ============================================================ -->
+  <div id="emoji-picker-overlay" class="emoji-picker-overlay hidden"></div>
+  <div id="emoji-picker" class="emoji-picker hidden" role="dialog" aria-label="Выбор эмодзи">
+    <div class="emoji-picker-handle" aria-hidden="true"></div>
+    <div class="emoji-picker-head">
+      <span id="emoji-picker-caption" class="emoji-picker-caption hidden"></span>
+      <div class="emoji-picker-search-wrap">
+        <input id="emoji-picker-search" class="emoji-picker-search" type="search"
+               placeholder="Поиск эмодзи" autocomplete="off" spellcheck="false" />
+        <button id="emoji-picker-clear" class="emoji-picker-clear hidden" type="button"
+                title="Очистить" aria-label="Очистить">×</button>
+      </div>
+      <button id="emoji-picker-close" class="emoji-picker-close" type="button"
+              title="Закрыть" aria-label="Закрыть">×</button>
+    </div>
+    <div id="emoji-picker-cats" class="emoji-picker-cats" role="tablist" aria-label="Категории эмодзи"></div>
+    <div id="emoji-picker-body" class="emoji-picker-body"></div>
+    <p id="emoji-picker-empty" class="emoji-picker-empty hidden"></p>
+  </div>
+
+  <!-- Полноэкранный лайтбокс для изображений -->
+  <div id="media-lightbox" class="media-lightbox hidden" role="dialog" aria-modal="true" aria-label="Просмотр изображения">
+    <div class="media-lightbox-toolbar">
+      <span id="media-lightbox-caption" class="media-lightbox-caption"></span>
+      <div class="media-lightbox-actions">
+        <button id="media-lightbox-zoom-out" class="icon-btn" type="button" title="Уменьшить (−)" aria-label="Уменьшить">−</button>
+        <span id="media-lightbox-zoom-label" class="media-lightbox-zoom-label" aria-live="polite">100%</span>
+        <button id="media-lightbox-zoom-in" class="icon-btn" type="button" title="Увеличить (+)" aria-label="Увеличить">+</button>
+        <button id="media-lightbox-reset" class="icon-btn" type="button" title="Подогнать по экрану (0)" aria-label="Подогнать по экрану">↔</button>
+        <button id="media-lightbox-fullscreen" class="icon-btn" type="button" title="На весь экран (F)" aria-label="На весь экран">⛶</button>
+        <a id="media-lightbox-download" class="icon-btn" href="#" download target="_blank" rel="noopener" title="Скачать" aria-label="Скачать">⬇</a>
+        <button id="media-lightbox-close" class="icon-btn" type="button" title="Закрыть (Esc)" aria-label="Закрыть">×</button>
+      </div>
+    </div>
+    <div class="media-lightbox-stage" id="media-lightbox-stage">
+      <button id="media-lightbox-prev" class="media-lightbox-nav media-lightbox-prev" type="button" title="Предыдущее фото (←)" aria-label="Предыдущее фото">‹</button>
+      <img id="media-lightbox-img" class="media-lightbox-img" src="" alt="" draggable="false" />
+      <button id="media-lightbox-next" class="media-lightbox-nav media-lightbox-next" type="button" title="Следующее фото (→)" aria-label="Следующее фото">›</button>
+      <span id="media-lightbox-counter" class="media-lightbox-counter" aria-live="polite"></span>
+    </div>
+  </div>
+
+  <!-- Всплывающие уведомления -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Twemoji: локальный скрипт, картинки — с форка. Обычный defer,
+       чтобы window.twemoji был готов к первому рендеру. -->
+  <script src="vendor/twemoji.min.js?v=26.12.19.03" defer></script>
+
+  <!-- Зимний снег: отдельный модуль, работает на всех страницах.
+       Включается файлом `.snow` в корне сайта, выключается `.nosnow`. -->
+  <script type="module" src="snow.js?v=26.12.19.03"></script>
+
+  <!-- Точка входа приложения -->
+  <script type="module" src="app.js?v=26.12.19.03"></script>
+</body>
+</html>

@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GateForge · Editor de mapas para Baldur's Gate</title>
+<link rel="stylesheet" href="styles/editor.css">
+<link rel="stylesheet" href="styles/start.css">
+<link rel="stylesheet" href="styles/menus.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== MENU BAR (ui/menubar.js fills the menus) ===== -->
+  <nav id="menubar" aria-label="Menú">
+    <button class="mb-logo" id="mbLogo" type="button">GateForge</button>
+    <div class="mb-menus" id="mbMenus" role="menubar"></div>
+    <div class="mb-doc" id="mbDoc"><i class="mb-dot"></i><span class="mb-name" id="mbName"></span><span class="mb-src" id="mbSrc"></span></div>
+    <div class="spacer"></div>
+    <button class="mb-target" id="mbTarget" type="button"></button>
+  </nav>
+
+  <!-- ===== TOOLBAR: file · edit · object · mode · games · tools · help ===== -->
+  <div id="toolbar">
+    <div class="tb-sec" data-sec="file"><div class="tb-group">
+      <button class="tb-btn icon" id="btnNew"><img class="bgi" src="assets/icons/new.png" alt="🗺️" draggable="false"></button>
+      <button class="tb-btn icon" id="btnOpen"><img class="bgi" src="assets/icons/open.png" alt="📂" draggable="false"></button>
+      <button class="tb-btn icon" id="btnSave"><img class="bgi" src="assets/icons/save.png" alt="💾" draggable="false"></button>
+      <span class="tb-sep"></span>
+      <button class="tb-btn icon" id="btnExport"><img class="bgi" src="assets/icons/export.png" alt="🖼️" draggable="false"></button>
+      <button class="tb-btn icon" id="btnExportArea"><img class="bgi" src="assets/icons/exportArea.png" alt="📦" draggable="false"></button>
+    </div><div class="tb-cap" data-cap="file"></div></div>
+    <div class="tb-sec" data-sec="edit"><div class="tb-group">
+      <button class="tb-btn icon" id="btnUndo"><img class="bgi" src="assets/icons/undo.png" alt="↶" draggable="false"></button>
+      <button class="tb-btn icon" id="btnRedo"><img class="bgi" src="assets/icons/redo.png" alt="↷" draggable="false"></button>
+      <span class="tb-sep"></span>
+      <button class="tb-btn icon" id="btnCut"><img class="bgi" src="assets/icons/cut.png" alt="✂️" draggable="false"></button>
+      <button class="tb-btn icon" id="btnCopy"><img class="bgi" src="assets/icons/copy.png" alt="⧉" draggable="false"></button>
+      <button class="tb-btn icon" id="btnPaste"><img class="bgi" src="assets/icons/paste.png" alt="📋" draggable="false"></button>
+    </div><div class="tb-cap" data-cap="edit"></div></div>
+    <div class="tb-sec" data-sec="obj"><div class="tb-group">
+      <button class="tb-btn icon" id="btnResize"><img class="bgi" src="assets/icons/resize.png" alt="📐" draggable="false"></button>
+      <button class="tb-btn icon" id="btnMove"><img class="bgi" src="assets/icons/move.png" alt="✋" draggable="false"></button>
+      <button class="tb-btn icon" id="btnFlipH"><img class="bgi" src="assets/icons/flipH.png" alt="⇄" draggable="false"></button>
+      <button class="tb-btn icon" id="btnAlign"><img class="bgi" src="assets/icons/align.png" alt="⌖" draggable="false"></button>
+    </div><div class="tb-cap" data-cap="obj"></div></div>
+    <div class="tb-sec" data-sec="mode"><div class="tb-group tb-modes">
+      <button class="tb-btn icon mode-btn mode-paint" id="btnModePaint"><img class="bgi" src="assets/icons/modePaint.png" alt="🖌️" draggable="false"><span class="tb-lab" data-lab="paint"></span></button>
+      <button class="tb-btn icon mode-btn mode-place" id="btnModePlace" data-active="1"><img class="bgi" src="assets/icons/modePlace.png" alt="🧩" draggable="false"><span class="tb-lab" data-lab="place"></span></button>
+      <button class="tb-btn icon mode-btn mode-area" id="btnModeArea"><img class="bgi" src="assets/icons/modeArea.png" alt="🏰" draggable="false"><span class="tb-lab" data-lab="area"></span></button>
+    </div><div class="tb-cap" data-cap="mode"></div></div>
+    <div class="tb-sec" data-sec="games"><div class="tb-group tb-games">
+      <div class="tb-game" data-game="ie"><button class="tb-btn icon gm" id="btnIeOpen"><img class="gmi" src="assets/start/dep_ie.png" alt="" draggable="false"><i class="gdot"></i></button><button class="tb-caret" data-gmenu="ie" aria-haspopup="menu" aria-label="▾"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5L5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div class="tb-game" data-game="lh"><button class="tb-btn icon gm" id="btnFolder"><img class="gmi" src="assets/start/dep_lh.png" alt="" draggable="false"><i class="gdot"></i></button><button class="tb-caret" data-gmenu="lh" aria-haspopup="menu" aria-label="▾"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5L5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div class="tb-game" data-game="p2"><button class="tb-btn icon gm" id="btnPor2"><img class="gmi" src="assets/start/dep_p2.png" alt="" draggable="false"><i class="gdot"></i></button><button class="tb-caret" data-gmenu="p2" aria-haspopup="menu" aria-label="▾"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5L5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div class="tb-game" data-game="te"><button class="tb-btn icon gm" id="btnToee"><img class="gmi" src="assets/start/dep_te.png" alt="" draggable="false"><i class="gdot"></i></button><button class="tb-caret" data-gmenu="te" aria-haspopup="menu" aria-label="▾"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5L5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div class="tb-game" data-game="pst"><button class="tb-btn icon gm" id="btnPst"><img class="gmi" src="assets/start/dep_pst.png" alt="" draggable="false"><i class="gdot"></i></button><button class="tb-caret" data-gmenu="pst" aria-haspopup="menu" aria-label="▾"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5L5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div class="tb-game" data-game="nwn"><button class="tb-btn icon gm" id="btnNwn"><img class="gmi" src="assets/start/dep_nwn.png" alt="" draggable="false"><i class="gdot"></i></button><button class="tb-caret" data-gmenu="nwn" aria-haspopup="menu" aria-label="▾"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5L5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div class="tb-game" data-game="nwn2"><button class="tb-btn icon gm" id="btnNwn2"><img class="gmi" src="assets/start/dep_nwn2.png" alt="" draggable="false"><i class="gdot"></i></button><button class="tb-caret" data-gmenu="nwn2" aria-haspopup="menu" aria-label="▾"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5L5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    </div><div class="tb-cap" data-cap="games"></div></div>
+    <div class="tb-sec" data-sec="tools"><div class="tb-group">
+      <button class="tb-btn icon" id="btnViewer"><img class="bgi" src="assets/icons/viewer.png" alt="🔭" draggable="false"></button>
+      <button class="tb-btn icon" id="btnBamTool"><img class="bgi" src="assets/icons/bam.png" alt="🎞️" draggable="false"></button>
+      <button class="tb-btn icon" id="btnCreBam"><img class="bgi" src="assets/icons/crebam.png" alt="🐉" draggable="false"></button>
+      <button class="tb-btn icon" id="btnCreRecolor"><img class="bgi" src="assets/icons/crerecolor.png" alt="🎨" draggable="false"></button>
+      <button class="tb-btn icon" id="btnWorldmap"><img class="bgi" src="assets/icons/worldmap.png" alt="🗺️" draggable="false"></button>
+      <button class="tb-btn icon" id="btnRecolorTool"><img class="bgi" src="assets/icons/recolor.png" alt="🎨" draggable="false"></button>
+    </div><div class="tb-cap" data-cap="tools"></div></div>
+    <div class="spacer"></div>
+    <div class="tb-sec" data-sec="help"><div class="tb-group">
+      <button class="tb-btn icon" id="btnKeys"><img class="bgi" src="assets/icons/keys.png" alt="⌨️" draggable="false"></button>
+      <button class="tb-btn icon" id="btnInfo"><img class="bgi" src="assets/icons/info.png" alt="ℹ️" draggable="false"></button>
+    </div><div class="tb-cap" data-cap="help"></div></div>
+    <button id="btnZax" hidden></button>
+  </div>
+
+  <!-- ===== BRUSH BAR (solo modo Terreno) ===== -->
+  <div id="brushBar">
+    <div class="bb-group" id="bbTools">
+      <button class="bb-tool" data-tool="brush" data-i18n-title="bb_brush_t" title="">🖌️</button>
+      <button class="bb-tool" data-tool="eraser" data-i18n-title="bb_eraser_t" title="">🧽</button>
+      <button class="bb-tool" data-tool="smooth" data-i18n-title="bb_smooth_t" title="">💧</button>
+      <button class="bb-tool" data-tool="gradient" data-i18n-title="bb_gradient_t" title="">◧</button>
+      <button class="bb-tool" data-tool="picker" data-i18n-title="bb_picker_t" title="">💉</button>
+    </div>
+    <div class="bb-group">
+      <button class="bb-preset" id="bbPreset" data-i18n-title="bb_preset_t" title=""><canvas id="bbPresetCv" width="26" height="26"></canvas><span id="bbPresetName">—</span><span class="caret">▾</span></button>
+      <button class="bb-tool" id="bbDyn" data-i18n-title="bb_dyn_t" title="">⚙</button>
+    </div>
+    <label class="bb-ctl"><span data-i18n="bb_size">Tamaño</span><input type="range" id="bbSize" min="0" max="1000" value="650"><input type="number" class="bb-num" id="bbSizeN" min="1" max="1200" value="96"></label>
+    <label class="bb-ctl" id="bbHardWrap"><span data-i18n="bb_hard">Dureza</span><input type="range" id="bbHard" min="0" max="100" value="5"><span class="bb-val" id="bbHardV">5%</span></label>
+    <label class="bb-ctl"><span data-i18n="bb_opacity">Opacidad</span><input type="range" id="bbOpac" min="1" max="100" value="100"><span class="bb-val" id="bbOpacV">100%</span></label>
+    <label class="bb-ctl"><span data-i18n="bb_flow">Flujo</span><input type="range" id="bbFlow" min="1" max="100" value="50"><span class="bb-val" id="bbFlowV">50%</span></label>
+    <label class="bb-ctl"><span data-i18n="bb_smooth">Estabilizar</span><input type="range" id="bbSmooth" min="0" max="100" value="0"><span class="bb-val" id="bbSmoothV">0%</span></label>
+  </div>
+
+  <!-- ===== AREA BAR (solo modo Área IE) ===== -->
+  <div id="areaBar"></div>
+
+  <!-- ===== BODY ===== -->
+  <div id="body">
+    <div id="sidebar">
+
+      <div>
+        <div class="panel-h h-mini" data-i18n="h_minimap">Minimapa</div>
+        <div id="minimapWrap"><canvas id="minimap"></canvas></div>
+      </div>
+
+      <div><div class="panel-h h-tree" data-i18n="h_files">Archivos · arrastra al mapa</div></div>
+      <div id="treeWrap">
+        <div style="display:flex;gap:4px;align-items:center">
+          <input id="search" type="text" data-i18n-ph="ph_search" placeholder="Buscar archivo…" style="flex:1">
+          <button class="tb-btn icon" id="treeOpenAll" data-i18n-title="tree_open_all" title="Expand all"><img class="bgi" src="assets/icons/plus.png" alt="⊞" draggable="false"></button>
+          <button class="tb-btn icon" id="treeCloseAll" data-i18n-title="tree_close_all" title="Collapse all"><img class="bgi" src="assets/icons/minus.png" alt="⊟" draggable="false"></button>
+        </div>
+        <div id="tree"></div>
+      </div>
+
+      <div>
+        <div class="panel-h h-prev" data-i18n="h_preview">Previsualización</div>
+        <div id="previewWrap">
+          <div id="preview"><span style="color:var(--muted);font-size:12px" data-i18n="prev_empty">Selecciona un archivo</span></div>
+          <div id="previewName"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== STAGE ===== -->
+    <div id="stage" data-mode="place">
+      <canvas id="canvas"></canvas>
+      <div id="empty">
+        <div class="cover">
+          <div class="coverInner">
+            <h2 data-i18n="empty_h">GateForge · editor de mapas para Baldur's Gate</h2>
+            <p data-i18n-html="empty_p">Sigue estos pasos para cargar el contenido del juego:</p>
+            <ol id="emptySteps" data-i18n-html="empty_steps">
+              <li>Descomprime el archivo <code>Data.dat</code> de tu directorio de instalación de <i>Lionheart</i>.</li>
+              <li>Pulsa el botón de abajo y selecciona la carpeta <code>Data</code> que acabas de descomprimir (la que contiene <code>Cache</code> dentro).</li>
+              <li>Puedes añadir tus propias carpetas con archivos <code>.png</code> personalizados dentro de esa carpeta <code>Data</code>; el editor también los cargará.</li>
+            </ol>
+            <button class="lhbtn" id="btnFolder2"><span data-i18n="empty_btn">Seleccionar carpeta Data…</span></button>
+            <button class="lhbtn" id="btnIeOpen2" style="margin-left:8px"><span data-i18n="empty_btn_ie">Abrir un área de BG / IWD…</span></button>
+            <p class="mini" data-i18n="empty_note">Requiere Chrome o Edge. La carpeta se lee solo en tu equipo; nada se sube a ningún sitio.</p>
+          </div>
+          <div class="cover-lang" role="group" aria-label="Idioma / Language">
+            <span class="cover-lang-l">Idioma · Language</span>
+            <button class="cover-lang-b" data-setlang="es" title="Español"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/></svg><span>Español</span></button>
+            <button class="cover-lang-b" data-setlang="en" title="English"><svg class="flag" viewBox="0 0 60 30" aria-hidden="true"><clipPath id="gbc"><path d="M30,15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath><rect width="60" height="30" fill="#012169"/><path d="M0,0 60,30M60,0 0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 60,30M60,0 0,30" clip-path="url(#gbc)" stroke="#c8102e" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#c8102e" stroke-width="6"/></svg><span>English</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== RIGHT: LAYERS ===== -->
+    <div id="rightbar">
+      <div class="rb-resize" id="rbResize" data-i18n-title="t_rbResize" title="Arrastra para cambiar el ancho del panel"></div>
+      <div class="panel-h h-terr" id="terrHead" style="display:none">
+        <span data-i18n="h_terr">Capas de terreno</span>
+        <span id="terrCount" style="margin-left:auto;color:var(--muted)"></span>
+      </div>
+      <div class="tl-tools" id="terrTools" style="display:none">
+        <button class="mini-btn" id="btnAddTerr" data-i18n-title="t_addterr" title="">➕ <span data-i18n="tl_addtex">Textura</span></button>
+        <button class="mini-btn" id="btnAddColor" data-i18n-title="t_addcolor" title="">➕ <span data-i18n="tl_addcolor">Color</span></button>
+        <button class="mini-btn" id="btnAddCurb" data-i18n-title="t_addcurb" title="">➕ <span data-i18n="tl_addcurb">Bordillo</span></button>
+        <button class="mini-btn" id="btnDupTerr" data-i18n-title="t_dupterr" title="">⧉</button>
+        <button class="mini-btn" id="btnDelTerr" data-i18n-title="t_delterr" title="">🗑</button>
+      </div>
+      <div id="terrList" style="display:none"></div>
+      <div id="terrProps" style="display:none"></div>
+      <div class="panel-h h-area" id="areaHead" style="display:none"><span data-i18n="h_area">Área Infinity Engine</span></div>
+      <div id="areaPanel" style="display:none"></div>
+      <div class="panel-h h-obj" id="objHead">
+        <span data-i18n="h_layers">Capas</span>
+        <span id="objCount" style="margin-left:auto;color:var(--muted)"></span>
+        <button class="mini-btn" id="btnNewGroup" data-i18n-title="t_newfolder" title="">📁＋</button>
+      </div>
+      <div id="objList"></div>
+    </div>
+  </div>
+
+  <!-- ===== STATUS BAR (ui/view.js) ===== -->
+  <footer id="statusbar">
+    <div id="status">—</div>
+    <div id="modeHint"></div>
+    <div class="spacer"></div>
+    <div class="vc" id="viewCtl">
+      <button class="vc-b" id="vcGrid" type="button"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 5.5h13M1.5 10.5h13M5.5 1.5v13M10.5 1.5v13" stroke="currentColor" stroke-width="1.2" fill="none"/><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
+      <button class="vc-b" id="btnBg" type="button"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 1.7a6.3 6.3 0 0 1 0 12.6z" fill="currentColor"/></svg></button>
+      <button class="vc-b" id="vcPanels" type="button"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5.5 2.5v11M10.5 2.5v11" stroke="currentColor" stroke-width="1.2"/></svg></button>
+      <span class="vc-sep"></span>
+      <button class="vc-b" id="vcFit" type="button"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="vc-b" id="vcOut" type="button"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+      <button class="vc-z" id="vcZoom" type="button">100%</button>
+      <button class="vc-b" id="vcIn" type="button"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9M8 3.5v9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+    </div>
+  </footer>
+</div>
+
+<!-- ===== Content viewer modal ===== -->
+<div id="viewerModal" class="modal-bg">
+  <div class="modal viewer-modal">
+    <button class="modal-x" id="viewerClose">✕</button>
+    <div class="viewer-head">
+      <span class="viewer-title" id="viewerTitle">🔭 Visualizador de contenido</span>
+      <input id="viewerSearch" type="text" placeholder="Buscar archivo…  (escribe para filtrar en todo Data)">
+    </div>
+    <div class="viewer-body">
+      <div class="viewer-tree" id="viewerTree"></div>
+      <div class="viewer-gridwrap"><div class="viewer-grid" id="viewerGrid"></div></div>
+    </div>
+    <div class="vlightbox" id="vLightbox">
+      <button class="tb-btn" id="vlToBam" data-i18n-title="b_tobam" title="Send to MDL16 → BAM" style="position:absolute;top:10px;right:52px;z-index:5"><img class="bgi" src="assets/icons/bam.png" alt="🎞️" draggable="false">→ BAM</button><button class="vlclose" id="vlClose">✕</button>
+      <canvas id="vlCanvas"></canvas>
+      <div class="vlname" id="vlName"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Keyboard shortcuts modal ===== -->
+<div id="keysModal" class="modal-bg">
+  <div class="modal kk-modal">
+    <button class="modal-x" id="keysClose">✕</button>
+    <div class="kk-head">
+      <div class="kk-title"><img class="bgi inl" src="assets/icons/keys.png" alt="⌨️" draggable="false"><span id="keysTitle">⌨️ Atajos de teclado</span></div>
+      <div class="kk-tools"><input type="search" id="keysSearch" spellcheck="false" autocomplete="off"><button class="mini-btn" id="keysNew" data-active="0">✨</button><button class="mini-btn" id="keysPrint">🖨</button></div>
+    </div>
+    <div class="kk-tabs" id="keysTabs"></div>
+    <div class="modal-body kk-body" id="keysBody"></div>
+    <div class="kk-foot" id="keysFoot"></div>
+  </div>
+</div>
+
+<!-- ===== About / Credits modal ===== -->
+<div id="modal" class="modal-bg">
+  <div class="modal">
+    <button class="modal-x" id="modalClose">✕</button>
+    <div class="modal-tabs">
+      <button class="mtab" data-tab="cred" data-active="1" data-i18n="tab_cred">Créditos</button>
+      <button class="mtab" data-tab="fmt" data-i18n="tab_fmt">Formato FRM16 · Decoder</button>
+    </div>
+    <div class="modal-body">
+
+      <section data-pane="cred">
+        <h2 data-i18n="cred_title">GateForge · editor de mapas para Baldur's Gate</h2>
+        <p data-i18n-html="cred_intro"></p>
+
+        <h3 data-i18n="cred_h_art">Arte y assets originales</h3>
+        <div class="cred-card">
+          <div class="role" data-i18n="cred_studio_role"></div>
+          <div class="who">Black Isle Studios</div>
+          <div class="desc" data-i18n-html="cred_studio_desc"></div>
+        </div>
+
+        <h3 data-i18n="cred_h_comm">Comunidad de modding</h3>
+        <div class="cred-grid">
+          <div class="cred-card">
+            <div class="role" data-i18n="cred_comm_role"></div>
+            <div class="who"><a href="https://www.shsforums.net/" target="_blank" rel="noopener">Spellhold Studios</a></div>
+            <div class="desc" data-i18n-html="cred_shs_desc"></div>
+          </div>
+          <div class="cred-card">
+            <div class="role" data-i18n="cred_comm_role"></div>
+            <div class="who"><a href="https://www.gibberlings3.net/" target="_blank" rel="noopener">The Gibberlings Three</a></div>
+            <div class="desc" data-i18n-html="cred_g3_desc"></div>
+          </div>
+        </div>
+
+        <h3 data-i18n="cred_h_re">Ingeniería inversa y herramientas</h3>
+        <div class="cred-card">
+          <div class="role" data-i18n="cred_claude_role"></div>
+          <div class="who">Claude — Anthropic</div>
+          <div class="desc" data-i18n-html="cred_claude_desc"></div>
+        </div>
+        <div class="cred-card">
+          <div class="role" data-i18n="cred_edh_role"></div>
+          <div class="who">Edheldil</div>
+          <div class="desc" data-i18n-html="cred_edh_desc"></div>
+        </div>
+        <div class="cred-card">
+          <div class="role" data-i18n="cred_lmt_role"></div>
+          <div class="who"><a href="https://github.com/EricHype/LionheartModTools" target="_blank" rel="noopener">LionheartModTools</a> · vkays (MIT)</div>
+          <div class="desc" data-i18n-html="cred_lmt_desc"></div>
+        </div>
+      </section>
+
+      <section data-pane="fmt" class="hidden">
+        <h2 data-i18n="fmt_title">Formato FRM16 — resumen</h2>
+        <p data-i18n-html="fmt_intro"></p>
+        <div class="kv">
+          <div class="k">magic</div><div class="v"><code>32 10</code> · <code>01 32 10</code> (MDL16)</div>
+          <div class="k" data-i18n="k_width">ancho</div><div class="v" data-i18n="v_width"></div>
+          <div class="k" data-i18n="k_data">datos</div><div class="v" data-i18n="v_data"></div>
+          <div class="k" data-i18n="k_comp">compresión</div><div class="v" data-i18n="v_comp"></div>
+          <div class="k" data-i18n="k_pixel">píxel</div><div class="v">RGB565 little-endian</div>
+          <div class="k" data-i18n="k_transp">transparencia</div><div class="v" data-i18n="v_transp"></div>
+          <div class="k" data-i18n="k_center">centrado</div><div class="v" data-i18n="v_center"></div>
+        </div>
+        <h3 data-i18n="fmt_dec_h">Decoder (Python · última versión)</h3>
+        <pre class="code" id="decoderView"></pre>
+      </section>
+
+    </div>
+    <div class="modal-foot">
+      <button class="dlbtn" id="dlDecoder" data-i18n="dl_dec">⬇ Descargar lionheart_frm16_decoder.py</button>
+      <span style="color:var(--muted);font-size:12px" data-i18n="dec_req">Requiere Python 3 + Pillow</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Brush library / dynamics popovers ===== -->
+<div class="pop" id="brushPop">
+  <div class="pop-h"><span data-i18n="bp_title">Pinceles</span><button class="mini-btn" id="bpImport" data-i18n-title="bp_import_t" title="">⬆ <span data-i18n="bp_import">Importar</span></button></div>
+  <div class="bp-grid" id="bpGrid"></div>
+  <div class="pop-note" data-i18n="bp_note">PNG / JPG: lo oscuro (o el canal alfa) pinta · Photoshop .abr</div>
+</div>
+<div class="pop" id="dynPop">
+  <div class="pop-h"><span data-i18n="dy_title">Forma del pincel</span><button class="mini-btn" id="dyReset" data-i18n="tp_reset">Restablecer</button></div>
+  <label class="tp-row"><span data-i18n="dy_spacing">Espaciado</span><input type="range" id="dySpacing" min="1" max="200" value="8"><output id="dySpacingV"></output></label>
+  <label class="tp-row"><span data-i18n="dy_angle">Ángulo</span><input type="range" id="dyAngle" min="-180" max="180" value="0"><output id="dyAngleV"></output></label>
+  <label class="tp-row"><span data-i18n="dy_round">Redondez</span><input type="range" id="dyRound" min="5" max="100" value="100"><output id="dyRoundV"></output></label>
+  <label class="tp-row"><span data-i18n="dy_follow">Sigue el trazo</span><input type="checkbox" id="dyFollow"></label>
+  <div class="tp-sub" data-i18n="dy_dyn">Variación</div>
+  <label class="tp-row"><span data-i18n="dy_scatter">Dispersión</span><input type="range" id="dyScatter" min="0" max="200" value="0"><output id="dyScatterV"></output></label>
+  <label class="tp-row"><span data-i18n="dy_jsize">Tamaño</span><input type="range" id="dyJSize" min="0" max="100" value="0"><output id="dyJSizeV"></output></label>
+  <label class="tp-row"><span data-i18n="dy_jangle">Ángulo</span><input type="range" id="dyJAngle" min="0" max="100" value="0"><output id="dyJAngleV"></output></label>
+  <label class="tp-row"><span data-i18n="dy_jflow">Flujo</span><input type="range" id="dyJFlow" min="0" max="100" value="0"><output id="dyJFlowV"></output></label>
+  <div class="tp-sub" data-i18n="dy_texture">Textura (grano)</div>
+  <label class="tp-row"><span data-i18n="dy_grain">Intensidad</span><input type="range" id="dyGrain" min="0" max="100" value="0"><output id="dyGrainV"></output></label>
+  <label class="tp-row"><span data-i18n="dy_grains">Escala</span><input type="range" id="dyGrainS" min="10" max="400" value="100"><output id="dyGrainSV"></output></label>
+  <div class="tp-sub" data-i18n="dy_gradient">Degradado</div>
+  <div class="tp-btns"><button class="mini-btn" data-gshape="linear" data-i18n="dy_linear">Lineal</button><button class="mini-btn" data-gshape="radial" data-i18n="dy_radial">Radial</button></div>
+</div>
+
+<div id="toast"></div>
+<input type="file" id="folderInput" webkitdirectory directory multiple class="hidden">
+<input type="file" id="mapInput" accept=".json" class="hidden">
+<input type="file" id="zaxInput" accept=".zax,.txt" class="hidden">
+<input type="file" id="por2Input" webkitdirectory directory multiple class="hidden">
+<input type="file" id="toeeInput" webkitdirectory directory multiple class="hidden">
+<input type="file" id="pstInput" webkitdirectory directory multiple class="hidden">
+<input type="file" id="nwnInput" webkitdirectory directory multiple class="hidden">
+<input type="file" id="nwn2Input" webkitdirectory directory multiple class="hidden">
+<input type="file" id="brushFileInput" accept=".png,.jpg,.jpeg,.webp,.gif,.abr" multiple class="hidden">
+
+
+<script src="decoder/decoder_py.js"></script>
+<script src="core/core.js"></script>
+<script src="core/i18n_terrain.js"></script>
+<script src="map/zax_parser.js"></script>
+<script src="loader/folder_loading.js"></script>
+<script src="loader/tree.js"></script>
+<script src="loader/custom_folder.js"></script>
+<script src="decoder/frm16.js"></script>
+<script src="decoder/image_cache.js"></script>
+<script src="objects/mdl_seq.js"></script>
+<script src="objects/img_mips.js"></script>
+<script src="objects/mdl16.js"></script>
+<script src="terrain/masks.js"></script>
+<script src="terrain/brushes.js"></script>
+<script src="terrain/develop.js"></script>
+<script src="terrain/terrain.js"></script>
+<script src="terrain/lh_ground.js"></script>
+<script src="terrain/terrain_view.js"></script>
+<script src="terrain/curbs.js"></script>
+<script src="terrain/brush_engine.js"></script>
+<script src="ui/minimap.js"></script>
+<script src="ui/mouse.js"></script>
+<script src="ui/drag_drop.js"></script>
+<script src="ui/layers_panel.js"></script>
+<script src="ui/modes.js"></script>
+<script src="map/undo_clipboard.js"></script>
+<script src="map/new_save_open.js"></script>
+<script src="map/crop.js"></script>
+<script src="map/import_zax.js"></script>
+<script src="map/zax_report.js"></script>
+<script src="map/export_png.js"></script>
+<script src="map/ie_writers.js"></script>
+<script src="ie/ie_formats.js"></script>
+<script src="ie/ie_res.js"></script>
+<script src="ie/ie_tiles.js"></script>
+<script src="map/ref_char.js"></script>
+<script src="map/area_anims.js"></script>
+<script src="map/area_auto.js"></script>
+<script src="map/area_lights.js"></script>
+<script src="map/area_doors.js"></script>
+<script src="ui/res_picker.js"></script>
+<script src="ui/area_window.js"></script>
+<script src="map/area.js"></script>
+<script src="ie/ie_area.js"></script>
+<script src="ie/ie_save.js"></script>
+<script src="ie/ie_save_ui.js"></script>
+<script src="ie/ie_wmp.js"></script>
+<script src="ie/bpbgt_lib.js"></script>
+<script src="ie/ie_worldmap.js"></script>
+<script src="ui/credits_modal.js"></script>
+<script src="ui/shortcuts_modal.js"></script>
+<script src="ui/viewer.js"></script>
+<script src="ui/keyboard.js"></script>
+<script src="ui/panel_resize.js"></script>
+<script src="ui/settings.js"></script>
+<script src="ui/menu_music.js"></script>
+<script src="ui/status_init.js"></script>
+<script src="tools/mdl16_tools.js"></script>
+<script src="tools/disk_save.js"></script>
+<script src="tools/recolor.js"></script>
+<script src="tools/resize_move.js"></script>
+<script src="tools/bam_ie.js"></script>
+<script src="tools/a7_anim_slots.js"></script>
+<script src="tools/creature_bam.js"></script>
+<script src="tools/pst_creature.js"></script>
+<script src="tools/cre_recolor.js"></script>
+<script src="por2/por2_formats.js"></script>
+<script src="por2/por2_auto.js"></script>
+<script src="por2/por2_world.js"></script>
+<script src="por2/por2_objects.js"></script>
+<script src="por2/por2.js"></script>
+<script src="toee/toee_dat.js"></script>
+<script src="toee/toee_formats.js"></script>
+<script src="toee/toee_auto.js"></script>
+<script src="toee/toee_fields.js"></script>
+<script src="toee/toee_models.js"></script>
+<script src="toee/toee.js"></script>
+<script src="pst/pst.js"></script>
+<script src="nwn/nwn_formats.js"></script>
+<script src="nwn/nwn_mdl.js"></script>
+<script src="nwn/nwn_tex.js"></script>
+<script src="nwn/nwn_res.js"></script>
+<script src="nwn/nwn_scene.js"></script>
+<script src="nwn/nwn_render.js"></script>
+<script src="nwn/nwn.js"></script>
+<script src="nwn2/nwn2.js"></script>
+<script src="ui/start_screen.js"></script>
+<script src="ui/view.js"></script>
+<script src="ui/document.js"></script>
+<script src="ui/new_map.js"></script>
+<script src="ui/menubar.js"></script>
+</body>
+</html>

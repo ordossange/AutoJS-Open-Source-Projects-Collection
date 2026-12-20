@@ -1,0 +1,46 @@
+def properties = new Properties()
+file('../../gradle.properties').withInputStream { properties.load(it) }
+file('gradle.properties').withInputStream { properties.load(it) }
+properties.each { key, value -> ext.set(key.toString(), value.toString()) }
+
+group = mod_group_id
+version = mod_version
+
+base {
+    archivesName = "${mod_name.replaceAll('\\s', '')}-${projectDir.name}"
+}
+
+java {
+    withSourcesJar()
+}
+
+def commonJava = objects.sourceDirectorySet('commonJava', 'Shared Java sources')
+commonJava.srcDir file('../../common/src/main/java')
+extensions.add('commonJava', commonJava)
+
+sourceSets {
+    main {
+        java.source commonJava
+        resources.srcDir '../../common/src/main/resources'
+    }
+}
+
+repositories {
+    flatDir {
+        dirs layout.projectDirectory.dir('libs')
+    }
+}
+
+dependencies {
+    implementation fileTree(dir: file('libs'), include: ['*.jar'], exclude: ['*-sources.jar', '*-javadoc.jar'])
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    from('../../docs/en') {
+        into 'docs/en'
+    }
+}
