@@ -1,0 +1,4041 @@
+// Easy-PUBGM v2: 零手工标定 + 智能航线最短时间飞海潜水全自动掉分脚本
+// 适配 AutoJS6 6.8.0 (Rhino) + OpenCV + RapidOCR 单引擎 (plugin.rapidocr.ppocrv6)
+'use strict';
+
+// ============================================================================
+// 1. 全局配置与运行态
+// ============================================================================
+var CONFIG = {
+    STORAGE_NAME: 'easy_pubgm_v2_calib',
+    CALIB_VERSION: 2,
+    PUBGM_PKG: 'com.tencent.tmgp.pubgmhd',
+    HUD_SCAN_H: 360,
+    MAP_WORK_SIZE: 320,
+    REMATCH_TIMEOUT_MS: 20000,
+    SPAWN_POLL_MS: 1000,
+    MATCH_POLL_MS: 800,
+    PLANE_TRACK_MS: 400,
+    PLANE_SPEED_DT_MS: 700,
+    EXIT_PLANE_ANIM_WAIT_MS: 1500,
+    FLY_POLL_MS: 1200,
+    DIVE_HOLD_MS: 2300,
+    DIVE_IDLE_POLL_MS: 2500,
+    SETTLE_POLL_MS: 350,
+    OCR_KEEPALIVE_MS: 20000, // 低于 AutoJS6 30s IDLE_UNBIND_MS，防 HyperOS 后台重连卡死
+    SWIPE_SPEED_PX_PER_MS: 1.2,
+    DEFAULT_PX_PER_DEG_RATIO: 0.00144, // 3200 宽约 4.61 px/deg
+    SPRINT_CYCLE_MS: 3200,
+    INIT_STARTUP_GRACE_MS: 800,
+    SPAWN_EMOTE_ENABLED: true,
+    SPAWN_EMOTE_NAME: '打歌舞',
+    SPAWN_EMOTE_KEYWORDS: '打歌舞|打歌',
+    SPAWN_EMOTE_MAX_ATTEMPTS: 4,
+    SPAWN_EMOTE_INIT_DELAY_MS: 3000,
+    SPAWN_EMOTE_RETRY_INTERVAL_MS: 4000,
+    SPAWN_EMOTE_TOP_SLOT_FALLBACK: true,
+    SPAWN_EMOTE_FALLBACK_NY: 0.160
+};
+
+var STATE = {
+    DETECT: 'DETECT',
+    LOBBY: 'LOBBY',
+    MATCHING: 'MATCHING',
+    SPAWN_ISLAND: 'SPAWN_ISLAND',
+    ON_PLANE: 'ON_PLANE',
+    FLYING: 'FLYING',
+    DIVING: 'DIVING',
+    SETTLEMENT: 'SETTLEMENT'
+};
+
+var SCREEN = { W: 0, H: 0 };
+var MAT_IS_RGBA = true; // 启动首帧自检更新
+var CV = null;
+var OCR_CTX = {
+    useRapid: false,
+    lastCallAt: 0
+};
+
+var CALIB_STORE = storages.create(CONFIG.STORAGE_NAME);
+var CALIB = null;
+
+var STATS = {
+    matchCount: 0,
+    totalLostScore: 0,
+    currentLevel: ''
+};
+
+var RUNTIME = {
+    exiting: false,
+    window: null,
+    lastTipText: '',
+    sprintThread: null,
+    sprintActive: false,
+    activePlan: null,
+    matchTimer: null,
+    scoreRecordedForMatch: false,
+    startupGraceDone: false
+};
+
+// ============================================================================
+// 2. 基础工具函数
+// ============================================================================
+function hypot2(a, b) {
+    return Math.sqrt(a * a + b * b);
+}
+
+function nowMs() {
+    return Date.now();
+}
+
+function clamp(v, lo, hi) {
+    return v < lo ? lo : (v > hi ? hi : v);
+}
+
+function wrap180(deg) {
+    var d = ((deg + 540.0) % 360.0) - 180.0;
+    return d;
+}
+
+function wrap360(deg) {
+    var d = deg % 360.0;
+    return d < 0 ? d + 360.0 : d;
+}
+
+function randRange(minVal, maxVal) {
+    return minVal + Math.random() * (maxVal - minVal);
+}
+
+function containsAny(str, keywords) {
+    if (!str) return false;
+    for (var i = 0; i < keywords.length; i++) {
+        if (str.indexOf(keywords[i]) !== -1) return true;
+    }
+    return false;
+}
+
+function safeRecycle(img) {
+    if (!img) return;
+    try {
+        if (typeof img.isRecycled === 'function') {
+            if (!img.isRecycled()) img.recycle();
+        } else if (typeof img.recycle === 'function') {
+            img.recycle();
+        }
+    } catch (e) {
+        // ignore recycle race
+    }
+}
+
+function releaseMats(mats) {
+    if (!mats) return;
+    for (var i = 0; i < mats.length; i++) {
+        var m = mats[i];
+        if (m) {
+            try {
+                m.release();
+            } catch (e) {
+                // ignore
+            }
+        }
+    }
+}
+
+function allocJavaArray(javaType, len) {
+    return java.lang.reflect.Array.newInstance(javaType, len);
+}
+
+function newMatchTimer() {
+    var t = nowMs();
+    return {
+        startAt: t,
+        phaseStartAt: t,
+        phaseName: 'INIT',
+        durations: {}
+    };
+}
+
+function markPhase(name) {
+    if (!RUNTIME.matchTimer) {
+        RUNTIME.matchTimer = newMatchTimer();
+    }
+    var t = nowMs();
+    var prev = RUNTIME.matchTimer.phaseName;
+    if (prev && prev !== name) {
+        var dt = t - RUNTIME.matchTimer.phaseStartAt;
+        RUNTIME.matchTimer.durations[prev] = (RUNTIME.matchTimer.durations[prev] || 0) + dt;
+    }
+    RUNTIME.matchTimer.phaseName = name;
+    RUNTIME.matchTimer.phaseStartAt = t;
+}
+
+function flushMatchTelemetry() {
+    if (!RUNTIME.matchTimer) return;
+    markPhase('DONE');
+    var totalSec = ((nowMs() - RUNTIME.matchTimer.startAt) / 1000.0).toFixed(1);
+    var d = RUNTIME.matchTimer.durations;
+    var keys = ['MATCHING', 'SPAWN_ISLAND', 'MAP_PLAN', 'PLANE_WAIT', 'FLYING', 'DIVING', 'SETTLEMENT'];
+    var parts = [];
+    for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        if (d[k]) {
+            parts.push(k + '=' + (d[k] / 1000.0).toFixed(1) + 's');
+        }
+    }
+    STATS.matchCount++;
+    log('[TELEMETRY] Match#' + STATS.matchCount + ' total=' + totalSec + 's | ' + parts.join(' ') +
+        ' | score=' + STATS.totalLostScore + ' level=' + (STATS.currentLevel || '-'));
+    RUNTIME.matchTimer = null;
+}
+
+// ============================================================================
+// 3. 悬浮窗与日志（左下角安全窄条，绝不遮挡顶部指南针/开始/摇杆/结算）
+// ============================================================================
+function initFloaty() {
+    var xml =
+        '<frame w="*" h="auto" gravity="left|center_vertical">' +
+        '  <card w="auto" h="auto" cardCornerRadius="8dp" cardBackgroundColor="#99000000" contentPadding="6dp">' +
+        '    <text id="statusText" w="auto" text="初始化中..." textSize="11sp" textColor="#FFFFFF" singleLine="true" />' +
+        '  </card>' +
+        '</frame>';
+
+    try {
+        RUNTIME.window = floaty.rawWindow(xml);
+        RUNTIME.window.setTouchable(false);
+        var fw = Math.round(SCREEN.W * 0.30);
+        RUNTIME.window.setSize(fw, -2);
+        var fx = Math.round(SCREEN.W * 0.01);
+        var fy = Math.round(SCREEN.H * 0.92);
+        RUNTIME.window.setPosition(fx, fy);
+        log('[INIT] floaty ready at (' + fx + ',' + fy + ') w=' + fw);
+    } catch (e) {
+        log('[WARN] floaty init failed: ' + e);
+        RUNTIME.window = null;
+    }
+
+    events.on('exit', function () {
+        RUNTIME.exiting = true;
+        stopSprintThread();
+        if (RUNTIME.window) {
+            try {
+                RUNTIME.window.close();
+            } catch (err) {
+                // ignore
+            }
+            RUNTIME.window = null;
+        }
+    });
+}
+
+function tip(msg) {
+    var prefix = '[' + STATS.totalLostScore + '][' + (STATS.currentLevel || '-') + '] ';
+    var full = prefix + String(msg);
+    if (full !== RUNTIME.lastTipText) {
+        RUNTIME.lastTipText = full;
+        if (RUNTIME.window) {
+            ui.run(function () {
+                try {
+                    if (RUNTIME.window && RUNTIME.window.statusText) {
+                        RUNTIME.window.statusText.setText(full);
+                    }
+                } catch (e) {
+                    // ignore
+                }
+            });
+        }
+        log(full);
+    }
+}
+
+// ============================================================================
+// 4. 持久化标定缓存（按真实横屏分辨率 ${W}x${H} 隔离，失败自动重寻）
+// ============================================================================
+function calibKey() {
+    return 'profile_' + SCREEN.W + 'x' + SCREEN.H;
+}
+
+function loadCalib() {
+    var raw = CALIB_STORE.get(calibKey(), null);
+    if (raw && raw.version === CONFIG.CALIB_VERSION && raw.w === SCREEN.W && raw.h === SCREEN.H) {
+        CALIB = raw;
+        log('[CALIB] loaded ' + calibKey() + ': ' + JSON.stringify({
+            minimap: CALIB.minimap ? true : false,
+            fullMap: CALIB.fullMap ? true : false,
+            joystick: CALIB.joystick ? true : false,
+            emoteBtn: CALIB.emoteBtn ? true : false,
+            emoteTarget: CALIB.emoteTarget ? CALIB.emoteTarget.name : null,
+            leaveBtn: CALIB.leaveBtn ? true : false,
+            camera: CALIB.camera ? CALIB.camera : null
+        }));
+    } else {
+        CALIB = {
+            version: CONFIG.CALIB_VERSION,
+            w: SCREEN.W,
+            h: SCREEN.H,
+            minimap: null,
+            fullMap: null,
+            joystick: null,
+            emoteBtn: null,
+            emoteTarget: null,
+            leaveBtn: null,
+            diveBtn: null,
+            camera: {
+                pxPerDeg: SCREEN.W * CONFIG.DEFAULT_PX_PER_DEG_RATIO,
+                turnSign: 1,
+                samples: 0
+            },
+            compass: {
+                degPerPx: 0
+            }
+        };
+        saveCalib();
+        log('[CALIB] initialized fresh profile for ' + calibKey());
+    }
+}
+
+function saveCalib() {
+    if (!CALIB) return;
+    try {
+        CALIB_STORE.put(calibKey(), CALIB);
+    } catch (e) {
+        log('[WARN] saveCalib failed: ' + e);
+    }
+}
+
+// ============================================================================
+// 5. 截屏、OpenCV 初始化与通道顺序自检 (RGBA vs BGRA)
+// ============================================================================
+function updateScreenDims(img) {
+    if (!img) return;
+    if (img.width > 0 && img.height > 0) {
+        if (SCREEN.W !== img.width || SCREEN.H !== img.height) {
+            SCREEN.W = img.width;
+            SCREEN.H = img.height;
+        }
+    }
+}
+
+function safeCapture() {
+    for (var attempt = 0; attempt < 3; attempt++) {
+        try {
+            var img = images.captureScreen();
+            if (img && img.width > 0 && img.height > 0) {
+                updateScreenDims(img);
+                return img;
+            }
+        } catch (e) {
+            log('[WARN] captureScreen attempt ' + (attempt + 1) + ' failed: ' + e);
+        }
+        sleep(120);
+    }
+    return null;
+}
+
+function detectMatChannelOrder(img) {
+    var mat = img.mat;
+    var ch = mat.channels();
+    if (ch < 3) {
+        MAT_IS_RGBA = true;
+        return;
+    }
+    var w = img.width;
+    var h = img.height;
+    var rgbaVotes = 0;
+    var bgraVotes = 0;
+    for (var gy = 1; gy <= 5; gy++) {
+        for (var gx = 1; gx <= 7; gx++) {
+            var px = Math.floor((w * gx) / 8);
+            var py = Math.floor((h * gy) / 6);
+            var c = images.pixel(img, px, py);
+            var r = colors.red(c);
+            var b = colors.blue(c);
+            if (Math.abs(r - b) < 25) continue;
+            var arr = mat.get(py, px);
+            if (!arr || arr.length < 3) continue;
+            var dRgba = Math.abs(arr[0] - r) + Math.abs(arr[2] - b);
+            var dBgra = Math.abs(arr[0] - b) + Math.abs(arr[2] - r);
+            if (dRgba < dBgra) rgbaVotes++;
+            else if (dBgra < dRgba) bgraVotes++;
+        }
+    }
+    MAT_IS_RGBA = (rgbaVotes >= bgraVotes);
+    log('[INIT] mat channels=' + ch + ' order=' + (MAT_IS_RGBA ? 'RGBA' : 'BGRA') +
+        ' (votes rgba=' + rgbaVotes + ', bgra=' + bgraVotes + ')');
+}
+
+function cvtSourceMatToBgr(srcMat, dstBgr) {
+    var ch = srcMat.channels();
+    if (ch === 4) {
+        CV.Imgproc.cvtColor(srcMat, dstBgr, MAT_IS_RGBA ? CV.Imgproc.COLOR_RGBA2BGR : CV.Imgproc.COLOR_BGRA2BGR);
+    } else if (ch === 3) {
+        if (MAT_IS_RGBA) {
+            CV.Imgproc.cvtColor(srcMat, dstBgr, CV.Imgproc.COLOR_RGB2BGR);
+        } else {
+            srcMat.copyTo(dstBgr);
+        }
+    } else {
+        CV.Imgproc.cvtColor(srcMat, dstBgr, CV.Imgproc.COLOR_GRAY2BGR);
+    }
+}
+
+function initOpenCvAndCapture() {
+    auto.waitFor();
+    var ok = false;
+    try {
+        ok = images.requestScreenCapture();
+    } catch (e) {
+        log('[WARN] requestScreenCapture first try: ' + e);
+    }
+    if (!ok) {
+        sleep(400);
+        images.requestScreenCapture();
+    }
+
+    var t0 = nowMs();
+    if (typeof images.initOpenCvIfNeeded === 'function') {
+        images.initOpenCvIfNeeded();
+    }
+    CV = {
+        Mat: org.opencv.core.Mat,
+        Core: org.opencv.core.Core,
+        Imgproc: org.opencv.imgproc.Imgproc,
+        Scalar: org.opencv.core.Scalar,
+        Size: org.opencv.core.Size,
+        Rect: org.opencv.core.Rect,
+        Point: org.opencv.core.Point,
+        CvType: org.opencv.core.CvType,
+        ArrayList: java.util.ArrayList
+    };
+    log('[INIT] opencv ready (' + (nowMs() - t0) + 'ms)');
+}
+
+function initScreenProfile() {
+    // 等待回到游戏横屏 (W > H)
+    var deadline = nowMs() + 5000;
+    var firstImg = null;
+    while (nowMs() < deadline) {
+        var cand = safeCapture();
+        if (cand) {
+            if (cand.width > cand.height) {
+                firstImg = cand;
+                break;
+            }
+            safeRecycle(cand);
+        }
+        sleep(250);
+    }
+    if (!firstImg) {
+        firstImg = safeCapture();
+    }
+    if (!firstImg) {
+        throw new Error('首次截屏失败，请检查录屏权限');
+    }
+    try {
+        detectMatChannelOrder(firstImg);
+        log('[INIT] screen=' + SCREEN.W + 'x' + SCREEN.H);
+    } finally {
+        safeRecycle(firstImg);
+    }
+    loadCalib();
+}
+
+// ============================================================================
+// 6. 单引擎 RapidOCR (plugin.rapidocr.ppocrv6 / HyperOS 前台预热 + 20s 保活)
+// ============================================================================
+function createTinyBlankImage() {
+    var m = new CV.Mat(64, 64, CV.CvType.CV_8UC4, new CV.Scalar(255, 255, 255, 255));
+    try {
+        return images.matToImage(m);
+    } finally {
+        m.release();
+    }
+}
+
+function initOcrEngines() {
+    // HyperOS + Game Turbo 下：若游戏在前台且 OCR 插件已空闲解绑，后台 bindService 会阻塞 60s。
+    // 启动时短暂切至 AutoJS6 前台用 64x64 小图预热 RapidOCR (~0.5s)，随即切回和平精英！
+    var selfPkg = '';
+    var origPkg = '';
+    try {
+        selfPkg = String(context.getPackageName() || '');
+        origPkg = String(currentPackage() || '');
+    } catch (e) {
+        // ignore
+    }
+
+    var switchedForWarmup = false;
+    if (selfPkg && origPkg !== selfPkg) {
+        try {
+            log('[INIT] foregrounding AutoJS6 briefly for HyperOS RapidOCR warmup (from ' + origPkg + ')');
+            app.launchPackage(selfPkg);
+            sleep(450);
+            switchedForWarmup = true;
+        } catch (e2) {
+            log('[WARN] foreground AutoJS6 failed: ' + e2);
+        }
+    }
+
+    var tiny = null;
+    try {
+        tiny = createTinyBlankImage();
+        var t0 = nowMs();
+        if (typeof ocr !== 'undefined' && ocr && ocr.rapid && typeof ocr.rapid.detect === 'function') {
+            try {
+                ocr.rapid.detect(tiny, { maxSideLen: 320 });
+                OCR_CTX.useRapid = true;
+                OCR_CTX.lastCallAt = nowMs();
+                log('[INIT] ocr.rapid ready (' + (nowMs() - t0) + 'ms)');
+            } catch (eR) {
+                OCR_CTX.useRapid = false;
+                log('[WARN] ocr.rapid unavailable, fallback to default ocr: ' + eR);
+            }
+        }
+        if (!OCR_CTX.useRapid && typeof ocr !== 'undefined' && ocr && typeof ocr.detect === 'function') {
+            var t1 = nowMs();
+            try {
+                ocr.detect(tiny);
+                OCR_CTX.lastCallAt = nowMs();
+                log('[INIT] default ocr ready (' + (nowMs() - t1) + 'ms)');
+            } catch (eD) {
+                log('[WARN] default ocr warmup error: ' + eD);
+            }
+        }
+    } finally {
+        safeRecycle(tiny);
+    }
+
+    log('[INIT] ocr engine=' + (OCR_CTX.useRapid ? 'rapid' : 'default'));
+
+    if (switchedForWarmup || (selfPkg && origPkg === selfPkg)) {
+        var targetPkg = (origPkg && origPkg !== selfPkg) ? origPkg : CONFIG.PUBGM_PKG;
+        try {
+            if (targetPkg === CONFIG.PUBGM_PKG && !app.getAppName(targetPkg)) {
+                log('[WARN] PUBGM package not installed: ' + targetPkg);
+            } else {
+                app.launchPackage(targetPkg);
+                var waitUntil = nowMs() + 3000;
+                while (nowMs() < waitUntil) {
+                    if (currentPackage() === targetPkg) break;
+                    sleep(150);
+                }
+                sleep(450);
+            }
+        } catch (e3) {
+            log('[WARN] return to ' + targetPkg + ' failed: ' + e3);
+        }
+    }
+}
+
+function clampRegion(region, imgW, imgH) {
+    if (!region || region.length < 4) {
+        return [0, 0, imgW, imgH];
+    }
+    var x = clamp(Math.floor(region[0]), 0, Math.max(0, imgW - 4));
+    var y = clamp(Math.floor(region[1]), 0, Math.max(0, imgH - 4));
+    var w = clamp(Math.floor(region[2]), 4, imgW - x);
+    var h = clamp(Math.floor(region[3]), 4, imgH - y);
+    return [x, y, w, h];
+}
+
+function normRegion(nx, ny, nw, nh) {
+    return clampRegion([
+        Math.round(SCREEN.W * nx),
+        Math.round(SCREEN.H * ny),
+        Math.round(SCREEN.W * nw),
+        Math.round(SCREEN.H * nh)
+    ], SCREEN.W, SCREEN.H);
+}
+
+function detectText(img, opts) {
+    if (!img) return [];
+    opts = opts || {};
+    var region = opts.region ? clampRegion(opts.region, img.width, img.height) : null;
+    var raw = null;
+
+    try {
+        if (OCR_CTX.useRapid) {
+            var rOpts = { maxSideLen: opts.maxSideLen || 640 };
+            if (region) rOpts.region = region;
+            raw = ocr.rapid.detect(img, rOpts);
+        } else {
+            raw = region ? ocr.detect(img, { region: region }) : ocr.detect(img);
+        }
+        OCR_CTX.lastCallAt = nowMs();
+    } catch (e) {
+        log('[WARN] detectText error: ' + e);
+        return [];
+    }
+
+    if (!raw || !raw.length) return [];
+    var isFullFrame = (SCREEN.W > 0 && SCREEN.H > 0 && img.width === SCREEN.W && img.height === SCREEN.H);
+    var floatyMaxX = SCREEN.W * 0.34;
+    var floatyMinY = SCREEN.H * 0.88;
+    var out = [];
+    for (var i = 0; i < raw.length; i++) {
+        var item = raw[i];
+        var lbl = String(item.label || item.text || '').trim();
+        if (!lbl) continue;
+        // 全局过滤脚本自身悬浮窗文本（含 "][" 或坐标落于左下角悬浮窗窄条内），防自点套娃 (#57)
+        if (lbl.indexOf('][') !== -1) continue;
+        var b = item.bounds || null;
+        if (isFullFrame && b) {
+            var cx = (b.left + b.right) * 0.5;
+            var cy = (b.top + b.bottom) * 0.5;
+            if (cx < floatyMaxX && cy > floatyMinY) continue;
+        }
+        out.push({
+            label: lbl,
+            bounds: b,
+            confidence: typeof item.confidence === 'number' ? item.confidence : 1.0
+        });
+    }
+    return out;
+}
+
+function maybeKeepOcrAlive(img) {
+    if (!img) return;
+    if (nowMs() - OCR_CTX.lastCallAt < CONFIG.OCR_KEEPALIVE_MS) return;
+    detectText(img, {
+        region: [0, 0, Math.min(64, img.width), Math.min(64, img.height)],
+        maxSideLen: 160
+    });
+}
+
+function findMatch(results, pattern, opts) {
+    if (!results || !results.length) return null;
+    opts = opts || {};
+    var exact = !!opts.exact;
+    var reverse = !!opts.reverse;
+    var isRegex = (pattern instanceof RegExp);
+    var terms = null;
+    if (!isRegex) {
+        var s = String(pattern);
+        terms = s.indexOf('|') !== -1 ? s.split('|') : [s];
+    }
+
+    var start = reverse ? results.length - 1 : 0;
+    var end = reverse ? -1 : results.length;
+    var step = reverse ? -1 : 1;
+
+    for (var i = start; i !== end; i += step) {
+        var lbl = results[i].label;
+        if (isRegex) {
+            if (pattern.test(lbl)) return results[i];
+        } else {
+            for (var j = 0; j < terms.length; j++) {
+                var t = terms[j];
+                if (exact ? (lbl === t) : (lbl.indexOf(t) !== -1)) {
+                    return results[i];
+                }
+            }
+        }
+    }
+    return null;
+}
+
+function clickPoint(x, y, opts) {
+    opts = opts || {};
+    var maxOffset = (typeof opts.maxOffset === 'number') ? opts.maxOffset : 6;
+    var clickTime = (typeof opts.clickTime === 'number') ? opts.clickTime : 65;
+    var cx = clamp(Math.round(x + randRange(-maxOffset, maxOffset)), 2, SCREEN.W - 2);
+    var cy = clamp(Math.round(y + randRange(-maxOffset, maxOffset)), 2, SCREEN.H - 2);
+    press(cx, cy, clickTime);
+    return { x: cx, y: cy };
+}
+
+function clickMatch(match, opts) {
+    if (!match || !match.bounds) return false;
+    opts = opts || {};
+    var b = match.bounds;
+    var cx = (b.left + b.right) * 0.5;
+    var cy = (b.top + b.bottom) * 0.5;
+    var halfW = Math.max(1, (b.right - b.left) * 0.25);
+    var halfH = Math.max(1, (b.bottom - b.top) * 0.25);
+    var maxOff = (typeof opts.maxOffset === 'number') ? opts.maxOffset : 6;
+    var ox = Math.min(maxOff, halfW);
+    var oy = Math.min(maxOff, halfH);
+    var tx = clamp(Math.round(cx + randRange(-ox, ox)), 2, SCREEN.W - 2);
+    var ty = clamp(Math.round(cy + randRange(-oy, oy)), 2, SCREEN.H - 2);
+    var clickTime = (typeof opts.clickTime === 'number') ? opts.clickTime : 65;
+    press(tx, ty, clickTime);
+    return true;
+}
+
+function clickNormalized(nx, ny, opts) {
+    return clickPoint(SCREEN.W * nx, SCREEN.H * ny, opts);
+}
+
+// ============================================================================
+// 7. 痛点 1：布局无关小地图自动定位 + 左摇杆自发现 + 指南针闭环转向
+// ============================================================================
+function detectMinimapCandidates(img) {
+    var t0 = nowMs();
+    var W = img.width;
+    var H = img.height;
+    var scale = CONFIG.HUD_SCAN_H / H;
+    var sw = Math.round(W * scale);
+    var sh = CONFIG.HUD_SCAN_H;
+    var searchH = Math.floor(sh * 0.45);
+
+    var small = new CV.Mat();
+    var roiMat = null;
+    var bgr = new CV.Mat();
+    var gray = new CV.Mat();
+    var hsv = new CV.Mat();
+    var gxMat = new CV.Mat();
+    var gyMat = new CV.Mat();
+
+    try {
+        CV.Imgproc.resize(img.mat, small, new CV.Size(sw, sh), 0, 0, CV.Imgproc.INTER_AREA);
+        roiMat = small.submat(new CV.Rect(0, 0, sw, searchH));
+        cvtSourceMatToBgr(roiMat, bgr);
+        CV.Imgproc.cvtColor(bgr, gray, CV.Imgproc.COLOR_BGR2GRAY);
+        CV.Imgproc.cvtColor(bgr, hsv, CV.Imgproc.COLOR_BGR2HSV);
+        CV.Imgproc.Sobel(gray, gxMat, CV.CvType.CV_32F, 1, 0, 3);
+        CV.Imgproc.Sobel(gray, gyMat, CV.CvType.CV_32F, 0, 1, 3);
+
+        var nPix = sw * searchH;
+        var grayBytes = allocJavaArray(java.lang.Byte.TYPE, nPix);
+        var hsvBytes = allocJavaArray(java.lang.Byte.TYPE, nPix * 3);
+        var gxFloats = allocJavaArray(java.lang.Float.TYPE, nPix);
+        var gyFloats = allocJavaArray(java.lang.Float.TYPE, nPix);
+        gray.get(0, 0, grayBytes);
+        hsv.get(0, 0, hsvBytes);
+        gxMat.get(0, 0, gxFloats);
+        gyMat.get(0, 0, gyFloats);
+
+        var stride = sw + 1;
+        var iiLen = (searchH + 1) * stride;
+        var intMag = allocJavaArray(java.lang.Double.TYPE, iiLen);
+        var intGray = allocJavaArray(java.lang.Double.TYPE, iiLen);
+        var intGray2 = allocJavaArray(java.lang.Double.TYPE, iiLen);
+        var intSv = allocJavaArray(java.lang.Double.TYPE, iiLen);
+        var intSh = allocJavaArray(java.lang.Double.TYPE, iiLen);
+
+        for (var y = 0; y < searchH; y++) {
+            var rowOff = y * sw;
+            var iiRow = (y + 1) * stride;
+            var iiPrev = y * stride;
+            var sumMag = 0.0;
+            var sumG = 0.0;
+            var sumG2 = 0.0;
+            var sumSv = 0.0;
+            var sumSh = 0.0;
+            for (var x = 0; x < sw; x++) {
+                var idx = rowOff + x;
+                var gVal = grayBytes[idx] & 0xFF;
+                var gx = gxFloats[idx];
+                var gy = gyFloats[idx];
+                var ax = gx < 0 ? -gx : gx;
+                var ay = gy < 0 ? -gy : gy;
+                sumMag += Math.sqrt(gx * gx + gy * gy);
+                sumG += gVal;
+                sumG2 += gVal * gVal;
+                if (ax > 45.0) sumSv += 1.0;
+                if (ay > 45.0) sumSh += 1.0;
+
+                var cIdx = iiRow + x + 1;
+                var pIdx = iiPrev + x + 1;
+                intMag[cIdx] = intMag[pIdx] + sumMag;
+                intGray[cIdx] = intGray[pIdx] + sumG;
+                intGray2[cIdx] = intGray2[pIdx] + sumG2;
+                intSv[cIdx] = intSv[pIdx] + sumSv;
+                intSh[cIdx] = intSh[pIdx] + sumSh;
+            }
+        }
+
+        var boxSum = function (ii, x1, y1, x2, y2) {
+            return ii[y2 * stride + x2] - ii[y1 * stride + x2] - ii[y2 * stride + x1] + ii[y1 * stride + x1];
+        };
+
+        var candidates = [];
+        var minX = Math.floor(sw * 0.02);
+        var maxYCap = Math.floor(sh * 0.22);
+
+        for (var s = 54; s < 102; s += 4) {
+            var maxY = Math.min(searchH - s - 10, maxYCap);
+            var maxX = sw - s - minX;
+            var innerArea = (s - 8) * (s - 8);
+            var area = s * s;
+
+            for (var cy = 0; cy < maxY; cy += 3) {
+                for (var cx = minX; cx < maxX; cx += 4) {
+                    var cxNorm = (cx + s * 0.5) / sw;
+                    if (cxNorm > 0.32 && cxNorm < 0.68 && cy < sh * 0.25) {
+                        continue;
+                    }
+
+                    var leftEdge = boxSum(intSv, Math.max(0, cx - 1), cy + 4, Math.min(sw, cx + 2), cy + s - 4) / (3.0 * (s - 8));
+                    if (leftEdge < 0.28) continue;
+                    var rightEdge = boxSum(intSv, Math.max(0, cx + s - 2), cy + 4, Math.min(sw, cx + s + 1), cy + s - 4) / (3.0 * (s - 8));
+                    if (rightEdge < 0.28) continue;
+                    var botEdge = boxSum(intSh, cx + 4, Math.max(0, cy + s - 2), cx + s - 4, Math.min(searchH, cy + s + 2)) / (4.0 * (s - 8));
+                    if (botEdge < 0.25) continue;
+
+                    var meanMag = boxSum(intMag, cx + 4, cy + 4, cx + s - 4, cy + s - 4) / innerArea;
+                    if (meanMag < 30.0) continue;
+                    var meanG = boxSum(intGray, cx, cy, cx + s, cy + s) / area;
+                    var varG = boxSum(intGray2, cx, cy, cx + s, cy + s) / area - meanG * meanG;
+                    var stdG = Math.sqrt(varG > 0 ? varG : 0);
+                    if (stdG < 22.0) continue;
+
+                    var borderScore = (Math.min(leftEdge, 0.9) + Math.min(rightEdge, 0.9) + Math.min(botEdge, 0.9)) / 3.0;
+
+                    // 底部信号区深色倒计时横条 + 左侧红/橙警示三角
+                    var barY1 = cy + s + 1;
+                    var barY2 = Math.min(searchH, cy + s + Math.max(8, Math.floor(s * 0.18)));
+                    var barH = barY2 - barY1;
+                    var barDarkScore = 0.0;
+                    var warnIconScore = 0.0;
+                    if (barH >= 6) {
+                        var darkCnt = 0;
+                        var barTotal = barH * s;
+                        var leftW = Math.max(6, Math.floor(s / 4));
+                        var redCnt = 0;
+                        var leftTotal = barH * leftW;
+                        for (var by = barY1; by < barY2; by++) {
+                            var bRow = by * sw;
+                            for (var bx = cx; bx < cx + s; bx++) {
+                                var pIdx2 = bRow + bx;
+                                if ((grayBytes[pIdx2] & 0xFF) < 75) darkCnt++;
+                                if (bx < cx + leftW) {
+                                    var hOff = pIdx2 * 3;
+                                    var hVal = hsvBytes[hOff] & 0xFF;
+                                    var sVal = hsvBytes[hOff + 1] & 0xFF;
+                                    var vVal = hsvBytes[hOff + 2] & 0xFF;
+                                    if ((hVal < 18 || hVal > 165) && sVal > 110 && vVal > 100) {
+                                        redCnt++;
+                                    }
+                                }
+                            }
+                        }
+                        barDarkScore = darkCnt / barTotal;
+                        if (redCnt / leftTotal > 0.04) warnIconScore = 1.0;
+                    }
+
+                    // 左右边界内外亮度跳变
+                    var pad = 4;
+                    var innerL = boxSum(intGray, cx + 1, cy + 4, cx + 1 + pad, cy + s - 4) / (pad * (s - 8));
+                    var outerL = (cx >= pad) ? (boxSum(intGray, cx - pad, cy + 4, cx, cy + s - 4) / (pad * (s - 8))) : innerL;
+                    var innerR = boxSum(intGray, cx + s - 1 - pad, cy + 4, cx + s - 1, cy + s - 4) / (pad * (s - 8));
+                    var outerR = (cx + s + pad <= sw) ? (boxSum(intGray, cx + s, cy + 4, cx + s + pad, cy + s - 4) / (pad * (s - 8))) : innerR;
+                    var jumpScore = Math.min(1.0, (Math.abs(innerL - outerL) + Math.abs(innerR - outerR)) / 80.0);
+
+                    // 底边蓝色缩圈进度细条
+                    var eY1 = Math.max(0, cy + s - 4);
+                    var eY2 = Math.min(searchH, cy + s + 2);
+                    var blueCnt = 0;
+                    var edgeTotal = Math.max(1, (eY2 - eY1) * (s - 4));
+                    for (var ey = eY1; ey < eY2; ey++) {
+                        var eRow = ey * sw;
+                        for (var ex = cx + 2; ex < cx + s - 2; ex++) {
+                            var ho = (eRow + ex) * 3;
+                            var hv = hsvBytes[ho] & 0xFF;
+                            var sv = hsvBytes[ho + 1] & 0xFF;
+                            if (hv >= 90 && hv <= 130 && sv > 60) blueCnt++;
+                        }
+                    }
+                    var blueBarScore = Math.min(1.0, (blueCnt / edgeTotal) * 3.0);
+
+                    var score =
+                        2.6 * borderScore +
+                        1.0 * Math.min(1.0, meanMag / 90.0) +
+                        0.7 * Math.min(1.0, stdG / 60.0) +
+                        1.2 * barDarkScore +
+                        0.8 * warnIconScore +
+                        0.6 * blueBarScore +
+                        0.5 * jumpScore +
+                        (cy <= 10 ? 0.35 : 0.0);
+
+                    candidates.push({
+                        bbox: [
+                            Math.round(cx / scale),
+                            Math.round(cy / scale),
+                            Math.round(s / scale),
+                            Math.round(s / scale)
+                        ],
+                        score: score
+                    });
+                }
+            }
+        }
+
+        candidates.sort(function (a, b) { return b.score - a.score; });
+
+        var kept = [];
+        for (var i = 0; i < candidates.length; i++) {
+            var c = candidates[i];
+            var x1 = c.bbox[0], y1 = c.bbox[1], w1 = c.bbox[2], h1 = c.bbox[3];
+            var overlap = false;
+            for (var k = 0; k < kept.length; k++) {
+                var kb = kept[k].bbox;
+                var ix1 = Math.max(x1, kb[0]);
+                var iy1 = Math.max(y1, kb[1]);
+                var ix2 = Math.min(x1 + w1, kb[0] + kb[2]);
+                var iy2 = Math.min(y1 + h1, kb[1] + kb[3]);
+                var inter = Math.max(0, ix2 - ix1) * Math.max(0, iy2 - iy1);
+                var union = w1 * h1 + kb[2] * kb[3] - inter;
+                if (union > 0 && (inter / union) > 0.25) {
+                    overlap = true;
+                    break;
+                }
+            }
+            if (!overlap) {
+                kept.push(c);
+                if (kept.length >= 3) break;
+            }
+        }
+
+        log('[CV] minimap scan ' + (nowMs() - t0) + 'ms, cands=' + kept.length +
+            (kept.length ? (' top1=' + JSON.stringify(kept[0].bbox) + ' score=' + kept[0].score.toFixed(2)) : ''));
+        return kept;
+    } finally {
+        releaseMats([gyMat, gxMat, hsv, gray, bgr, roiMat, small]);
+    }
+}
+
+function detectFullMapMarkers(img) {
+    if (!img) return { matched: false, labels: [] };
+    var primaryRoi = normRegion(0.42, 0.88, 0.54, 0.12);
+    var res = detectText(img, { region: primaryRoi, maxSideLen: 1280 });
+    var singleMark = findMatch(res, '单点标记|单点标');
+    var delMark = findMatch(res, '删除标记|删除标');
+    var selfMark = findMatch(res, '自身标记|自身标');
+
+    if (!singleMark && !delMark && !selfMark) {
+        var leftRoi = normRegion(0.14, 0.88, 0.48, 0.12);
+        var leftRes = detectText(img, { region: leftRoi, maxSideLen: 1280 });
+        for (var li = 0; li < leftRes.length; li++) {
+            res.push(leftRes[li]);
+        }
+        singleMark = findMatch(res, '单点标记|单点标');
+        delMark = findMatch(res, '删除标记|删除标');
+        selfMark = findMatch(res, '自身标记|自身标');
+    }
+
+    var labels = [];
+    for (var i = 0; i < res.length; i++) {
+        if (res[i] && res[i].label) labels.push(res[i].label);
+    }
+
+    var H = img.height || SCREEN.H;
+    var minRoiX = 0;
+    var maxRoiX = img.width || SCREEN.W;
+    var hasBound = false;
+    var anchorXs = [];
+
+    if (singleMark && singleMark.bounds) {
+        hasBound = true;
+        minRoiX = Math.max(minRoiX, singleMark.bounds.left - H * 0.16);
+        maxRoiX = Math.min(maxRoiX, singleMark.bounds.left + H * 0.03);
+        anchorXs.push((singleMark.bounds.left + singleMark.bounds.right) * 0.5);
+    }
+    if (delMark && delMark.bounds) {
+        hasBound = true;
+        minRoiX = Math.max(minRoiX, delMark.bounds.left - H * 0.78);
+        maxRoiX = Math.min(maxRoiX, delMark.bounds.left - H * 0.25);
+        anchorXs.push((delMark.bounds.left + delMark.bounds.right) * 0.5);
+    }
+    if (selfMark && selfMark.bounds) {
+        hasBound = true;
+        minRoiX = Math.max(minRoiX, selfMark.bounds.right - H * 1.02);
+        maxRoiX = Math.min(maxRoiX, selfMark.bounds.right - H * 0.65);
+        anchorXs.push((selfMark.bounds.left + selfMark.bounds.right) * 0.5);
+    }
+
+    var xRange = (hasBound && minRoiX <= maxRoiX) ? [minRoiX, maxRoiX] : null;
+    return {
+        matched: !!(singleMark || delMark || selfMark),
+        singleMark: singleMark,
+        delMark: delMark,
+        selfMark: selfMark,
+        labels: labels,
+        xRange: xRange,
+        anchorXs: anchorXs
+    };
+}
+
+function locateFullMapRoi(img, markerHint) {
+    var W = img.width;
+    var H = img.height;
+    var fallbackS = H;
+    var fx = Math.floor((W - fallbackS) / 2);
+    var defaultCloseX = Math.min(W - 32, fx + fallbackS + Math.round(fallbackS * 0.055));
+    var defaultCloseY = Math.round(fallbackS * 0.055);
+
+    var markers = markerHint || detectFullMapMarkers(img);
+    if (!markers || !markers.matched) {
+        return {
+            roi: [fx, 0, fallbackS, fallbackS],
+            closePt: [defaultCloseX, defaultCloseY],
+            score: 0,
+            isFullMap: false,
+            markers: markers
+        };
+    }
+
+    var scale = CONFIG.HUD_SCAN_H / H;
+    var sw = Math.round(W * scale);
+    var sh = CONFIG.HUD_SCAN_H;
+
+    var small = new CV.Mat();
+    var bgr = new CV.Mat();
+    var gray = new CV.Mat();
+    var hsv = new CV.Mat();
+    var gxMat = new CV.Mat();
+
+    try {
+        CV.Imgproc.resize(img.mat, small, new CV.Size(sw, sh), 0, 0, CV.Imgproc.INTER_AREA);
+        cvtSourceMatToBgr(small, bgr);
+        CV.Imgproc.cvtColor(bgr, gray, CV.Imgproc.COLOR_BGR2GRAY);
+        CV.Imgproc.cvtColor(bgr, hsv, CV.Imgproc.COLOR_BGR2HSV);
+        CV.Imgproc.Sobel(gray, gxMat, CV.CvType.CV_32F, 1, 0, 3);
+
+        var nPix = sw * sh;
+        var gxFloats = allocJavaArray(java.lang.Float.TYPE, nPix);
+        var hsvBytes = allocJavaArray(java.lang.Byte.TYPE, nPix * 3);
+        gxMat.get(0, 0, gxFloats);
+        hsv.get(0, 0, hsvBytes);
+
+        var yStart = Math.floor(sh * 0.08);
+        var yEnd = Math.floor(sh * 0.92);
+        var ySpan = Math.max(1, yEnd - yStart);
+
+        var colVEdge = new Array(sw);
+        var colMeanV = new Array(sw);
+        var colBlue = new Array(sw);
+
+        for (var x = 0; x < sw; x++) {
+            var eCnt = 0;
+            var vSum = 0;
+            var bCnt = 0;
+            for (var y = 0; y < sh; y++) {
+                var idx = y * sw + x;
+                var ho = idx * 3;
+                var hv = hsvBytes[ho] & 0xFF;
+                var sv = hsvBytes[ho + 1] & 0xFF;
+                var vv = hsvBytes[ho + 2] & 0xFF;
+                if (hv >= 80 && hv <= 135 && sv >= 25) bCnt++;
+                if (y >= yStart && y < yEnd) {
+                    var gxv = gxFloats[idx];
+                    if (gxv > 20.0 || gxv < -20.0) eCnt++;
+                    vSum += vv;
+                }
+            }
+            colVEdge[x] = eCnt / ySpan;
+            colMeanV[x] = vSum / ySpan;
+            colBlue[x] = bCnt / sh;
+        }
+
+        // 前缀和加速列均值计算
+        var pV = new Array(sw + 1);
+        var pB = new Array(sw + 1);
+        pV[0] = 0;
+        pB[0] = 0;
+        for (var c = 0; c < sw; c++) {
+            pV[c + 1] = pV[c] + colMeanV[c];
+            pB[c + 1] = pB[c] + colBlue[c];
+        }
+
+        var meanSlice = function (prefix, a, b) {
+            var a2 = clamp(a, 0, sw);
+            var b2 = clamp(b, a2 + 1, sw);
+            return (prefix[b2] - prefix[a2]) / (b2 - a2);
+        };
+
+        var maxEdge = function (a, b) {
+            var a2 = clamp(a, 0, sw - 1);
+            var b2 = clamp(b, a2 + 1, sw);
+            var m = 0;
+            for (var k = a2; k < b2; k++) {
+                if (colVEdge[k] > m) m = colVEdge[k];
+            }
+            return m;
+        };
+
+        var sizes = [sh, Math.floor(sh * 0.96), Math.floor(sh * 0.92)];
+        var best = null;
+        var baseMinX = Math.floor(sw * 0.04);
+        var padR = Math.floor(sw * 0.02);
+        var rangeMinX = markers.xRange ? Math.max(baseMinX, Math.floor(markers.xRange[0] * scale)) : baseMinX;
+        var rangeMaxX = markers.xRange ? Math.ceil(markers.xRange[1] * scale) : sw;
+
+        for (var si = 0; si < sizes.length; si++) {
+            var s = sizes[si];
+            var sy = Math.floor((sh - s) / 2);
+            var minX = rangeMinX;
+            var maxX = Math.min(sw - s - padR, rangeMaxX);
+            if (minX > maxX) continue;
+            for (var sx = minX; sx <= maxX; sx += 3) {
+                var roiLeft = sx / scale;
+                var roiRight = (sx + s) / scale;
+                if (!markers.xRange && markers.anchorXs && markers.anchorXs.length) {
+                    var allInside = true;
+                    for (var ai = 0; ai < markers.anchorXs.length; ai++) {
+                        if (markers.anchorXs[ai] < roiLeft || markers.anchorXs[ai] > roiRight) {
+                            allInside = false;
+                            break;
+                        }
+                    }
+                    if (!allInside) continue;
+                }
+
+                var seaRatio = meanSlice(pB, sx, sx + s);
+                if (seaRatio < 0.05 || seaRatio > 0.92) continue;
+                var edgeL = maxEdge(sx - 2, sx + 3);
+                var edgeR = maxEdge(sx + s - 2, sx + s + 3);
+                var inV = meanSlice(pV, sx + 6, sx + s - 6);
+                var outR = meanSlice(pV, Math.min(sw - 1, sx + s + 2), Math.min(sw, sx + s + 25));
+                var edgeBonus = (edgeL >= 0.60 && edgeR >= 0.40) ? 1.5 : 0.0;
+                var score =
+                    2.2 * (edgeL + edgeR) +
+                    0.015 * clamp(inV - outR, -20.0, 80.0) +
+                    0.8 * Math.min(0.5, seaRatio) +
+                    (s === sh ? 0.35 : 0.0) +
+                    edgeBonus;
+
+                if (!best || score > best.score) {
+                    best = {
+                        score: score,
+                        edgeL: edgeL,
+                        edgeR: edgeR,
+                        seaRatio: seaRatio,
+                        roi: [
+                            Math.round(roiLeft),
+                            Math.round(sy / scale),
+                            Math.round(s / scale),
+                            Math.round(s / scale)
+                        ]
+                    };
+                }
+            }
+        }
+
+        if (!best) {
+            return {
+                roi: [fx, 0, fallbackS, fallbackS],
+                closePt: [defaultCloseX, defaultCloseY],
+                score: 0,
+                isFullMap: false,
+                markers: markers
+            };
+        }
+
+        var r = best.roi;
+        var closeX = Math.min(W - 32, r[0] + r[2] + Math.round(r[2] * 0.055));
+        var closeY = r[1] + Math.round(r[2] * 0.055);
+        return {
+            roi: r,
+            closePt: [closeX, closeY],
+            score: best.score,
+            seaRatio: best.seaRatio,
+            isFullMap: true,
+            markers: markers
+        };
+    } finally {
+        releaseMats([gxMat, hsv, gray, bgr, small]);
+    }
+}
+
+function openFullMapAndVerify() {
+    // 1. 先检查当前是否已在大地图界面（独立 try/finally 立即释放，绝不跨 capture 持有）
+    var initImg = safeCapture();
+    if (!initImg) return null;
+    try {
+        var already = locateFullMapRoi(initImg);
+        if (already.isFullMap) {
+            log('[MAP] fullMap verified ROI=[' + already.roi.join(',') + '] score=' + already.score.toFixed(2) +
+                ' markers=' + already.markers.labels.join('/'));
+            return already;
+        }
+    } finally {
+        safeRecycle(initImg);
+    }
+
+    // 2. 尝试缓存的小地图位置（含一次淡入复检，失败后暂存 prevMinimap 防误清空）
+    var prevMinimap = CALIB.minimap ? {
+        nx: CALIB.minimap.nx,
+        ny: CALIB.minimap.ny,
+        nw: CALIB.minimap.nw,
+        nh: CALIB.minimap.nh
+    } : null;
+
+    if (CALIB.minimap) {
+        var lastLabels = [];
+        clickNormalized(CALIB.minimap.nx, CALIB.minimap.ny, { maxOffset: 8, clickTime: 65 });
+        for (var cTry = 0; cTry < 2; cTry++) {
+            sleep(cTry === 0 ? 380 : 280);
+            var afterCached = safeCapture();
+            if (afterCached) {
+                try {
+                    var cMarkers = detectFullMapMarkers(afterCached);
+                    if (cMarkers && cMarkers.labels && cMarkers.labels.length) {
+                        lastLabels = cMarkers.labels;
+                    }
+                    var resCached = locateFullMapRoi(afterCached, cMarkers);
+                    if (resCached.isFullMap) {
+                        CALIB.fullMap = {
+                            nx: resCached.roi[0] / SCREEN.W,
+                            ny: resCached.roi[1] / SCREEN.H,
+                            ns: resCached.roi[2] / SCREEN.H,
+                            closeNx: resCached.closePt[0] / SCREEN.W,
+                            closeNy: resCached.closePt[1] / SCREEN.H
+                        };
+                        saveCalib();
+                        log('[MAP] fullMap verified ROI=[' + resCached.roi.join(',') + '] score=' + resCached.score.toFixed(2) +
+                            ' markers=' + resCached.markers.labels.join('/'));
+                        return resCached;
+                    }
+                } finally {
+                    safeRecycle(afterCached);
+                }
+            }
+        }
+        log('[MAP] cached minimap check labels=' + (lastLabels.length ? lastLabels.join('/') : 'none'));
+        log('[CALIB] cached minimap missed, invalidating and re-scanning HUD');
+        CALIB.minimap = null;
+        saveCalib();
+    }
+
+    // 3. 重新截一帧做布局无关小地图多特征滑窗检测，立刻释放后再依次验证候选与通用先验点
+    var cands = [];
+    var scanImg = safeCapture();
+    if (scanImg) {
+        try {
+            cands = detectMinimapCandidates(scanImg);
+        } finally {
+            safeRecycle(scanImg);
+        }
+    }
+
+    var candBboxes = [];
+    for (var bi = 0; bi < cands.length; bi++) {
+        candBboxes.push(cands[bi].bbox);
+    }
+    log('[MAP] trying minimap cands: ' + JSON.stringify(candBboxes));
+
+    var tryList = [];
+    for (var ci = 0; ci < cands.length; ci++) {
+        var b = cands[ci].bbox;
+        tryList.push({
+            cx: b[0] + b[2] * 0.5,
+            cy: b[1] + b[3] * 0.5,
+            nw: b[2] / SCREEN.W,
+            nh: b[3] / SCREEN.H,
+            tag: 'cand#' + (ci + 1)
+        });
+    }
+
+    var priors = [
+        { cx: SCREEN.W * 0.756, cy: SCREEN.H * 0.117, nw: 0.083, nh: 0.183, tag: 'prior_mid_right' },
+        { cx: SCREEN.W * 0.915, cy: SCREEN.H * 0.115, nw: 0.083, nh: 0.183, tag: 'prior_far_right' }
+    ];
+    for (var pi = 0; pi < priors.length; pi++) {
+        var pr = priors[pi];
+        var tooClose = false;
+        for (var ti = 0; ti < tryList.length; ti++) {
+            if (hypot2(pr.cx - tryList[ti].cx, pr.cy - tryList[ti].cy) <= 0.05 * SCREEN.W) {
+                tooClose = true;
+                break;
+            }
+        }
+        if (!tooClose) tryList.push(pr);
+    }
+
+    for (var i = 0; i < tryList.length; i++) {
+        var item = tryList[i];
+        clickPoint(item.cx, item.cy, { maxOffset: 6, clickTime: 65 });
+        sleep(380);
+        var checkImg = safeCapture();
+        if (!checkImg) continue;
+        var closedSettings = false;
+        try {
+            var markers = detectFullMapMarkers(checkImg);
+            var mapRes = locateFullMapRoi(checkImg, markers);
+            if (mapRes.isFullMap) {
+                CALIB.minimap = {
+                    nx: item.cx / SCREEN.W,
+                    ny: item.cy / SCREEN.H,
+                    nw: item.nw,
+                    nh: item.nh
+                };
+                CALIB.fullMap = {
+                    nx: mapRes.roi[0] / SCREEN.W,
+                    ny: mapRes.roi[1] / SCREEN.H,
+                    ns: mapRes.roi[2] / SCREEN.H,
+                    closeNx: mapRes.closePt[0] / SCREEN.W,
+                    closeNy: mapRes.closePt[1] / SCREEN.H
+                };
+                saveCalib();
+                log('[CALIB] auto-located minimap (' + item.tag + ')' +
+                    ' norm=(' + CALIB.minimap.nx.toFixed(3) + ',' + CALIB.minimap.ny.toFixed(3) + ')');
+                log('[MAP] fullMap verified ROI=[' + mapRes.roi.join(',') + '] score=' + mapRes.score.toFixed(2) +
+                    ' markers=' + mapRes.markers.labels.join('/'));
+                return mapRes;
+            }
+            log('[MAP] cand(' + item.tag + ') missed, labels=' + (markers.labels.length ? markers.labels.join('/') : 'none'));
+            closedSettings = closeSettingsIfOpened(checkImg);
+        } finally {
+            safeRecycle(checkImg);
+        }
+        if (closedSettings) {
+            sleep(250);
+        }
+    }
+
+    if (prevMinimap && !CALIB.minimap) {
+        CALIB.minimap = prevMinimap;
+        saveCalib();
+    }
+    return null;
+}
+
+function closeFullMapIfOpen(closePt) {
+    var img = safeCapture();
+    if (!img) return;
+    var closedOnce = false;
+    try {
+        var markers1 = detectFullMapMarkers(img);
+        if (!markers1.matched) return;
+        var pt = closePt;
+        if (!pt) {
+            var r1 = locateFullMapRoi(img, markers1);
+            pt = r1.closePt;
+        }
+        clickPoint(pt[0], pt[1], { maxOffset: 5, clickTime: 60 });
+        closedOnce = true;
+        sleep(220);
+    } finally {
+        safeRecycle(img);
+    }
+
+    if (!closedOnce) return;
+
+    // 二次校验，若仍开着则重新定位关闭按钮点击兜底
+    var img2 = safeCapture();
+    if (!img2) return;
+    try {
+        var markers2 = detectFullMapMarkers(img2);
+        if (markers2.matched) {
+            var check2 = locateFullMapRoi(img2, markers2);
+            clickPoint(check2.closePt[0], check2.closePt[1], { maxOffset: 4, clickTime: 65 });
+            sleep(200);
+        }
+    } finally {
+        safeRecycle(img2);
+    }
+}
+
+// ============================================================================
+// 7.2 出生岛左摇杆与冲刺锁自发现
+// ============================================================================
+function detectYellowSprintDisk(img, roi) {
+    var r = clampRegion(roi, img.width, img.height);
+    var sub = null;
+    var bgr = new CV.Mat();
+    var hsv = new CV.Mat();
+    var mask = new CV.Mat();
+    var kernel = null;
+    var labels = new CV.Mat();
+    var stats = new CV.Mat();
+    var cents = new CV.Mat();
+
+    try {
+        sub = img.mat.submat(new CV.Rect(r[0], r[1], r[2], r[3]));
+        cvtSourceMatToBgr(sub, bgr);
+        CV.Imgproc.cvtColor(bgr, hsv, CV.Imgproc.COLOR_BGR2HSV);
+        CV.Core.inRange(hsv, new CV.Scalar(18, 90, 150), new CV.Scalar(36, 255, 255), mask);
+        kernel = CV.Imgproc.getStructuringElement(CV.Imgproc.MORPH_ELLIPSE, new CV.Size(3, 3));
+        CV.Imgproc.morphologyEx(mask, mask, CV.Imgproc.MORPH_OPEN, kernel);
+
+        var numL = CV.Imgproc.connectedComponentsWithStats(mask, labels, stats, cents, 8, CV.CvType.CV_32S);
+        if (numL <= 1) return null;
+
+        var statArr = allocJavaArray(java.lang.Integer.TYPE, numL * 5);
+        var centArr = allocJavaArray(java.lang.Double.TYPE, numL * 2);
+        stats.get(0, 0, statArr);
+        cents.get(0, 0, centArr);
+
+        var minArea = Math.max(120, Math.round(SCREEN.W * SCREEN.H * 0.00008));
+        var best = null;
+        for (var i = 1; i < numL; i++) {
+            var bw = statArr[i * 5 + 2];
+            var bh = statArr[i * 5 + 3];
+            var area = statArr[i * 5 + 4];
+            var ratio = bw / Math.max(1, bh);
+            if (area >= minArea && ratio >= 0.55 && ratio <= 1.7) {
+                if (!best || area > best.area) {
+                    best = {
+                        x: Math.round(r[0] + centArr[i * 2]),
+                        y: Math.round(r[1] + centArr[i * 2 + 1]),
+                        area: area
+                    };
+                }
+            }
+        }
+        return best;
+    } finally {
+        releaseMats([cents, stats, labels, kernel, mask, hsv, bgr, sub]);
+    }
+}
+
+function getJoystickCoords() {
+    if (CALIB && CALIB.joystick) {
+        return {
+            joyX: Math.round(SCREEN.W * CALIB.joystick.joyNx),
+            joyY: Math.round(SCREEN.H * CALIB.joystick.joyNy),
+            sprintX: Math.round(SCREEN.W * CALIB.joystick.sprintNx),
+            sprintY: Math.round(SCREEN.H * CALIB.joystick.sprintNy)
+        };
+    }
+    return {
+        joyX: Math.round(SCREEN.W * 0.19),
+        joyY: Math.round(SCREEN.H * 0.78),
+        sprintX: Math.round(SCREEN.W * 0.19),
+        sprintY: Math.round(SCREEN.H * 0.38)
+    };
+}
+
+function calibrateJoystickOnSpawn() {
+    if (CALIB.joystick) return true;
+    tip('自动标定左摇杆');
+    var probes = [
+        [0.21, 0.74],
+        [0.16, 0.78],
+        [0.26, 0.78],
+        [0.18, 0.85]
+    ];
+    var blRoi = normRegion(0.04, 0.35, 0.38, 0.58);
+
+    for (var i = 0; i < probes.length; i++) {
+        var jx = Math.round(SCREEN.W * probes[i][0]);
+        var jy = Math.round(SCREEN.H * probes[i][1]);
+        var sy = Math.round(Math.max(SCREEN.H * 0.18, jy - SCREEN.H * 0.38));
+
+        gesture(900, [jx, jy], [jx, sy]);
+        sleep(180);
+
+        var img = safeCapture();
+        if (!img) continue;
+        try {
+            // 若已上飞机立即终止标定
+            var tl = detectText(img, { region: normRegion(0, 0, 0.32, 0.25), tier: 'fast' });
+            if (findMatch(tl, '剩余|舱内')) {
+                return false;
+            }
+
+            var blText = detectText(img, { region: blRoi, tier: 'fast' });
+            var sprintMatch = findMatch(blText, '冲刺');
+            var yellowDisk = detectYellowSprintDisk(img, blRoi);
+
+            if (sprintMatch || yellowDisk) {
+                var sxPx = jx;
+                var syPx = sy;
+                if (sprintMatch && sprintMatch.bounds) {
+                    sxPx = Math.round((sprintMatch.bounds.left + sprintMatch.bounds.right) * 0.5);
+                    syPx = Math.round((sprintMatch.bounds.top + sprintMatch.bounds.bottom) * 0.5);
+                } else if (yellowDisk) {
+                    sxPx = yellowDisk.x;
+                    syPx = yellowDisk.y;
+                }
+                // 短点一次解除冲刺锁定
+                clickPoint(jx, jy, { maxOffset: 4, clickTime: 70 });
+
+                CALIB.joystick = {
+                    joyNx: clamp(jx / SCREEN.W, 0.08, 0.35),
+                    joyNy: clamp(jy / SCREEN.H, 0.55, 0.90),
+                    sprintNx: clamp(sxPx / SCREEN.W, 0.08, 0.35),
+                    sprintNy: clamp(syPx / SCREEN.H, 0.15, 0.65)
+                };
+                saveCalib();
+                log('[CALIB] joystick calibrated: ' + JSON.stringify(CALIB.joystick));
+                return true;
+            }
+        } finally {
+            safeRecycle(img);
+        }
+    }
+    log('[CALIB] joystick probe inconclusive, will use proportional fallback');
+    return false;
+}
+
+// ============================================================================
+// 7.3 顶部指南针白字增强读取 + 灵敏度自标定 + 闭环转向
+// ============================================================================
+function buildEnhancedCompassImage(img, roi) {
+    var r = clampRegion(roi, img.width, img.height);
+    var sub = null;
+    var bgr = new CV.Mat();
+    var hsv = new CV.Mat();
+    var channels = new CV.ArrayList();
+    var blurV = new CV.Mat();
+    var highV = new CV.Mat();
+    var binMat = null;
+    var closedMat = new CV.Mat();
+    var kernel = null;
+    var rgbaMat = new CV.Mat();
+    var sMat = null;
+    var vMat = null;
+    var hMat = null;
+
+    try {
+        sub = img.mat.submat(new CV.Rect(r[0], r[1], r[2], r[3]));
+        cvtSourceMatToBgr(sub, bgr);
+        CV.Imgproc.cvtColor(bgr, hsv, CV.Imgproc.COLOR_BGR2HSV);
+        CV.Core.split(hsv, channels);
+        hMat = channels.get(0);
+        sMat = channels.get(1);
+        vMat = channels.get(2);
+
+        CV.Imgproc.GaussianBlur(vMat, blurV, new CV.Size(21, 21), 0);
+        CV.Core.subtract(vMat, blurV, highV);
+
+        var rows = r[3];
+        var cols = r[2];
+        var n = rows * cols;
+        var sArr = allocJavaArray(java.lang.Byte.TYPE, n);
+        var vArr = allocJavaArray(java.lang.Byte.TYPE, n);
+        var hvArr = allocJavaArray(java.lang.Byte.TYPE, n);
+        var outArr = allocJavaArray(java.lang.Byte.TYPE, n);
+
+        sMat.get(0, 0, sArr);
+        vMat.get(0, 0, vArr);
+        highV.get(0, 0, hvArr);
+
+        for (var i = 0; i < n; i++) {
+            var sv = sArr[i] & 0xFF;
+            var vv = vArr[i] & 0xFF;
+            var hv = hvArr[i] & 0xFF;
+            var isWhite = ((vv > 180 && sv < 75) || (hv > 22 && sv < 85 && vv > 140));
+            // 0 = 黑字, -1 (0xFF) = 白底
+            outArr[i] = isWhite ? 0 : -1;
+        }
+
+        binMat = new CV.Mat(rows, cols, CV.CvType.CV_8UC1);
+        binMat.put(0, 0, outArr);
+        kernel = CV.Imgproc.getStructuringElement(CV.Imgproc.MORPH_RECT, new CV.Size(2, 2));
+        CV.Imgproc.morphologyEx(binMat, closedMat, CV.Imgproc.MORPH_CLOSE, kernel);
+        CV.Imgproc.cvtColor(closedMat, rgbaMat, CV.Imgproc.COLOR_GRAY2RGBA);
+
+        return images.matToImage(rgbaMat);
+    } finally {
+        releaseMats([rgbaMat, kernel, closedMat, binMat, highV, blurV, vMat, sMat, hMat, hsv, bgr, sub]);
+    }
+}
+
+function parseCompassToken(rawStr) {
+    if (!rawStr) return null;
+    var s = String(rawStr).replace(/\s+/g, '').toUpperCase();
+    var cardinals = [
+        ['东北', 45], ['东南', 135], ['西南', 225], ['西北', 315],
+        ['NE', 45], ['SE', 135], ['SW', 225], ['NW', 315],
+        ['北', 0], ['东', 90], ['南', 180], ['西', 270],
+        ['N', 0], ['E', 90], ['S', 180], ['W', 270]
+    ];
+    for (var i = 0; i < cardinals.length; i++) {
+        if (s === cardinals[i][0]) return cardinals[i][1];
+    }
+    var m = s.match(/(\d{1,3})/);
+    if (m) {
+        var val = parseInt(m[1], 10);
+        if (val >= 0 && val <= 360) {
+            return val % 360;
+        }
+    }
+    return null;
+}
+
+function readCompassHeading(img) {
+    if (!img) return null;
+
+    // 主通道：极窄中心数字 ROI [0.478W, 0.025H, 0.044W, 0.050H] + 局部高通白字反色
+    var centerRoi = normRegion(0.478, 0.025, 0.044, 0.050);
+    var enhCenter = null;
+    try {
+        enhCenter = buildEnhancedCompassImage(img, centerRoi);
+        var res = detectText(enhCenter, { maxSideLen: 320 });
+        for (var i = 0; i < res.length; i++) {
+            var deg = parseCompassToken(res[i].label);
+            if (deg !== null) return deg;
+        }
+    } catch (e) {
+        log('[WARN] compass center read failed: ' + e);
+    } finally {
+        safeRecycle(enhCenter);
+    }
+
+    // 兜底通道：宽条带 [0.30W, 0.022H, 0.40W, 0.053H] 多刻度几何回归
+    var wideRoi = normRegion(0.30, 0.022, 0.40, 0.053);
+    var enhWide = null;
+    try {
+        enhWide = buildEnhancedCompassImage(img, wideRoi);
+        var wRes = detectText(enhWide, { tier: 'fast' });
+        var ticks = [];
+        var centerXInCrop = wideRoi[2] * 0.5;
+        for (var j = 0; j < wRes.length; j++) {
+            if (!wRes[j].bounds) continue;
+            var ang = parseCompassToken(wRes[j].label);
+            if (ang === null) continue;
+            var tx = (wRes[j].bounds.left + wRes[j].bounds.right) * 0.5;
+            ticks.push({ x: tx, deg: ang });
+        }
+
+        if (ticks.length >= 2) {
+            var slopes = [];
+            for (var a = 0; a < ticks.length; a++) {
+                for (var b = a + 1; b < ticks.length; b++) {
+                    var dx = ticks[b].x - ticks[a].x;
+                    if (Math.abs(dx) < 25) continue;
+                    var sl = wrap180(ticks[b].deg - ticks[a].deg) / dx;
+                    if (sl > 0.03 && sl < 0.45) {
+                        slopes.push(sl);
+                    }
+                }
+            }
+            if (slopes.length > 0) {
+                slopes.sort(function (u, v) { return u - v; });
+                var degPerPx = slopes[Math.floor(slopes.length / 2)];
+                CALIB.compass.degPerPx = degPerPx;
+                saveCalib();
+
+                var sinSum = 0.0;
+                var cosSum = 0.0;
+                for (var k = 0; k < ticks.length; k++) {
+                    var est = wrap360(ticks[k].deg + (centerXInCrop - ticks[k].x) * degPerPx);
+                    var rad = est * Math.PI / 180.0;
+                    sinSum += Math.sin(rad);
+                    cosSum += Math.cos(rad);
+                }
+                return Math.round(wrap360(Math.atan2(sinSum, cosSum) * 180.0 / Math.PI));
+            }
+        } else if (ticks.length === 1 && CALIB.compass && CALIB.compass.degPerPx > 0.03) {
+            return Math.round(wrap360(ticks[0].deg + (centerXInCrop - ticks[0].x) * CALIB.compass.degPerPx));
+        }
+    } catch (e2) {
+        log('[WARN] compass wide fallback failed: ' + e2);
+    } finally {
+        safeRecycle(enhWide);
+    }
+    return null;
+}
+
+function swipeCameraHorizontal(dxPx) {
+    // 严格落在右下半屏空旷区 y≈0.66H, x∈[0.62W..0.90W]，完全避开小眼睛与小地图
+    var y = Math.round(SCREEN.H * 0.66);
+    var minX = Math.round(SCREEN.W * 0.62);
+    var maxX = Math.round(SCREEN.W * 0.90);
+    var maxSpan = maxX - minX;
+    var clippedDx = clamp(Math.round(dxPx), -maxSpan, maxSpan);
+    if (Math.abs(clippedDx) < 12) return 0;
+
+    var x1, x2;
+    if (clippedDx < 0) {
+        x1 = Math.round(SCREEN.W * 0.88);
+        x2 = clamp(x1 + clippedDx, minX, maxX);
+    } else {
+        x1 = Math.round(SCREEN.W * 0.62);
+        x2 = clamp(x1 + clippedDx, minX, maxX);
+    }
+    var actualDx = x2 - x1;
+    var dur = clamp(Math.round(Math.abs(actualDx) / CONFIG.SWIPE_SPEED_PX_PER_MS), 180, 520);
+    gesture(dur, [x1, y], [x2, y]);
+    return actualDx;
+}
+
+function lookUp() {
+    // 真机 3 秒对照实测（#41）：右屏手指向上滑 = 抬头看天空（平飞滑翔）；双击上滑兼容低垂直灵敏度
+    var x = Math.round(SCREEN.W * 0.82);
+    gesture(320, [x, Math.round(SCREEN.H * 0.84)], [x, Math.round(SCREEN.H * 0.36)]);
+    sleep(70);
+    gesture(320, [x, Math.round(SCREEN.H * 0.84)], [x, Math.round(SCREEN.H * 0.36)]);
+}
+
+function lookDown() {
+    // 真机 3 秒对照实测（#41）：右屏手指向下滑 = 低头看地面（234 km/h 垂直俯冲速降）
+    var x = Math.round(SCREEN.W * 0.82);
+    gesture(300, [x, Math.round(SCREEN.H * 0.40)], [x, Math.round(SCREEN.H * 0.84)]);
+    sleep(80);
+    gesture(300, [x, Math.round(SCREEN.H * 0.40)], [x, Math.round(SCREEN.H * 0.84)]);
+}
+
+function turnToHeading(targetDeg, opts) {
+    opts = opts || {};
+    var tol = (typeof opts.tol === 'number') ? opts.tol : 8;
+    var maxSteps = (typeof opts.maxSteps === 'number') ? opts.maxSteps : 3;
+    var cam = CALIB.camera;
+    if (!cam || !cam.pxPerDeg || cam.pxPerDeg <= 0) {
+        cam = { pxPerDeg: SCREEN.W * CONFIG.DEFAULT_PX_PER_DEG_RATIO, turnSign: 1, samples: 0 };
+        CALIB.camera = cam;
+    }
+
+    var hCur = null;
+    var img0 = safeCapture();
+    if (img0) {
+        try {
+            hCur = readCompassHeading(img0);
+        } finally {
+            safeRecycle(img0);
+        }
+    }
+
+    // 指南针偶发不可读时，用飞机航向做开环转向兜底
+    if (hCur === null) {
+        if (typeof opts.fallbackPlaneHeading === 'number') {
+            var fbErr = wrap180(targetDeg - opts.fallbackPlaneHeading);
+            log('[NAV] compass unreadable, open-loop turn ' + fbErr.toFixed(1) + ' deg');
+            var rem = cam.turnSign * fbErr * cam.pxPerDeg;
+            var maxStroke = SCREEN.W * 0.28;
+            while (Math.abs(rem) > 15) {
+                var chunk = clamp(rem, -maxStroke, maxStroke);
+                swipeCameraHorizontal(chunk);
+                rem -= chunk;
+                sleep(100);
+            }
+        }
+        return false;
+    }
+
+    for (var step = 0; step < maxSteps; step++) {
+        var err = wrap180(targetDeg - hCur);
+        if (Math.abs(err) <= tol) {
+            log('[NAV] heading converged: cur=' + hCur + ' target=' + targetDeg.toFixed(1) +
+                ' err=' + err.toFixed(1) + ' (steps=' + step + ', pxPerDeg=' + cam.pxPerDeg.toFixed(3) + ')');
+            return true;
+        }
+
+        var desiredDx = cam.turnSign * err * cam.pxPerDeg;
+        var actualDx = swipeCameraHorizontal(desiredDx);
+        if (actualDx === 0) break;
+        sleep(160);
+
+        var imgN = safeCapture();
+        var hNext = null;
+        if (imgN) {
+            try {
+                hNext = readCompassHeading(imgN);
+            } finally {
+                safeRecycle(imgN);
+            }
+        }
+        if (hNext === null) break;
+
+        var obsDTheta = wrap180(hNext - hCur);
+        if (Math.abs(obsDTheta) >= 10 && Math.abs(actualDx) >= 40) {
+            var obsSign = (obsDTheta * actualDx >= 0) ? 1 : -1;
+            if (cam.samples === 0 && obsSign !== cam.turnSign) {
+                cam.turnSign = obsSign;
+                log('[CALIB] updated turnSign=' + cam.turnSign);
+            }
+            var obsPxPerDeg = Math.abs(actualDx) / Math.abs(obsDTheta);
+            if (obsPxPerDeg >= SCREEN.W * 0.0003 && obsPxPerDeg <= SCREEN.W * 0.006) {
+                if (cam.samples === 0) {
+                    cam.pxPerDeg = obsPxPerDeg;
+                } else {
+                    var relDiff = Math.abs(obsPxPerDeg - cam.pxPerDeg) / Math.max(0.1, cam.pxPerDeg);
+                    var alpha = (relDiff > 0.25) ? 0.50 : 0.35;
+                    cam.pxPerDeg = cam.pxPerDeg * (1.0 - alpha) + obsPxPerDeg * alpha;
+                }
+                cam.samples++;
+                saveCalib();
+            }
+        } else if (Math.abs(obsDTheta) < 3) {
+            log('[NAV] swipe produced minimal turn (' + hCur + '->' + hNext + '), waiting 250ms');
+            sleep(250);
+        }
+
+        hCur = hNext;
+    }
+
+    log('[NAV] heading after loop: cur=' + hCur + ' target=' + targetDeg.toFixed(1));
+    return Math.abs(wrap180(targetDeg - hCur)) <= tol * 1.8;
+}
+
+// ============================================================================
+// 7.4 出生岛表情轮盘自动点击跳舞
+// ============================================================================
+function resolveMinimapLeftX(img) {
+    if (CALIB && CALIB.minimap && typeof CALIB.minimap.nx === 'number') {
+        var nw = (typeof CALIB.minimap.nw === 'number') ? CALIB.minimap.nw : 0.083;
+        return Math.round((CALIB.minimap.nx - nw * 0.5) * img.width);
+    }
+    var mmCands = detectMinimapCandidates(img);
+    if (mmCands && mmCands.length > 0 && mmCands[0].bbox) {
+        return mmCands[0].bbox[0];
+    }
+    return Math.round(img.width * 0.716);
+}
+
+function detectEmoteButtonCandidates(img) {
+    var W = img.width;
+    var H = img.height;
+    var scale = CONFIG.HUD_SCAN_H / H;
+    var sh = CONFIG.HUD_SCAN_H;
+    var minimapLeftX = resolveMinimapLeftX(img);
+
+    var rx0 = (minimapLeftX >= W * 0.48)
+        ? Math.max(Math.round(W * 0.42), minimapLeftX - Math.round(W * 0.22))
+        : Math.round(W * 0.45);
+    var rx1 = (minimapLeftX >= W * 0.48)
+        ? Math.max(rx0 + 20, minimapLeftX - Math.round(W * 0.02))
+        : Math.round(W * 0.70);
+    var ry0 = Math.round(H * 0.02);
+    var ry1 = Math.round(H * 0.17);
+    var rw = Math.max(16, rx1 - rx0);
+    var rh = Math.max(16, ry1 - ry0);
+
+    var srw = Math.max(8, Math.round(rw * scale));
+    var srh = Math.max(8, Math.round(rh * scale));
+
+    var sub = null;
+    var small = new CV.Mat();
+    var bgr = new CV.Mat();
+    var gray = new CV.Mat();
+    var enh = new CV.Mat();
+    var blur = new CV.Mat();
+    var circles = new CV.Mat();
+    var scored = [];
+
+    try {
+        sub = img.mat.submat(new CV.Rect(rx0, ry0, rw, rh));
+        CV.Imgproc.resize(sub, small, new CV.Size(srw, srh), 0, 0, CV.Imgproc.INTER_AREA);
+        cvtSourceMatToBgr(small, bgr);
+        CV.Imgproc.cvtColor(bgr, gray, CV.Imgproc.COLOR_BGR2GRAY);
+        var clahe = CV.Imgproc.createCLAHE(2.5, new CV.Size(4, 4));
+        clahe.apply(gray, enh);
+        CV.Imgproc.GaussianBlur(enh, blur, new CV.Size(3, 3), 0.8);
+
+        var minR = Math.max(6, Math.round(sh * 0.022));
+        var maxR = Math.max(minR + 3, Math.round(sh * 0.042));
+        var minDist = Math.max(10, Math.round(sh * 0.05));
+        CV.Imgproc.HoughCircles(blur, circles, CV.Imgproc.HOUGH_GRADIENT, 1.2, minDist, 50.0, 13.0, minR, maxR);
+
+        var nPix = srw * srh;
+        var grayBytes = allocJavaArray(java.lang.Byte.TYPE, nPix);
+        gray.get(0, 0, grayBytes);
+
+        var minGapFromMinimap = W * 0.060;
+        var numC = circles.cols();
+        for (var i = 0; i < numC; i++) {
+            var v = circles.get(0, i);
+            if (!v || v.length < 3) continue;
+            var sx = v[0];
+            var sy = v[1];
+            var sr = v[2];
+            var fx = rx0 + sx / scale;
+            var fy = ry0 + sy / scale;
+            var fr = sr / scale;
+            if (minimapLeftX >= W * 0.48 && (minimapLeftX - fx) < minGapFromMinimap) {
+                continue;
+            }
+
+            var ix = Math.round(sx);
+            var iy = Math.round(sy);
+            var ir = Math.max(4, Math.round(sr));
+            var xa = Math.max(0, ix - ir);
+            var xb = Math.min(srw - 1, ix + ir);
+            var ya = Math.max(0, iy - ir);
+            var yb = Math.min(srh - 1, iy + ir);
+            var pw = xb - xa + 1;
+            if (pw < 4 || yb < ya) continue;
+
+            var half = Math.floor(pw / 2);
+            var symSum = 0.0;
+            var symCnt = 0;
+            var innerSum = 0.0;
+            var innerCnt = 0;
+            var outerSum = 0.0;
+            var outerCnt = 0;
+            var rInner2 = (0.65 * ir) * (0.65 * ir);
+            var rOuter2 = (1.05 * ir) * (1.05 * ir);
+
+            for (var py = ya; py <= yb; py++) {
+                var rowOff = py * srw;
+                var dy = py - iy;
+                for (var dxOff = 0; dxOff < half; dxOff++) {
+                    var lv = grayBytes[rowOff + xa + dxOff] & 0xFF;
+                    var rv = grayBytes[rowOff + xb - dxOff] & 0xFF;
+                    symSum += Math.abs(lv - rv);
+                    symCnt++;
+                }
+                for (var px = xa; px <= xb; px++) {
+                    var dx = px - ix;
+                    var d2 = dx * dx + dy * dy;
+                    var gv = grayBytes[rowOff + px] & 0xFF;
+                    if (d2 <= rInner2) {
+                        innerSum += gv;
+                        innerCnt++;
+                    } else if (d2 <= rOuter2) {
+                        outerSum += gv;
+                        outerCnt++;
+                    }
+                }
+            }
+
+            var symScore = symCnt > 0 ? Math.max(0.0, 1.0 - (symSum / symCnt) / 45.0) : 0.5;
+            var innerMean = innerCnt > 0 ? (innerSum / innerCnt) : 0.0;
+            var outerMean = outerCnt > 0 ? (outerSum / outerCnt) : 0.0;
+            var centerContrast = Math.max(0.0, (innerMean - outerMean) / 25.0);
+            var rErr = Math.abs(fr / H - 0.031) / 0.010;
+            var yErr = Math.abs(fy / H - 0.085) / 0.045;
+            var score = symScore * 2.2 + Math.min(centerContrast, 1.5) - rErr * 0.9 - yErr * 1.2;
+
+            scored.push({
+                x: Math.round(fx),
+                y: Math.round(fy),
+                score: score,
+                source: 'cv'
+            });
+        }
+    } finally {
+        releaseMats([circles, blur, enh, gray, bgr, small, sub]);
+    }
+
+    scored.sort(function (a, b) { return b.score - a.score; });
+
+    var dedup = [];
+    var dedupR = W * 0.03;
+    var addUnique = function (px, py, src) {
+        var rx = clamp(Math.round(px), 10, W - 10);
+        var ry = clamp(Math.round(py), 10, H - 10);
+        for (var k = 0; k < dedup.length; k++) {
+            if (hypot2(rx - dedup[k].x, ry - dedup[k].y) < dedupR) return;
+        }
+        dedup.push({ x: rx, y: ry, source: src, fromCache: false });
+    };
+
+    for (var j = 0; j < Math.min(2, scored.length); j++) {
+        addUnique(scored[j].x, scored[j].y, scored[j].source);
+    }
+    if (minimapLeftX >= W * 0.48) {
+        addUnique(minimapLeftX - W * 0.110, H * 0.085, 'minimap_rel');
+    }
+    addUnique(W * 0.606, H * 0.085, 'default_norm');
+    return dedup;
+}
+
+function closeSettingsIfOpened(img) {
+    if (!img) return false;
+    var topRes = detectText(img, { region: normRegion(0.04, 0.02, 0.94, 0.22), maxSideLen: 960 });
+    if (!findMatch(topRes, '高频设置|辅助瞄准|云端方案管理|基础设置|操作设置|画面设置|灵敏度设置|效果设置|声音设置|退出登录')) {
+        return false;
+    }
+    log('[HUD] detected settings page accidentally opened, closing via top-right X');
+    clickNormalized(0.946, 0.052, { maxOffset: 5, clickTime: 65 });
+    sleep(320);
+    return true;
+}
+
+function closeEmoteWheelIfOpen(emotePt) {
+    var pt = emotePt || { x: Math.round(SCREEN.W * 0.606), y: Math.round(SCREEN.H * 0.085) };
+    clickPoint(pt.x, pt.y, { maxOffset: 4, clickTime: 65 });
+    sleep(280);
+}
+
+function sanitizeTopSlotPoint(nx, ny) {
+    if (nx >= 0.40 && nx <= 0.60 && ny >= 0.19 && ny <= 0.29) {
+        return { nx: nx, ny: CONFIG.SPAWN_EMOTE_FALLBACK_NY };
+    }
+    return { nx: nx, ny: ny };
+}
+
+function verifyWheelClosedAfterClick(tlRoi) {
+    var afterImg = safeCapture();
+    if (!afterImg) return 'OPEN';
+    try {
+        var afterTl = detectText(afterImg, { region: tlRoi, tier: 'fast' });
+        if (findMatch(afterTl, '剩余|舱内')) {
+            return 'ON_PLANE';
+        }
+        var tabRes = detectText(afterImg, {
+            region: normRegion(0.36, 0.02, 0.32, 0.14),
+            maxSideLen: 640
+        });
+        return findMatch(tabRes, '动作|喷漆') ? 'OPEN' : 'CLOSED';
+    } finally {
+        safeRecycle(afterImg);
+    }
+}
+
+function triggerSpawnEmoteDance() {
+    if (!CONFIG.SPAWN_EMOTE_ENABLED) return 'DISABLED';
+
+    var tlRoi = normRegion(0.0, 0.0, 0.34, 0.30);
+    var wheelRoi = normRegion(0.30, 0.03, 0.42, 0.90);
+    var cands = [];
+    var dedupR = SCREEN.W * 0.025;
+
+    if (CALIB && CALIB.emoteBtn) {
+        cands.push({
+            x: Math.round(SCREEN.W * CALIB.emoteBtn.nx),
+            y: Math.round(SCREEN.H * CALIB.emoteBtn.ny),
+            source: 'cache',
+            fromCache: true
+        });
+    }
+
+    var initImg = safeCapture();
+    if (!initImg) return 'RETRY';
+    try {
+        var initTl = detectText(initImg, { region: tlRoi, tier: 'fast' });
+        if (findMatch(initTl, '剩余|舱内')) {
+            return 'ON_PLANE';
+        }
+        var detected = detectEmoteButtonCandidates(initImg);
+        for (var i = 0; i < detected.length; i++) {
+            var d = detected[i];
+            var dup = false;
+            for (var k = 0; k < cands.length; k++) {
+                if (hypot2(d.x - cands[k].x, d.y - cands[k].y) < dedupR) {
+                    dup = true;
+                    break;
+                }
+            }
+            if (!dup) cands.push(d);
+        }
+    } finally {
+        safeRecycle(initImg);
+    }
+
+    var maxTry = Math.min(3, cands.length);
+    for (var ci = 0; ci < maxTry; ci++) {
+        if (RUNTIME.exiting) return 'RETRY';
+        var cand = cands[ci];
+        clickPoint(cand.x, cand.y, { maxOffset: 4, clickTime: 65 });
+        sleep(420);
+
+        var checkImg = safeCapture();
+        if (!checkImg) continue;
+        try {
+            var tlRes = detectText(checkImg, { region: tlRoi, tier: 'fast' });
+            if (findMatch(tlRes, '剩余|舱内')) {
+                return 'ON_PLANE';
+            }
+            if (closeSettingsIfOpened(checkImg)) {
+                if (cand.fromCache) {
+                    CALIB.emoteBtn = null;
+                    saveCalib();
+                }
+                continue;
+            }
+
+            var wheelRes = detectText(checkImg, { region: wheelRoi, maxSideLen: 960 });
+            var targetMatch = findMatch(wheelRes, CONFIG.SPAWN_EMOTE_KEYWORDS);
+            if (targetMatch && targetMatch.bounds) {
+                var tb = targetMatch.bounds;
+                var rawNx = clamp(((tb.left + tb.right) * 0.5) / SCREEN.W, 0.25, 0.75);
+                var rawNy = clamp(((tb.top + tb.bottom) * 0.5) / SCREEN.H, 0.12, 0.90);
+                var safeTarget = sanitizeTopSlotPoint(rawNx, rawNy);
+                CALIB.emoteBtn = {
+                    nx: clamp(cand.x / SCREEN.W, 0.35, 0.80),
+                    ny: clamp(cand.y / SCREEN.H, 0.02, 0.25)
+                };
+                CALIB.emoteTarget = {
+                    name: CONFIG.SPAWN_EMOTE_NAME,
+                    nx: safeTarget.nx,
+                    ny: safeTarget.ny
+                };
+                saveCalib();
+                clickPoint(Math.round(SCREEN.W * safeTarget.nx), Math.round(SCREEN.H * safeTarget.ny), {
+                    maxOffset: 4,
+                    clickTime: 65
+                });
+                sleep(320);
+                tip('出生岛跳舞: ' + CONFIG.SPAWN_EMOTE_NAME);
+                log('[EMOTE] triggered ' + targetMatch.label + ' via ' + cand.source +
+                    ' norm=(' + CALIB.emoteBtn.nx.toFixed(3) + ',' + CALIB.emoteBtn.ny.toFixed(3) +
+                    ') target=(' + safeTarget.nx.toFixed(3) + ',' + safeTarget.ny.toFixed(3) + ')');
+                return 'DANCING';
+            }
+
+            if (findMatch(wheelRes, '拍摄模式|喷漆|动作')) {
+                CALIB.emoteBtn = {
+                    nx: clamp(cand.x / SCREEN.W, 0.35, 0.80),
+                    ny: clamp(cand.y / SCREEN.H, 0.02, 0.25)
+                };
+                saveCalib();
+
+                var photoMatch = findMatch(wheelRes, '拍摄模式');
+                var wheelCx = (photoMatch && photoMatch.bounds)
+                    ? Math.round((photoMatch.bounds.left + photoMatch.bounds.right) * 0.5)
+                    : Math.round(SCREEN.W * 0.50);
+                var tabMatch = findMatch(wheelRes, '喷漆') || findMatch(wheelRes, '动作');
+                var tabBottom = (tabMatch && tabMatch.bounds) ? tabMatch.bounds.bottom : 0;
+
+                var fbAttempts = [];
+                if (CALIB.emoteTarget && CALIB.emoteTarget.name === CONFIG.SPAWN_EMOTE_NAME) {
+                    var safeCached = sanitizeTopSlotPoint(CALIB.emoteTarget.nx, CALIB.emoteTarget.ny);
+                    fbAttempts.push({
+                        x: Math.round(SCREEN.W * safeCached.nx),
+                        y: Math.round(SCREEN.H * safeCached.ny),
+                        mode: 'target_cache'
+                    });
+                } else if (CONFIG.SPAWN_EMOTE_TOP_SLOT_FALLBACK) {
+                    var topSafeY = Math.max(
+                        tabBottom + Math.round(SCREEN.H * 0.045),
+                        Math.round(SCREEN.H * CONFIG.SPAWN_EMOTE_FALLBACK_NY)
+                    );
+                    fbAttempts.push({ x: wheelCx, y: topSafeY, mode: 'top_slot_geom' });
+                }
+
+                if (CONFIG.SPAWN_EMOTE_TOP_SLOT_FALLBACK) {
+                    var upperGapY = Math.max(
+                        tabBottom + Math.round(SCREEN.H * 0.015),
+                        Math.round(SCREEN.H * 0.133)
+                    );
+                    if (fbAttempts.length === 0 || Math.abs(upperGapY - fbAttempts[0].y) > SCREEN.H * 0.015) {
+                        fbAttempts.push({ x: wheelCx, y: upperGapY, mode: 'top_slot_upper' });
+                    }
+                }
+
+                for (var fi = 0; fi < fbAttempts.length; fi++) {
+                    var fb = fbAttempts[fi];
+                    clickPoint(fb.x, fb.y, { maxOffset: 4, clickTime: 65 });
+                    sleep(350);
+                    var closeStatus = verifyWheelClosedAfterClick(tlRoi);
+                    if (closeStatus === 'ON_PLANE') {
+                        return 'ON_PLANE';
+                    }
+                    if (closeStatus === 'CLOSED') {
+                        tip('出生岛跳舞: ' + CONFIG.SPAWN_EMOTE_NAME);
+                        log('[EMOTE] triggered ' + CONFIG.SPAWN_EMOTE_NAME + ' via ' + cand.source +
+                            ' fallback(' + fb.mode + ', ny=' + (fb.y / SCREEN.H).toFixed(3) + ')');
+                        return 'DANCING';
+                    }
+                }
+
+                closeEmoteWheelIfOpen(cand);
+                log('[EMOTE] wheel opened via ' + cand.source + ' but slots not ready / target missing, will retry');
+                return 'EMPTY';
+            }
+
+            if (cand.fromCache) {
+                log('[EMOTE] cached emoteBtn missed, clearing and trying CV candidates');
+                CALIB.emoteBtn = null;
+                saveCalib();
+            }
+        } finally {
+            safeRecycle(checkImg);
+        }
+    }
+
+    log('[EMOTE] emote wheel did not open after ' + maxTry + ' candidates');
+    return 'RETRY';
+}
+
+// ============================================================================
+// 8. 痛点 2：大地图红白航线 + 黄色 1 号飞机 + 深海 distanceTransform 最短入水决策
+// ============================================================================
+function extractMapMat320(img, roi) {
+    var r = clampRegion(roi, img.width, img.height);
+    var sub = null;
+    var resized = new CV.Mat();
+    var bgr = new CV.Mat();
+    try {
+        sub = img.mat.submat(new CV.Rect(r[0], r[1], r[2], r[3]));
+        CV.Imgproc.resize(sub, resized, new CV.Size(CONFIG.MAP_WORK_SIZE, CONFIG.MAP_WORK_SIZE), 0, 0, CV.Imgproc.INTER_AREA);
+        cvtSourceMatToBgr(resized, bgr);
+        return bgr; // caller releases!
+    } catch (e) {
+        bgr.release();
+        throw e;
+    } finally {
+        releaseMats([resized, sub]);
+    }
+}
+
+function medianInt(arr) {
+    if (!arr.length) return 0;
+    arr.sort(function (a, b) { return a - b; });
+    return arr[Math.floor(arr.length / 2)];
+}
+
+function maskOutMapUiOverlays(maskMat) {
+    // 屏蔽大地图底部标记栏 (y >= 0.88S) 与左下主题图例区 (x < 0.28S, y >= 0.65S，如冰雪主题黄色勾选图标)
+    var S = maskMat.rows();
+    var botY = Math.floor(S * 0.88);
+    var botSub = maskMat.submat(new CV.Rect(0, botY, S, S - botY));
+    botSub.setTo(new CV.Scalar(0));
+    botSub.release();
+
+    var legW = Math.floor(S * 0.28);
+    var legY = Math.floor(S * 0.65);
+    var legSub = maskMat.submat(new CV.Rect(0, legY, legW, S - legY));
+    legSub.setTo(new CV.Scalar(0));
+    legSub.release();
+}
+
+function segmentDeepWater(mapBgr320, erodeRadius) {
+    var S = mapBgr320.rows();
+    var rErode = (typeof erodeRadius === 'number') ? erodeRadius : 6;
+    var hsv = new CV.Mat();
+    var rawWater = new CV.Mat();
+    var water = new CV.Mat();
+    var seaMask = new CV.Mat(S, S, CV.CvType.CV_8UC1, new CV.Scalar(0));
+    var deepWater = new CV.Mat();
+    var kClose = null;
+    var kOpen = null;
+    var kErode = null;
+    var labels = new CV.Mat();
+    var stats = new CV.Mat();
+    var cents = new CV.Mat();
+
+    try {
+        CV.Imgproc.cvtColor(mapBgr320, hsv, CV.Imgproc.COLOR_BGR2HSV);
+
+        var nPix = S * S;
+        var hsvBytes = allocJavaArray(java.lang.Byte.TYPE, nPix * 3);
+        hsv.get(0, 0, hsvBytes);
+
+        // 采样外圈 5% 边界（四边全采样，覆盖南海与西南海域）
+        var bw = Math.max(8, Math.floor(S * 0.05));
+        var bH = [], bS = [], bV = [];
+        for (var y = 0; y < S; y++) {
+            var isTopOrBot = (y < bw) || (y >= S - bw);
+            var rowOff = y * S;
+            for (var x = 0; x < S; x++) {
+                if (!isTopOrBot && x >= bw && x < S - bw) continue;
+                var o = (rowOff + x) * 3;
+                var hv = hsvBytes[o] & 0xFF;
+                var sv = hsvBytes[o + 1] & 0xFF;
+                var vv = hsvBytes[o + 2] & 0xFF;
+                if (hv >= 80 && hv <= 135 && sv >= 25 && vv >= 25 && vv <= 235) {
+                    bH.push(hv);
+                    bS.push(sv);
+                    bV.push(vv);
+                }
+            }
+        }
+
+        var loH = 82, loS = 35, loV = 30;
+        var hiH = 126, hiS = 255, hiV = 180;
+        if (bH.length > 80) {
+            var hMed = medianInt(bH);
+            var sMed = medianInt(bS);
+            var vMed = medianInt(bV);
+            loH = Math.max(78, hMed - 18);
+            loS = Math.max(28, sMed - 65);
+            loV = Math.max(25, vMed - 55);
+            hiH = Math.min(138, hMed + 18);
+            hiV = Math.min(235, vMed + 65);
+        }
+
+        CV.Core.inRange(hsv, new CV.Scalar(loH, loS, loV), new CV.Scalar(hiH, hiS, hiV), rawWater);
+
+        kClose = CV.Imgproc.getStructuringElement(CV.Imgproc.MORPH_ELLIPSE, new CV.Size(7, 7));
+        kOpen = CV.Imgproc.getStructuringElement(CV.Imgproc.MORPH_ELLIPSE, new CV.Size(9, 9));
+        CV.Imgproc.morphologyEx(rawWater, water, CV.Imgproc.MORPH_CLOSE, kClose);
+        CV.Imgproc.morphologyEx(water, water, CV.Imgproc.MORPH_OPEN, kOpen);
+
+        var numL = CV.Imgproc.connectedComponentsWithStats(water, labels, stats, cents, 8, CV.CvType.CV_32S);
+        var minArea = Math.floor(S * S * 0.012);
+
+        if (numL > 1) {
+            var statArr = allocJavaArray(java.lang.Integer.TYPE, numL * 5);
+            var labelArr = allocJavaArray(java.lang.Integer.TYPE, nPix);
+            stats.get(0, 0, statArr);
+            labels.get(0, 0, labelArr);
+
+            var keepIds = {};
+            var outerFound = false;
+            var largestId = 1;
+            var largestArea = -1;
+            for (var i = 1; i < numL; i++) {
+                var lx = statArr[i * 5];
+                var ly = statArr[i * 5 + 1];
+                var lw = statArr[i * 5 + 2];
+                var lh = statArr[i * 5 + 3];
+                var area = statArr[i * 5 + 4];
+                if (area > largestArea) {
+                    largestArea = area;
+                    largestId = i;
+                }
+                var touchesBorder = (lx <= 3) || (ly <= 3) || (lx + lw >= S - 3) || (ly + lh >= S - 3);
+                if (area >= minArea && touchesBorder) {
+                    keepIds[i] = true;
+                    outerFound = true;
+                }
+            }
+            if (!outerFound && largestArea >= Math.floor(S * S * 0.005)) {
+                keepIds[largestId] = true;
+            }
+
+            var seaBytes = allocJavaArray(java.lang.Byte.TYPE, nPix);
+            for (var p = 0; p < nPix; p++) {
+                seaBytes[p] = keepIds[labelArr[p]] ? -1 : 0;
+            }
+            seaMask.put(0, 0, seaBytes);
+        }
+
+        kErode = CV.Imgproc.getStructuringElement(CV.Imgproc.MORPH_ELLIPSE, new CV.Size(2 * rErode + 1, 2 * rErode + 1));
+        CV.Imgproc.erode(seaMask, deepWater, kErode);
+        if (CV.Core.countNonZero(deepWater) < 50) {
+            seaMask.copyTo(deepWater);
+        }
+
+        var ratio = CV.Core.countNonZero(deepWater) / (S * S);
+        log('[MAP] sea HSV=[' + loH + ',' + loS + ',' + loV + ']..[' + hiH + ',' + hiS + ',' + hiV + '] deepWater=' + (ratio * 100).toFixed(1) + '%');
+        return deepWater; // caller releases!
+    } catch (e) {
+        deepWater.release();
+        throw e;
+    } finally {
+        releaseMats([cents, stats, labels, kErode, kOpen, kClose, seaMask, water, rawWater, hsv]);
+    }
+}
+
+function clipInfiniteLine(px0, py0, vx, vy, S) {
+    var pts = [];
+    var eps = 1e-6;
+    if (Math.abs(vx) > eps) {
+        var xs = [0.0, S - 1.0];
+        for (var i = 0; i < 2; i++) {
+            var x = xs[i];
+            var y = py0 + ((x - px0) / vx) * vy;
+            if (y >= -1.0 && y <= S) {
+                pts.push([x, clamp(y, 0.0, S - 1.0)]);
+            }
+        }
+    }
+    if (Math.abs(vy) > eps) {
+        var ys = [0.0, S - 1.0];
+        for (var j = 0; j < 2; j++) {
+            var y2 = ys[j];
+            var x2 = px0 + ((y2 - py0) / vy) * vx;
+            if (x2 >= -1.0 && x2 <= S) {
+                pts.push([clamp(x2, 0.0, S - 1.0), y2]);
+            }
+        }
+    }
+    if (pts.length < 2) return [[0, 0], [S - 1, S - 1]];
+    var bestD = -1;
+    var bestPair = [pts[0], pts[1]];
+    for (var a = 0; a < pts.length; a++) {
+        for (var b = a + 1; b < pts.length; b++) {
+            var d = hypot2(pts[a][0] - pts[b][0], pts[a][1] - pts[b][1]);
+            if (d > bestD) {
+                bestD = d;
+                bestPair = [pts[a], pts[b]];
+            }
+        }
+    }
+    return bestPair;
+}
+
+function extractMaskPoints(maskMat) {
+    var rows = maskMat.rows();
+    var cols = maskMat.cols();
+    var bytes = allocJavaArray(java.lang.Byte.TYPE, rows * cols);
+    maskMat.get(0, 0, bytes);
+    var xs = [];
+    var ys = [];
+    for (var y = 0; y < rows; y++) {
+        var rowOff = y * cols;
+        for (var x = 0; x < cols; x++) {
+            if (bytes[rowOff + x] !== 0) {
+                xs.push(x);
+                ys.push(y);
+            }
+        }
+    }
+    return { xs: xs, ys: ys, count: xs.length };
+}
+
+function findYellowPlaneInCorridor(hsvMat, edgeA, edgeB, S) {
+    var yellowMask = new CV.Mat();
+    var corridorMask = new CV.Mat(S, S, CV.CvType.CV_8UC1, new CV.Scalar(0));
+    var planeYellow = new CV.Mat();
+    var labels = new CV.Mat();
+    var stats = new CV.Mat();
+    var cents = new CV.Mat();
+
+    try {
+        // 提高饱和度/亮度与面积阈值，防止无飞机时误匹配暗黄地形/网格线 (#54)
+        CV.Core.inRange(hsvMat, new CV.Scalar(20, 110, 150), new CV.Scalar(40, 255, 255), yellowMask);
+        maskOutMapUiOverlays(yellowMask);
+
+        CV.Imgproc.line(
+            corridorMask,
+            new CV.Point(Math.round(edgeA[0]), Math.round(edgeA[1])),
+            new CV.Point(Math.round(edgeB[0]), Math.round(edgeB[1])),
+            new CV.Scalar(255),
+            28
+        );
+        CV.Core.bitwise_and(yellowMask, corridorMask, planeYellow);
+
+        var numY = CV.Imgproc.connectedComponentsWithStats(planeYellow, labels, stats, cents, 8, CV.CvType.CV_32S);
+        if (numY <= 1) return null;
+
+        var statArr = allocJavaArray(java.lang.Integer.TYPE, numY * 5);
+        var centArr = allocJavaArray(java.lang.Double.TYPE, numY * 2);
+        stats.get(0, 0, statArr);
+        cents.get(0, 0, centArr);
+
+        var bestId = -1;
+        var bestArea = 17; // >= 18 px
+        for (var i = 1; i < numY; i++) {
+            var area = statArr[i * 5 + 4];
+            if (area > bestArea) {
+                bestArea = area;
+                bestId = i;
+            }
+        }
+        if (bestId === -1) return null;
+        return [centArr[bestId * 2], centArr[bestId * 2 + 1]];
+    } finally {
+        releaseMats([cents, stats, labels, planeYellow, corridorMask, yellowMask]);
+    }
+}
+
+function trackPlaneYellowOnLine(mapBgr320, flGeom) {
+    var S = mapBgr320.rows();
+    var hsv = new CV.Mat();
+    try {
+        CV.Imgproc.cvtColor(mapBgr320, hsv, CV.Imgproc.COLOR_BGR2HSV);
+        var pt = findYellowPlaneInCorridor(hsv, flGeom.edgeA, flGeom.edgeB, S);
+        if (!pt) return null;
+        var sCur = (pt[0] - flGeom.pStart[0]) * flGeom.uVec[0] + (pt[1] - flGeom.pStart[1]) * flGeom.uVec[1];
+        return { planePt: pt, sCur: sCur };
+    } finally {
+        releaseMats([hsv]);
+    }
+}
+
+function detectFlightLineAndPlane(mapBgr320, expectedHeadingDeg) {
+    var S = mapBgr320.rows();
+    var botY = Math.floor(S * 0.90);
+    var hsv = new CV.Mat();
+    var red1 = new CV.Mat();
+    var red2 = new CV.Mat();
+    var redMask = new CV.Mat();
+    var redRaw = new CV.Mat();
+    var whiteMask = new CV.Mat();
+    var rwMask = new CV.Mat();
+    var lineWhite = new CV.Mat();
+    var allRwMask = new CV.Mat();
+    var linesMat = new CV.Mat();
+
+    try {
+        CV.Imgproc.cvtColor(mapBgr320, hsv, CV.Imgproc.COLOR_BGR2HSV);
+
+        // 1. 砖红色未飞航段
+        CV.Core.inRange(hsv, new CV.Scalar(0, 75, 75), new CV.Scalar(12, 255, 255), red1);
+        CV.Core.inRange(hsv, new CV.Scalar(166, 75, 75), new CV.Scalar(179, 255, 255), red2);
+        CV.Core.bitwise_or(red1, red2, redMask);
+        redMask.copyTo(redRaw);
+        maskOutMapUiOverlays(redMask);
+
+        // 2. 纯白航段 + 起点白圆点 + 终点白箭头
+        CV.Core.inRange(hsv, new CV.Scalar(0, 0, 200), new CV.Scalar(180, 50, 255), whiteMask);
+        maskOutMapUiOverlays(whiteMask);
+
+        CV.Core.bitwise_or(redMask, whiteMask, rwMask);
+
+        var redCount = CV.Core.countNonZero(redMask);
+        var seedMask = (redCount >= 35) ? redMask : whiteMask;
+        CV.Imgproc.HoughLinesP(seedMask, linesMat, 1.0, Math.PI / 180.0, 16, 8, 45);
+        if (Math.floor(linesMat.total()) === 0) {
+            CV.Imgproc.HoughLinesP(rwMask, linesMat, 1.0, Math.PI / 180.0, 25, 12, 25);
+        }
+        var nLines = Math.floor(linesMat.total());
+        if (nLines === 0) return null;
+
+        var redPts = extractMaskPoints(redMask);
+        var whitePts = extractMaskPoints(whiteMask);
+
+        var lineInts = allocJavaArray(java.lang.Integer.TYPE, nLines * 4);
+        linesMat.get(0, 0, lineInts);
+
+        // 按线段长度降序截断前 60 条，若已有飞机罗盘航向则优先筛选与罗盘一致的线段
+        var segs = [];
+        var hasExpHdg = (typeof expectedHeadingDeg === 'number' && !isNaN(expectedHeadingDeg));
+        for (var si = 0; si < nLines; si++) {
+            var sx1 = lineInts[si * 4];
+            var sy1 = lineInts[si * 4 + 1];
+            var sx2 = lineInts[si * 4 + 2];
+            var sy2 = lineInts[si * 4 + 3];
+            var sLen = hypot2(sx2 - sx1, sy2 - sy1);
+            if (sLen >= 8) {
+                var axisErr = 0.0;
+                if (hasExpHdg) {
+                    var segAng = wrap360(Math.atan2(sx2 - sx1, -(sy2 - sy1)) * 180.0 / Math.PI);
+                    axisErr = Math.min(
+                        Math.abs(wrap180(segAng - expectedHeadingDeg)),
+                        Math.abs(wrap180(segAng + 180.0 - expectedHeadingDeg))
+                    );
+                }
+                segs.push({ x1: sx1, y1: sy1, x2: sx2, y2: sy2, len: sLen, axisErr: axisErr });
+            }
+        }
+        if (!segs.length) return null;
+        if (hasExpHdg) {
+            var alignedSegs = [];
+            for (var ai = 0; ai < segs.length; ai++) {
+                if (segs[ai].axisErr <= 22.0) alignedSegs.push(segs[ai]);
+            }
+            if (alignedSegs.length > 0) segs = alignedSegs;
+        }
+        if (segs.length > 60) {
+            segs.sort(function (a, b) { return b.len - a.len; });
+            segs = segs.slice(0, 60);
+        }
+        var wStep = (whitePts.count > 2000) ? Math.ceil(whitePts.count / 1500) : 1;
+
+        var bestScore = -1.0;
+        var bestNx = 0, bestNy = 1, bestRho = 0;
+
+        for (var i = 0; i < segs.length; i++) {
+            var seg = segs[i];
+            var dx = seg.x2 - seg.x1;
+            var dy = seg.y2 - seg.y1;
+            var nx = -dy / seg.len;
+            var ny = dx / seg.len;
+            var rho = nx * seg.x1 + ny * seg.y1;
+
+            var rInCnt = 0;
+            for (var r = 0; r < redPts.count; r++) {
+                if (Math.abs(redPts.xs[r] * nx + redPts.ys[r] * ny - rho) <= 3.5) rInCnt++;
+            }
+            var wInCnt = 0;
+            for (var w = 0; w < whitePts.count; w += wStep) {
+                if (Math.abs(whitePts.xs[w] * nx + whitePts.ys[w] * ny - rho) <= 3.5) wInCnt++;
+            }
+            var estW = wInCnt * wStep;
+            var sc = rInCnt * 5.0 + Math.min(estW, 500) * 1.0;
+            if (sc > bestScore) {
+                bestScore = sc;
+                bestNx = nx;
+                bestNy = ny;
+                bestRho = rho;
+            }
+        }
+
+        // 收集最优直线内点做 2D 解析 PCA 精修
+        var inX = [];
+        var inY = [];
+        var rOnlyX = [];
+        var rOnlyY = [];
+        for (var ri = 0; ri < redPts.count; ri++) {
+            if (Math.abs(redPts.xs[ri] * bestNx + redPts.ys[ri] * bestNy - bestRho) <= 3.5) {
+                rOnlyX.push(redPts.xs[ri]);
+                rOnlyY.push(redPts.ys[ri]);
+            }
+        }
+        if (rOnlyX.length >= 35) {
+            inX = rOnlyX;
+            inY = rOnlyY;
+        } else {
+            inX = rOnlyX.slice(0);
+            inY = rOnlyY.slice(0);
+            for (var wi = 0; wi < whitePts.count; wi++) {
+                if (Math.abs(whitePts.xs[wi] * bestNx + whitePts.ys[wi] * bestNy - bestRho) <= 3.5) {
+                    inX.push(whitePts.xs[wi]);
+                    inY.push(whitePts.ys[wi]);
+                }
+            }
+        }
+        if (inX.length < 20) return null;
+
+        var meanX = 0.0, meanY = 0.0;
+        for (var k = 0; k < inX.length; k++) {
+            meanX += inX[k];
+            meanY += inY[k];
+        }
+        meanX /= inX.length;
+        meanY /= inY.length;
+
+        var cxx = 0.0, cyy = 0.0, cxy = 0.0;
+        for (var k2 = 0; k2 < inX.length; k2++) {
+            var vx = inX[k2] - meanX;
+            var vy = inY[k2] - meanY;
+            cxx += vx * vx;
+            cyy += vy * vy;
+            cxy += vx * vy;
+        }
+        // 2x2 对称协方差矩阵最大特征值对应主方向角
+        var theta = 0.5 * Math.atan2(2.0 * cxy, cxx - cyy);
+        var ux = Math.cos(theta);
+        var uy = Math.sin(theta);
+        var fnx = -uy;
+        var fny = ux;
+        var fRho = fnx * meanX + fny * meanY;
+
+        var clipped = clipInfiniteLine(meanX, meanY, ux, uy, S);
+        var edgeA = clipped[0];
+        var edgeB = clipped[1];
+
+        // 沿航线 ±14px 窄带定位亮黄色 1 号玩家飞机中心
+        var planePt = findYellowPlaneInCorridor(hsv, edgeA, edgeB, S);
+
+        // 沿航线 ±4.5px 窄带（宽白 + 红）计算完整航线起止跨度，仅屏蔽最底端按钮文字行 (y >= 0.945S) 保留南部起跳白圆点与西南端点
+        CV.Core.inRange(hsv, new CV.Scalar(0, 0, 165), new CV.Scalar(180, 60, 255), lineWhite);
+        var endMaskY = Math.floor(S * 0.945);
+        var endMaskRect = new CV.Rect(0, endMaskY, S, S - endMaskY);
+        var lwBotSub = lineWhite.submat(endMaskRect);
+        lwBotSub.setTo(new CV.Scalar(0));
+        lwBotSub.release();
+        var rrBotSub = redRaw.submat(endMaskRect);
+        rrBotSub.setTo(new CV.Scalar(0));
+        rrBotSub.release();
+        CV.Core.bitwise_or(redRaw, lineWhite, allRwMask);
+
+        var allPts = extractMaskPoints(allRwMask);
+        var projs = [];
+        var pMin = 1e9, pMax = -1e9;
+        for (var ai = 0; ai < allPts.count; ai++) {
+            var ax = allPts.xs[ai];
+            var ay = allPts.ys[ai];
+            if (Math.abs(ax * fnx + ay * fny - fRho) <= 4.5) {
+                var pr = (ax - meanX) * ux + (ay - meanY) * uy;
+                projs.push(pr);
+                if (pr < pMin) pMin = pr;
+                if (pr > pMax) pMax = pr;
+            }
+        }
+        if (projs.length < 15 || pMax - pMin < 10) return null;
+
+        var nBins = 80;
+        var hist = new Array(nBins);
+        for (var bi = 0; bi < nBins; bi++) hist[bi] = 0;
+        var span = pMax - pMin;
+        for (var pi = 0; pi < projs.length; pi++) {
+            var bin = Math.min(nBins - 1, Math.floor(((projs[pi] - pMin) / span) * nBins));
+            hist[bin]++;
+        }
+
+        var bestRunS = 0, bestRunE = nBins - 1, bestLen = -1;
+        var runS = -1, gap = 0;
+        for (var b2 = 0; b2 < nBins; b2++) {
+            if (hist[b2] >= 4) {
+                if (runS === -1) runS = b2;
+                gap = 0;
+                if (b2 - runS > bestLen) {
+                    bestLen = b2 - runS;
+                    bestRunS = runS;
+                    bestRunE = b2;
+                }
+            } else {
+                gap++;
+                if (gap > 4) runS = -1;
+            }
+        }
+        var s0 = pMin + (bestRunS / nBins) * span;
+        var s1 = pMin + ((bestRunE + 1) / nBins) * span;
+        var pa = [meanX + ux * s0, meanY + uy * s0];
+        var pb = [meanX + ux * s1, meanY + uy * s1];
+
+        // 单帧确定航向：比较飞机两侧红色像素数，红多侧为未飞终点 (白箭头)，另一侧为最早跳伞起点 (白圆点)
+        var pStart = pa;
+        var pEnd = pb;
+        if (planePt && redPts.count >= 20) {
+            var planeS = (planePt[0] - meanX) * ux + (planePt[1] - meanY) * uy;
+            var redAheadB = 0;
+            var redAheadA = 0;
+            for (var rk = 0; rk < redPts.count; rk++) {
+                var rx = redPts.xs[rk];
+                var ry = redPts.ys[rk];
+                if (Math.abs(rx * fnx + ry * fny - fRho) <= 6.0) {
+                    var rp = (rx - meanX) * ux + (ry - meanY) * uy;
+                    if (rp > planeS + 4) redAheadB++;
+                    else if (rp < planeS - 4) redAheadA++;
+                }
+            }
+            if (redAheadA > redAheadB) {
+                pStart = pb;
+                pEnd = pa;
+            }
+        }
+
+        var L = hypot2(pEnd[0] - pStart[0], pEnd[1] - pStart[1]);
+        var dux = (pEnd[0] - pStart[0]) / Math.max(1e-6, L);
+        var duy = (pEnd[1] - pStart[1]) / Math.max(1e-6, L);
+        var headingDeg = wrap360(Math.atan2(dux, -duy) * 180.0 / Math.PI);
+        var sNow = planePt ? ((planePt[0] - pStart[0]) * dux + (planePt[1] - pStart[1]) * duy) : 0.0;
+
+        return {
+            pStart: pStart,
+            pEnd: pEnd,
+            uVec: [dux, duy],
+            L: L,
+            headingDeg: headingDeg,
+            planePt: planePt,
+            sNow: sNow,
+            edgeA: edgeA,
+            edgeB: edgeB,
+            redPx: redCount
+        };
+    } finally {
+        releaseMats([linesMat, allRwMask, lineWhite, rwMask, whiteMask, redRaw, redMask, red2, red1, hsv]);
+    }
+}
+
+var OPEN_SEA_RAY_COUNT = 72;
+var OPEN_SEA_RAY_DX = [];
+var OPEN_SEA_RAY_DY = [];
+(function initOpenSeaRayTable() {
+    for (var i = 0; i < OPEN_SEA_RAY_COUNT; i++) {
+        var rad = (i * 5.0) * Math.PI / 180.0;
+        OPEN_SEA_RAY_DX.push(Math.sin(rad));
+        OPEN_SEA_RAY_DY.push(-Math.cos(rad));
+    }
+})();
+
+function findBestOpenSeaRay(waterBytes, S, x0, y0) {
+    // 72 方向穿透开阔外海射线（deg=0,5..355，步长 1.5px）：
+    // 仅认可终点到达有效边界且末端连续纯深海 openSeaSpan >= 10px 的直通外海射线；
+    // 叠加 ±5° 扇区安全校验防止擦碰半岛悬崖（如 Z城），彻底淘汰会被滑翔飞越的狭小内湾（如 G港海湾）。
+    var step = 1.5;
+    var valid = new Array(OPEN_SEA_RAY_COUNT);
+    var clearD = new Array(OPEN_SEA_RAY_COUNT);
+    var spanD = new Array(OPEN_SEA_RAY_COUNT);
+    var endD = new Array(OPEN_SEA_RAY_COUNT);
+    var anyValid = false;
+
+    for (var i = 0; i < OPEN_SEA_RAY_COUNT; i++) {
+        valid[i] = false;
+        clearD[i] = 1e9;
+        spanD[i] = 0.0;
+        endD[i] = 0.0;
+
+        var dx = OPEN_SEA_RAY_DX[i];
+        var dy = OPEN_SEA_RAY_DY[i];
+        var d = 0.0;
+        var dEnd = 0.0;
+        var dLastLand = -1.0;
+        var lastWater = false;
+
+        for (var st = 0; st < 400; st++) {
+            var ix = Math.round(x0 + dx * d);
+            var iy = Math.round(y0 + dy * d);
+            if (ix < 0 || ix >= S || iy < 0 || iy >= S) break;
+            var isWater = (waterBytes[iy * S + ix] !== 0);
+            dEnd = d;
+            lastWater = isWater;
+            if (!isWater) dLastLand = d;
+            d += step;
+        }
+
+        if (lastWater) {
+            var clr = (dLastLand < 0.0) ? 0.0 : dLastLand;
+            var sp = dEnd - clr;
+            if (sp >= 10.0) {
+                valid[i] = true;
+                clearD[i] = clr;
+                spanD[i] = sp;
+                endD[i] = dEnd;
+                anyValid = true;
+            }
+        }
+    }
+
+    if (!anyValid) return null;
+
+    // 二次校验：优先要求 ±5° 邻近射线均直通外海，防止转向 ±5° 误差刮擦半岛角
+    var coneValid = new Array(OPEN_SEA_RAY_COUNT);
+    var coneClear = new Array(OPEN_SEA_RAY_COUNT);
+    var anyCone = false;
+    for (var j = 0; j < OPEN_SEA_RAY_COUNT; j++) {
+        var jm1 = (j + OPEN_SEA_RAY_COUNT - 1) % OPEN_SEA_RAY_COUNT;
+        var jp1 = (j + 1) % OPEN_SEA_RAY_COUNT;
+        if (valid[jm1] && valid[j] && valid[jp1]) {
+            coneValid[j] = true;
+            coneClear[j] = Math.max(clearD[jm1], clearD[j], clearD[jp1]);
+            anyCone = true;
+        } else {
+            coneValid[j] = false;
+            coneClear[j] = 1e9;
+        }
+    }
+
+    var useValid = anyCone ? coneValid : valid;
+    var useClear = anyCone ? coneClear : clearD;
+
+    // 严格求全局最小 dLastLand（避免顺序比较引发链式漂移）
+    var minClr = 1e9;
+    for (var k = 0; k < OPEN_SEA_RAY_COUNT; k++) {
+        if (useValid[k] && useClear[k] < minClr) {
+            minClr = useClear[k];
+        }
+    }
+
+    // 在距全局最小 <= 2px 的并列候选里，优先 ±10° 走廊更宽阔且 openSeaSpan 更大的方向
+    var bestI = -1;
+    var bestWideOk = -1;
+    var bestWideBucket = -1e9;
+    var bestCapSpan = -1.0;
+    var bestNegClear = -1e9;
+    var bestRawSpan = -1.0;
+
+    for (var m = 0; m < OPEN_SEA_RAY_COUNT; m++) {
+        if (!useValid[m] || useClear[m] > minClr + 2.0) continue;
+        var mm2 = (m + OPEN_SEA_RAY_COUNT - 2) % OPEN_SEA_RAY_COUNT;
+        var mp2 = (m + 2) % OPEN_SEA_RAY_COUNT;
+        var wideOk = (valid[mm2] && valid[mp2]) ? 1 : 0;
+        var wideClr = wideOk ? Math.max(useClear[m], clearD[mm2], clearD[mp2]) : 1e9;
+        var wideBucket = -Math.round(Math.min(wideClr, minClr + 12.0) / 3.0);
+        var capSpan = Math.min(spanD[m], 45.0);
+        var negClear = -clearD[m];
+        var rawSpan = spanD[m];
+
+        var better = false;
+        if (bestI === -1) {
+            better = true;
+        } else if (wideOk !== bestWideOk) {
+            better = (wideOk > bestWideOk);
+        } else if (wideBucket !== bestWideBucket) {
+            better = (wideBucket > bestWideBucket);
+        } else if (Math.abs(capSpan - bestCapSpan) > 1e-6) {
+            better = (capSpan > bestCapSpan);
+        } else if (Math.abs(negClear - bestNegClear) > 1e-6) {
+            better = (negClear > bestNegClear);
+        } else if (rawSpan > bestRawSpan) {
+            better = true;
+        }
+
+        if (better) {
+            bestI = m;
+            bestWideOk = wideOk;
+            bestWideBucket = wideBucket;
+            bestCapSpan = capSpan;
+            bestNegClear = negClear;
+            bestRawSpan = rawSpan;
+        }
+    }
+
+    if (bestI === -1) return null;
+    var bClr = clearD[bestI];
+    var bSpan = spanD[bestI];
+    var bEnd = endD[bestI];
+    var bDeg = bestI * 5.0;
+    var dPt = Math.min(bEnd, bClr + Math.min(bSpan * 0.5, 12.0));
+    var wx = clamp(Math.round(x0 + OPEN_SEA_RAY_DX[bestI] * dPt), 0, S - 1);
+    var wy = clamp(Math.round(y0 + OPEN_SEA_RAY_DY[bestI] * dPt), 0, S - 1);
+    return {
+        thetaDeg: bDeg,
+        dLastLand: bClr,
+        coneClear: useClear[bestI],
+        openSeaSpan: bSpan,
+        dEnd: bEnd,
+        waterPt: [wx, wy]
+    };
+}
+
+var MAP_PROFILES = {
+    ERANGEL: { name: 'ERANGEL', vPlane: 4.5, driftPx: 14.0, maxGlidePx: 60.0, vertAirTime: 24.0, glideBaseTime: 32.0 },
+    NUSA:    { name: 'NUSA',    vPlane: 10.5, driftPx: 30.0, maxGlidePx: 140.0, vertAirTime: 17.0, glideBaseTime: 24.0 },
+    LIVIK:   { name: 'LIVIK',   vPlane: 8.5, driftPx: 24.0, maxGlidePx: 100.0, vertAirTime: 20.0, glideBaseTime: 28.0 },
+    SANHOK:  { name: 'SANHOK',  vPlane: 6.5, driftPx: 18.0, maxGlidePx: 80.0, vertAirTime: 22.0, glideBaseTime: 30.0 },
+    KARAKIN: { name: 'KARAKIN', vPlane: 8.5, driftPx: 24.0, maxGlidePx: 100.0, vertAirTime: 20.0, glideBaseTime: 28.0 },
+    VIKENDI: { name: 'VIKENDI', vPlane: 5.5, driftPx: 16.0, maxGlidePx: 70.0, vertAirTime: 23.0, glideBaseTime: 31.0 }
+};
+
+function detectMapProfile(img, mapRoi) {
+    var def = MAP_PROFILES.ERANGEL;
+    if (!img || !mapRoi) return def;
+    var innerRoi = clampRegion([
+        Math.round(mapRoi[0] + mapRoi[2] * 0.05),
+        Math.round(mapRoi[1] + mapRoi[3] * 0.05),
+        Math.round(mapRoi[2] * 0.90),
+        Math.round(mapRoi[3] * 0.82)
+    ], img.width, img.height);
+    var res = detectText(img, { region: innerRoi, maxSideLen: 960 });
+    var allText = '';
+    for (var i = 0; i < res.length; i++) {
+        if (res[i] && res[i].label) allText += ' ' + res[i].label;
+    }
+
+    var prof = def;
+    // 优先匹配海岛，防止冰雪主题海岛的“滑雪场”误判为雪地
+    if (/军事基地|核电站|战地医院|天文台|G港|P城|R城|Y城|Z城|S城|M城|N港|G镇|渔村|矿场|洋房|研究所|废墟|靶场|船坞|监狱|防空洞|农场/.test(allText)) {
+        prof = MAP_PROFILES.ERANGEL;
+    } else if (/火焰村|海角镇|蓝海湾|芭蕉路|粉红沙滩|科学馆|爱心岛|溶洞/.test(allText) || (/船厂/.test(allText) && /新城/.test(allText))) {
+        prof = MAP_PROFILES.NUSA;
+    } else if (/冰港|石心城|布鲁姆斯特|物流中心|东港|温泉|伐木场|格罗努斯|米德斯坦|瀑布|螃蟹村/.test(allText)) {
+        prof = MAP_PROFILES.LIVIK;
+    } else if (/天堂度假村|训练基地|派南|祭坛|采石场|一号营地|二号营地|三号营地|椰树林|塔姆帮/.test(allText)) {
+        prof = MAP_PROFILES.SANHOK;
+    } else if (/旧矿区|绿洲|黑岩镇|风车山/.test(allText)) {
+        prof = MAP_PROFILES.KARAKIN;
+    } else if (/恐龙乐园|航天基地|城堡|水泥厂|双桥镇|凛冬城/.test(allText)) {
+        prof = MAP_PROFILES.VIKENDI;
+    }
+    log('[MAP] profile=' + prof.name + ' vPlane=' + prof.vPlane + ' driftPx=' + prof.driftPx + ' maxGlidePx=' + prof.maxGlidePx);
+    return prof;
+}
+
+function calcGlideAirTime(dGlide, profile) {
+    var maxGlide = (profile && profile.maxGlidePx > 0) ? profile.maxGlidePx : 60.0;
+    var base = (profile && profile.glideBaseTime > 0) ? profile.glideBaseTime : 32.0;
+    if (dGlide <= maxGlide) {
+        return base + 0.25 * Math.max(0.0, dGlide - 10.0);
+    }
+    return base + 0.25 * Math.max(0.0, maxGlide - 10.0) + 4.0 * (dGlide - maxGlide);
+}
+
+function planMinTimeWaterJump(deepWaterMask, flInfo, mapProfile) {
+    var S = deepWaterMask.rows();
+    var nonWater = new CV.Mat();
+    var distMap = new CV.Mat();
+    var profile = (mapProfile && typeof mapProfile === 'object')
+        ? mapProfile
+        : {
+            name: 'CUSTOM',
+            vPlane: Math.max(2.5, (typeof mapProfile === 'number' && mapProfile > 0) ? mapProfile : 4.5),
+            driftPx: 14.0,
+            maxGlidePx: 60.0,
+            vertAirTime: 24.0,
+            glideBaseTime: 32.0
+        };
+
+    try {
+        CV.Core.bitwise_not(deepWaterMask, nonWater);
+        CV.Imgproc.distanceTransform(nonWater, distMap, CV.Imgproc.DIST_L2, 5);
+
+        var nPix = S * S;
+        var distFloats = allocJavaArray(java.lang.Float.TYPE, nPix);
+        var waterBytes = allocJavaArray(java.lang.Byte.TYPE, nPix);
+        distMap.get(0, 0, distFloats);
+        deepWaterMask.get(0, 0, waterBytes);
+
+        var pStart = flInfo.pStart;
+        var dux = flInfo.uVec[0];
+        var duy = flInfo.uVec[1];
+        var L = flInfo.L;
+        var sNow = Math.max(0.0, flInfo.sNow || 0.0);
+        var vPlane = Math.max(2.5, profile.vPlane || 4.5);
+
+        // 「离开」首次出现即精确位于白圆起点 s=0，直接从 sNow 开始评估
+        var sBegin = sNow;
+        var sEnd = L * 0.96;
+        if (sBegin >= sEnd) {
+            sBegin = Math.max(0.0, sEnd - 4.0);
+        }
+
+        var DRIFT_PX = profile.driftPx || 14.0;
+        var vertAirTime = profile.vertAirTime || 24.0;
+        var best = null;
+        for (var s = sBegin; s <= sEnd; s += 3.0) {
+            var px = clamp(Math.round(pStart[0] + s * dux), 0, S - 1);
+            var py = clamp(Math.round(pStart[1] + s * duy), 0, S - 1);
+            var D = distFloats[py * S + px];
+
+            var sEff = Math.min(L, s + DRIFT_PX);
+            var ex = clamp(Math.round(pStart[0] + sEff * dux), 0, S - 1);
+            var ey = clamp(Math.round(pStart[1] + sEff * duy), 0, S - 1);
+            var dEff = distFloats[ey * S + ex];
+
+            var sEffExtra = Math.min(L, s + DRIFT_PX * 1.35);
+            var ex2 = clamp(Math.round(pStart[0] + sEffExtra * dux), 0, S - 1);
+            var ey2 = clamp(Math.round(pStart[1] + sEffExtra * duy), 0, S - 1);
+            var dEffExtra = distFloats[ey2 * S + ex2];
+
+            var tWait = Math.max(0.0, (s - sNow) / vPlane);
+            var isVert = (D === 0 && dEff === 0 && dEffExtra === 0);
+
+            // 精确分支限界剪枝：任一外海射线越岸距离 dLastLand 必 >= max(0, dEff - 2.0)
+            if (best) {
+                var lbAir = isVert ? vertAirTime : calcGlideAirTime(Math.max(D, Math.max(0.0, dEff - 2.0)), profile);
+                if (tWait + lbAir >= best.tTotal) continue;
+            }
+
+            // 以 72 方向直通开阔外海射线的 dLastLand 替代会被狭小内湾欺骗的最近单点距离
+            var effRay = findBestOpenSeaRay(waterBytes, S, ex, ey);
+            var effClearDist = effRay ? effRay.dLastLand : dEff;
+            var openSeaSpan = effRay ? effRay.openSeaSpan : 0.0;
+
+            // 仅当起跳点、前漂控伞点与安全前瞻点均稳在深海内才垂直俯冲；其余一律全程抬头滑翔飞向开阔外海
+            var mode, tAir;
+            if (isVert) {
+                mode = 'A_VERTICAL_DIVE';
+                tAir = vertAirTime;
+            } else {
+                mode = 'C_FULL_GLIDE';
+                var dGlide = Math.max(D, effClearDist);
+                tAir = calcGlideAirTime(dGlide, profile);
+            }
+
+            var tTotal = tWait + tAir;
+            if (!best || tTotal < best.tTotal) {
+                best = {
+                    sNow: sNow,
+                    sStar: s,
+                    sEff: sEff,
+                    jumpPt: [px, py],
+                    effPt: [ex, ey],
+                    distPx: D,
+                    effDistPx: dEff,
+                    clearDistPx: effClearDist,
+                    openSeaSpan: openSeaSpan,
+                    effRay: effRay,
+                    uEquivS: D / vPlane,
+                    tWait: tWait,
+                    tAir: tAir,
+                    tTotal: tTotal,
+                    mode: mode
+                };
+            }
+        }
+
+        // 优先使用开阔外海射线方向；仅极端情况下无有效外海射线时回退到最近深海像素
+        var thetaTarget;
+        if (best.effRay) {
+            best.waterPt = best.effRay.waterPt;
+            thetaTarget = best.effRay.thetaDeg;
+        } else {
+            var refPt = (best.effDistPx > 0) ? best.effPt : best.jumpPt;
+            var jx = refPt[0];
+            var jy = refPt[1];
+            var bestD2 = 1e18;
+            var qx = jx;
+            var qy = jy;
+            if (best.distPx > 0 || best.effDistPx > 0) {
+                for (var wy = 0; wy < S; wy++) {
+                    var rowOff = wy * S;
+                    var dy = wy - jy;
+                    var dy2 = dy * dy;
+                    for (var wx = 0; wx < S; wx++) {
+                        if (waterBytes[rowOff + wx] !== 0) {
+                            var dx = wx - jx;
+                            var d2 = dx * dx + dy2;
+                            if (d2 < bestD2) {
+                                bestD2 = d2;
+                                qx = wx;
+                                qy = wy;
+                            }
+                        }
+                    }
+                }
+            }
+            best.waterPt = [qx, qy];
+            thetaTarget = (qx === jx && qy === jy)
+                ? flInfo.headingDeg
+                : wrap360(Math.atan2(qx - jx, -(qy - jy)) * 180.0 / Math.PI);
+        }
+
+        delete best.effRay;
+        best.targetHeadingDeg = thetaTarget;
+        best.planeHeadingDeg = flInfo.headingDeg;
+        best.relTurnDeg = wrap180(thetaTarget - flInfo.headingDeg);
+        best.vPlane = vPlane;
+        return best;
+    } finally {
+        releaseMats([distMap, nonWater]);
+    }
+}
+
+// ============================================================================
+// 9. 短周期满速前飞冲刺线程（0.3s 推满、随时可中断，取代 60s 慢滑）
+// ============================================================================
+function stopSprintThread() {
+    RUNTIME.sprintActive = false;
+    if (RUNTIME.sprintThread) {
+        try {
+            RUNTIME.sprintThread.interrupt();
+        } catch (e) {
+            // ignore
+        }
+        RUNTIME.sprintThread = null;
+    }
+}
+
+function startSprintThread() {
+    stopSprintThread();
+    RUNTIME.sprintActive = true;
+    var jc = getJoystickCoords();
+    var jx = jc.joyX;
+    var jy = jc.joyY;
+    var topY = Math.round(Math.max(SCREEN.H * 0.14, jc.sprintY - SCREEN.H * 0.12));
+    var midY = Math.round(Math.min(jy - SCREEN.H * 0.34, topY + SCREEN.H * 0.22));
+
+    RUNTIME.sprintThread = threads.start(function () {
+        while (RUNTIME.sprintActive && !RUNTIME.exiting) {
+            try {
+                // 垂直折返高位多点路径：前 ~0.3s 冲过满速阈值，剩余 90% 时长全程保持 100% 正前满速且零侧偏
+                var rx = clamp(Math.round(jx + randRange(-5, 5)), 10, SCREEN.W - 10);
+                var ry = clamp(Math.round(jy + randRange(-5, 5)), 10, SCREEN.H - 10);
+                gesture(
+                    CONFIG.SPRINT_CYCLE_MS,
+                    [rx, ry],
+                    [rx, topY], [rx, midY],
+                    [rx, topY], [rx, midY],
+                    [rx, topY], [rx, midY],
+                    [rx, topY], [rx, midY],
+                    [rx, topY], [rx, midY],
+                    [rx, topY]
+                );
+            } catch (e) {
+                if (!RUNTIME.sprintActive || RUNTIME.exiting) break;
+                sleep(150);
+            }
+        }
+    });
+}
+
+// ============================================================================
+// 10. 结算总积分与段位提取（支持空格与双行拆分格式）
+// ============================================================================
+function extractMatchScore(results) {
+    if (!results || !results.length) return null;
+
+    // 情况 1：单行 "总积分 -25" / "总积分-16排名分-15" / "总积分 +77"
+    for (var i = 0; i < results.length; i++) {
+        var lbl = results[i].label;
+        var m = lbl.match(/总积分\s*[:：]?\s*([+\-—一－])\s*(\d+)/);
+        if (m) {
+            var sign = (m[1] === '+') ? 1 : -1;
+            return sign * parseInt(m[2], 10);
+        }
+    }
+
+    // 情况 2：跨行 "总积分" 下一行或右侧紧邻 "-25" / "+4"
+    var anchor = findMatch(results, '总积分');
+    if (anchor && anchor.bounds) {
+        var ab = anchor.bounds;
+        var ax = (ab.left + ab.right) * 0.5;
+        var ay = (ab.top + ab.bottom) * 0.5;
+        var bestVal = null;
+        var bestDist = 1e9;
+        for (var j = 0; j < results.length; j++) {
+            if (results[j] === anchor || !results[j].bounds) continue;
+            var m2 = results[j].label.match(/^([+\-—一－])\s*(\d{1,3})$/);
+            if (!m2) continue;
+            var rb = results[j].bounds;
+            var rx = (rb.left + rb.right) * 0.5;
+            var ry = (rb.top + rb.bottom) * 0.5;
+            var dx = Math.abs(rx - ax);
+            var dy = ry - ay;
+            if (dx < SCREEN.W * 0.14 && dy >= -SCREEN.H * 0.04 && dy < SCREEN.H * 0.14) {
+                var d = dx + Math.abs(dy);
+                if (d < bestDist) {
+                    bestDist = d;
+                    bestVal = ((m2[1] === '+') ? 1 : -1) * parseInt(m2[2], 10);
+                }
+            }
+        }
+        if (bestVal !== null) return bestVal;
+    }
+    return null;
+}
+
+function extractRankLevel(results) {
+    if (!results || !results.length) return null;
+    var re = /(热血青铜|不屈白银|英勇黄金|坚韧铂金|不朽星钻|荣耀皇冠|超级王牌|无敌战神)\s*([IVXⅠⅡⅢⅣⅤ1-5]*)/;
+    for (var i = 0; i < results.length; i++) {
+        var m = results[i].label.match(re);
+        if (m) {
+            var tierShort = m[1].substring(2); // 如 "星钻" / "王牌"
+            return tierShort + (m[2] || '');
+        }
+    }
+    return null;
+}
+
+// ============================================================================
+// 11. 辅助按钮查找：离开按钮（开图可见直跳 + 缓存 + 双侧宽搜）
+// ============================================================================
+function findLeaveButton(img, preferLeftOnly) {
+    if (!img) return null;
+
+    // 1. 优先查缓存窄 ROI（若 preferLeftOnly 且缓存位于右侧被地图遮挡则跳过）
+    if (CALIB.leaveBtn && (!preferLeftOnly || CALIB.leaveBtn.nx < 0.42)) {
+        var cRoi = normRegion(
+            clamp(CALIB.leaveBtn.nx - 0.10, 0, 0.85),
+            clamp(CALIB.leaveBtn.ny - 0.12, 0, 0.80),
+            0.20,
+            0.24
+        );
+        var cRes = detectText(img, { region: cRoi, tier: 'fast' });
+        var cHit = findMatch(cRes, '离开');
+        if (cHit) return cHit;
+    }
+
+    // 2. 左侧可见区（开大地图时依然全程可见）
+    var lRes = detectText(img, { region: normRegion(0.0, 0.38, 0.38, 0.56), tier: 'fast' });
+    var lHit = findMatch(lRes, '离开');
+    if (lHit && lHit.bounds) {
+        CALIB.leaveBtn = {
+            nx: ((lHit.bounds.left + lHit.bounds.right) * 0.5) / SCREEN.W,
+            ny: ((lHit.bounds.top + lHit.bounds.bottom) * 0.5) / SCREEN.H
+        };
+        saveCalib();
+        return lHit;
+    }
+
+    if (preferLeftOnly) return null;
+
+    // 3. 右侧区（兼容默认右侧跳伞按钮布局）
+    var rRes = detectText(img, { region: normRegion(0.55, 0.38, 0.45, 0.56), tier: 'fast' });
+    var rHit = findMatch(rRes, '离开');
+    if (rHit && rHit.bounds) {
+        CALIB.leaveBtn = {
+            nx: ((rHit.bounds.left + rHit.bounds.right) * 0.5) / SCREEN.W,
+            ny: ((rHit.bounds.top + rHit.bounds.bottom) * 0.5) / SCREEN.H
+        };
+        saveCalib();
+        return rHit;
+    }
+
+    return null;
+}
+
+function isLobbyScreen(topLeftResults) {
+    // 极简高确定性大厅锚点：左上出现「开始游戏」且无「匹配中」，不依赖易轮播副标题词
+    return !!findMatch(topLeftResults, '开始游戏') && !findMatch(topLeftResults, '匹配中');
+}
+
+// ============================================================================
+// 12. 统一容错状态机各状态处理器（遵循少而精准核心锚点原则）
+// ============================================================================
+function handleDetect() {
+    var t0 = nowMs();
+    var img = safeCapture();
+    if (!img) {
+        sleep(500);
+        return STATE.DETECT;
+    }
+
+    try {
+        var tlRoi = normRegion(0.0, 0.0, 0.34, 0.36);
+        var botRoi = normRegion(0.35, 0.85, 0.65, 0.15);
+        var actRoi = normRegion(0.65, 0.50, 0.35, 0.45);
+
+        // 先查底部结算按钮（防止回大厅徽章/弹窗覆盖时误判）
+        var botRes = detectText(img, { region: botRoi, tier: 'fast' });
+        if (findMatch(botRes, '继续|返回大厅|退出观战|确定|暂不需要')) {
+            log('[STATE] DETECT -> SETTLEMENT (' + (nowMs() - t0) + 'ms)');
+            return STATE.SETTLEMENT;
+        }
+
+        var tlRes = detectText(img, { region: tlRoi, tier: 'fast' });
+        if (findMatch(tlRes, '匹配中')) {
+            log('[STATE] DETECT -> MATCHING (' + (nowMs() - t0) + 'ms)');
+            return STATE.MATCHING;
+        }
+        if (isLobbyScreen(tlRes)) {
+            log('[STATE] DETECT -> LOBBY (' + (nowMs() - t0) + 'ms)');
+            tip('已识别大厅');
+            if (!RUNTIME.startupGraceDone) {
+                RUNTIME.startupGraceDone = true;
+                sleep(CONFIG.INIT_STARTUP_GRACE_MS);
+            }
+            return STATE.LOBBY;
+        }
+        var actRes = detectText(img, { region: actRoi, maxSideLen: 480 });
+        if (findMatch(actRes, '下潜|上浮')) {
+            log('[STATE] DETECT -> DIVING (' + (nowMs() - t0) + 'ms)');
+            return STATE.DIVING;
+        }
+
+        if (findMatch(tlRes, '舱内')) {
+            log('[STATE] DETECT -> ON_PLANE (' + (nowMs() - t0) + 'ms)');
+            return STATE.ON_PLANE;
+        }
+        if (findMatch(tlRes, '剩余')) {
+            var midCabinRes = detectText(img, { region: normRegion(0.15, 0.30, 0.40, 0.25), tier: 'fast' });
+            if (findMatch(midCabinRes, '舱内') || findLeaveButton(img, false)) {
+                log('[STATE] DETECT -> ON_PLANE (' + (nowMs() - t0) + 'ms)');
+                return STATE.ON_PLANE;
+            }
+            if (hasPositiveAirborneHud(img)) {
+                log('[STATE] DETECT -> FLYING (' + (nowMs() - t0) + 'ms)');
+                return STATE.FLYING;
+            }
+            log('[STATE] DETECT: on ground (剩余 without 舱内/离开/airborne), waiting...');
+            tip('已在陆地存活，等待结算');
+            sleep(2000);
+            return STATE.DETECT;
+        }
+        if (findMatch(tlRes, '人数')) {
+            log('[STATE] DETECT -> SPAWN_ISLAND (' + (nowMs() - t0) + 'ms)');
+            return STATE.SPAWN_ISLAND;
+        }
+
+        // 居中弹窗兜底（收窄至居中区域，防误触左下悬浮窗/聊天框）
+        var popRes = detectText(img, { region: normRegion(0.22, 0.28, 0.56, 0.52), maxSideLen: 640 });
+        var popupBtn = findMatch(popRes, '暂不需要|返回大厅|退出观战|继续|确定');
+        if (popupBtn) {
+            tip('处理弹窗: ' + popupBtn.label);
+            clickMatch(popupBtn, { maxOffset: 6, clickTime: 70 });
+            sleep(400);
+            return STATE.SETTLEMENT;
+        }
+
+        tip('等待识别界面...');
+        sleep(900);
+        return STATE.DETECT;
+    } finally {
+        safeRecycle(img);
+    }
+}
+
+function handleLobby() {
+    RUNTIME.activePlan = null;
+    RUNTIME.scoreRecordedForMatch = false;
+    RUNTIME.matchTimer = newMatchTimer();
+    markPhase('MATCHING');
+    tip('准备开始游戏');
+
+    var img = safeCapture();
+    if (!img) {
+        sleep(400);
+        return STATE.DETECT;
+    }
+
+    try {
+        var tlRoi = normRegion(0.0, 0.0, 0.34, 0.36);
+        var tlRes = detectText(img, { region: tlRoi, maxSideLen: 640 });
+        var startBtn = findMatch(tlRes, '开始游戏');
+        if (startBtn) {
+            clickMatch(startBtn, { maxOffset: 8, clickTime: 70 });
+            // 等待 1.2s 让界面稳定切到「匹配中」，防立即误触发重触取消匹配
+            sleep(1200);
+            return STATE.MATCHING;
+        }
+        if (findMatch(tlRes, '匹配中')) {
+            return STATE.MATCHING;
+        }
+        return STATE.DETECT;
+    } finally {
+        safeRecycle(img);
+    }
+}
+
+function handleMatching() {
+    markPhase('MATCHING');
+    tip('等待匹配');
+    var matchStartAt = nowMs();
+    var tlRoi = normRegion(0.0, 0.0, 0.34, 0.36);
+    var missedFrames = 0;
+
+    while (!RUNTIME.exiting) {
+        var img = safeCapture();
+        if (!img) {
+            sleep(400);
+            continue;
+        }
+
+        var nextState = null;
+        try {
+            var tlRes = detectText(img, { region: tlRoi, tier: 'fast' });
+            if (findMatch(tlRes, '剩余|舱内')) {
+                nextState = STATE.ON_PLANE;
+            } else if (findMatch(tlRes, '人数')) {
+                nextState = STATE.SPAWN_ISLAND;
+            } else {
+                var startBtn = findMatch(tlRes, '开始游戏');
+                var matchingBtn = findMatch(tlRes, '匹配中');
+
+                if (startBtn && !matchingBtn) {
+                    tip('重触开始游戏');
+                    clickMatch(startBtn, { maxOffset: 8, clickTime: 70 });
+                    matchStartAt = nowMs(); // 重置计时器
+                    missedFrames = 0;
+                    sleep(1200);
+                } else if (matchingBtn) {
+                    missedFrames = 0;
+                    if (nowMs() - matchStartAt > CONFIG.REMATCH_TIMEOUT_MS) {
+                        tip('匹配超时重排');
+                        clickMatch(matchingBtn, { maxOffset: 6, clickTime: 70 });
+                        sleep(500);
+                        var img2 = safeCapture();
+                        if (img2) {
+                            try {
+                                var r2 = detectText(img2, { region: tlRoi, tier: 'fast' });
+                                var s2 = findMatch(r2, '开始游戏');
+                                if (s2) clickMatch(s2, { maxOffset: 8, clickTime: 70 });
+                            } finally {
+                                safeRecycle(img2);
+                            }
+                        }
+                        matchStartAt = nowMs(); // 关键修复：重匹配后重置计时器！
+                        sleep(400);
+                    }
+                } else {
+                    missedFrames++;
+                    // 加载黑屏或已切场景，连续 8 帧无左上文案则交回 DETECT 判定
+                    if (missedFrames >= 8) {
+                        nextState = STATE.DETECT;
+                    }
+                }
+            }
+        } finally {
+            safeRecycle(img);
+        }
+
+        if (nextState) return nextState;
+        sleep(CONFIG.MATCH_POLL_MS);
+    }
+    return STATE.DETECT;
+}
+
+function handleSpawnIsland() {
+    markPhase('SPAWN_ISLAND');
+    tip('出生岛等待登机');
+    var enterAt = nowMs();
+    var tlRoi = normRegion(0.0, 0.0, 0.34, 0.30);
+    var botRoi = normRegion(0.35, 0.85, 0.65, 0.15);
+
+    // 首次利用出生岛充裕时间完成左摇杆自标定
+    if (!CALIB.joystick) {
+        calibrateJoystickOnSpawn();
+    }
+
+    var emoteAttempts = 0;
+    var lastEmoteTryAt = 0;
+    var emoteDone = !CONFIG.SPAWN_EMOTE_ENABLED;
+
+    while (!RUNTIME.exiting) {
+        if (nowMs() - enterAt > 120000) {
+            log('[WARN] spawn island timeout -> DETECT');
+            return STATE.DETECT;
+        }
+        var img = safeCapture();
+        if (!img) {
+            sleep(500);
+            continue;
+        }
+        var nextState = null;
+        try {
+            var tlRes = detectText(img, { region: tlRoi, tier: 'fast' });
+            if (findMatch(tlRes, '剩余|舱内')) {
+                nextState = STATE.ON_PLANE;
+            } else if (isLobbyScreen(tlRes)) {
+                nextState = STATE.LOBBY;
+            } else {
+                var botRes = detectText(img, { region: botRoi, tier: 'fast' });
+                if (findMatch(botRes, '继续|返回大厅|退出观战')) {
+                    nextState = STATE.SETTLEMENT;
+                }
+            }
+        } finally {
+            safeRecycle(img);
+        }
+
+        if (nextState) return nextState;
+
+        var sinceEnter = nowMs() - enterAt;
+        if (!emoteDone &&
+            emoteAttempts < CONFIG.SPAWN_EMOTE_MAX_ATTEMPTS &&
+            sinceEnter >= CONFIG.SPAWN_EMOTE_INIT_DELAY_MS &&
+            sinceEnter < 40000 &&
+            (lastEmoteTryAt === 0 || nowMs() - lastEmoteTryAt >= CONFIG.SPAWN_EMOTE_RETRY_INTERVAL_MS)) {
+            emoteAttempts++;
+            lastEmoteTryAt = nowMs();
+            var emoteStatus = triggerSpawnEmoteDance();
+            if (emoteStatus === 'ON_PLANE') {
+                return STATE.ON_PLANE;
+            }
+            if (emoteStatus === 'DANCING' || emoteStatus === 'DISABLED') {
+                emoteDone = true;
+            }
+        }
+
+        sleep(CONFIG.SPAWN_POLL_MS);
+    }
+    return STATE.DETECT;
+}
+
+function flipFlightLineDirection(fl) {
+    var tmp = fl.pStart;
+    fl.pStart = fl.pEnd;
+    fl.pEnd = tmp;
+    fl.uVec = [-fl.uVec[0], -fl.uVec[1]];
+    fl.headingDeg = wrap360(fl.headingDeg + 180.0);
+    fl.sNow = fl.planePt
+        ? ((fl.planePt[0] - fl.pStart[0]) * fl.uVec[0] + (fl.planePt[1] - fl.pStart[1]) * fl.uVec[1])
+        : 0.0;
+}
+
+function hasPositiveAirborneHud(img) {
+    if (!img) return false;
+    var airRoi = normRegion(0.26, 0.20, 0.50, 0.62);
+    var airRes = detectText(img, { region: airRoi, tier: 'fast' });
+    if (findMatch(airRes, '海拔|千米|开伞')) return true;
+    var actRoi = normRegion(0.65, 0.50, 0.35, 0.45);
+    var actRes = detectText(img, { region: actRoi, tier: 'fast' });
+    if (findMatch(actRes, '开伞|下潜|上浮')) return true;
+    return false;
+}
+
+function handleOnPlane() {
+    markPhase('MAP_PLAN');
+    tip('上飞机，开图规划航线');
+    RUNTIME.activePlan = null;
+
+    // 1. 开图前先读飞机 HUD 顶部指南针（精确真实航向）并检查是否已出现「离开」
+    var planeCompassDeg = null;
+    var hadLeaveBeforeMap = false;
+    for (var cpTry = 0; cpTry < 2 && planeCompassDeg === null; cpTry++) {
+        var preImg = safeCapture();
+        if (preImg) {
+            try {
+                planeCompassDeg = readCompassHeading(preImg);
+                if (cpTry === 0) {
+                    hadLeaveBeforeMap = !!findLeaveButton(preImg, false);
+                }
+            } finally {
+                safeRecycle(preImg);
+            }
+        }
+        if (planeCompassDeg === null && cpTry === 0) sleep(120);
+    }
+    log('[PLANE] pre-map compass heading=' + (planeCompassDeg !== null ? planeCompassDeg + ' deg' : 'null') +
+        ' hadLeave=' + hadLeaveBeforeMap);
+
+    // 2. 开大地图 -> 单帧算完深海 + 航线 + 最优跳伞点 -> 立即关图（用完即关，绝不在图内久留）
+    var mapMeta = openFullMapAndVerify();
+    var deepWater = null;
+    var fl1 = null;
+    var plan = null;
+    var mapOpened = !!(mapMeta && mapMeta.isFullMap);
+
+    if (mapOpened) {
+        try {
+            var img1 = safeCapture();
+            var map1 = null;
+            var mapProfile = MAP_PROFILES.ERANGEL;
+            if (img1) {
+                try {
+                    mapProfile = detectMapProfile(img1, mapMeta.roi);
+                    map1 = extractMapMat320(img1, mapMeta.roi);
+                    deepWater = segmentDeepWater(map1, 6);
+                    var dwRatio = CV.Core.countNonZero(deepWater) / (CONFIG.MAP_WORK_SIZE * CONFIG.MAP_WORK_SIZE);
+                    if (dwRatio > 0.65) {
+                        log('[WARN] abnormally high deepWater=' + (dwRatio * 100).toFixed(1) + '%');
+                    }
+                    fl1 = detectFlightLineAndPlane(map1, planeCompassDeg);
+                } catch (e) {
+                    log('[WARN] map analysis failed: ' + e);
+                } finally {
+                    releaseMats([map1]);
+                    safeRecycle(img1);
+                }
+            }
+
+            if (deepWater && fl1) {
+                if (planeCompassDeg !== null) {
+                    var hdgDiff = Math.abs(wrap180(fl1.headingDeg - planeCompassDeg));
+                    if (hdgDiff > 90.0) {
+                        var oldHdg = fl1.headingDeg;
+                        flipFlightLineDirection(fl1);
+                        log('[MAP] aligned flight direction by plane compass (' + planeCompassDeg + ' deg): ' +
+                            oldHdg.toFixed(1) + ' -> ' + fl1.headingDeg.toFixed(1));
+                        hdgDiff = Math.abs(wrap180(fl1.headingDeg - planeCompassDeg));
+                    }
+                    if (hdgDiff > 25.0) {
+                        log('[WARN] flight line heading (' + fl1.headingDeg.toFixed(1) +
+                            ') disagrees with compass (' + planeCompassDeg + '), discarding unreliable plan');
+                        fl1 = null;
+                    }
+                }
+            }
+
+            if (deepWater && fl1) {
+                // 关键修复（#54）：开图前尚未见「离开」时，飞机必然在白圆起点之前，强制 sNow=0.0，
+                // 避免无飞机时误匹配陆地黄点导致跳过起点海域及算短等待时间！
+                if (!hadLeaveBeforeMap) {
+                    fl1.sNow = 0.0;
+                    fl1.planePt = null;
+                }
+                try {
+                    plan = planMinTimeWaterJump(deepWater, fl1, mapProfile);
+                    RUNTIME.activePlan = plan;
+                    log('[MAP] plan: mode=' + plan.mode + ' planeHdg=' + fl1.headingDeg.toFixed(1) +
+                        ' sNow=' + (plan.sNow || 0).toFixed(1) + ' sStar=' + plan.sStar.toFixed(1) +
+                        ' dist=' + plan.distPx.toFixed(1) + 'px effDist=' + (plan.effDistPx || 0).toFixed(1) +
+                        'px clearDist=' + (plan.clearDistPx || 0).toFixed(1) + 'px openSeaSpan=' + (plan.openSeaSpan || 0).toFixed(1) +
+                        'px tWait=' + plan.tWait.toFixed(1) + 's' +
+                        ' tTotal=' + plan.tTotal.toFixed(1) + 's targetHdg=' + plan.targetHeadingDeg.toFixed(1) +
+                        ' (rel=' + plan.relTurnDeg.toFixed(1) + ')');
+                } catch (e2) {
+                    log('[WARN] planMinTimeWaterJump failed: ' + e2);
+                }
+            }
+        } finally {
+            releaseMats([deepWater]);
+            deepWater = null;
+            // 用完即关大地图，回到干净飞机 HUD 紧盯「离开」
+            closeFullMapIfOpen(mapMeta ? mapMeta.closePt : null);
+        }
+    } else {
+        log('[WARN] full map failed to open, fallback to immediate jump');
+    }
+
+    // 3. 关图后纯粹紧盯「离开」（彻底删除负向 !inCabin 猜测！只认「点击离开」或正向空中 HUD 铁证）
+    markPhase('PLANE_WAIT');
+    tip(plan ? ('等待离开 -> ' + Math.round(plan.targetHeadingDeg) + '°') : '等待离开');
+    var hardCap = nowMs() + 75000;
+    var firstLeaveAt = 0;
+    // 首次出现「离开」即精确位于白圆起点 s=0：未见离开前开图者严格按 plan.sStar / vPlane 计时 (#54)
+    var vPlane = (plan && plan.vPlane > 0) ? plan.vPlane : 4.5;
+    var waitDist = !hadLeaveBeforeMap ? (plan ? plan.sStar : 0) : (plan ? Math.max(0, plan.sStar - (plan.sNow || 0)) : 0);
+    var waitAfterLeaveMs = (plan && waitDist > 6.0)
+        ? Math.min(62000, Math.round((waitDist / vPlane) * 1000))
+        : 0;
+    var airborneStreak = 0;
+    var pollIdx = 0;
+
+    while (!RUNTIME.exiting && nowMs() < hardCap) {
+        var jImg = safeCapture();
+        if (!jImg) {
+            sleep(200);
+            continue;
+        }
+
+        var done = false;
+        try {
+            var leaveHit = findLeaveButton(jImg, false);
+            if (leaveHit) {
+                airborneStreak = 0;
+                if (firstLeaveAt === 0) {
+                    firstLeaveAt = nowMs();
+                    hardCap = Math.max(hardCap, firstLeaveAt + waitAfterLeaveMs + 12000);
+                    if (waitAfterLeaveMs > 0) {
+                        log('[PLANE] LEAVE appeared at pStart, waiting ' + (waitAfterLeaveMs / 1000.0).toFixed(1) +
+                            's for sStar=' + plan.sStar.toFixed(1));
+                        tip('等机 ' + (waitAfterLeaveMs / 1000.0).toFixed(1) + 's 后跳伞');
+                    }
+                }
+
+                // 到达最优跳伞时刻（起点附近直接秒点，中段则等满 waitAfterLeaveMs 后秒点）
+                if (nowMs() - firstLeaveAt >= waitAfterLeaveMs) {
+                    clickMatch(leaveHit, { maxOffset: 8, clickTime: 70 });
+                    sleep(240);
+                    var confirmImg = safeCapture();
+                    var retried = false;
+                    if (confirmImg) {
+                        try {
+                            var again = findLeaveButton(confirmImg, false);
+                            if (again) {
+                                retried = true;
+                                clickMatch(again, { maxOffset: 6, clickTime: 75 });
+                            }
+                        } finally {
+                            safeRecycle(confirmImg);
+                        }
+                    }
+                    log('[PLANE] clicked LEAVE button (afterLeave=' +
+                        ((nowMs() - firstLeaveAt) / 1000.0).toFixed(1) + 's' + (retried ? ', retried' : '') + ')');
+                    done = true;
+                }
+            } else {
+                // 未见「离开」时：每 2 帧查一次正向空中铁证（海拔|千米|开伞|下潜|上浮），连续 2 次命中才确认已被强制弹射
+                if ((pollIdx % 2) === 1) {
+                    if (hasPositiveAirborneHud(jImg)) {
+                        airborneStreak++;
+                        if (airborneStreak >= 2) {
+                            log('[PLANE] positive airborne HUD confirmed (auto-eject), clearing start-based plan');
+                            RUNTIME.activePlan = null; // 终点强弹不再复用起点朝向 (#49)
+                            done = true;
+                        }
+                    } else {
+                        airborneStreak = 0;
+                    }
+                }
+            }
+        } finally {
+            safeRecycle(jImg);
+        }
+
+        if (done) break;
+        pollIdx++;
+        sleep(250);
+    }
+
+    return STATE.FLYING;
+}
+
+function handleFlying() {
+    markPhase('FLYING');
+    tip('离机等待动画 1.5s');
+    // 实测避坑（#26/#27）：刚离机 ~1.5s 飞行器出场动画不响应视角滑动
+    sleep(CONFIG.EXIT_PLANE_ANIM_WAIT_MS);
+
+    var plan = RUNTIME.activePlan;
+
+    if (plan) {
+        tip('闭环转向 ' + Math.round(plan.targetHeadingDeg) + '°');
+        var tol = (plan.mode === 'A_VERTICAL_DIVE') ? 14 : 8;
+        turnToHeading(plan.targetHeadingDeg, {
+            tol: tol,
+            maxSteps: 4,
+            fallbackPlaneHeading: plan.planeHeadingDeg
+        });
+
+        if (plan.mode === 'A_VERTICAL_DIVE') {
+            // distPx === 0 且前漂 14px 后 effDistPx <= 2px：起跳与控伞点均稳在深海正上方，垂直俯冲速降
+            tip('深海上空垂直俯冲速降');
+            lookDown();
+        } else {
+            // 其余近岸/陆地起跳：全程保持抬头平飞滑翔稳入深海，绝不擦岸砸陆地
+            tip('全程抬头滑翔飞向深海');
+            lookUp();
+        }
+    } else {
+        tip('无航线计划，抬头前飞');
+        lookUp();
+    }
+
+    startSprintThread();
+
+    var flyStartAt = nowMs();
+    var actRoi = normRegion(0.65, 0.50, 0.35, 0.45);
+    var botRoi = normRegion(0.35, 0.85, 0.65, 0.15);
+
+    while (!RUNTIME.exiting) {
+        var img = safeCapture();
+        if (!img) {
+            sleep(500);
+            continue;
+        }
+
+        var nextState = null;
+        try {
+            var actRes = detectText(img, { region: actRoi, tier: 'fast' });
+            var diveHit = findMatch(actRes, '下潜');
+            var floatHit = findMatch(actRes, '上浮');
+
+            if (diveHit || floatHit) {
+                if (diveHit && diveHit.bounds) {
+                    CALIB.diveBtn = {
+                        nx: ((diveHit.bounds.left + diveHit.bounds.right) * 0.5) / SCREEN.W,
+                        ny: ((diveHit.bounds.top + diveHit.bounds.bottom) * 0.5) / SCREEN.H
+                    };
+                    saveCalib();
+                }
+                log('[FLY] water detected (dive=' + (!!diveHit) + ', float=' + (!!floatHit) + ') -> DIVING');
+                nextState = STATE.DIVING;
+            } else {
+                var botRes = detectText(img, { region: botRoi, tier: 'fast' });
+                if (findMatch(botRes, '继续|分享名次|退出观战|返回大厅')) {
+                    log('[FLY] settlement detected -> SETTLEMENT');
+                    nextState = STATE.SETTLEMENT;
+                }
+            }
+        } finally {
+            safeRecycle(img);
+        }
+
+        if (nextState) {
+            stopSprintThread();
+            return nextState;
+        }
+
+        // 兜底：若卡陆地超 4 分钟交回 DETECT
+        if (nowMs() - flyStartAt > 240000) {
+            stopSprintThread();
+            return STATE.DETECT;
+        }
+
+        sleep(CONFIG.FLY_POLL_MS);
+    }
+
+    stopSprintThread();
+    return STATE.DETECT;
+}
+
+function unlockSprintJoystick(jc) {
+    // 真机实测（#38）：单点左摇杆无法取消「冲刺中」锁定，需向下轻滑摇杆可靠解锁
+    var yEnd = Math.min(SCREEN.H - 16, jc.joyY + Math.round(SCREEN.H * 0.09));
+    gesture(180, [jc.joyX, jc.joyY], [jc.joyX, yEnd]);
+    sleep(200);
+}
+
+function performSubmergeOnce() {
+    var jc = getJoystickCoords();
+    var actRoi = normRegion(0.65, 0.50, 0.35, 0.45);
+    var botRoi = normRegion(0.35, 0.85, 0.65, 0.15);
+    var blRoi = normRegion(0.04, 0.35, 0.38, 0.58);
+
+    for (var attempt = 0; attempt < 2; attempt++) {
+        // 1. 立即终止冲刺线程并等待手势释放，随后向下轻滑左摇杆解除 "冲刺中" 自动前游锁定
+        stopSprintThread();
+        sleep(250);
+        unlockSprintJoystick(jc);
+
+        // 2. 定位「下潜」并核查左侧是否仍存在「冲刺中」（若仍在则补一次下滑动解锁）
+        var img = safeCapture();
+        var diveHit = null;
+        var stillSprinting = false;
+        if (img) {
+            try {
+                var blRes = detectText(img, { region: blRoi, tier: 'fast' });
+                stillSprinting = !!findMatch(blRes, '冲刺');
+                var actRes = detectText(img, { region: actRoi, tier: 'fast' });
+                diveHit = findMatch(actRes, '下潜');
+                if (diveHit && diveHit.bounds) {
+                    CALIB.diveBtn = {
+                        nx: ((diveHit.bounds.left + diveHit.bounds.right) * 0.5) / SCREEN.W,
+                        ny: ((diveHit.bounds.top + diveHit.bounds.bottom) * 0.5) / SCREEN.H
+                    };
+                    saveCalib();
+                }
+            } finally {
+                safeRecycle(img);
+            }
+        }
+
+        if (stillSprinting) {
+            log('[DIVE] 冲刺中 still active, unlocking joystick again');
+            unlockSprintJoystick(jc);
+        }
+
+        if (diveHit && diveHit.bounds) {
+            tip(attempt === 0 ? '下潜沉入水下' : '补按下潜确认入水');
+            clickMatch(diveHit, { maxOffset: 6, clickTime: CONFIG.DIVE_HOLD_MS });
+        } else if (CALIB.diveBtn) {
+            tip('按缓存位置下潜');
+            clickNormalized(CALIB.diveBtn.nx, CALIB.diveBtn.ny, { maxOffset: 6, clickTime: CONFIG.DIVE_HOLD_MS });
+        } else {
+            return;
+        }
+        sleep(260);
+
+        // 3. 1 帧校验：单引擎 RapidOCR 精准核查冲刺已解除且沉入水下
+        var vImg = safeCapture();
+        if (!vImg) return;
+        try {
+            var vBot = detectText(vImg, { region: botRoi, maxSideLen: 480 });
+            if (findMatch(vBot, '继续|返回大厅|退出观战|确定')) {
+                return;
+            }
+            var vBl = detectText(vImg, { region: blRoi, maxSideLen: 480 });
+            var sprintStillOn = !!findMatch(vBl, '冲刺');
+            if (sprintStillOn) {
+                log('[DIVE] 冲刺中 still active after dive, unlocking joystick');
+                unlockSprintJoystick(jc);
+            }
+            var vAct = detectText(vImg, { region: actRoi, maxSideLen: 480 });
+            var hasFloat = !!findMatch(vAct, '上浮');
+            if (!sprintStillOn && (hasFloat || !findMatch(vAct, '下潜') || attempt === 0)) {
+                log('[DIVE] submerge verified (attempt=' + (attempt + 1) + ', hasFloat=' + hasFloat + ', sprint=false) -> all touches stopped');
+                return;
+            }
+            log('[DIVE] attempt ' + (attempt + 1) + ' verify incomplete (hasFloat=' + hasFloat + ', sprint=' + sprintStillOn + '), retrying once');
+        } finally {
+            safeRecycle(vImg);
+        }
+    }
+}
+
+function handleDiving() {
+    markPhase('DIVING');
+    performSubmergeOnce();
+
+    // 核心潜水机制（#25/#26/#27）：确认下潜后彻底停止一切移动与点击，静待窒息成盒！
+    tip('水下静止等待成盒');
+    var diveStartAt = nowMs();
+    var recheckDone = false;
+    var botRoi = normRegion(0.35, 0.85, 0.65, 0.15);
+    var actRoi = normRegion(0.65, 0.50, 0.35, 0.45);
+
+    while (!RUNTIME.exiting) {
+        var img = safeCapture();
+        if (!img) {
+            sleep(800);
+            continue;
+        }
+
+        var nextState = null;
+        try {
+            var botRes = detectText(img, { region: botRoi, tier: 'fast' });
+            if (findMatch(botRes, '继续|分享名次|退出观战|返回大厅|确定')) {
+                log('[DIVE] box reached in ' + ((nowMs() - diveStartAt) / 1000.0).toFixed(1) + 's -> SETTLEMENT');
+                nextState = STATE.SETTLEMENT;
+            } else if (!recheckDone && (nowMs() - diveStartAt) > 55000) {
+                // 55s 防浮出兜底检查（正常满肺窒息约 45~52s，正常局不打扰；用精准引擎防暗水漏识「上浮」#57）
+                recheckDone = true;
+                var actRes = detectText(img, { region: actRoi, tier: 'accurate', maxSideLen: 480 });
+                var dHit = findMatch(actRes, '下潜');
+                var fHit = findMatch(actRes, '上浮');
+                if (dHit && !fHit) {
+                    log('[DIVE] surfaced unexpectedly at 55s, re-submerging once');
+                    clickMatch(dHit, { maxOffset: 6, clickTime: CONFIG.DIVE_HOLD_MS });
+                }
+            }
+        } finally {
+            safeRecycle(img);
+        }
+
+        if (nextState) return nextState;
+
+        if (nowMs() - diveStartAt > 110000) {
+            log('[WARN] diving timeout 110s -> DETECT');
+            return STATE.DETECT;
+        }
+
+        sleep(CONFIG.DIVE_IDLE_POLL_MS);
+    }
+
+    return STATE.DETECT;
+}
+
+function handleSettlement() {
+    markPhase('SETTLEMENT');
+    tip('自动结算回大厅');
+    var settleStartAt = nowMs();
+    var botRoi = normRegion(0.35, 0.85, 0.65, 0.15);
+    var tlRoi = normRegion(0.0, 0.0, 0.34, 0.36);
+    var scoreRoi = normRegion(0.0, 0.0, 1.0, 0.52);
+    var popupRoi = normRegion(0.22, 0.28, 0.56, 0.52);
+    var idleTicks = 0;
+
+    while (!RUNTIME.exiting) {
+        if (nowMs() - settleStartAt > 90000) {
+            log('[WARN] settlement timeout -> DETECT');
+            return STATE.DETECT;
+        }
+
+        var img = safeCapture();
+        if (!img) {
+            sleep(300);
+            continue;
+        }
+
+        var nextState = null;
+        try {
+            // 1. 单帧扫底部窄带覆盖 4 步结算页全部「继续 / 继续8秒 / 返回大厅 / 退出观战 / 确定 / 暂不需要」
+            var botRes = detectText(img, { region: botRoi, tier: 'fast' });
+            var btn =
+                findMatch(botRes, '继续') ||
+                findMatch(botRes, '返回大厅') ||
+                findMatch(botRes, '确定') ||
+                findMatch(botRes, '退出观战') ||
+                findMatch(botRes, '暂不需要');
+
+            if (btn) {
+                idleTicks = 0;
+                // 精准提取本局总积分与段位（用 rapid 640 零错字）
+                if (!RUNTIME.scoreRecordedForMatch || !STATS.currentLevel) {
+                    var infoRes = detectText(img, { region: scoreRoi, tier: 'accurate', maxSideLen: 640 });
+                    if (!RUNTIME.scoreRecordedForMatch) {
+                        var sc = extractMatchScore(infoRes);
+                        if (sc !== null) {
+                            STATS.totalLostScore += sc;
+                            RUNTIME.scoreRecordedForMatch = true;
+                            log('[SCORE] match=' + sc + ' total=' + STATS.totalLostScore);
+                        }
+                    }
+                    var lvl = extractRankLevel(infoRes);
+                    if (lvl) {
+                        STATS.currentLevel = lvl;
+                    }
+                }
+
+                tip('结算: ' + btn.label);
+                clickMatch(btn, { maxOffset: 8, clickTime: 70 });
+            } else {
+                // 2. 无底部按钮时检查左上角是否已回到大厅
+                var tlRes = detectText(img, { region: tlRoi, tier: 'fast' });
+                if (isLobbyScreen(tlRes)) {
+                    flushMatchTelemetry();
+                    tip('已回到大厅');
+                    nextState = STATE.LOBBY;
+                } else {
+                    idleTicks++;
+                    // 3. 若连续 4 次空扫，精准扫居中真实弹窗区（绝不触碰左下角悬浮窗/聊天框 #57）与左上大厅
+                    if (idleTicks >= 4) {
+                        idleTicks = 0;
+                        var popRes = detectText(img, { region: popupRoi, tier: 'accurate', maxSideLen: 640 });
+                        var popBtn =
+                            findMatch(popRes, '继续') ||
+                            findMatch(popRes, '返回大厅') ||
+                            findMatch(popRes, '暂不需要') ||
+                            findMatch(popRes, '确定') ||
+                            findMatch(popRes, '退出观战');
+                        if (popBtn) {
+                            tip('结算弹窗: ' + popBtn.label);
+                            clickMatch(popBtn, { maxOffset: 8, clickTime: 70 });
+                        } else {
+                            var tlAcc = detectText(img, { region: tlRoi, tier: 'accurate', maxSideLen: 640 });
+                            if (isLobbyScreen(tlAcc)) {
+                                flushMatchTelemetry();
+                                tip('已回到大厅');
+                                nextState = STATE.LOBBY;
+                            }
+                        }
+                    }
+                }
+            }
+        } finally {
+            safeRecycle(img);
+        }
+
+        if (nextState) return nextState;
+        sleep(CONFIG.SETTLE_POLL_MS);
+    }
+
+    return STATE.DETECT;
+}
+
+// ============================================================================
+// 13. 主入口
+// ============================================================================
+function stopOtherInstances() {
+    try {
+        var myEng = engines.myEngine();
+        var list = engines.all();
+        for (var i = 0; i < list.length; i++) {
+            var eng = list[i];
+            if (!eng || eng == myEng) continue;
+            var src = '';
+            try { src = String(eng.getSource()); } catch (e0) {}
+            if (src.indexOf('easypubgmv2') !== -1) {
+                try {
+                    eng.forceStop();
+                    log('[INIT] stopped duplicate instance: ' + src);
+                } catch (e1) {}
+            }
+        }
+    } catch (e) {
+        log('[WARN] stopOtherInstances failed: ' + e);
+    }
+}
+
+function main() {
+    stopOtherInstances();
+    initOpenCvAndCapture();
+    initOcrEngines();
+    initScreenProfile();
+    initFloaty();
+
+    var state = STATE.DETECT;
+    while (!RUNTIME.exiting) {
+        try {
+            switch (state) {
+                case STATE.DETECT:
+                    state = handleDetect();
+                    break;
+                case STATE.LOBBY:
+                    state = handleLobby();
+                    break;
+                case STATE.MATCHING:
+                    state = handleMatching();
+                    break;
+                case STATE.SPAWN_ISLAND:
+                    state = handleSpawnIsland();
+                    break;
+                case STATE.ON_PLANE:
+                    state = handleOnPlane();
+                    break;
+                case STATE.FLYING:
+                    state = handleFlying();
+                    break;
+                case STATE.DIVING:
+                    state = handleDiving();
+                    break;
+                case STATE.SETTLEMENT:
+                    state = handleSettlement();
+                    break;
+                default:
+                    state = STATE.DETECT;
+                    break;
+            }
+        } catch (err) {
+            log('[ERROR] state=' + state + ' err=' + err + '\n' + (err && err.stack ? err.stack : ''));
+            stopSprintThread();
+            sleep(1000);
+            state = STATE.DETECT;
+        }
+    }
+}
+
+main();

@@ -1,0 +1,87 @@
+---
+title: Introduction
+description: What is LX and why should you use it?
+---
+
+import LXPreview from '../../../components/LXPreview.astro'
+
+## What is LX?
+
+LX is a **declarative layout syntax** that describes geometric relationships between HTML elements using HTML attributes. Instead of specifying concrete pixel values, you describe _how elements relate to each other_.
+
+## Core Principles
+
+### 1. Geometry First
+
+Describe "how far this element is from that element" instead of "this element is at 100px":
+
+### 2. Auto-inference
+
+The system automatically calculates missing information based on known constraints:
+
+### 3. Zero Runtime Dependencies
+
+Pure Vanilla JavaScript. No build tools, no framework dependencies.
+
+<LXPreview
+	code={`
+  <div id="app" lx lx-top="20" lx-left="20" lx-right="-20" lx-bottom="-20" data-lx-gap="20" data-lx-sidebarWidth="160">
+    <div id="header"
+      lx-left="({gap})"
+      lx-right="(-{gap})"
+      lx-top="({gap})"
+      lx-height="60"
+    >Header</div>
+
+    <div id="sidebar"
+      lx-left="#header.left"
+      lx-width="({sidebarWidth})"
+      lx-top="previous.bottom+({gap})"
+      lx-bottom="(-{gap})"
+    >Sidebar</div>
+
+    <div id="stage"
+      lx-top="previous.top"
+      lx-bottom="next.top-({gap})"
+      lx-left="previous.right+({gap})"
+      lx-aspect="16:9"
+    >16:9 Stage (Aspect Ratio)</div>
+
+    <div id="footer"
+      lx-left="#sidebar.right+({gap})"
+      lx-right="0"
+      lx-bottom="0"
+      lx-height="60"
+    >Footer</div>
+  </div>
+`} />
+
+## Quick Comparison
+
+| Feature      | CSS                           | LX                         |
+| ------------ | ----------------------------- | -------------------------- |
+| Positioning  | Manual coordinate calculation | Declarative relationships  |
+| Responsive   | Media queries                 | Variables + expressions    |
+| Dependencies | Manual ordering               | Automatic topological sort |
+| Updates      | Manual DOM manipulation       | Call `lx.update()`         |
+
+## When to Use LX
+
+LX is ideal for:
+
+- **Dashboard layouts** with fixed header, sidebar, and content areas
+- **Card grids** with consistent spacing and aspect ratios
+- **Form layouts** with precise label-input alignment
+- **Any layout where elements depend on each other's positions**
+
+LX may not be the best choice for:
+
+- Highly fluid layouts that need to reflow naturally
+- Complex grids with variable column spans
+- Animations or transitions between states
+
+## Next Steps
+
+- [Installation](/getting-started/installation/) - Get started in 30 seconds
+- [Core Concepts](/getting-started/core-concepts/) - Understand the fundamentals
+- [Basic Syntax](/guides/basic-syntax/) - Learn the syntax

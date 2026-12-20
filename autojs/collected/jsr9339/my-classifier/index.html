@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사내 의견함 정리 도우미</title>
+<meta name="description" content="직원 의견 한 줄을 넣으면 AI가 칸과 긴급도를 가려서 담당자에게 넘길 준비를 해 줍니다.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://my-classifier-alpha.vercel.app/">
+<meta property="og:title" content="사내 의견함 정리 도우미">
+<meta property="og:description" content="직원 의견 한 줄을 넣으면 AI가 칸과 긴급도를 가려서 담당자에게 넘길 준비를 해 줍니다.">
+<meta property="og:image" content="https://my-classifier-alpha.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="style.css?v=37ba76d4">
+<link rel="stylesheet" href="settle.css?v=37ba76d4">
+</head>
+<body>
+<div class="page wide">
+  <header class="hero">
+    <p class="kicker" id="hero-kicker">직원 의견 한 줄, 담당자에게 바로</p>
+    <h1 id="hero-title"><span class="b">사내 의견함</span><br>정리 도우미</h1>
+    <p class="notice">실제 회사 · 개인 정보는 넣지 마세요</p>
+  </header>
+
+  <main class="sheet">
+  <details class="guide" id="guide">
+    <summary>처음이세요? 이렇게 쓰세요</summary>
+    <ol>
+      <li><b>분류</b> 의견을 한 줄씩 넣거나 여러 줄(CSV)을 올려 칸 · 긴급도를 가려요. 자료가 없어도 예시 데이터로 모든 화면을 써 볼 수 있어요.</li>
+      <li><b>담당자별</b> 탭에서 «담당자 이름 정하기»로 칸마다 담당자를 적고, 문의 카드의 «고치기»로 문의 성격 · 평가 반영을 확정해요.</li>
+      <li><b>자동응답</b> 탭에서 단순 문의에 답변을 골라 «보내기»를 눌러요. 데모 화면이라 발송한 것처럼 처리 완료로만 바뀌고 실제 메일은 나가지 않아요.</li>
+      <li><b>운영 현황 · 운영 결산</b>에서 진행과 연말 점수(예시)를 보고, «전체 백업»으로 파일을 내려받아 두세요.</li>
+    </ol>
+  </details>
+    <div class="tabs" role="tablist">
+      <button type="button" id="btn-classify" role="tab" aria-selected="true">분류·채점</button>
+      <button type="button" id="btn-auto" role="tab" aria-selected="false">자동응답</button>
+      <button type="button" id="btn-owner" role="tab" aria-selected="false">담당자별</button>
+      <button type="button" id="btn-dash" role="tab" aria-selected="false">운영 현황</button>
+      <button type="button" id="btn-settle" role="tab" aria-selected="false">운영 결산</button>
+    </div>
+    <p id="status" class="status" role="status"></p>
+
+    <div class="split">
+    <section id="tab-classify">
+      <h2 class="gh">분류 <small>의견 한 줄을 보내면 AI가 칸과 긴급도를 알려드려요</small></h2>
+      <p class="hint">결과는 추정이에요.</p>
+      <div id="chat" class="chat" aria-live="polite">
+      </div>
+      <div id="try" class="try" aria-label="예시 문장"></div>
+      <div class="composer">
+        <textarea id="input" rows="1" maxlength="300" aria-label="의견 한 줄" placeholder="의견 한 줄을 적어 주세요"></textarea>
+        <button type="button" id="run" class="go">보내기</button>
+      </div>
+      <div id="d-in" class="dpanel">
+        <h2>여러 줄 한 번에 분류 <small>결과는 운영 현황 · 담당자별 탭에서 봐요. 서버에 저장하지 않아요</small></h2>
+        <p class="hint">의견을 한 줄에 하나씩 붙여넣거나, <b>날짜,의견</b> 형식의 CSV 파일을 올려 주세요. 날짜가 없으면 이번 달로 봐요. 한 번에 200줄까지 분류하고, 끝나면 운영 현황으로 넘어가요.</p>
+        <textarea id="d-text" rows="4" aria-label="의견 여러 줄" placeholder="2026-11-03,에어컨이 고장나서 실내가 33도예요&#10;2026-11-05,월급이 통째로 누락됐어요"></textarea>
+        <label class="opt"><input type="checkbox" id="d-twice" checked><span>두 번 분류해서 결과가 다르면 «사람 확인»으로 표시<small>(시간과 사용 횟수가 2배)</small></span></label>
+        <div class="btns">
+          <label class="btn file" for="d-file">파일 올리기</label>
+          <input type="file" id="d-file" accept=".csv,.txt,text/csv,text/plain" hidden>
+          <button type="button" id="d-run" class="btn">분류 시작</button>
+          
+        </div>
+        <p id="d-prog" class="progress" role="status" hidden></p>
+        <p id="d-note" class="hint" hidden></p>
+      </div>
+
+      <div id="d-map" class="dpanel" hidden>
+        <h2>열 고르기 <small id="d-map-n"></small></h2>
+        <p class="hint">파일에서 어느 열이 의견이고 어느 열이 날짜인지 알려 주세요. 구글 폼 · 설문 도구에서 내려받은 파일은 그대로 올리면 돼요.</p>
+        <div class="pctl"><label class="flab" for="d-col-text">의견 열</label><select id="d-col-text"></select></div>
+        <div class="pctl"><label class="flab" for="d-col-date">날짜 열</label><select id="d-col-date"></select></div>
+        <label class="opt"><input type="checkbox" id="d-hdr" checked> 첫 줄은 열 이름이에요</label>
+        <div class="tscroll"><table class="prev" id="d-prev"></table></div>
+        <div class="btns"><button type="button" id="d-map-go" class="btn fill">이 열로 분류 시작</button><button type="button" id="d-map-cancel" class="btn">취소</button></div>
+      </div>
+    </section>
+    <section id="tab-grade">
+      <h2 class="gh">채점 <small>정답이 있는 문장으로 규칙과 AI의 점수를 재요</small></h2>
+      <p class="hint">정답이 있는 문장 30개로 점수를 매겨요. 단추를 누를 때만 정답 파일을 열어요.</p>
+      <div class="btns">
+        <button type="button" id="btn-score" class="btn">규칙으로 채점</button>
+        <button type="button" id="btn-ai" class="btn fill">AI로 채점</button>
+      </div>
+      <p id="ai-progress" class="progress" role="status" hidden></p>
+
+      <div id="ai-out" hidden>
+        <h2>규칙 · AI 나란히</h2>
+        <table class="cmp">
+          <thead><tr><th scope="col">지표</th><th scope="col">규칙</th><th scope="col">AI</th></tr></thead>
+          <tbody id="cmp-body"></tbody>
+        </table>
+        <p id="ai-cond" class="cond"></p>
+        <button type="button" id="btn-download" class="btn plain">AI 채점 결과 내려받기</button>
+        <h2>AI가 틀린 문장</h2>
+        <ul id="ai-wrong" class="wrong"></ul>
+      </div>
+
+      <div id="grade-result" hidden>
+        <h2>규칙 채점</h2>
+        <div class="card">
+          <p><span class="k">칸 맞은 수</span> <strong id="g-cat"></strong></p>
+          <p><span class="k">긴급도 맞은 수</span> <strong id="g-urg"></strong></p>
+          <p><span class="k">둘 다 맞은 수</span> <strong id="g-both"></strong></p>
+          <p><span class="k">가장 나쁜 실수</span> <strong id="g-worst"></strong></p>
+          <ul id="g-worst-list" class="plain"></ul>
+        </div>
+        <h2>규칙이 틀린 문장</h2>
+        <ul id="g-wrong" class="wrong"></ul>
+      </div>
+      <div class="dpanel my">
+        <h2>내 데이터로 채점 <small>정답이 있는 CSV로 정확도를 재요</small></h2>
+        <p class="hint">첫 줄에 <b>의견, 칸, 긴급도</b> 열 이름이 있는 CSV를 올려 주세요. 최대 100줄까지 채점하고 AI 사용 횟수를 써요. 파일은 서버에 저장하지 않아요.</p>
+        <div class="btns"><label class="btn file" for="m-file">파일 올리기</label><input type="file" id="m-file" accept=".csv,.txt,text/csv,text/plain" hidden></div>
+        <p id="m-prog" class="progress" role="status" hidden></p>
+        <p id="m-note" class="hint" hidden></p>
+        <div id="m-out" hidden>
+          <div class="card">
+            <p><span class="k">칸 정확도</span> <strong id="m-cat"></strong></p>
+            <p><span class="k">긴급도 정확도</span> <strong id="m-urg"></strong></p>
+            <p><span class="k">둘 다 맞은 수</span> <strong id="m-both"></strong></p>
+            <p><span class="k">가장 나쁜 실수</span> <strong id="m-worst"></strong></p>
+          </div>
+          <p id="m-cond" class="cond"></p>
+          <h2>틀린 문장</h2>
+          <ul id="m-wrong" class="wrong"></ul>
+        </div>
+      </div>
+    </section>
+    </div>
+
+    <section id="tab-auto" hidden>
+      <div class="dpanel">
+        <h2>자동응답 문의 <small id="a-count"></small></h2>
+        <p class="fine" style="margin:0 0 8px">데모 화면이에요. 문의마다 «자동응답 보내기»에서 «보내기»를 누르면 발송한 것처럼 처리 완료로 바뀌지만, 실제 메일 · 메신저는 나가지 않아요. 처음 들어 있는 답변은 예시예요. 회사의 실제 안내에 맞게 고쳐 쓰세요.</p>
+        <div class="afbar" id="a-stat-f"></div>
+        <div class="afbar" id="a-done-f"></div>
+        <p class="fine" id="a-msg" style="margin:0 0 8px"></p>
+        <ul class="items" id="a-done"></ul>
+      </div>
+      <div class="dpanel">
+        <h2>답변 목록 <small>카테고리를 눌러 어떤 자동응답 답변이 있는지 봐요</small></h2>
+        <div class="edit-h" style="margin:0 0 10px"><input class="ain2" id="a-newcat" type="text" maxlength="12" placeholder="새 카테고리 이름 (예: 휴가)"><button type="button" id="a-addcat" class="btn plain">카테고리 만들기</button><span class="fine" id="a-catmsg" style="margin:0"></span></div>
+        <div class="alist" id="a-list"></div>
+        <div class="btns"><button type="button" id="a-add" class="btn plain">공통 답변 추가</button><button type="button" id="a-reset" class="btn plain">처음 답변으로 되돌리기</button></div>
+      </div>
+    </section>
+
+    <section id="tab-dash" hidden>
+      <p id="d-fail" class="hint" hidden></p>
+      <div id="d-out" hidden>
+        <div class="inforow"><p id="d-info" class="hint info" hidden></p><button type="button" id="d-mine" class="btn plain" hidden>내 의견으로 분류하러 가기</button></div>
+        <div class="dpanel">
+          <h2>기간 <small>연과 월을 골라 보세요</small></h2>
+          <div class="pctl pone"><select id="d-year" aria-label="연도"></select><div class="months" id="d-months" role="group" aria-label="월 선택"></div></div>
+          <p class="fine" style="margin:0 0 4px">달을 여러 개 눌러 체크하면 그 달들을 모아서(누적) 봐요. «연 전체»를 누르면 모든 달이 체크되고, 다시 누르면 모두 풀려요.</p>
+          <h3 id="d-trend-h">월별 접수 건수</h3>
+          <div class="trend" id="d-trend"></div>
+          <div class="legend tl"><span><i style="background:var(--hot)"></i>높음</span><span><i style="background:var(--blue)"></i>보통</span><span><i style="background:var(--lo)"></i>낮음</span><span>막대를 눌러도 월이 바뀌어요</span></div>
+        </div>
+
+        <div class="dcols">
+          <div class="dstack">
+            <div class="dpanel">
+              <h2>요약 <small id="d-sum-sub"></small></h2>
+              <div class="tiles" id="d-tiles"></div>
+              <div class="stat" id="d-stat"></div>
+              <div class="metrics" id="d-metrics"></div>
+              <div class="btns"><button type="button" id="d-sum" class="btn plain">요약 문구 복사</button></div>
+              <textarea id="d-sumbox" rows="9" readonly hidden aria-label="요약 문구"></textarea>
+            </div>
+            <div class="dpanel">
+              <h2>카테고리별 문의 확인</h2>
+              <div class="filters" id="d-filters" role="group" aria-label="보기 방식"></div>
+              <ul class="items" id="d-items"></ul>
+              <button type="button" id="d-more" class="btn plain" hidden></button>
+            </div>
+          </div>
+          <div class="dstack">
+            <div class="dpanel">
+              <h2>칸별 분포 <small>건수가 많은 순</small></h2>
+              <div class="legend"><span><i style="background:var(--hot)"></i>높음</span><span><i style="background:var(--blue)"></i>보통</span><span><i style="background:var(--lo)"></i>낮음</span></div>
+              <div class="bars" id="d-bars"></div>
+            </div>
+            <div class="dpanel">
+              <h2>담당자별 진행 <small>누가 얼마나 진행했는지 · 이름은 «담당자별» 탭에서 정해요</small></h2>
+              <div class="assign" id="d-assign"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dpanel">
+          <h2>결과 보관 <small>서버에 저장하지 않아요</small></h2>
+          <p class="hint">화면을 닫으면 분류 결과와 처리 단계가 사라져요. 내려받은 파일을 다음에 올리면 AI를 다시 부르지 않고 그대로 이어서 볼 수 있어요. 파일에는 개인정보를 가린 문장이 들어가요. 고친 칸 · 긴급도는 «고친 사례»로 따로 내려받을 수 있어요.</p>
+          <div class="btns"><button type="button" id="d-down" class="btn fill">결과 내려받기 (CSV)</button><button type="button" id="d-down2" class="btn" disabled>고친 사례 내려받기</button><button type="button" id="d-reset" class="btn">예시 데이터로 되돌리기</button></div>
+          <div class="btns" style="margin-top:8px"><button type="button" id="d-bk-down" class="btn fill">전체 백업 내려받기 (JSON)</button><button type="button" id="d-bk-up" class="btn">백업 불러오기</button><button type="button" id="d-bk-ok" class="btn fill" hidden>이대로 불러오기</button><input type="file" id="d-bk-file" accept=".json,application/json" hidden></div>
+          <p class="fine" id="d-bk-msg" role="status">전체 백업(JSON)에는 결과와 함께 이 브라우저에만 있던 담당자 이름 · 총괄자 확정 값 · 자동응답 답변 목록이 담겨요. 브라우저나 컴퓨터를 바꿔도 이어서 쓸 수 있어요.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-owner" hidden>
+      <div id="o-empty" class="dpanel">
+        <h2>담당자별 확인 <small>의견이 있어야 볼 수 있어요</small></h2>
+        <p class="hint">의견을 불러오지 못했어요. 분류 탭에서 여러 줄을 분류하면 담당자별로 모아서 볼 수 있어요.</p>
+        <div class="btns"><button type="button" id="o-go" class="btn fill">분류 탭으로 가기</button></div>
+      </div>
+
+      <div id="o-main" hidden>
+        <div class="dpanel">
+          <h2>기간 <small id="o-sub"></small></h2>
+          <div class="pctl pone"><select id="o-year" aria-label="연도"></select><div class="months" id="o-months" role="group" aria-label="월 선택"></div></div>
+          <p class="fine" style="margin:0 0 4px">달을 여러 개 눌러 체크하면 그 달들을 모아서(누적) 봐요. «연 전체»를 누르면 모든 달이 체크되고, 다시 누르면 모두 풀려요.</p>
+        </div>
+
+        <div class="dpanel">
+          <h2>담당자별 현황 <small>급한 사람 순 · 눌러서 한 명씩, «전체 보기»로 모두 확인해요</small></h2>
+          <div class="ocards" id="o-cards"></div>
+          <details class="names">
+            <summary>담당자 이름 정하기</summary>
+            <div class="nlist" id="o-names"></div>
+            <p class="fine">칸마다 담당자 이름을 적으면, 같은 이름은 한 사람으로 묶여요. 이름은 이 브라우저에만 저장돼요.</p>
+          </details>
+        </div>
+
+        <div class="dpanel" id="o-detail">
+          <div class="otrow"><h2 id="o-title"></h2><span class="otbtns"><button type="button" id="o-compact" class="btn plain" aria-pressed="false" title="문의 카드를 한 줄 요약으로 접어 보거나 모두 펼쳐 봐요">요약만 보기</button><button type="button" id="o-copy" class="btn plain" title="이 담당자에게 보낼 처리 요청 글을 만들어 복사해요">처리요청</button></span></div>
+          <textarea id="o-box" rows="10" readonly hidden aria-label="담당자에게 보낼 처리 요청 글"></textarea>
+          <div class="tiles" id="o-tiles"></div>
+          <ul class="items" id="o-items"></ul>
+          <button type="button" id="o-more" class="btn plain" hidden></button>
+        </div>
+      </div>
+    
+    </section>
+
+    <section id="tab-settle" class="settle-scope" hidden>
+      <div class="settle-in">
+    <div class="years" id="s-years" role="group" aria-label="연도"></div>
+
+  
+
+  
+
+  <section class="panel" id="s-noyear" hidden>
+    <h2 id="s-noyear-t">아직 자료가 없어요</h2>
+    <p class="src">«분류» 탭의 «여러 줄 한 번에 분류»로 의견을 분류하면, 연도별로 이 화면에서 결산을 볼 수 있어요.</p>
+  </section>
+
+  <div id="s-ybody">
+<section class="panel" aria-labelledby="s-h-sum">
+    <h2 id="s-h-sum">한 해 요약 <small id="s-sumsub"></small></h2>
+    <p class="src">출처: 운영 현황과 같은 자료. 고른 해 전체를 합친 값이에요. 날짜가 없는 의견은 올린 달로 센 값이에요.</p>
+    <div class="tiles" id="s-sumtiles"></div>
+    <p class="line2" id="s-sumline"></p>
+  </section>
+  <section class="panel" aria-labelledby="s-h-mon">
+      <h2 id="s-h-mon">월별 접수 추이 <small id="s-monsub"></small></h2>
+      <p class="src">출처: 접수일이 있는 문장의 월별 건수.</p>
+      <div class="trend" id="s-trend"></div>
+      <div class="legend"><span><i style="background:var(--hot)"></i>높음</span><span><i style="background:var(--blue)"></i>보통</span><span><i style="background:var(--lo)"></i>낮음</span></div>
+    </section>
+  <div class="grid">
+<section class="panel" aria-labelledby="s-h-chk">
+      <h2 id="s-h-chk">운영 점검표 <small>목표값은 직접 입력해요</small></h2>
+      <p class="src">출처: 처리 단계와 날짜 기록. 목표 대비 실적으로 판정해요.</p>
+      <div class="tscroll"><table>
+        <thead><tr><th>지표</th><th class="n">실적</th><th class="n">목표</th><th>판정</th></tr></thead>
+        <tbody id="s-targets"></tbody>
+      </table></div>
+      <p class="note">판정: 목표를 채우면 «달성», 가까우면 «주의», 멀면 «미달»이에요. 가까운 정도는 높을수록 좋은 지표는 10%p, 평균 일수는 20%, 기한 넘김은 1건까지예요.</p>
+    </section><section class="panel" aria-labelledby="s-h-cat">
+      <h2 id="s-h-cat">칸별 한 해 결산 <small>긴급 높음이 많은 순</small></h2>
+      <p class="src">출처: 칸 · 긴급도 분류(AI 추정 + 사람이 고친 값).</p>
+      <div class="tscroll"><table>
+        <thead><tr><th>칸</th><th class="n">접수</th><th>긴급 높음</th><th class="n">처리율</th><th class="n">기한 넘김</th></tr></thead>
+        <tbody id="s-cats"></tbody>
+      </table></div>
+    </section>
+  </div>
+
+  
+
+<section class="panel" aria-labelledby="s-h-own">
+    <h2 id="s-h-own">담당자별 운영 현황 <small>처리율 + 문의 성격 · 점검용</small></h2>
+    <p class="src" id="s-ownsrc">출처: 처리 단계 · 날짜, 문의 성격(위에서 확정한 값). 확정할 때마다 바로 바뀌어요.</p>
+    <div class="tscroll"><table>
+      <thead><tr><th>담당자</th><th>맡은 칸</th><th class="n">접수</th><th class="n">처리율</th><th class="n">평균</th><th class="n">기한 넘김</th><th>문의 성격 (건수)</th><th class="n">귀책 확정</th><th class="n">비율</th></tr></thead>
+      <tbody id="s-owners"></tbody>
+    </table></div>
+    <div class="legend mixleg" aria-label="색 설명">
+      <span><i class="k-s"></i>단순 문의</span><span><i class="k-e"></i>업무 오류</span><span><i class="k-r"></i>응대 문제</span>
+      <span><i class="k-y"></i>제도·시스템·외부</span><span><i class="k-f"></i>현업 팀장·팀원</span><span><i class="k-u"></i>확인 전</span>
+    </div>
+    <p class="note">«비율»은 귀책 확정 건수에 중대성 가중치(상 · 중 · 하)를 곱해 더한 값 ÷ max(접수, 20)이에요. 접수가 20건보다 적으면 20건으로 나눠서 한두 건 차이로 크게 흔들리지 않게 해요.</p>
+    <p class="note" style="margin-top:12px"><b>문의 성격 확정</b>과 <b>평가 반영</b>은 «담당자별» 탭의 문장 카드에서 «고치기»로 해요.</p>
+  </section>
+  <section class="panel" aria-labelledby="s-h-sc">
+    <h2 id="s-h-sc">평가 점수 (예시) <small>현재 자료로 계산 · 참고용</small></h2>
+    <p class="src">확정한 문의 성격이 바뀌면 점수도 바로 바뀌어요.</p>
+    <p class="note" style="margin-top:0" id="s-scnote"></p>
+    <div class="tscroll"><table>
+      <thead><tr><th>담당자</th><th class="n">처리율</th><th class="n">평균 일수</th><th class="n">기한 넘김</th><th class="n">귀책 문의</th><th class="n">합계</th><th class="n">환산(100)</th><th>등급</th><th>평가 반영 메모</th></tr></thead>
+      <tbody id="s-scores"></tbody>
+    </table></div>
+
+    <details class="fold" id="s-rubfold">
+      <summary>평가 반영 기준표 <span class="sub">배점 · 등급 경계는 직접 입력해요</span></summary>
+      <div class="fold-body">
+        <p class="src">지금 자료로 셀 수 있는 항목만 점수로 환산하고, 나머지는 «기록 전»으로 비워 둬요.</p>
+        <div class="tscroll"><table>
+          <thead><tr><th>영역</th><th>지표</th><th>측정 방법</th><th class="n">배점</th><th>점수 기준(배점에 맞춰 계산)</th><th>자료</th></tr></thead>
+          <tbody id="s-rub"></tbody>
+        </table></div>
+        <p class="note" id="s-wsum"></p>
+        <div class="edit-h" style="margin-top:10px">
+          <span class="note" style="margin:0">귀책 중대성 가중치(건 1개를 몇 건으로 셀지):</span>
+          <label>상 <input class="in num" id="s-sw1" type="number" min="0" step="0.5"></label>
+          <label>중 <input class="in num" id="s-sw2" type="number" min="0" step="0.5"></label>
+          <label>하 <input class="in num" id="s-sw3" type="number" min="0" step="0.5"></label>
+        </div>
+        <div class="edit-h" style="margin-top:10px">
+          <span class="note" style="margin:0">등급 경계(환산 점수):</span>
+          <label>우수 <input class="in num" id="s-c1" type="number" min="0" max="100"> 이상</label>
+          <label>양호 <input class="in num" id="s-c2" type="number" min="0" max="100"> 이상</label>
+          <label>보통 <input class="in num" id="s-c3" type="number" min="0" max="100"> 이상</label>
+          <span class="note" style="margin:0">그 미만은 면담 필요</span>
+        </div>
+      </div>
+    </details>
+
+    <div class="caution">
+      <b>도입 전에 확인하세요</b>
+      <ul>
+        <li>이 기준표로 사람의 평가를 하려면 회사 인사 규정, 평가 기준 공지 절차, 노사 협의가 필요한지 먼저 확인해야 해요.</li>
+        <li>칸마다 건수와 긴급 비율이 달라서점수를 담당자끼리 줄 세우는 용도로 쓰기 어려워요. 등급은 절대 기준으로만 봐요.</li>
+        <li>업무 오류와 응대 문제의 귀책은 AI가 판정하지 않아요. 총괄자가 근거를 보고 정해요.</li>
+      </ul>
+    </div>
+  </section>
+
+<section class="panel" aria-labelledby="s-h-next">
+      <h2 id="s-h-next">내년에 볼 것 <small>글을 눌러 직접 고쳐요</small></h2>
+      <p class="src">숫자에서 뽑은 후보예요. 해석과 결정은 인사팀이 해요.</p>
+      <ol class="next" id="s-next"></ol>
+    </section>
+<section class="panel" aria-labelledby="s-h-rep">
+      <h2 id="s-h-rep">연말 보고서 문구 <small>직접 고쳐서 복사해요</small></h2>
+      <p class="src">개인별 점수는 이 문구에 넣지 않아요.</p>
+      <div class="btns" style="margin-top:0"><button class="btn fill" type="button" id="s-copy">보고서 문구 복사</button><button class="btn" type="button" id="s-auto">자동 문구로 되돌리기</button></div>
+      <textarea class="in" id="s-rep" rows="9" aria-label="연말 보고서 문구"></textarea>
+    </section>  </div>
+</div>
+    </section>
+
+  </main>
+</div>
+<script src="mask.js?v=37ba76d4"></script>
+<script src="rules.js?v=37ba76d4"></script>
+<script src="app.js?v=37ba76d4"></script>
+<script src="dashboard.js?v=37ba76d4"></script>
+<script src="auto.js?v=37ba76d4"></script>
+<script src="settle.js?v=37ba76d4"></script>
+</body>
+</html>
