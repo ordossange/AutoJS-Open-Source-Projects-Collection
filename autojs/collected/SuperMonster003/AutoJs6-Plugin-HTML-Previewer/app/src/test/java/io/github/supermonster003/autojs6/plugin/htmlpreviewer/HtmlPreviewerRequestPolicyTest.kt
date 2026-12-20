@@ -1,0 +1,157 @@
+package io.github.supermonster003.autojs6.plugin.htmlpreviewer
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HtmlPreviewerRequestPolicyTest {
+
+    @Test
+    fun mainFrameDataDocumentsAreNeverDelegatedToWebView() {
+        val urls = listOf(
+            "data:text/html;charset=utf-8;base64,PGgxPlByZXZpZXc8L2gxPg==",
+            "data:image/png;base64,iVBORw0KGgo=",
+            "data:video/mp4;base64,AAAA",
+        )
+
+        urls.forEach { url ->
+            assertFalse(
+                url,
+                HtmlPreviewerRequestPolicy.shouldLetWebViewLoadDataResource(
+                    url = url,
+                    isForMainFrame = true,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun onlyWhitelistedDataSubresourcesAreDelegatedToWebView() {
+        val allowed = listOf(
+            "data:image/png;base64,iVBORw0KGgo=",
+            "DATA:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'/%3E",
+            "data:audio/ogg;base64,T2dnUw==",
+            "data:video/mp4;base64,AAAA",
+        )
+        val blocked = listOf(
+            "data:text/html;base64,PGgxPlByZXZpZXc8L2gxPg==",
+            "data:text/javascript,alert(1)",
+            "data:application/octet-stream;base64,AAAA",
+            "https://example.com/image.png",
+            "file:///sdcard/image.png",
+            "images/relative.png",
+        )
+
+        allowed.forEach { url ->
+            assertTrue(
+                url,
+                HtmlPreviewerRequestPolicy.shouldLetWebViewLoadDataResource(
+                    url = url,
+                    isForMainFrame = false,
+                ),
+            )
+        }
+        blocked.forEach { url ->
+            assertFalse(
+                url,
+                HtmlPreviewerRequestPolicy.shouldLetWebViewLoadDataResource(
+                    url = url,
+                    isForMainFrame = false,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun onlyPublicExternalHttpsSubresourcesAreDelegatedToWebView() {
+        val allowed = listOf(
+            "https://raw.githubusercontent.com/example/project/main/banner.png",
+            "https://img.shields.io/github/v/release/example/project",
+            "https://img.shields.io/badge/auto.js->= 6.2.0-67a91b",
+            "HTTPS://example.com/image.png",
+        )
+        val blocked = listOf(
+            "http://example.com/image.png",
+            "https://appassets.androidplatform.net/html-previewer-assets/html-base.css",
+            "https://appassets.androidplatform.net/html previewer assets/html-base.css",
+            "HTTPS://APPASSETS.ANDROIDPLATFORM.NET/html-previewer-assets/html-base.css",
+            "https://appassets.androidplatform.net./html-previewer-assets/html-base.css",
+            "https://localhost/image.png",
+            "https://127.0.0.1/image.png",
+            "https://127.1/image.png",
+            "https://0177.0.0.1/image.png",
+            "https://2130706433/image.png",
+            "https://192.168.1.1/image.png",
+            "https://[::1]/image.png",
+            "https://user:password@example.com/image.png",
+            "file:///sdcard/image.png",
+            "data:image/png;base64,iVBORw0KGgo=",
+        )
+
+        allowed.forEach { url ->
+            assertTrue(
+                url,
+                HtmlPreviewerRequestPolicy.shouldLetWebViewLoadHttpsSubresource(
+                    url = url,
+                    isForMainFrame = false,
+                ),
+            )
+            assertFalse(
+                url,
+                HtmlPreviewerRequestPolicy.shouldLetWebViewLoadHttpsSubresource(
+                    url = url,
+                    isForMainFrame = true,
+                ),
+            )
+        }
+        blocked.forEach { url ->
+            assertFalse(
+                url,
+                HtmlPreviewerRequestPolicy.shouldLetWebViewLoadHttpsSubresource(
+                    url = url,
+                    isForMainFrame = false,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun disablingNetworkImagesRefusesEveryExternalHttpsSubresource() {
+        listOf(
+            "https://example.com/image.png",
+            "https://cdn.example.org/background.webp",
+            "HTTPS://img.shields.io/badge/status-ok-green",
+        ).forEach { url ->
+            assertFalse(
+                url,
+                HtmlPreviewerRequestPolicy.shouldLetWebViewLoadHttpsSubresource(
+                    url = url,
+                    isForMainFrame = false,
+                    loadNetworkImages = false,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun outboundNetworkClassificationExcludesVirtualAndNonNetworkResources() {
+        listOf(
+            "https://example.com/image.png",
+            "http://example.com/image.png",
+            "HTTPS://cdn.example.org/image.webp",
+        ).forEach { url ->
+            assertTrue(url, HtmlPreviewerRequestPolicy.isOutboundNetworkResource(url))
+        }
+
+        listOf(
+            HtmlPreviewerWebOrigin.DOCUMENT_URL,
+            "https://appassets.androidplatform.net./html-previewer-assets/html-base.css",
+            "data:image/png;base64,iVBORw0KGgo=",
+            "content://documents/root/image.png",
+            "images/local.png",
+            "not a URL",
+        ).forEach { url ->
+            assertFalse(url, HtmlPreviewerRequestPolicy.isOutboundNetworkResource(url))
+        }
+    }
+}

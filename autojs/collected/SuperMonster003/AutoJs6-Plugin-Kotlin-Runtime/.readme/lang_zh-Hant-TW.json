@@ -1,0 +1,136 @@
+{
+  "$name": "繁體中文 (台灣)",
+  "text_current_lowercase": "目前",
+  "text_plugin_synopsis": "用於 AutoJs6 的 Kotlin {{ kotlin_version }} 單檔案原始碼編譯與執行插件",
+  "h3_languages_with_ascii": "語言 (Languages)",
+  "p_languages_all_supported_for_readme": "目前 README.md 支援以下語言",
+  "h3_introduction": "簡介",
+  "p_introduction": "AutoJs6 Kotlin Runtime 插件讓 AutoJs6 可以直接編譯並執行單檔案 Kotlin 原始碼 (`.kt`). 插件內建 Kotlin/JVM {{ kotlin_version }} 編譯器 (K2) 與 D8 {{ d8_version }} 位元組碼轉換器, 編譯產物在一次性 worker 程序中執行; 編譯器與指令碼都不會進入 AutoJs6 程序.",
+  "p_introduction_extra": "本插件與 [Java Runtime]({{ java_runtime_repo_url }}) 互為姊妹插件, 可同時安裝並各自服務於 Kotlin / Java 原始碼; AutoJs6 會按語言分別記住所選的編譯元件.",
+  "h3_functions": "功能",
+  "features": [
+    "提供 `org.autojs.plugin.JVM_SOURCE` 編譯/執行服務與 `org.autojs.plugin.INFO` 插件中心發現服務, 均受簽章保護並執行於獨立輔助程序.",
+    "內建 Kotlin/JVM {{ kotlin_version }} 編譯器 (K2), 指令碼目標位元組碼 JVM 1.8, 經 D8 {{ d8_version }} 轉換為 DEX 後執行.",
+    "支援四項逐次授權的宿主能力橋: 主控台即時輸出 `console().log/error`, 應用啟動 `app().launch`, 可中斷休眠 `sleep`, 訊息浮窗 `toast`.",
+    "支援 Kotlin 標準函式庫與 `kotlinx-coroutines-core-jvm` {{ coroutines_version }} 結構化並行 (`Dispatchers.Default` / `IO` / `Unconfined`).",
+    "帶鑑權的編譯快取: 相同原始碼熱命中中位數約 46 ms, 冷編譯約 577 ms (實測約 12.5 倍加速), 執行中位數約 30 ms.",
+    "編譯錯誤保留 K2 原始診斷與原始碼行列位置; BOM 頭、Windows 路徑差異、中文與 emoji 截斷等情境均有確定性處理.",
+    "每次執行都在全新的一次性 worker 程序中進行, 結束即回收; 在宿主中停止指令碼可即時中斷休眠與協程.",
+    "README 與 CHANGELOG 支援簡體中文/繁體中文 (香港/台灣)/英語/法語/西班牙語/日語/韓語/俄語/阿拉伯語十種語言."
+  ],
+  "h3_quick_start": "快速上手",
+  "quick_start_install_title": "怎麼裝",
+  "quick_start_install": "從 [Releases]({{ repo_url }}/releases) 下載 APK 並安裝, 或按下方「建置」小節本地建置. 注意: 插件必須與 AutoJs6 使用相同憑證簽章, GitHub Actions 產出的臨時憑證 debug APK 只供建置檢查, 無法用於真機整合; 宿主 AutoJs6 版本號需不低於 {{ host_min_version_code }}.",
+  "quick_start_enable_title": "怎麼啟用",
+  "quick_start_enable": "無需開啟開關或手動選擇: AutoJs6 執行 `.kt` 檔案時, 若只安裝了一個可用的 Kotlin 編譯元件 (即本插件), 會自動選用它. 同時安裝了多個可用的 Kotlin 編譯元件時不會自動選擇, 執行會提示錯誤碼 `JVM_SOURCE_PROVIDER_NOT_SELECTED`, 只保留本插件即可.",
+  "quick_start_run_title": "怎麼跑",
+  "quick_start_run": "在 AutoJs6 編輯器中新建 `.kt` 檔案, 編寫一個實作 `AutoJsJvmEntry` 介面的進入點類別後點擊執行 (見下方「使用範例」). 目前宿主會把原始碼統一命名為 `Main.kt`, 進入點類別簡單名固定為 `Main`; 可選攜帶普通 ASCII 套件名與 import 陳述式.",
+  "quick_start_debug_title": "出錯了看哪裡",
+  "quick_start_debug": "編譯失敗時主控台會顯示 K2 診斷與行列位置; 缺 import、型別不匹配、未實作進入點介面、套件名與請求不符四類常見錯誤的雙語講解見 [samples/errors]({{ samples_errors_url }}). 執行期失敗只給出穩定錯誤碼 (如 `JVM_SOURCE_COMPILE_FAILED`、`JVM_SOURCE_TIMEOUT`), 不洩漏內部路徑.",
+  "h3_usage": "使用範例",
+  "p_usage_intro": "下面是一個可直接執行的最小範例, 演示目前全部四項宿主能力",
+  "p_usage_note": "`console().log/error` 在指令碼執行期間逐行即時回傳; `sleep` 可被停止操作即時中斷. 更多範例見 [samples]({{ samples_url }}) 目錄: 能力冒煙 `m5-capabilities.kt`, 取消演示 `m6-cancellation.kt`, 協程範例 `coroutines.kt`.",
+  "p_editor_completion": "編輯器自動完成: Ace Editor 插件依本插件凍結的 `protocol/jvm-source-api.aar` (JVM Entry API 2) 內建 `AutoJsJvmEntry`, `JvmScriptContext` 等 6 個型別的自動完成, 共 13 個方法 (Entry API 2 沒有 `args()` 與 `clipboard()`). 使用其他 IDE 時, 可將該 AAR 中的 `classes.jar` 加入編譯類別路徑.",
+  "h3_boundaries": "能力邊界",
+  "p_boundaries_intro": "為保證安全與行為可預期, 目前版本刻意保持以下邊界",
+  "boundaries": [
+    "只支援單檔案 Kotlin 原始碼, 上限 4 MiB; 暫不支援多檔案專案、class 檔案、JAR 或 DEX 輸入.",
+    "進入點類別須實作 `AutoJsJvmEntry` (Entry API {{ entry_api }}); 套件名只支援普通 ASCII 識別字, 反引號跳脫與非 ASCII 套件名會被明確拒絕.",
+    "不解析任何 Maven 或第三方相依; 指令碼可用函式庫以下方「指令碼執行函式庫」清單為準.",
+    "指令碼位元組碼目標固定為 JVM 1.8, 高於 Java 8 的 class 檔案會在 D8 之前被拒絕.",
+    "worker 程序在每次執行後退役, 協程等背景工作不會在 `run` 返回後存活; 請勿使用 `GlobalScope`.",
+    "發佈協定為 JVM Source Protocol {{ protocol_version }}; Protocol 1.2 目前只是提案, 剪貼簿/文件/HTTPS/通知等能力均未開放."
+  ],
+  "h3_runtime_profile": "指令碼執行函式庫",
+  "p_runtime_profile_intro": "指令碼編譯與執行可用的函式庫是一份精確鎖定的白名單",
+  "h4_runtime_available": "可用",
+  "runtime_available": [
+    "Android framework: 以 API 24 class-only 編譯樁提供編譯期符號; 執行期行為仍取決於裝置系統版本.",
+    "AutoJs6 JVM Entry API {{ entry_api }}: `JvmScriptContext` 是唯一受支援的宿主橋.",
+    "Kotlin 標準函式庫 {{ kotlin_version }} (與內建編譯器同版本鎖定).",
+    "`kotlinx-coroutines-core-jvm` {{ coroutines_version }}: 支援 `runBlocking`、結構化 `async`、`delay` 與 `Dispatchers.Default` / `IO` / `Unconfined`."
+  ],
+  "h4_runtime_unavailable": "不可用",
+  "runtime_unavailable": [
+    "`kotlinx-coroutines-android` 與 `Dispatchers.Main`: worker 程序無 UI/Looper, 調度到 Main 會失敗.",
+    "完整 `kotlin-reflect`: 只保留標準函式庫基礎類別引用, `kotlin.reflect.full.*` 不可用.",
+    "kotlinx-serialization、協程 debug/test 模組、編譯器外掛以及任意 Maven 遞移相依."
+  ],
+  "h3_security": "安全與隔離",
+  "p_security_intro": "插件按「預設拒絕」原則設計, 以下限制始終生效",
+  "security_limits": [
+    "編譯器與 worker 執行於獨立程序, 從不進入 AutoJs6 程序; 服務只接受同簽章宿主呼叫.",
+    "每項宿主能力 (如啟動應用、浮窗) 都按請求逐項授權, 未授權能力在派發前即被拒絕.",
+    "原始碼、產物與診斷均有大小上限; 診斷只在 Unicode 碼位邊界截斷, 不會出現半個 emoji 或畸形 UTF-8.",
+    "對外錯誤訊息只含穩定錯誤碼與淨化後的文案, 不洩漏私有路徑、摘要或程序資訊.",
+    "編譯快取帶鑑權校驗; 工具鏈或執行函式庫變更會使全部舊快取自動失效."
+  ],
+  "h3_release_history": "發行歷史",
+  "h5_for_more_release_history": "更多發行歷史可參閱",
+  "h3_build": "建置",
+  "p_build_intro": "儲存庫自帶凍結的協定 AAR (`protocol/`), 無需檢出 AutoJs6 原始碼即可離線建置. 建議 JDK 21, Android SDK 需提供 platforms 24 與 36. Debug 建置",
+  "text_release_build": "Release 建置",
+  "p_build_params": "建置參數集中於 `version.properties`: 目前版本 {{ version_name }} (build {{ version_build }}), minSdk {{ min_api }}, targetSdk 37",
+  "p_build_signing": "Release/debug APK 必須與 AutoJs6 同憑證簽章才能被宿主接受; 本地簽章材料位於被版本控制忽略的 `sign.properties` 與 `app/sm003.jks`. 完整門禁命令與發佈流程見 [RELEASE_CHECKLIST]({{ release_checklist_url }})",
+  "h3_resource_layout": "資源結構",
+  "p_resource_layout": "`strings.xml` 提供插件名稱與描述的本地化; README 與 CHANGELOG 由 `.python/generate_markdown.py` 根據 JSON 來源檔案產生. 修改文件請編輯 JSON 來源檔案而非產生的 Markdown",
+  "h3_links": "相關連結",
+  "text_link_autojs6_docs": "AutoJs6 文件",
+  "text_link_autojs6_repo": "AutoJs6 專案主頁",
+  "text_link_java_runtime": "姊妹插件 Java Runtime",
+  "text_link_kotlin_official": "Kotlin 官方專案",
+  "text_link_samples": "範例目錄",
+  "text_link_roadmap": "專案路線圖 (含各里程碑驗證記錄)",
+  "text_link_third_party": "第三方元件聲明",
+  "p_icon_artwork": "圖示[原稿]({{ icon_source_url }})由維護者提供. `.icons/recipe.json` 儲存後續調整參數, 使用 `python .python/generate_icon_studio.py --check` 檢查配方與資源的一致性.",
+  "instruction_p_what": "Kotlin Runtime 讓 AutoJs6 直接執行 Kotlin 原始碼: 在 AutoJs6 中執行 `.kt` 檔案時, 本外掛用內建的 Kotlin {{ kotlin_version }} 編譯器與 D8 {{ d8_version }} 編譯原始碼, 然後在本外掛的獨立行程中執行. 指令碼透過進入點方法收到的 `context` 使用主控台, toast 與啟動應用程式等 AutoJs6 功能, 也可以使用 Kotlin 協程.",
+  "instruction_h3_start": "開始使用",
+  "instruction_start_steps": [
+    "確認 AutoJs6 外掛中心裡本外掛已啟用.",
+    "在 AutoJs6 中新增 `.kt` 檔案 (檔名可以任意), 寫一個實作 `AutoJsJvmEntry` 的進入點類別 `Main`, 範例見下文.",
+    "照常執行該檔案: AutoJs6 自動選用本外掛編譯並執行, 輸出顯示在 AutoJs6 的主控台中."
+  ],
+  "instruction_h3_features": "主要功能",
+  "instruction_features": [
+    "**不需電腦**: 編譯器在手機上執行, 不需要 Android Studio 等工具.",
+    "**獨立行程**: 編譯與執行都在本外掛的行程中進行, 每次執行結束後行程即結束; 出錯不影響 AutoJs6 與其他指令碼.",
+    "**AutoJs6 功能**: `context` 提供主控台輸出, toast, 可被停止操作中斷的休眠與啟動應用程式.",
+    "**協程**: 可以使用 kotlinx.coroutines {{ coroutines_version }} 的 `runBlocking`, `async`, `delay` 等; 停止指令碼時協程隨之中斷.",
+    "**編譯快取**: 原始碼沒有變化時, 再次執行直接使用上次的編譯結果.",
+    "**錯誤定位**: 編譯錯誤顯示在主控台中, 附有行列位置."
+  ],
+  "instruction_h3_script": "在指令碼中使用",
+  "instruction_p_script": "進入點類別的名稱固定為 `Main`, 須實作 `AutoJsJvmEntry`:",
+  "instruction_p_script_coroutines": "使用協程時, 在 `run` 中用 `runBlocking` 等待全部工作完成. 下面的片段寫在 `run` 函式中, 檔案開頭需要 `import kotlinx.coroutines.*`:",
+  "instruction_script_notes": [
+    "只支援單一 `.kt` 檔案. 可用的程式庫為 Kotlin 標準程式庫, kotlinx.coroutines 與 Android 系統介面; 不能引用其他原始檔, Maven 相依項目或其他 JAR.",
+    "本外掛的行程在 `run` 傳回後即結束, 背景工作不會繼續執行, 所以請在 `run` 中等待協程完成, 不要使用 `GlobalScope`. 行程中沒有介面執行緒, `Dispatchers.Main` 無法使用.",
+    "每次執行 (包括編譯) 預設最長 30 秒; 停止指令碼時 `sleep` 與協程會立即中斷."
+  ],
+  "instruction_h3_requirements": "執行需求",
+  "instruction_requirements": [
+    "Android 8.0 或更高版本, AutoJs6 6.8.0 或更高版本.",
+    "AutoJs6 與本外掛須使用相同的簽章.",
+    "本外掛不需要額外的權限."
+  ],
+  "instruction_h3_faq": "常見問題",
+  "instruction_faq": [
+    {
+      "q": "編譯時提示 `Unresolved reference`",
+      "a": "最常見的原因是缺少 import, 例如使用協程時需要 `import kotlinx.coroutines.*`. 本外掛只提供 Kotlin 標準程式庫與 kotlinx.coroutines, 其他程式庫中的類別無法使用."
+    },
+    {
+      "q": "執行時提示 `JVM_SOURCE_PROVIDER_BUSY`",
+      "a": "本外掛同一時間只執行一個 Kotlin 指令碼. 請等前一個指令碼結束, 或先在 AutoJs6 中停止它, 然後再次執行."
+    },
+    {
+      "q": "執行時提示 `JVM_SOURCE_TIMEOUT`",
+      "a": "本次執行超過了時限 (預設 30 秒, 包括編譯). 請縮短單次執行的耗時, 例如把大任務分成多次執行."
+    },
+    {
+      "q": "執行時提示 `JVM_SOURCE_PROVIDER_DISABLED` 或 `JVM_SOURCE_PROVIDER_UNTRUSTED`",
+      "a": "前者表示本外掛在外掛中心被關閉, 請重新啟用; 後者表示本外掛與 AutoJs6 的簽章不同, 請確認兩者來自同一發布來源."
+    }
+  ],
+  "instruction_p_more": "`context` 的全部方法見 [AutoJs6 文件 > Kotlin 執行階段 (Kotlin Runtime)]({{ docs_autojs6_url }}/#/kotlinRuntime), 其他資訊見 [專案首頁]({{ repo_url }})."
+}
