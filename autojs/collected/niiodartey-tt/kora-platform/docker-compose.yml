@@ -1,0 +1,161 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:14-alpine
+    container_name: kora-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kora_db
+      POSTGRES_USER: kora_user
+      POSTGRES_PASSWORD: kora_dev_password_change_in_production
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - kora-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kora_user -d kora_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache & Queue
+  redis:
+    image: redis:7-alpine
+    container_name: kora-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - kora-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # MinIO - S3-compatible object storage (✅ NEW)
+  minio:
+    image: minio/minio:latest
+    container_name: kora-minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    ports:
+      - "9000:9000"      # API port
+      - "9001:9001"      # Console/UI port
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    networks:
+      - kora-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  # MinIO client - automatically creates bucket on startup (✅ NEW)
+  createbuckets:
+    image: minio/mc:latest
+    container_name: kora-minio-mc
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 10;
+      /usr/bin/mc config host add myminio http://minio:9000 minioadmin minioadmin123;
+      /usr/bin/mc mb myminio/kora-uploads --ignore-existing;
+      /usr/bin/mc anonymous set download myminio/kora-uploads;
+      exit 0;
+      "
+    networks:
+      - kora-network
+
+  # Optional: Redis Commander (Web UI for Redis)
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: kora-redis-commander
+    restart: unless-stopped
+    environment:
+      REDIS_HOSTS: local:redis:6379:0:kora_redis_password_change_in_production
+    ports:
+      - "8081:8081"
+    networks:
+      - kora-network
+    depends_on:
+      - redis
+
+  # Optional: pgAdmin (Web UI for PostgreSQL)
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: kora-pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: niiodartey.tt@gmail.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - kora-network
+    depends_on:
+      - postgres
+
+  # Backend Service for Development
+  backend:
+    build:
+      context: ./apps/backend
+      dockerfile: Dockerfile.dev
+    container_name: kora-backend-dev
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      FRONTEND_URL: http://192.168.100.3:19006
+      DATABASE_URL: postgresql://kora_user:kora_dev_password_change_in_production@postgres:5432/kora_db?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: kora_redis_password_change_in_production
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./apps/backend/src:/app/src # Hot reload
+      - ./apps/backend/prisma:/app/prisma # Mount prisma for schema changes
+      - ./apps/backend/.env:/app/.env
+    networks:
+      - kora-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health/liveness"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  pgadmin_data:
+    driver: local
+  minio_data:      # ✅ NEW - MinIO storage
+    driver: local
+
+networks:
+  kora-network:
+    driver: bridge

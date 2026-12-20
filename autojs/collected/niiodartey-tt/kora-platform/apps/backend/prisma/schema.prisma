@@ -1,0 +1,1728 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id                  String           @id @default(uuid())
+  email               String?          @unique
+  phone               String           @unique
+  firstName           String?
+  lastName            String?
+  legalName           String?
+  nameVerified        Boolean          @default(false)
+  password            String?
+  biometricEnabled    Boolean          @default(false)
+  role                UserRole         @default(BUYER)
+  status              UserStatus       @default(PENDING_VERIFICATION)
+  emailVerified       Boolean          @default(false)
+  phoneVerified       Boolean          @default(false)
+  twoFactorEnabled    Boolean          @default(false)
+  twoFactorSecret     String?
+  kycStatus           KYCStatus        @default(NOT_STARTED)
+  kycCompletedAt      DateTime?
+  dateOfBirth         DateTime?
+  nationality         String?
+  address             String?
+  city                String?
+  postalCode          String?
+  country             String           @default("GH")
+  riskLevel           RiskLevel        @default(LOW)
+  isPEP               Boolean          @default(false)
+  isSanctioned        Boolean          @default(false)
+  sanctionCheckDate   DateTime?
+  language            String           @default("en")
+  currency            String           @default("GHS")
+  notificationPrefs   Json?
+  termsAcceptedAt     DateTime?
+  termsVersion        String?
+  privacyAcceptedAt   DateTime?
+  privacyVersion      String?
+  lastLoginAt         DateTime?
+  lastLoginIp         String?
+  lastPasswordChange  DateTime?
+  failedLoginAttempts Int              @default(0)
+  lockedUntil         DateTime?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  deletedAt           DateTime?
+  pinHash             String?
+  pinSetAt            DateTime?
+  failedPinAttempts   Int              @default(0)
+  pinLockedUntil      DateTime?
+  accounts            Account[]
+  auditLogs           AuditLog[]
+  devices             Device[]
+  disputes            Dispute[]
+  escrowsBuyer        Escrow[]         @relation("BuyerEscrows")
+  escrowsSeller       Escrow[]         @relation("SellerEscrows")
+  riderEscrows        Escrow[]         @relation("EscrowRider")
+  kycDocuments        KYCDocument[]
+  notifications       Notification[]
+  refreshTokens       RefreshToken[]
+  riskAssessments     RiskAssessment[]
+  sessions            Session[]
+  transactions        Transaction[]
+  withdrawals         Withdrawal[]
+  rider               Rider?
+  deviceTokens        DeviceToken[]
+  isOnline            Boolean   @default(false)
+  lastSeen            DateTime?
+
+  @@index([email])
+  @@index([phone])
+  @@index([status])
+  @@index([kycStatus])
+  @@index([createdAt])
+  @@index([status, kycStatus])
+  @@index([lastLoginAt])
+  @@map("users")
+}
+
+model Session {
+  id             String   @id @default(uuid())
+  userId         String
+  token          String   @unique
+  deviceId       String
+  ipAddress      String
+  userAgent      String
+  expiresAt      DateTime
+  lastActivityAt DateTime @default(now())
+  createdAt      DateTime @default(now())
+  device         Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid())
+  userId     String
+  token      String    @unique
+  deviceId   String
+  expiresAt  DateTime
+  isRevoked  Boolean   @default(false)
+  revokedAt  DateTime?
+  replacedBy String?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@index([expiresAt])
+  @@index([deviceId])
+  @@index([userId, deviceId, isRevoked])
+  @@index([isRevoked, expiresAt])
+  @@map("refresh_tokens")
+}
+
+model Device {
+  id            String    @id @default(uuid())
+  userId        String
+  fingerprint   String
+  deviceName    String?
+  deviceType    String?
+  osName        String?
+  osVersion     String?
+  appVersion    String?
+  isTrusted     Boolean   @default(false)
+  riskScore     Int       @default(0)
+  firstSeenAt   DateTime  @default(now())
+  lastSeenAt    DateTime  @default(now())
+  lastIpAddress String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions      Session[]
+
+  @@unique([userId, fingerprint])
+  @@index([userId])
+  @@index([fingerprint])
+  @@index([isTrusted, riskScore])
+  @@index([lastSeenAt])
+  @@map("devices")
+}
+
+model Withdrawal {
+  id                String                   @id @default(uuid())
+  userId            String
+  user              User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactionId     String? // ✅ ADD THIS LINE
+  transaction       Transaction?             @relation(fields: [transactionId], references: [id]) // ✅ ADD THIS LINE
+  amount            Decimal                  @db.Decimal(18, 2)
+  fee               Decimal                  @default(0) @db.Decimal(18, 2)
+  totalAmount       Decimal?                 @db.Decimal(18, 2) // ✅ Add ? to make optional
+  currency          String
+  provider          String
+  phoneNumber       String
+  providerReference String?                  @unique(map: "withdrawal_provider_reference_unique")
+  status            String                   @default("PENDING")
+  destination       String?
+  webhookEvents     WithdrawalWebhookEvent[]
+  metadata          Json?
+  failureReason     String?
+  completedAt       DateTime?
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+  attempts          Int                      @default(0)
+
+  @@index([status, id], name: "idx_withdrawal_status")
+  @@index([userId, createdAt], name: "idx_withdrawal_user_created")
+  @@index([transactionId])
+  @@map("withdrawals")
+}
+
+model WithdrawalWebhookEvent {
+  id                String     @id @default(uuid())
+  withdrawalId      String
+  provider          String
+  providerReference String?
+  eventType         String
+  status            String
+  rawPayload        Json
+  headers           Json?
+  amount            Decimal?   @db.Decimal(18, 2)
+  currency          String?
+  errorMessage      String?
+  processedAt       DateTime?
+  createdAt         DateTime   @default(now())
+  withdrawal        Withdrawal @relation(fields: [withdrawalId], references: [id], onDelete: Cascade)
+
+  @@unique([withdrawalId, provider, providerReference], name: "WithdrawalWebhookEvent_unique_event")
+  @@index([withdrawalId, provider, eventType, createdAt], name: "idx_withdrawal_webhook_lookup")
+  @@index([providerReference])
+  @@index([createdAt])
+  @@index([provider, status])
+  @@map("withdrawal_webhook_events")
+}
+
+model WithdrawalReconciliation {
+  id               String   @id @default(uuid())
+  date             DateTime
+  provider         String
+  withdrawalCount  Int
+  withdrawalVolume Decimal  @db.Decimal(18, 2)
+  ledgerBalance    Decimal  @db.Decimal(18, 2)
+  providerBalance  Decimal  @db.Decimal(18, 2)
+  isBalanced       Boolean
+  discrepancies    Json?
+  createdAt        DateTime @default(now())
+
+  @@unique([date, provider])
+  @@index([date])
+  @@map("withdrawal_reconciliations")
+}
+
+model KYCDocument {
+  id              String          @id @default(uuid())
+  userId          String
+  type            KYCDocumentType
+  documentNumber  String?
+  fileKey         String
+  fileUrl         String?
+  fileName        String
+  fileSize        Int
+  mimeType        String
+  status          KYCStatus       @default(PENDING)
+  verifiedAt      DateTime?
+  verifiedBy      String?
+  rejectionReason String?
+  extractedData   Json?
+  expiryDate      DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@map("kyc_documents")
+}
+
+model SanctionCheck {
+  id           String   @id @default(uuid())
+  userId       String
+  checkType    String
+  matchFound   Boolean  @default(false)
+  matchDetails Json?
+  provider     String
+  confidence   Float?
+  checkedAt    DateTime @default(now())
+
+  @@index([userId])
+  @@index([checkedAt])
+  @@map("sanction_checks")
+}
+
+model RiskAssessment {
+  id                   String    @id @default(uuid())
+  userId               String
+  transactionId        String?
+  riskScore            Int
+  riskLevel            RiskLevel
+  riskFactors          Json
+  transactionCount24h  Int?
+  transactionVolume24h Decimal?  @db.Decimal(18, 2)
+  action               String
+  reviewRequired       Boolean   @default(false)
+  reviewedAt           DateTime?
+  reviewedBy           String?
+  createdAt            DateTime  @default(now())
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([riskLevel])
+  @@index([createdAt])
+  @@map("risk_assessments")
+}
+
+model Account {
+  id               String        @id @default(uuid())
+  code             String        @unique
+  name             String
+  type             AccountType
+  currency         String        @default("GHS")
+  userId           String?
+  escrowId         String?       @unique
+  balance          Decimal       @default(0) @db.Decimal(18, 2)
+  availableBalance Decimal       @default(0) @db.Decimal(18, 2)
+  heldBalance      Decimal       @default(0) @db.Decimal(18, 2)
+  isFrozen         Boolean       @default(false)
+  frozenAt         DateTime?
+  frozenReason     String?
+  dailyLimit       Decimal?      @db.Decimal(18, 2)
+  monthlyLimit     Decimal?      @db.Decimal(18, 2)
+  isActive         Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  escrow           Escrow?       @relation(fields: [escrowId], references: [id])
+  user             User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  debitEntries     LedgerEntry[] @relation("DebitAccount")
+  creditEntries    LedgerEntry[] @relation("CreditAccount")
+
+  @@index([userId])
+  @@index([type])
+  @@index([code])
+  @@index([escrowId])
+  @@index([userId, type])
+  @@map("accounts")
+}
+
+model Transaction {
+  id             String            @id @default(uuid())
+  reference      String            @unique
+  idempotencyKey String            @unique
+  type           TransactionType
+  description    String
+  status         TransactionStatus @default(PENDING)
+  amount         Decimal           @db.Decimal(18, 2)
+  fee            Decimal           @default(0) @db.Decimal(18, 2)
+  totalAmount    Decimal           @db.Decimal(18, 2)
+  currency       String            @default("GHS")
+  userId         String?
+  escrowId       String?
+  paymentId      String?           @unique
+  isReconciled   Boolean           @default(false)
+  reconciledAt   DateTime?
+  metadata       Json?
+  ipAddress      String?
+  userAgent      String?
+  errorCode      String?
+  errorMessage   String?
+  retryCount     Int               @default(0)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  completedAt    DateTime?
+  withdrawals    Withdrawal[]
+  entries        LedgerEntry[]
+  escrow         Escrow?           @relation(fields: [escrowId], references: [id])
+  payment        Payment?          @relation(fields: [paymentId], references: [id])
+  user           User?             @relation(fields: [userId], references: [id])
+
+  @@index([reference])
+  @@index([idempotencyKey])
+  @@index([userId])
+  @@index([escrowId])
+  @@index([status])
+  @@index([type])
+  @@index([createdAt])
+  @@index([paymentId])
+  @@index([status, createdAt])
+  @@index([userId, status, createdAt])
+  @@map("transactions")
+}
+
+model LedgerEntry {
+  id              String      @id @default(uuid())
+  transactionId   String
+  accountId       String
+  contraAccountId String?
+  entryType       EntryType
+  amount          Decimal     @db.Decimal(18, 2)
+  balanceAfter    Decimal     @db.Decimal(18, 2)
+  description     String
+  hash            String?
+  createdAt       DateTime    @default(now())
+  sequence        Int         @default(0)
+  signature       String?
+  operator        String      @default("SYSTEM")
+  timestamp       DateTime    @default(now())
+  account         Account     @relation("DebitAccount", fields: [accountId], references: [id])
+  contraAccount   Account?    @relation("CreditAccount", fields: [contraAccountId], references: [id])
+  transaction     Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([transactionId])
+  @@index([accountId])
+  @@index([createdAt])
+  @@index([signature])
+  @@index([accountId, createdAt])
+  @@map("ledger_entries")
+}
+
+model Payment {
+  id                String                @id @default(uuid())
+  reference         String                @unique
+  method            PaymentMethod
+  provider          String
+  providerReference String?               @unique
+  amount            Decimal               @db.Decimal(18, 2)
+  fee               Decimal               @default(0) @db.Decimal(18, 2)
+  currency          String                @default("GHS")
+  status            PaymentStatus         @default(PENDING)
+  phoneNumber       String?
+  accountNumber     String?
+  accountName       String?
+  webhookEvents     PaymentWebhookEvent[]
+  webhookAttempts   Int                   @default(0)
+  lastWebhookAt     DateTime?
+  retryCount        Int                   @default(0)
+  maxRetries        Int                   @default(3)
+  nextRetryAt       DateTime?
+  metadata          Json?
+  expiresAt         DateTime?
+  paidAt            DateTime?
+  failedAt          DateTime?
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  transaction       Transaction?
+
+  @@index([reference])
+  @@index([providerReference])
+  @@index([status])
+  @@index([createdAt])
+  @@map("payments")
+}
+
+model PaymentWebhookEvent {
+  id                String    @id @default(uuid())
+  paymentId         String
+  provider          String
+  providerReference String?
+  eventType         String
+  status            String
+  rawPayload        Json
+  headers           Json?
+  amount            Decimal?  @db.Decimal(18, 2)
+  currency          String?
+  errorMessage      String?
+  processedAt       DateTime?
+  createdAt         DateTime  @default(now())
+  payment           Payment   @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+  @@index([providerReference])
+  @@index([createdAt])
+  @@index([provider, status])
+  @@map("payment_webhook_events")
+}
+
+model ReconciliationAlert {
+  id                String    @id @default(uuid())
+  alertType         String
+  severity          String    @default("MEDIUM")
+  provider          String?
+  discrepancyAmount Decimal?  @db.Decimal(18, 2)
+  expectedBalance   Decimal?  @db.Decimal(18, 2)
+  actualBalance     Decimal?  @db.Decimal(18, 2)
+  details           Json
+  isResolved        Boolean   @default(false)
+  resolvedAt        DateTime?
+  resolvedBy        String?
+  notifiedAt        DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([isResolved, severity])
+  @@index([provider])
+  @@map("reconciliation_alerts")
+}
+
+model WebhookLog {
+  id          String        @id @default(uuid())
+  provider    String
+  event       String
+  payload     Json
+  headers     Json
+  signature   String?
+  isVerified  Boolean       @default(false)
+  status      WebhookStatus @default(PENDING)
+  externalId  String?       // ✅ Already exists in your schema
+  createdAt   DateTime      @default(now())
+  processedAt DateTime?
+  updatedAt   DateTime      @updatedAt  // ✅ This will be added by migration
+  retryCount  Int           @default(0)
+  maxRetries  Int           @default(5)
+  nextRetryAt DateTime?
+  error       String?
+  receivedAt  DateTime      @default(now())
+
+  @@unique([provider, externalId, event], name: "WebhookLog_unique_event")
+  @@index([provider, externalId, event, createdAt], name: "idx_webhook_log_lookup")
+  @@index([status])
+  @@index([receivedAt])
+  @@map("webhook_logs")
+}
+
+model Escrow {
+  id               String            @id @default(uuid())
+  reference        String            @unique
+  buyerId          String
+  sellerId         String
+  riderId          String?
+  amount           Decimal           @db.Decimal(18, 2)
+  currency         String            @default("GHS")
+  fee              Decimal           @db.Decimal(18, 2)
+  status           EscrowStatus      @default(PENDING)
+  itemDescription  String
+  itemCategory     String?
+  itemValue        Decimal?          @db.Decimal(18, 2)
+  deliveryMethod   String?
+  trackingNumber   String?
+  deliveryProofKey String?
+  milestones       Json?
+  fundedAt         DateTime?
+  shippedAt        DateTime?
+  deliveredAt      DateTime?
+  completedAt      DateTime?
+  cancelledAt      DateTime?
+  refundedAt       DateTime?
+  autoReleaseAt    DateTime?
+  createdAt        DateTime          @default(now())
+  cancellationReason String? 
+  updatedAt        DateTime          @updatedAt
+  baseFee          Decimal           @db.Decimal(18, 2)
+  feePercentage    Decimal?          @db.Decimal(5, 4)
+  vat              Decimal           @db.Decimal(18, 2)
+  holdAccount      Account?
+  advancedDispute  AdvancedDispute?
+  chat             Chat?
+  dispute          Dispute?
+  buyer            User              @relation("BuyerEscrows", fields: [buyerId], references: [id])
+  seller           User              @relation("SellerEscrows", fields: [sellerId], references: [id])
+  rider            User?             @relation("EscrowRider", fields: [riderId], references: [id])
+  feeHistory       FeeHistory[]
+  itemVerification ItemVerification?
+  transactions     Transaction[]
+  trip             Trip?
+  fundingMethod    String?           @db.VarChar(20)
+  releaseMethod    String?           @db.VarChar(20)
+  expiresAt        DateTime?  // When escrow expires if not funded
+  shipmentDeadline DateTime?  // When seller must ship after funding
+  autoRefunded     Boolean    @default(false)
+  
+  @@index([status, expiresAt])
+  @@index([status, shipmentDeadline])
+  @@index([buyerId])
+  @@index([sellerId])
+  @@index([riderId])
+  @@index([status])
+  @@index([reference])
+  @@index([createdAt])
+  @@map("escrows")
+}
+
+model Dispute {
+  id              String        @id @default(uuid())
+  reference       String        @unique
+  escrowId        String        @unique
+  initiatedBy     String
+  reason          String
+  description     String
+  evidenceKeys    String[]
+  status          DisputeStatus @default(OPEN)
+  resolvedBy      String?
+  resolution      String?
+  resolutionNotes String?
+  buyerAmount     Decimal?      @db.Decimal(18, 2)
+  sellerAmount    Decimal?      @db.Decimal(18, 2)
+  openedAt        DateTime      @default(now())
+  resolvedAt      DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  escrow          Escrow        @relation(fields: [escrowId], references: [id])
+  initiator       User          @relation(fields: [initiatedBy], references: [id])
+
+  @@index([escrowId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("disputes")
+}
+
+model Notification {
+  id          String             @id @default(uuid())
+  userId      String
+  type        NotificationType
+  channel     String
+  title       String
+  body        String
+  data        Json?
+  status      NotificationStatus @default(PENDING)
+  sentAt      DateTime?
+  deliveredAt DateTime?
+  readAt      DateTime?
+  retryCount  Int                @default(0)
+  maxRetries  Int                @default(3)
+  error       String?
+  expiresAt   DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+model NotificationTemplate {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  channel   String
+  language  String   @default("en")
+  subject   String?
+  body      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([code])
+  @@map("notification_templates")
+}
+
+model AuditLog {
+  id                String      @id @default(uuid())
+  userId            String?
+  actorId           String?
+  description       String?
+  actorType         String?
+  requestId         String?
+  actorRole         String?
+  action            AuditAction
+  entity            String
+  entityId          String?
+  entityType        String?
+  reason            String? // ADD THIS LINE
+  before            Json?
+  after             Json?
+  oldValue          Json?
+  newValue          Json?
+  ipAddress         String?
+  userAgent         String?
+  deviceFingerprint String?
+  country           String?
+  city              String?
+  hash              String?
+  previousHash      String?
+  timestamp         DateTime    @default(now())
+  metadata          Json?
+  user              User?       @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([entity, entityId])
+  @@index([actorId])
+  @@index([entityType])
+  @@map("audit_logs")
+}
+
+model SystemLog {
+  id        String   @id @default(uuid())
+  level     String
+  service   String
+  message   String
+  stack     String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([level])
+  @@index([service])
+  @@index([createdAt])
+  @@map("system_logs")
+}
+
+model SystemConfig {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       String
+  description String?
+  isEncrypted Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("system_config")
+}
+
+model FeatureFlag {
+  id                String   @id @default(uuid())
+  key               String   @unique
+  isEnabled         Boolean  @default(false)
+  rolloutPercentage Int      @default(0)
+  userWhitelist     String[]
+  description       String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("feature_flags")
+}
+
+model DailyReconciliation {
+  id                String    @id @default(uuid())
+  date              DateTime  @unique
+  totalUserBalances Decimal   @db.Decimal(18, 2)
+  totalEscrowHolds  Decimal   @db.Decimal(18, 2)
+  totalRevenue      Decimal   @db.Decimal(18, 2)
+  depositCount      Int
+  withdrawalCount   Int
+  escrowCount       Int
+  depositVolume     Decimal   @db.Decimal(18, 2)
+  withdrawalVolume  Decimal   @db.Decimal(18, 2)
+  escrowVolume      Decimal   @db.Decimal(18, 2)
+  isBalanced        Boolean   @default(false)
+  discrepancies     Json?
+  reconciledAt      DateTime?
+  reconciledBy      String?
+  createdAt         DateTime  @default(now())
+
+  @@index([date])
+  @@map("daily_reconciliations")
+}
+
+model Chat {
+  id            String    @id @default(cuid())
+  participants  String[]
+  escrowId      String?   @unique
+  lastMessageAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  escrow        Escrow?   @relation(fields: [escrowId], references: [id])
+  messages      Message[]
+
+  @@index([escrowId])
+  @@map("chats")
+}
+
+model Message {
+  id        String      @id @default(cuid())
+  chatId    String
+  senderId  String?
+  content   String
+  type      MessageType
+  metadata  Json?
+  isRead    Boolean     @default(false)
+  readAt    DateTime?
+  createdAt DateTime    @default(now())
+  chat      Chat        @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@index([chatId, createdAt])
+  @@index([senderId])
+  @@map("messages")
+}
+
+model Rider {
+  id                    String               @id @default(uuid())
+  user                  User                 @relation(fields: [userId], references: [id])
+  userId                String               @unique
+  sellerId              String?
+  vehicleType           String
+  vehicleMake           String?
+  vehicleModel          String?
+  vehicleColor          String?
+  vehicleYear           String?
+  licensePlate          String?              @unique
+  licenseNumber         String?
+  totalRatings          Int                  @default(0)
+  isVerified            Boolean              @default(false)
+  verifiedAt            DateTime?
+  status                RiderStatus          @default(OFFLINE)
+  currentEscrowId       String?
+  lastLatitude          Decimal?             @db.Decimal(10, 8)
+  lastLongitude         Decimal?             @db.Decimal(11, 8)
+  lastLocationAt        DateTime?
+  totalTrips            Int                  @default(0)
+  completedTrips        Int                  @default(0)
+  rating                Decimal              @default(5.0) @db.Decimal(3, 2)
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  acceptanceRate        Float                @default(1.0)
+  avgResponseTime       Int?
+  backgroundCheckDate   DateTime?
+  backgroundCheckStatus String               @default("PENDING")
+  banReason             String?
+  bannedAt              DateTime?
+  cancellationRate      Float                @default(0)
+  flagCount             Int                  @default(0)
+  fraudScore            Float                @default(0)
+  suspendedUntil        DateTime?
+  suspensionCount       Int                  @default(0)
+  warningCount          Int                  @default(0)
+  fraudTracking         RiderFraudTracking[]
+  locationPings         RiderLocationPing[]
+  penalties             RiderPenalty[]
+  offers                TripOffer[]
+  trips                 Trip[]
+  licenseFileKey        String?
+  verifiedBy            String?
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  address               String?
+  city                  String?
+  region                String?
+
+  documents RiderDocument[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([fraudScore])
+  @@map("riders")
+}
+
+model RiderDocument {
+  id              String    @id @default(uuid())
+  riderId         String
+  rider           Rider     @relation(fields: [riderId], references: [id], onDelete: Cascade)
+  documentType    String // DRIVERS_LICENSE, INSURANCE, REGISTRATION, ROADWORTHY
+  fileKey         String // S3 key
+  fileName        String
+  licenseNumber   String? // For driver's license
+  status          String    @default("PENDING") // PENDING, APPROVED, REJECTED
+  verifiedAt      DateTime?
+  verifiedBy      String? // Admin user ID
+  rejectionReason String?
+  uploadedAt      DateTime  @default(now())
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([riderId])
+  @@index([status])
+  @@map("rider_documents")
+}
+
+model RiderLocationPing {
+  id          String   @id @default(uuid())
+  riderId     String
+  latitude    Decimal  @db.Decimal(10, 8)
+  longitude   Decimal  @db.Decimal(11, 8)
+  accuracy    Float?
+  heading     Float?
+  speed       Float?
+  battery     Int?
+  networkType String?
+  timestamp   DateTime @default(now())
+  rider       Rider    @relation(fields: [riderId], references: [id], onDelete: Cascade)
+
+  @@index([riderId, timestamp])
+  @@map("rider_location_pings")
+}
+
+model TripOffer {
+  id            String    @id @default(uuid())
+  tripId        String
+  riderId       String
+  offeredAt     DateTime  @default(now())
+  expiresAt     DateTime
+  responded     Boolean   @default(false)
+  accepted      Boolean?
+  respondedAt   DateTime?
+  distance      Float
+  estimatedTime Int
+  offeredFee    Decimal   @db.Decimal(10, 2)
+  rider         Rider     @relation(fields: [riderId], references: [id])
+  trip          Trip      @relation(fields: [tripId], references: [id])
+
+  @@index([tripId, responded])
+  @@index([riderId, responded])
+  @@map("trip_offers")
+}
+
+model RiderPenalty {
+  id              String      @id @default(uuid())
+  riderId         String
+  type            PenaltyType
+  reason          String
+  description     String?
+  tripId          String?
+  isActive        Boolean     @default(true)
+  escrowId        String?
+  strikeCount     Int         @default(1)
+  suspensionDays  Int?
+  suspensionUntil DateTime?
+  appealable      Boolean     @default(true)
+  appealed        Boolean     @default(false)
+  appealDate      DateTime?
+  appealOutcome   String?
+  appealedBy      String?
+  appealNotes     String?
+  createdAt       DateTime    @default(now())
+  issuedBy        String
+  issuedAt        DateTime    @default(now())
+  resolvedAt      DateTime?
+  rider           Rider       @relation(fields: [riderId], references: [id], onDelete: Cascade)
+
+  @@index([riderId, type])
+  @@index([issuedAt])
+  @@map("rider_penalties")
+}
+
+model Trip {
+  id                String      @id @default(uuid())
+  escrowId          String      @unique
+  riderId           String?
+  status            TripStatus  @default(PENDING)
+  pickupAddress     String
+  pickupLat         Decimal     @db.Decimal(10, 8)
+  pickupLong        Decimal     @db.Decimal(11, 8)
+  pickupQRCode      String?
+  pickupCode        String?
+  pickedUpAt        DateTime?
+  deliveryAddress   String
+  deliveryLat       Decimal     @db.Decimal(10, 8)
+  deliveryLong      Decimal     @db.Decimal(11, 8)
+  deliveryQRCode    String?
+  deliveryCode      String?
+  deliveredAt       DateTime?
+  deliveryProofKey  String?
+  receiverName      String?
+  receiverPhone     String?
+  signature         String?
+  notes             String?
+  acceptedAt        DateTime?
+  cancelledAt       DateTime?
+  cancelledBy       String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  autoReleaseAt     DateTime?
+  autoReleased      Boolean     @default(false)
+  buyerConfirmCode  String?
+  buyerConfirmedAt  DateTime?
+  buyerScanGPS      Json?
+  deliveryPhotoHash String?
+  gpsDistanceMeters Float?
+  pickupProofKey    String?
+  riderArrivalGPS   Json?
+  timestampVerified Boolean     @default(false)
+  events            TripEvent[]
+  offers            TripOffer[]
+  escrow            Escrow      @relation(fields: [escrowId], references: [id])
+  rider             Rider?      @relation(fields: [riderId], references: [id])
+
+  @@index([escrowId])
+  @@index([riderId, status])
+  @@index([status, createdAt])
+  @@index([autoReleaseAt])
+  @@map("trips")
+}
+
+model TripEvent {
+  id          String   @id @default(uuid())
+  tripId      String
+  event       String
+  timestamp   DateTime @default(now())
+  metadata    Json?
+  triggeredBy String?
+  trip        Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, timestamp])
+  @@map("trip_events")
+}
+
+model IdempotencyKey {
+  id           String   @id @default(uuid())
+  key          String   @unique
+  userId       String
+  endpoint     String
+  method       String
+  payload      Json?
+  status       Int
+  responseBody Json?
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  @@index([key])
+  @@index([userId, endpoint])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
+
+model FeeConfiguration {
+  id            String    @id @default(uuid())
+  feeType       FeeType
+  currency      String    @default("GHS")
+  percentage    Decimal   @db.Decimal(5, 4)
+  minAmount     Decimal   @db.Decimal(18, 2)
+  maxAmount     Decimal   @db.Decimal(18, 2)
+  vatRate       Decimal   @db.Decimal(5, 4)
+  isActive      Boolean   @default(true)
+  effectiveFrom DateTime  @default(now())
+  effectiveTo   DateTime?
+  name          String?
+  description   String?
+  createdBy     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([feeType, currency, isActive])
+  @@index([feeType, currency, isActive])
+  @@index([effectiveFrom, effectiveTo])
+  @@map("fee_configurations")
+}
+
+model FeeHistory {
+  id                   String   @id @default(uuid())
+  escrowId             String
+  transactionAmount    Decimal  @db.Decimal(18, 2)
+  currency             String   @default("GHS")
+  baseFee              Decimal  @db.Decimal(18, 2)
+  vat                  Decimal  @db.Decimal(18, 2)
+  totalFee             Decimal  @db.Decimal(18, 2)
+  feePercentage        Decimal  @db.Decimal(5, 4)
+  minFee               Decimal  @db.Decimal(18, 2)
+  maxFee               Decimal  @db.Decimal(18, 2)
+  vatRate              Decimal  @db.Decimal(5, 4)
+  transactionReference String?
+  calculatedAt         DateTime @default(now())
+  createdAt            DateTime @default(now())
+  escrow               Escrow   @relation(fields: [escrowId], references: [id])
+
+  @@index([escrowId])
+  @@index([calculatedAt])
+  @@map("fee_history")
+}
+
+model ItemVerification {
+  id                String                @id @default(uuid())
+  escrowId          String                @unique
+  sellerPhotos      String[]
+  itemCategory      ItemCategory
+  itemType          VerificationType
+  attemptsUsed      Int                   @default(0)
+  maxAttempts       Int                   @default(3)
+  finalMatchScore   Float?
+  matchBreakdown    Json?
+  matchSeverity     MismatchSeverity      @default(NONE)
+  verified          Boolean               @default(false)
+  verifiedAt        DateTime?
+  appliedThreshold  Json?
+  autoDisputeRaised Boolean               @default(false)
+  disputeId         String?               @unique
+  fraudScore        Float                 @default(0)
+  fraudReasons      String[]
+  sellerFraud       Boolean               @default(false)
+  buyerFraud        Boolean               @default(false)
+  collusionDetected Boolean               @default(false)
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  fingerprint       ItemFingerprint?
+  advancedDispute   AdvancedDispute?      @relation(fields: [disputeId], references: [id])
+  escrow            Escrow                @relation(fields: [escrowId], references: [id])
+  riderTracking     RiderFraudTracking?
+  sellerForensics   SellerPhotoForensics?
+  attempts          VerificationAttempt[]
+
+  @@index([escrowId])
+  @@index([verified, matchSeverity])
+  @@index([fraudScore])
+  @@map("item_verifications")
+}
+
+model ItemFingerprint {
+  id                 String           @id @default(uuid())
+  itemVerificationId String           @unique
+  clipEmbedding      Json
+  colorSignature     Json
+  edgeMap            Json
+  textureSignature   Json
+  shapeMap           Json
+  barcodeSignature   String?
+  serialHash         String?
+  imeiHash           String?
+  captureDevice      String
+  captureTime        DateTime
+  lightingCondition  String
+  captureLocation    Json?
+  exifData           Json?
+  photoAuthentic     Boolean          @default(true)
+  createdAt          DateTime         @default(now())
+  agentId            String?
+  disputeFee         Decimal          @default(0) @db.Decimal(18, 2)
+  feePayedBy         String?
+  refundAmount       Decimal          @default(0) @db.Decimal(18, 2)
+  updatedAt          DateTime         @updatedAt
+  verification       ItemVerification @relation(fields: [itemVerificationId], references: [id])
+
+  @@map("item_fingerprints")
+}
+
+model DisputeEvidence {
+  id              String          @id @default(uuid())
+  disputeId       String
+  submittedBy     String
+  submittedByRole UserRole
+  evidenceType    String
+  fileKey         String
+  description     String?
+  verified        Boolean         @default(false)
+  verifiedAt      DateTime?
+  createdAt       DateTime        @default(now())
+  dispute         AdvancedDispute @relation(fields: [disputeId], references: [id])
+
+  @@index([disputeId])
+  @@map("dispute_evidences")
+}
+
+model DisputeMetrics {
+  id                    String   @id @default(uuid())
+  date                  DateTime @unique
+  totalTransactions     Int
+  verificationPassCount Int
+  verificationFailCount Int
+  autoDisputeCount      Int
+  autoResolvedCount     Int
+  fastTrackCount        Int
+  escalatedCount        Int
+  appealCount           Int
+  buyerFavorCount       Int
+  sellerFavorCount      Int
+  splitCount            Int
+  reversalCount         Int
+  sellerFraudDetected   Int
+  buyerFraudDetected    Int
+  collusionDetected     Int
+  falsePositives        Int
+  avgResolutionTimeAuto Float
+  avgResolutionTimeFast Float
+  avgResolutionTimeEsc  Float
+  totalRefundAmount     Decimal  @db.Decimal(18, 2)
+  totalFeesCollected    Decimal  @db.Decimal(18, 2)
+  createdAt             DateTime @default(now())
+
+  @@map("dispute_metrics")
+}
+
+model DisputeLearning {
+  id               String            @id @default(uuid())
+  disputeId        String
+  category         ItemCategory
+  aiDecision       DisputeResolution
+  finalDecision    DisputeResolution
+  aiConfidence     Float
+  wasAppealed      Boolean           @default(false)
+  appealSuccessful Boolean           @default(false)
+  wasCorrect       Boolean
+  createdAt        DateTime          @default(now())
+  dispute          AdvancedDispute   @relation(fields: [disputeId], references: [id])
+
+  @@index([category, createdAt])
+  @@index([wasCorrect])
+  @@map("dispute_learning")
+}
+
+model DisputeFeedback {
+  id                   String             @id @default(uuid())
+  disputeId            String
+  userId               String
+  category             ItemCategory?
+  rating               Int
+  fairnessRating       Int
+  speedRating          Int
+  communicationRating  Int
+  comments             String?
+  wouldUseAgain        Boolean
+  suggestedImprovement String?
+  resolution           DisputeResolution?
+  aiConfidence         Float?
+  wasAppealed          Boolean            @default(false)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  @@index([disputeId])
+  @@index([category, createdAt])
+  @@map("dispute_feedback")
+}
+
+model DisputeReviewFlag {
+  id         String    @id @default(uuid())
+  disputeId  String
+  flaggedBy  String
+  reason     String
+  details    Json?
+  priority   String
+  status     String    @default("PENDING")
+  reviewedBy String?
+  reviewedAt DateTime?
+  resolution String?
+  createdAt  DateTime  @default(now())
+
+  @@index([status, priority])
+  @@map("dispute_review_flags")
+}
+
+model AdvancedDispute {
+  id                     String             @id @default(uuid())
+  escrowId               String             @unique
+  tier                   DisputeTier        @default(AUTO)
+  status                 String             @default("PENDING")
+  raisedBy               String
+  respondent             String
+  raisedByRole           String
+  category               DisputeCategory?
+  reason                 String?
+  evidenceDeadline       DateTime?
+  deliberationStarted    DateTime? // ADD THIS LINE
+  deliberationEnds       DateTime?
+  aiDecision             DisputeResolution?
+  finalDecision          DisputeResolution?
+  resolution             DisputeResolution?
+  aiConfidence           Float?
+  buyerEvidence          String[]
+  sellerEvidence         String[]
+  verificationEvidence   Json?
+  sellerFraudEvidence    Json?
+  riderCollusionEvidence Json?
+  autoRaised             Boolean            @default(false)
+  aiDeliberated          Boolean            @default(false)
+  resolvedAt             DateTime?
+  resolvedBy             String?
+  decidedBy              String?
+  agentId                String?
+  feePayedBy             String?
+  resolutionNote         String?
+  resolutionDeadline     DateTime?
+  disputeFee             Decimal            @default(0) @db.Decimal(18, 2)
+  refundAmount           Decimal            @default(0) @db.Decimal(18, 2)
+  feeAmount              Decimal            @default(0) @db.Decimal(18, 2)
+  appealDeadline         DateTime?
+  appealed               Boolean            @default(false)
+  appealReason           String?
+  verificationId         String?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+  escrow                 Escrow             @relation(fields: [escrowId], references: [id])
+  evidences              DisputeEvidence[]
+  learning               DisputeLearning[]
+  verification           ItemVerification?
+
+  @@index([status, tier])
+  @@index([autoRaised])
+  @@index([deliberationEnds])
+  @@index([raisedBy])
+  @@index([respondent])
+  @@index([raisedByRole])
+  @@map("advanced_disputes")
+}
+
+model VerificationAttempt {
+  id                  String              @id @default(uuid())
+  verificationId      String
+  attemptNumber       Int
+  buyerPhoto          String
+  buyerPhotos         String[]
+  captureTime         DateTime?
+  phoneModel          String? // ADD THIS LINE
+  lightingCondition   String?
+  gpsLocation         Json?
+  thresholdAdjustment Decimal?            @db.Decimal(5, 4)
+  matchScore          Float
+  matchBreakdown      Json?
+  severity            String?
+  verifiedAt          DateTime?
+  verifiedBy          String?
+  createdAt           DateTime            @default(now())
+  fingerprint         AttemptFingerprint?
+  itemVerification    ItemVerification    @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+
+  @@index([verificationId])
+  @@map("verification_attempts")
+}
+
+model AttemptFingerprint {
+  id               String              @id @default(uuid())
+  attemptId        String              @unique
+  clipEmbedding    Json
+  colorSignature   Json
+  shapeMap         Json
+  edgeMap          Json
+  barcodeSignature String?
+  serialHash       String?
+  imeiHash         String?
+  textureSignature Json
+  createdAt        DateTime            @default(now())
+  attempt          VerificationAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@map("attempt_fingerprints")
+}
+
+model SellerPhotoForensics {
+  id                 String           @id @default(uuid())
+  itemVerificationId String           @unique
+  sellerId           String
+  uploadTimestamp    DateTime?
+  photoTimestamp     DateTime? // ADD THIS LINE
+  timeDifference     Float?
+  fraudScore         Float            @default(0)
+  fraudReasons       String[]
+  previousPhotos     String[]
+  suspicious         Boolean          @default(false)
+  photosAuthentic    Boolean          @default(true)
+  exifTampered       Boolean          @default(false)
+  metadataConsistent Boolean          @default(true)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  deviceModel        String?
+  deviceGPS          Json?
+  sellerDisputeRate  Float            @default(0)
+  itemVerification   ItemVerification @relation(fields: [itemVerificationId], references: [id], onDelete: Cascade)
+
+  @@index([sellerId, fraudScore])
+  @@map("seller_photo_forensics")
+}
+
+model DeviceToken {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token      String   @unique
+  platform   String // 'ios' | 'android' | 'web'
+  model      String? // Device model
+  appVersion String? // App version
+  isActive   Boolean  @default(true)
+  lastUsedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId])
+  @@index([isActive])
+  @@map("device_tokens")
+}
+
+model RiderFraudTracking {
+  id                  String           @id @default(uuid())
+  itemVerificationId  String           @unique
+  riderId             String
+  buyerId             String
+  escrowId            String
+  riderGPS            Json
+  buyerScanGPS        Json
+  scanTime            DateTime?
+  arrivalTime         DateTime? // ADD THIS LINE
+  timeDifference      Float?
+  gpsDistance         Float
+  gpsSuspicious       Boolean          @default(false)
+  collusionScore      Float            @default(0)
+  collusionFlags      String[]
+  disputeRaised       Boolean          @default(false)
+  disputeOutcome      String?
+  createdAt           DateTime         @default(now())
+  rider               Rider            @relation(fields: [riderId], references: [id])
+  itemVerification    ItemVerification @relation(fields: [itemVerificationId], references: [id], onDelete: Cascade)
+  timingSuspicious    Boolean          @default(false)
+  riderBuyerPairCount Int              @default(0)
+  pairSuspicious      Boolean          @default(false)
+
+  @@unique([riderId, buyerId, escrowId])
+  @@index([riderId])
+  @@map("rider_fraud_tracking")
+}
+
+model RiderVerification {
+  id                    String   @id @default(uuid())
+  riderId               String
+  escrowId              String
+  type                  String
+  riderGPS              Json
+  counterpartyGPS       Json
+  photoUrl              String
+  photoHash             String
+  photoTimestamp        DateTime
+  photoGPS              Json
+  gpsDistance           Float
+  counterpartyConfirmed Boolean  @default(false)
+  signature             String?
+  flags                 String[]
+  confidence            Float
+  verified              Boolean  @default(false)
+  createdAt             DateTime @default(now())
+
+  @@index([riderId, escrowId])
+  @@index([photoHash])
+  @@map("rider_verifications")
+}
+
+model PartialRelease {
+  id               String   @id @default(uuid())
+  disputeId        String
+  escrowId         String
+  buyerPercentage  Float
+  sellerPercentage Float
+  buyerAmount      Float
+  sellerAmount     Float
+  platformFee      Float
+  reason           String
+  evidenceIds      String[]
+  approvedBy       String
+  createdAt        DateTime @default(now())
+
+  @@index([disputeId])
+  @@map("partial_releases")
+}
+
+model DamageAssessment {
+  id                     String   @id @default(uuid())
+  disputeId              String
+  damageLevel            String
+  estimatedValue         Float
+  originalValue          Float
+  valueRetained          Float
+  assessmentNotes        String
+  photoEvidence          String[]
+  suggestedBuyerPercent  Float
+  suggestedSellerPercent Float
+  createdAt              DateTime @default(now())
+
+  @@index([disputeId])
+  @@map("damage_assessments")
+}
+
+model DisputeEscalation {
+  id         String    @id @default(uuid())
+  disputeId  String
+  reasons    String[]
+  priority   String
+  status     String    @default("PENDING_ASSIGNMENT")
+  assignedTo String?
+  assignedAt DateTime?
+  resolvedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([status, priority])
+  @@map("dispute_escalations")
+}
+
+model DisputeReport {
+  id          String   @id @default(uuid())
+  type        String
+  periodStart DateTime
+  periodEnd   DateTime
+  data        Json
+  createdAt   DateTime @default(now())
+
+  @@index([type, periodStart])
+  @@map("dispute_reports")
+}
+
+model DisputeAlert {
+  id             String    @id @default(uuid())
+  type           String
+  message        String
+  priority       String
+  status         String    @default("PENDING")
+  acknowledgedBy String?
+  acknowledgedAt DateTime?
+  resolvedBy     String?
+  resolvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([status, priority])
+  @@map("dispute_alerts")
+}
+
+enum UserRole {
+  BUYER
+  SELLER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  BANNED
+  PENDING_VERIFICATION
+}
+
+enum KYCStatus {
+  NOT_STARTED
+  PENDING
+  APPROVED
+  REJECTED
+  REQUIRES_REVIEW
+}
+
+enum KYCDocumentType {
+  NATIONAL_ID
+  PASSPORT
+  DRIVERS_LICENSE
+  VOTER_ID
+  UTILITY_BILL
+  BANK_STATEMENT
+  SELFIE
+}
+
+enum EscrowStatus {
+  PENDING
+  FUNDED
+  RIDER_ASSIGNED
+  GOODS_SHIPPED
+  GOODS_DELIVERED
+  DISPUTED
+  COMPLETED
+  CANCELLED
+  REFUNDED
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED_BUYER
+  RESOLVED_SELLER
+  RESOLVED_SPLIT
+  ESCALATED
+  CLOSED
+}
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  REVENUE
+  EXPENSE
+  EQUITY
+}
+
+enum EntryType {
+  DEBIT
+  CREDIT
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REVERSED
+  PROCESSING
+  CANCELLED
+}
+
+enum TransactionType {
+  DEPOSIT
+  WITHDRAWAL
+  ESCROW_FUND
+  ESCROW_RELEASE
+  ESCROW_REFUND
+  FEE_CHARGE
+  FEE_REFUND
+  PAYOUT
+  REVERSAL
+  WITHDRAWAL_COMPLETE
+  WITHDRAWAL_REVERSAL
+}
+
+enum PaymentMethod {
+  MOMO_MTN
+  MOMO_VODAFONE
+  MOMO_AIRTELTIGO
+  BANK_TRANSFER
+  CARD
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  EXPIRED
+  REFUNDED
+}
+
+enum WithdrawalStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum NotificationType {
+  EMAIL
+  SMS
+  PUSH
+  IN_APP
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  DELIVERED
+  READ
+}
+
+enum WebhookStatus {
+  PENDING
+  PROCESSING
+  DELIVERED
+  FAILED
+  EXHAUSTED
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+  PAYMENT
+  ESCROW_ACTION
+  KYC_SUBMISSION
+  DISPUTE_ACTION
+  ADMIN_ACTION
+  ESCROW_CREATED
+  ESCROW_FUNDED
+  ESCROW_RELEASED
+  ESCROW_REFUNDED
+  ESCROW_DISPUTED
+  TRIP_CREATED
+  TRIP_ACCEPTED
+  TRIP_PICKED_UP
+  TRIP_DELIVERED
+  TRIP_COMPLETED
+  TRIP_CANCELLED
+  RIDER_REGISTERED
+  RIDER_STATUS_CHANGED
+  RIDER_SUSPENDED
+  RIDER_BANNED
+  DISPUTE_OPENED
+  DISPUTE_RESOLVED
+  VERIFICATION_STARTED
+  VERIFICATION_PASSED
+  VERIFICATION_FAILED
+  PENALTY_ISSUED
+  PENALTY_APPEALED
+  SYSTEM_ACTION
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum MessageType {
+  USER
+  SYSTEM
+  PAYMENT_REQUEST
+  ESCROW_EVENT
+  DELIVERY_UPDATE
+}
+
+enum RiderStatus {
+  AVAILABLE
+  BUSY
+  OFFLINE
+  SUSPENDED
+  BANNED
+}
+
+enum PenaltyType {
+  WARNING
+  SUSPENSION
+  PERMANENT_BAN
+}
+
+enum TripStatus {
+  PENDING
+  ACCEPTED
+  PICKED_UP
+  IN_TRANSIT
+  DELIVERED
+  CANCELLED
+  OFFERED
+  ARRIVING
+  VERIFIED
+  COMPLETED
+  FAILED
+}
+
+enum FeeType {
+  ESCROW
+  DELIVERY
+  WITHDRAWAL
+  DEPOSIT
+}
+
+enum ItemCategory {
+  ELECTRONICS
+  FASHION
+  BAGS
+  SHOES
+  BEAUTY
+  HOME
+  FOOD
+  OTHER
+}
+
+enum VerificationType {
+  ELECTRONIC
+  CLOTHING
+  ACCESSORY
+  CONSUMABLE
+  OTHER
+}
+
+enum MismatchSeverity {
+  NONE
+  MINOR
+  MAJOR
+  CRITICAL
+}
+
+enum DisputeTier {
+  AUTO
+  FAST_TRACK
+  ESCALATED
+  APPEAL
+}
+
+enum DisputeCategory {
+  ITEM_NOT_AS_DESCRIBED
+  ITEM_NOT_RECEIVED
+  ITEM_DAMAGED
+  WRONG_ITEM
+  COUNTERFEIT
+  PARTIAL_DELIVERY
+  SELLER_FRAUD
+  BUYER_FRAUD
+  RIDER_COLLUSION
+  OTHER
+}
+
+enum DisputeResolution {
+  BUYER_FULL_REFUND
+  SELLER_KEEPS_FUNDS
+  SPLIT_FUNDS
+  ESCALATED_TO_AGENT
+  INSPECTION_REQUIRED
+  NO_RESOLUTION
+}

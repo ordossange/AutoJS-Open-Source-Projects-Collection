@@ -1,0 +1,8 @@
+-- AlterTable
+ALTER TABLE "users" ADD COLUMN     "biometricEnabled" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN     "legalName" TEXT,
+ADD COLUMN     "nameVerified" BOOLEAN NOT NULL DEFAULT false,
+ALTER COLUMN "email" DROP NOT NULL,
+ALTER COLUMN "firstName" DROP NOT NULL,
+ALTER COLUMN "lastName" DROP NOT NULL,
+ALTER COLUMN "password" DROP NOT NULL;

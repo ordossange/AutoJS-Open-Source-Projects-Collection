@@ -1,0 +1,328 @@
+@layer base {
+	html {
+		scroll-behavior: smooth;
+		-webkit-text-size-adjust: 100%;
+	}
+
+	body {
+		background: var(--paper);
+		color: var(--ink);
+		font-family: var(--font-sans);
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+	}
+
+	::selection {
+		background: var(--marker);
+		color: var(--ink);
+	}
+
+	:focus-visible {
+		outline: 3px solid var(--ink);
+		outline-offset: 3px;
+	}
+}
+
+/* A highlighter stroke behind a word: <mark class="marker">. */
+@utility marker {
+	background: linear-gradient(transparent 55%, var(--marker) 55%, var(--marker) 92%, transparent 92%);
+	color: inherit;
+	padding-inline: 0.08em;
+}
+
+/*
+ * Scroll reveal (see `motion/reveal.ts`). Content is only hidden when JavaScript runs (`data-js` is set by
+ * app.html), so crawlers, agents and no-JS readers always see it.
+ */
+[data-js] .reveal {
+	opacity: 0;
+	translate: 0 1.25rem;
+	transition:
+		opacity 0.7s var(--ease-out-expo) var(--reveal-delay, 0ms),
+		translate 0.7s var(--ease-out-expo) var(--reveal-delay, 0ms);
+}
+
+[data-js] .reveal[data-visible] {
+	opacity: 1;
+	translate: 0 0;
+}
+
+/* If the app never hydrates (the layout sets `data-hydrated`), show the content anyway after a moment. */
+[data-js]:not([data-hydrated]) .reveal:not([data-visible]) {
+	animation: reveal-fallback 0s 2.5s forwards;
+}
+
+@keyframes reveal-fallback {
+	to {
+		opacity: 1;
+		translate: 0 0;
+	}
+}
+
+/* One switch for everyone who asks for less motion. */
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+
+	*,
+	::before,
+	::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		transition-delay: 0ms !important;
+	}
+
+	[data-js] .reveal {
+		opacity: 1;
+		translate: none;
+	}
+}
+
+/* Tabs (components/ui/Tabs.svelte): inactive panels are in the HTML for readers without JavaScript. */
+/* Fallbacks for readers without JavaScript. */
+[data-js] .no-js-only {
+	display: none;
+}
+
+/* Controls that need JavaScript to do anything. */
+:root:not([data-js]) .js-only {
+	display: none;
+}
+
+[data-js] [role='tabpanel'][data-inactive] {
+	display: none;
+}
+
+/*
+ * Scripts the brand fonts do not cover use each system's native fonts (no download): the display face
+ * becomes the text face, since a grotesque display font has no CJK, Devanagari or Bengali counterpart.
+ * Bricolage has no Cyrillic, so Russian headings use Geist, which does.
+ */
+:lang(ru) {
+	--font-display: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+}
+:lang(zh) {
+	--font-display: 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+	--font-sans:
+		'Geist Variable', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', system-ui,
+		sans-serif;
+}
+:lang(ja) {
+	--font-display:
+		'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic', 'Meiryo', system-ui, sans-serif;
+	--font-sans:
+		'Geist Variable', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic', 'Meiryo',
+		system-ui, sans-serif;
+}
+:lang(hi) {
+	--font-display:
+		'Kohinoor Devanagari', 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', system-ui, sans-serif;
+	--font-sans:
+		'Geist Variable', 'Kohinoor Devanagari', 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', system-ui,
+		sans-serif;
+}
+:lang(bn) {
+	--font-display: 'Kohinoor Bangla', 'Noto Sans Bengali', 'Nirmala UI', 'Vrinda', system-ui, sans-serif;
+	--font-sans:
+		'Geist Variable', 'Kohinoor Bangla', 'Noto Sans Bengali', 'Nirmala UI', 'Vrinda', system-ui, sans-serif;
+}
+/* CJK has no word spaces: let headlines break anywhere instead of overflowing, and keep words apart in
+   mixed text with a little extra line height. */
+:lang(ja) :is(h1, h2, h3) {
+	word-break: auto-phrase;
+	line-break: strict;
+}
+/* Chinese has no auto-phrase support: headings break only at punctuation and at the zero-width spaces
+   the translation places between words, and anywhere only if a line would otherwise overflow. */
+:lang(zh) :is(h1, h2, h3) {
+	word-break: keep-all;
+	overflow-wrap: anywhere;
+	line-break: strict;
+}
+/* Vowel signs above and below the line need room, and negative tracking breaks Indic conjuncts. */
+:lang(hi),
+:lang(bn) {
+	--text-giant--line-height: 1.12;
+	--text-giant--letter-spacing: 0;
+	--text-display--line-height: 1.15;
+	--text-display--letter-spacing: 0;
+	--text-headline--line-height: 1.2;
+	--text-headline--letter-spacing: 0;
+}
+:lang(hi) :is(p, li, dd, td),
+:lang(bn) :is(p, li, dd, td) {
+	line-height: 1.65;
+}
+/* Full-width CJK characters read larger than Latin at the same size: scale the big type down, untracked. */
+:lang(zh),
+:lang(ja) {
+	--text-giant: clamp(1.85rem, 0.5rem + 5.6vw, 5.5rem);
+	--text-giant--line-height: 1.1;
+	--text-giant--letter-spacing: 0;
+	--text-display--letter-spacing: 0;
+	--text-headline--letter-spacing: 0;
+}
+/* The highlighted key phrase of a headline stays whole in scripts without word spaces. */
+:lang(zh) :is(h1, h2) .marker,
+:lang(ja) :is(h1, h2) .marker,
+:lang(hi) :is(h1, h2) .marker,
+:lang(bn) :is(h1, h2) .marker {
+	white-space: nowrap;
+}
+
+/* The wordmark is artwork: always Bricolage, whatever the page's language (CJK fonts draw Latin wider). */
+.font-brand {
+	font-family: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* The highlighter pen circling something (PenCircle): drawn, held, faded, drawn again. Still for reduced motion. */
+.pen-path {
+	stroke-dasharray: 1;
+	stroke-dashoffset: 1;
+	animation: pen-loop 4.5s var(--ease-out-expo) 0.5s infinite;
+}
+@keyframes pen-loop {
+	0% {
+		stroke-dashoffset: 1;
+		opacity: 1;
+	}
+	30% {
+		stroke-dashoffset: 0;
+		opacity: 1;
+	}
+	80% {
+		stroke-dashoffset: 0;
+		opacity: 1;
+	}
+	100% {
+		stroke-dashoffset: 0;
+		opacity: 0;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.pen-path {
+		animation: none;
+		stroke-dashoffset: 0;
+	}
+}
+
+/*
+	Motion that makes the page feel alive, never in the way; all of it off for reduced motion.
+	1. The highlighter draws in from the left, holds, lifts off to the right and draws again, in a loop.
+	2. A tab's panel fades in when it is picked.
+	3. The main CTA's yellow (Scan my site) lights up and dims, on and off.
+*/
+@keyframes marker-sweep {
+	0% {
+		background-size: 0% 100%;
+		background-position: 0% 0;
+		background-repeat: no-repeat;
+	}
+	25%,
+	80% {
+		background-size: 100% 100%;
+		background-position: 0% 0;
+		background-repeat: no-repeat;
+	}
+	81% {
+		background-size: 100% 100%;
+		background-position: 100% 0;
+		background-repeat: no-repeat;
+	}
+	100% {
+		background-size: 0% 100%;
+		background-position: 100% 0;
+		background-repeat: no-repeat;
+	}
+}
+@keyframes cta-glow {
+	50% {
+		background-color: color-mix(in oklch, var(--marker), white 45%);
+	}
+}
+/* The sections' Junction watermark: faint, centered on its spot, turning very slowly back and forth. */
+.watermark {
+	aspect-ratio: 1;
+	opacity: 0.045;
+	translate: -50% -50%;
+	rotate: var(--r);
+}
+@keyframes watermark-drift {
+	to {
+		rotate: calc(var(--r) + 6deg);
+	}
+}
+@keyframes panel-in {
+	from {
+		opacity: 0;
+		translate: 0 6px;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.marker,
+	.sweep {
+		animation: marker-sweep 5s var(--ease-out-expo) 0.35s infinite both;
+	}
+	[data-js] [role='tabpanel']:not([data-inactive]) {
+		animation: panel-in 0.35s var(--ease-out-expo);
+	}
+	.watermark {
+		animation: watermark-drift 24s ease-in-out infinite alternate;
+	}
+	/* The main CTA's yellow lights up and dims, on and off, to draw the eye (its color only). */
+	.cta-glow {
+		animation: cta-glow 2.4s ease-in-out infinite;
+	}
+	/* Under the pointer or keyboard focus it stays fully lit: the pulse invites, the hover confirms. */
+	.cta-glow:hover,
+	.cta-glow:focus-visible {
+		animation: none;
+		background-color: var(--marker);
+	}
+}
+
+/* Save PDF on a scan result: print the result card alone, colors kept (ScanResult.svelte, savePdf). Everything
+   that is neither the card, inside it, nor one of its ancestors is removed, so the PDF is the card's pages only. */
+/* A page margin, so the card's border and rounded corners never touch the paper's edge. */
+@page {
+	margin: 14mm;
+}
+@media print {
+	html[data-printing],
+	html[data-printing] body {
+		background: #fff !important;
+	}
+	html[data-printing] body *:not([data-print-area], [data-print-area] *, :has([data-print-area])) {
+		display: none !important;
+	}
+	html[data-printing] body :has([data-print-area]) {
+		margin: 0 !important;
+		padding: 0 !important;
+		border: 0 !important;
+		min-height: 0 !important;
+		background: none !important;
+		box-shadow: none !important;
+		transform: none !important;
+		max-width: none !important;
+		/* The hero frame clips with its own rounded corners: unclipped, the card keeps its arcs. */
+		overflow: visible !important;
+		border-radius: 0 !important;
+	}
+	html[data-printing] [data-print-area] {
+		box-shadow: none;
+		max-width: 100%;
+		break-inside: avoid;
+		print-color-adjust: exact;
+		-webkit-print-color-adjust: exact;
+	}
+	/* A block never splits across pages: the agent's prompt, a score item, a code sample. */
+	html[data-printing] [data-print-area] :is([data-agent-fix], figure, li) {
+		break-inside: avoid;
+	}
+	html[data-printing] [data-print-hide],
+	html[data-printing] [data-print-area] figcaption button {
+		display: none !important;
+	}
+}

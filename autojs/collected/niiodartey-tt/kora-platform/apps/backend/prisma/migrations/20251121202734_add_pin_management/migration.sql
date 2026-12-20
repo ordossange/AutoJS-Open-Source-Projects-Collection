@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "users" ADD COLUMN "pinHash" TEXT,
+ADD COLUMN "pinSetAt" TIMESTAMP(3),
+ADD COLUMN "failedPinAttempts" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN "pinLockedUntil" TIMESTAMP(3);
