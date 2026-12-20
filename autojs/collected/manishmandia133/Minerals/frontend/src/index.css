@@ -1,0 +1,1232 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   LUSION DESIGN SYSTEM — LIGHT THEME
+   Exact tokens from lusion.co style reference
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Aeonik';
+  src: url('/fonts/Aeonik-Regular.woff2') format('woff2'),
+       url('https://lusion.co/assets/fonts/Aeonik-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Aeonik';
+  src: url('/fonts/Aeonik-Medium.woff2') format('woff2'),
+       url('https://lusion.co/assets/fonts/Aeonik-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Aeonik';
+  src: url('/fonts/Aeonik-RegularItalic.woff2') format('woff2'),
+       url('https://lusion.co/assets/fonts/Aeonik-RegularItalic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  /* Colors — Lusion exact */
+  --color-lavender-mist: #f0f1fa;
+  --color-paper-white: #ffffff;
+  --color-ink: #000000;
+  --color-graphite: #2b2e3a;
+  --color-haze: #e4e6ef;
+  --color-slate-hollow: #34393f;
+  --color-electric-indigo: #1a2ffb;
+  --color-acid-lime: #c1ff00;
+
+  /* Typography */
+  --font-aeonik: 'Aeonik', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-main: var(--font-aeonik);
+
+  /* Layout */
+  --page-max-width: 1400px;
+  --section-gap: 72px;
+  --card-padding: 24px;
+
+  /* Border radius — exact Lusion values */
+  --radius-sm: 3px;
+  --radius-cards: 15px;
+  --radius-inputs: 18px;
+  --radius-buttons: 87.5px;
+  --radius-image: 100px;
+
+  /* Shadows — 4% whisper only */
+  --shadow-md: rgba(0, 0, 0, 0.04) 0px 6px 10px 0px, rgba(0, 0, 0, 0.04) 0px 2px 4px 0px;
+  --shadow-subtle: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.03);
+  --shadow-float: 0 12px 28px -4px rgba(0, 0, 0, 0.07), 0 4px 10px -2px rgba(0, 0, 0, 0.03);
+  --shadow-glow-indigo: 0 0 0 3px rgba(26, 47, 251, 0.16);
+
+  /* Animation & Motion Tokens (Emil Kowalski / Animate skill) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ==========================================================================
+   RESET
+   ========================================================================== */
+
+/* NOTE: reset lives in @layer base so Tailwind utilities (mx-auto, px-*, -mb-*, …) keep working.
+   Unlayered author CSS beats layered utilities in the cascade. */
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+html {
+  font-family: var(--font-aeonik);
+  background-color: var(--color-lavender-mist);
+  color: var(--color-ink);
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+}
+
+body {
+  background-color: var(--color-lavender-mist);
+  color: var(--color-ink);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-aeonik);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+
+/* ==========================================================================
+   SCROLLBAR — minimal, light
+   ========================================================================== */
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: var(--color-haze); }
+::-webkit-scrollbar-thumb { background: var(--color-graphite); border-radius: 9999px; }
+
+/* ==========================================================================
+   SITE-WIDE POLISH — selection, focus, anchor offset
+   ========================================================================== */
+
+::selection {
+  background: rgba(26, 47, 251, 0.14);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-electric-indigo);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Anchored sections clear the sticky header */
+section[id] {
+  scroll-margin-top: 88px;
+}
+
+/* ==========================================================================
+   LAYOUT PRIMITIVES
+   ========================================================================== */
+
+.page-container {
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  padding: 0 40px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+img, video {
+  max-width: 100%;
+}
+
+section {
+  max-width: 100vw;
+  overflow-x: clip;
+}
+
+@media (max-width: 768px) {
+  .page-container { padding: 0 20px; }
+}
+
+.section-spacing {
+  padding-top: var(--section-gap);
+  padding-bottom: var(--section-gap);
+}
+
+/* ==========================================================================
+   PILL BUTTON — Lusion signature graphite fill
+   ========================================================================== */
+
+.btn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-aeonik);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  padding: 14px 24px;
+  border-radius: var(--radius-buttons);
+  background: var(--color-graphite);
+  color: var(--color-paper-white);
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: opacity 0.2s ease;
+  box-shadow: var(--shadow-md);
+  line-height: 1;
+}
+
+.btn-pill:hover { opacity: 0.82; }
+
+.btn-pill-ghost {
+  background: transparent;
+  color: var(--color-ink);
+  box-shadow: none;
+  padding: 14px 20px;
+}
+
+.btn-pill-ghost:hover { opacity: 0.55; }
+
+/* ==========================================================================
+   CARDS
+   ========================================================================== */
+
+.card {
+  background: var(--color-paper-white);
+  border-radius: var(--radius-cards);
+  padding: var(--card-padding);
+  border: 1px solid var(--color-haze);
+  box-shadow: var(--shadow-md);
+}
+
+/* ==========================================================================
+   IMAGE CONTAINER — 100px radius (Lusion signature)
+   ========================================================================== */
+
+.image-container {
+  border-radius: var(--radius-image);
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   SECTION TICKS
+   ========================================================================== */
+
+.section-ticks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 0;
+  color: var(--color-ink);
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+
+/* ==========================================================================
+   INPUTS
+   ========================================================================== */
+
+.input-field {
+  font-family: var(--font-aeonik);
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  background: var(--color-paper-white);
+  border: 1px solid var(--color-haze);
+  border-radius: var(--radius-inputs);
+  padding: 14px 18px;
+  color: var(--color-ink);
+  outline: none;
+  width: 100%;
+  transition: border-color 0.2s ease;
+}
+
+.input-field:focus { border-color: var(--color-electric-indigo); }
+.input-field::placeholder { color: #9ca3af; }
+
+/* ==========================================================================
+   BADGE / TAG
+   ========================================================================== */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-aeonik);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  padding: 4px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-haze);
+  color: var(--color-graphite);
+}
+
+.badge-indigo {
+  background: rgba(26, 47, 251, 0.08);
+  color: var(--color-electric-indigo);
+}
+
+.badge-critical {
+  background: rgba(220, 38, 38, 0.08);
+  color: #dc2626;
+}
+
+.badge-emerald {
+  background: rgba(16, 185, 129, 0.1);
+  color: #059669;
+}
+
+.badge-amber {
+  background: rgba(245, 158, 11, 0.1);
+  color: #d97706;
+}
+
+.badge-rose {
+  background: rgba(244, 63, 94, 0.1);
+  color: #e11d48;
+}
+
+.badge-purple {
+  background: rgba(139, 92, 246, 0.1);
+  color: #7c3aed;
+}
+
+.badge-cyan {
+  background: rgba(6, 182, 212, 0.1);
+  color: #0891b2;
+}
+
+/* ==========================================================================
+   BUTTON VARIANTS
+   ========================================================================== */
+
+.btn-pill-indigo {
+  background: var(--color-electric-indigo);
+  color: var(--color-paper-white);
+}
+
+.btn-pill-indigo:hover {
+  opacity: 0.88;
+}
+
+.btn-pill-outline {
+  background: transparent;
+  color: var(--color-ink);
+  border: 1px solid var(--color-haze);
+  box-shadow: none;
+}
+
+.btn-pill-outline:hover {
+  background: var(--color-paper-white);
+  border-color: var(--color-ink);
+}
+
+/* ==========================================================================
+   TABS & CHIPS
+   ========================================================================== */
+
+.tab-pill {
+  padding: 8px 18px;
+  border-radius: var(--radius-buttons);
+  font-family: var(--font-aeonik);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  border: 1px solid var(--color-haze);
+  background: var(--color-paper-white);
+  color: var(--color-graphite);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.tab-pill:hover {
+  border-color: var(--color-graphite);
+  color: var(--color-ink);
+}
+
+.tab-pill.active {
+  background: var(--color-graphite);
+  color: var(--color-paper-white);
+  border-color: var(--color-graphite);
+}
+
+/* ==========================================================================
+   MODAL / DOSSIER
+   ========================================================================== */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(14, 16, 23, 0.45);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.modal-sheet {
+  background: var(--color-paper-white);
+  border: 1px solid var(--color-haze);
+  border-radius: 24px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.12);
+  width: 100%;
+  max-width: 720px;
+  max-height: 90vh;
+  overflow-y: auto;
+  position: relative;
+  font-family: var(--font-aeonik);
+}
+
+/* ==========================================================================
+   DIVIDER
+   ========================================================================== */
+
+.divider {
+  width: 100%;
+  height: 1px;
+  background: var(--color-haze);
+}
+
+/* ==========================================================================
+   LUSION ANIMATION SYSTEM — FLUID SPRINGS & SCROLL REVEALS
+   ========================================================================== */
+
+@keyframes lusionFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.5); opacity: 0.5; }
+}
+
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-float {
+  animation: lusionFloat 6s ease-in-out infinite;
+}
+
+.pulse-dot {
+  animation: pulseDot 2.2s infinite ease-in-out;
+}
+
+/* AI chat typing indicator */
+.typing-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.typing-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-electric-indigo);
+  display: inline-block;
+  animation: typingBlink 1.2s infinite ease-in-out;
+}
+
+.typing-dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typing-dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes typingBlink {
+  0%, 60%, 100% {
+    opacity: 0.2;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+.animate-spin-slow {
+  animation: spinSlow 20s linear infinite;
+}
+
+/* Scroll reveal class with Lusion exact cubic-bezier */
+.reveal-init {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-active {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Stagger delays */
+.stagger-1 { transition-delay: 0.05s; }
+.stagger-2 { transition-delay: 0.12s; }
+.stagger-3 { transition-delay: 0.18s; }
+.stagger-4 { transition-delay: 0.25s; }
+
+/* Mount entrance for filter-driven grids (no observer needed — runs on mount,
+   so cards can never get stuck invisible after filtering/searching). */
+@keyframes gridEnter {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.grid-enter {
+  animation: gridEnter 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid-enter { animation: none; }
+}
+
+/* Interactive cards with fluid physics */
+.card-interactive {
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+  will-change: transform, box-shadow;
+}
+
+.card-interactive:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 32px -4px rgba(0, 0, 0, 0.06), 0 4px 10px -2px rgba(0, 0, 0, 0.03);
+}
+
+/* Button micro-interactions */
+.btn-pill svg {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-pill:hover svg {
+  transform: translateX(3px);
+}
+
+/* ==========================================================================
+   ORGANISATIONS & TECHNOLOGY GAPS SPECIALIZED STYLES
+   ========================================================================== */
+
+.org-card {
+  background: var(--color-paper-white);
+  border: 1px solid var(--color-haze);
+  border-radius: 16px;
+  padding: 20px 24px;
+  box-shadow: var(--shadow-md);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  margin-bottom: 14px;
+  display: block;
+  width: 100%;
+}
+
+.org-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -4px rgba(0, 0, 0, 0.08);
+}
+
+.org-card.selected {
+  border-color: rgba(43, 46, 58, 0.55);
+  background: #ffffff;
+  box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.10), 0 2px 6px -1px rgba(0, 0, 0, 0.05);
+  transform: translateY(-2px);
+}
+
+.gap-card {
+  background: var(--color-paper-white);
+  border: 1px solid var(--color-haze);
+  border-radius: 16px;
+  padding: 22px 24px;
+  box-shadow: var(--shadow-md);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  margin-bottom: 14px;
+  display: block;
+  width: 100%;
+}
+
+.gap-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -4px rgba(0, 0, 0, 0.08);
+}
+
+.gap-card.selected {
+  border-color: rgba(43, 46, 58, 0.55);
+  background: #ffffff;
+  box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.10), 0 2px 6px -1px rgba(0, 0, 0, 0.05);
+  transform: translateY(-2px);
+}
+
+.dossier-card {
+  background: var(--color-paper-white);
+  border: 1px solid var(--color-haze);
+  border-radius: 20px;
+  padding: 28px;
+  box-shadow: var(--shadow-md);
+}
+
+.mineral-chip {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-aeonik);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  background: var(--color-lavender-mist);
+  color: var(--color-graphite);
+  border: 1px solid var(--color-haze);
+}
+
+.partner-chip {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-aeonik);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: var(--color-lavender-mist);
+  color: var(--color-ink);
+  border: 1px solid var(--color-haze);
+}
+
+.stat-box-dossier {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--color-lavender-mist);
+  border: 1px solid var(--color-haze);
+}
+
+/* Upgraded footer (footer-section-5): blue theme keeps white typography,
+   white theme (AI chat page) uses ink typography */
+.footer-section-5:not(.footer-white) h1,
+.footer-section-5:not(.footer-white) h2,
+.footer-section-5:not(.footer-white) h3 {
+  color: #F0F1FA;
+}
+
+.footer-section-5:not(.footer-white) h1.text-transparent {
+  color: transparent;
+}
+
+.footer-section-5.footer-white h1,
+.footer-section-5.footer-white h2,
+.footer-section-5.footer-white h3 {
+  color: var(--color-ink);
+}
+
+.footer-section-5.footer-white h1.text-transparent {
+  color: transparent;
+}
+
+/* ==========================================================================
+   AI CHAT ASSISTANT — ESSENTIAL ANIMATIONS & POLISH (EMIL KOWALSKI CRAFT)
+   ========================================================================== */
+
+/* Message entrance animation — transform & opacity GPU accelerated */
+.chat-msg-enter {
+  animation: chatMsgEnter 0.22s var(--ease-out) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes chatMsgEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Suggestion & follow-up prompts — hover lift + active press */
+.chat-suggestion-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: var(--color-paper-white);
+  border: 1px solid var(--color-haze);
+  border-radius: var(--radius-buttons);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-graphite);
+  cursor: pointer;
+  transition: transform 0.16s var(--ease-out), border-color 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out), color 0.16s var(--ease-out);
+  box-shadow: var(--shadow-subtle);
+  user-select: none;
+}
+
+.chat-suggestion-chip:hover {
+  transform: translateY(-2px);
+  color: var(--color-electric-indigo);
+  box-shadow: 0 4px 12px -2px rgba(26, 47, 251, 0.12);
+}
+
+.chat-suggestion-chip:active {
+  transform: scale(0.96);
+}
+
+/* Starter category prompt cards */
+.starter-prompt-card {
+  background: var(--color-paper-white);
+  border: 1px solid var(--color-haze);
+  border-radius: 16px;
+  padding: 16px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-out), border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+  box-shadow: var(--shadow-subtle);
+  position: relative;
+  overflow: hidden;
+}
+
+.starter-prompt-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-float);
+}
+
+.starter-prompt-card:active {
+  transform: scale(0.98);
+}
+
+/* Audio wave equalizer bars for Read Aloud feature */
+.audio-wave-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 14px;
+  padding: 0 2px;
+}
+
+.audio-wave-bars span {
+  width: 2.5px;
+  border-radius: 2px;
+  background: var(--color-electric-indigo);
+  display: inline-block;
+  animation: audioWave 0.9s ease-in-out infinite alternate;
+}
+
+.audio-wave-bars span:nth-child(1) { height: 6px; animation-delay: 0.1s; }
+.audio-wave-bars span:nth-child(2) { height: 14px; animation-delay: 0.35s; }
+.audio-wave-bars span:nth-child(3) { height: 9px; animation-delay: 0.2s; }
+.audio-wave-bars span:nth-child(4) { height: 12px; animation-delay: 0.45s; }
+
+@keyframes audioWave {
+  0% { height: 4px; }
+  100% { height: 14px; }
+}
+
+/* Micro-interaction action buttons */
+.chat-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-graphite);
+  cursor: pointer;
+  transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out), transform 0.12s var(--ease-out), border-color 0.15s var(--ease-out);
+}
+
+.chat-action-btn:hover {
+  background: rgba(26, 47, 251, 0.07);
+  color: var(--color-electric-indigo);
+}
+
+.chat-action-btn:active {
+  transform: scale(0.95);
+}
+
+.chat-action-btn.active {
+  background: rgba(26, 47, 251, 0.1);
+  color: var(--color-electric-indigo);
+  border-color: rgba(26, 47, 251, 0.25);
+}
+
+/* Modal and Drawer Animations */
+.modal-sheet-enter {
+  animation: modalSheetIn 0.22s var(--ease-out) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes modalSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(14, 16, 23, 0.4);
+  backdrop-filter: blur(6px);
+  animation: drawerFadeIn 0.2s var(--ease-out) forwards;
+}
+
+.drawer-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-width: 380px;
+  background: var(--color-paper-white);
+  border-left: 1px solid var(--color-haze);
+  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.08);
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  animation: drawerSlideIn 0.24s var(--ease-out) forwards;
+  will-change: transform;
+}
+
+@keyframes drawerFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes drawerSlideIn {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+/* Input Focus Ring */
+.chat-input-container {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--color-paper-white);
+  border: 1px solid var(--color-haze);
+  border-radius: var(--radius-inputs);
+  padding: 6px 8px 6px 16px;
+  transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+  box-shadow: var(--shadow-subtle);
+}
+
+.chat-input-container:focus-within {
+  border-color: var(--color-electric-indigo);
+  box-shadow: var(--shadow-glow-indigo);
+}
+
+/* Mode Switcher Pill Group */
+.chat-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius-buttons);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-graphite);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.16s var(--ease-out), color 0.16s var(--ease-out), transform 0.12s var(--ease-out);
+  user-select: none;
+}
+
+.chat-mode-pill:hover {
+  background: rgba(43, 46, 58, 0.06);
+}
+
+.chat-mode-pill:active {
+  transform: scale(0.97);
+}
+
+.chat-mode-pill.active {
+  background: var(--color-graphite);
+  color: var(--color-paper-white);
+  box-shadow: var(--shadow-subtle);
+}
+
+/* Reduced Motion Safety */
+@media (prefers-reduced-motion: reduce) {
+  .chat-msg-enter,
+  .modal-sheet-enter,
+  .drawer-panel,
+  .drawer-backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+  .chat-suggestion-chip:hover,
+  .starter-prompt-card:hover {
+    transform: none !important;
+  }
+  .audio-wave-bars span {
+    animation: none !important;
+    height: 8px !important;
+  }
+}
+
+/* ==========================================================================
+   CHAT CURTAIN TRANSITION (GSAP — chat page only)
+   Full-screen overlay of 5 vertical slats. GSAP drives scaleY: cover wipes
+   up from the bottom (origin 50% 100%), reveal lifts toward the top
+   (origin 50% 0%), staggered for the classic curtain feel. Hidden by
+   default; GSAP toggles display. Above header/modals, blocks clicks while
+   visible so double-navigations can't stack.
+   ========================================================================== */
+
+.chat-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: none;
+  pointer-events: auto;
+  overflow: hidden;
+  background: transparent;
+}
+
+.chat-curtain-sheet {
+  position: absolute;
+  inset: 0;
+  transform: scaleY(0);
+  will-change: transform;
+  /* Single monochrome graphite sheet — soft vertical sheen. */
+  background: linear-gradient(180deg, #333949 0%, #232733 100%);
+}
+
+.chat-curtain-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  pointer-events: none;
+  font-family: var(--font-aeonik);
+  text-align: center;
+  padding: 0 24px;
+}
+
+.chat-curtain-logo {
+  width: clamp(64px, 9vw, 88px);
+  height: clamp(64px, 9vw, 88px);
+  opacity: 0;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 8px 28px rgba(0, 0, 0, 0.45));
+}
+
+.chat-curtain-logo svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.chat-curtain-sub {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(240, 241, 250, 0.72);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-curtain {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE — mobile-first refinements (no hamburger anywhere)
+   The single header nav wraps gracefully on phones; drawers, modals
+   and tables adapt below. Inline-style grids use min() so tracks never
+   overflow narrow viewports.
+   ========================================================================== */
+
+.site-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 28px;
+  flex-wrap: wrap;
+  padding: 16px 40px;
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+.site-header-ctas {
+  margin-left: auto;
+}
+
+.site-header-explore {
+  display: inline-flex;
+}
+
+/* Phones: the same nav wraps under the wordmark row — no hamburger,
+   no second nav, no scrolling. Bar stays under ~100px so page clearance
+   (paddingTop: 100px) keeps holding. */
+@media (max-width: 767px) {
+  .site-header-bar {
+    padding: 8px 16px 10px;
+    gap: 4px 12px;
+  }
+
+  .site-wordmark {
+    font-size: 15px !important;
+  }
+
+  .site-nav {
+    order: 3;
+    flex: 1 1 100%;
+    gap: 2px 14px;
+  }
+
+  .site-nav-link {
+    font-size: 11px !important;
+    padding: 4px 1px !important;
+  }
+
+  /* AI pill collapses to an icon button; Explore hides (both one tap
+     away in the nav row) */
+  .site-ai-text {
+    display: none;
+  }
+
+  .site-header-ai {
+    padding: 8px 10px !important;
+    gap: 0 !important;
+  }
+
+  .site-header-explore {
+    display: none;
+  }
+
+  /* Room for the wrapped fixed header on anchor jumps */
+  section[id] {
+    scroll-margin-top: 118px;
+  }
+}
+
+@media (max-width: 400px) {
+  .site-wordmark-badge {
+    display: none;
+  }
+}
+
+/* Compact drawers / modals / chat chrome on phones */
+@media (max-width: 560px) {
+  .pat-drawer > div,
+  .res-drawer > div {
+    padding-left: 20px !important;
+    padding-right: 20px !important;
+  }
+
+  .pat-drawer,
+  .res-drawer {
+    border-radius: 18px !important;
+  }
+
+  .modal-sheet {
+    padding: 24px !important;
+    border-radius: 18px !important;
+  }
+
+  .modal-backdrop {
+    padding: 12px !important;
+  }
+
+  /* Chat top-bar actions collapse to icons */
+  .chat-topbtn-label {
+    display: none;
+  }
+
+  /* Mineral scope tags: hidden on mobile instead of scrollable */
+  .chat-scope-strip {
+    display: none;
+  }
+
+  /* Chat top bar: everything on one row —
+     back icon + logo/title + export/clear */
+  .chat-topbar {
+    padding: 8px 12px !important;
+    gap: 8px !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .chat-back-label {
+    display: none;
+  }
+
+  .chat-backlink {
+    padding: 6px !important;
+  }
+
+  .chat-topdivider {
+    display: none;
+  }
+
+  .chat-identity {
+    order: 2;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .chat-identity-title {
+    font-size: 13px !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .chat-identity-sub {
+    display: none;
+  }
+
+  .chat-topactions {
+    order: 3;
+  }
+
+  /* Chat bubbles breathe on narrow screens */
+  .chat-bubble-user {
+    max-width: 88% !important;
+    padding: 11px 15px !important;
+  }
+
+  .chat-bubble-ai {
+    padding: 16px !important;
+  }
+
+  /* Responsive text: pills, badges and message copy step down a touch
+     so nothing feels oversized or overflows on phones */
+  .btn-pill {
+    font-size: 12px !important;
+  }
+
+  .badge {
+    font-size: 10px !important;
+  }
+
+  .tab-pill {
+    font-size: 12px !important;
+  }
+
+  .chat-message-content {
+    font-size: 13.5px;
+    overflow-wrap: anywhere;
+  }
+
+  /* Footer disclaimer note wraps cleanly on phones */
+  .chat-footer-note {
+    font-size: 10px !important;
+    line-height: 1.5 !important;
+    padding: 0 8px;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .card,
+  .modal-sheet,
+  .dossier-card,
+  .org-card,
+  .gap-card {
+    overflow-wrap: break-word;
+  }
+}
+
+/* ==========================================================================
+   SEAMLESS PAGE TRANSITION (View Transitions API)
+   Old + new pages overlap momentarily on every internal navigation:
+   outgoing fades and lifts away while the incoming page rises into place.
+   Scoped via html.vt-page so pages never flash unstyled mid-flight.
+   ========================================================================== */
+
+html.vt-page::view-transition {
+  background: var(--color-lavender-mist);
+}
+
+html.vt-page::view-transition-old(root),
+html.vt-page::view-transition-new(root) {
+  animation-duration: 480ms;
+  animation-timing-function: var(--ease-out);
+  animation-fill-mode: both;
+  mix-blend-mode: normal;
+}
+
+html.vt-page::view-transition-old(root) {
+  animation-name: vt-page-out;
+}
+
+html.vt-page::view-transition-new(root) {
+  animation-name: vt-page-in;
+}
+
+@keyframes vt-page-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-28px) scale(0.985);
+  }
+}
+
+@keyframes vt-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(44px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.vt-page::view-transition-old(root),
+html.vt-page::view-transition-new(root) {
+    animation: none !important;
+  }
+}

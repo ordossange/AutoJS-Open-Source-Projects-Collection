@@ -1,0 +1,108 @@
+# Scoped u2: mehrere u2-Versionen auf einer Seite
+
+**Ziel:** Ein CMS-Panel (oder jedes andere eingebettete UI) läuft mit *seiner* u2-Version in
+*seinem* Shadow-Root, unabhängig davon, welche u2-Version die Kundenseite lädt. Grundlage sind
+Scoped Custom Element Registries — Chrome/Edge 146+, Safari 26+ und Firefox.
+
+---
+
+## Stand
+
+**Funktioniert.** Das Panel kann u2-Elemente benutzen, ohne dass auf der Kundenseite etwas kaputt
+geht — auch wenn beide eine andere u2-Version fahren.
+
+| Datei | Rolle |
+|---|---|
+| [`u2/enhance.js`](enhance.js) | scannt einen Root, lädt Elemente/Klassen/Attribute nach, registriert sie in **dessen** Registry. `attachShadow(host, opts)` als Convenience. Ein `MutationObserver` hält es aktuell — dieselbe Mechanik wie `auto.js`, nur ohne globale Nebenwirkungen. |
+| [`u2/Element.js`](Element.js) | Basisklasse. `attachShadow()` belegt `customElementRegistry` vor, `useEl`/`useClass`/`useAttr` holen Kinder samt CSS ins eigene Shadow; `useEl(node, name)` und `useAttr(node, name)` auch als Funktionen für Code ausserhalb eines Elements. |
+| [`u2/auto.js`](auto.js) | unverändert im Verhalten, benutzt intern `enhance` |
+| [`u2/tests/enhance.test.js`](tests/enhance.test.js) | Browser-Test (`node u2/tools/test.mjs enhance`), 1 bekannte Lücke als todo |
+
+`enhance` bindet `css/norm/norm.css` und `css/base/base.css` automatisch ein. Elemente registrieren
+sich nicht mehr selbst, sie exportieren nur ihre Klasse (Phase 3, erledigt). Das Definieren übernehmen
+`auto.js`/`enhance`, `use*()` und `el()` aus `u2.js`; wer ein Element direkt lädt, ruft `customElements.define` selbst auf.
+Attribute ebenso: sie exportieren eine Definition für [customAttribute](../js/customAttribute/README.md), jeder Root
+bekommt seine Version, Events werden pro Root delegiert; wer eines direkt lädt, ruft `customAttributes.define` auf.
+
+### Zwei Regeln, die daraus folgen
+
+**1. Wer ein u2-Element in sein eigenes Shadow rendert, erbt von `U2Element`.** Das ist keine
+Migration — von 41 Elementen tun das genau sechs: `alert`, `accordion`, `calendar`, `rating`
+(je `ico`), `input` (`ico`, `bytes`, `badge`) und `fields` (`responsive`). Die übrigen 35 öffnen
+entweder kein Shadow oder rendern nichts von u2 hinein.
+
+**2. Kind-CSS gehört in den Root, in dem das Kind steht.** u2-Elemente haben meist *kein* eigenes
+Shadow — `ico` schreibt sein SVG ins Light DOM, und `ico.css` stylt `u2-ico { … }` von aussen. Ein
+Kind kann sich nicht selbst stylen, der Vater muss die CSS holen. Das macht jetzt `use*()`.
+
+### Warum keine Deklaration am Element
+
+Ein `static hasCss` müsste erst per JS geladen werden, bevor die CSS überhaupt startet — es macht
+den wichtigeren Request garantiert langsamer. `projects.json` wäre ebenfalls erst ein Fetch (und ist
+Enhance-Territorium). Also beides parallel und bedingungslos; die Defaults kommen aus der Kategorie:
+
+| | js | css | Dateien im Repo |
+|---|---|---|---|
+| `el` | ja | ja | js 41/41, css 37/41 |
+| `class` | **nein** | ja | js 0/8, css 8/8 |
+| `attr` | ja | **nein** | js 15/16, css 1/16 |
+
+Ausreisser gehören an die Aufrufstelle, nicht als Feld an alle 41 Elemente:
+`useAttr('skin', {css:true, js:false})`. `skin` bleibt dauerhaft ein Attribut, weil es einen Wert
+trägt — als Klasse ginge das erst mit einem Selektor wie `.u2-class-*`.
+
+---
+
+## Offen
+
+### 1. Attribute — Reste
+
+Umgestellt (siehe Stand). Was bleibt:
+
+- **Ältere Kopien:** u2 1.x hängt seine Listener weiter ans `document` und schaut per `composedPath()` in
+  fremde Shadow-Roots. Läuft die Kundenseite auf 1.x, greift ihre Version ins Panel; erst wenn beide 2.x
+  fahren, ist es sauber getrennt.
+- **`draghandle`** importiert den Touch-Polyfill aus `vendor/` und verändert damit das ganze Dokument.
+- **`dropzone`** markiert bei `dragstart`/`dragend` seine Zonen per `document.querySelectorAll` und sieht
+  damit nicht in Shadow-Roots; die beiden Listener bleiben Modul-Listener, wie bei `drag.js`.
+
+### 2. CSS-Reihenfolge — zwei Wege, der zweite ist besser
+
+Adoptierte Sheets kommen **nach** den Tree-Styles. `use()` macht darum `unshift` statt `push` — der
+Kind-Sheet landet vorne, egal wann er eintrifft. Solange ein Vater sein CSS aber als Tree-`<style>`
+im `innerHTML` hat, gewinnt die Kind-CSS bei Gleichstand trotzdem.
+
+Ein echter Fall bestand: `fields` überschrieb `u2-responsive {display:block}` mit `display:grid`,
+Gleichstand — jetzt `#container`. Bei `alert` und `accordion` war die Eltern-Regel höher
+spezifiziert, dort war nichts zu tun.
+
+**Weg A — die sechs `<style>`-Blöcke adoptieren.** Dann bestimmt die Array-Reihenfolge
+`[kind, eltern]` das Ergebnis statt der Spezifität. Zweiter Gewinn: ein Sheet auf Modulebene wird
+einmal geparst statt einmal pro Instanz — heute parst ein `u2-alert` seinen Style-Block bei jeder
+Instanz neu. Mechanisch, sechs Dateien, jede optisch nachzuprüfen.
+
+**Weg B — Element-CSS in einen Layer legen.** `@layer u2.el { … }` in `ico.css` & Co. Ungelayerte
+Regeln schlagen gelayerte **immer**, unabhängig von Spezifität und Reihenfolge. Damit gewinnt jeder
+Vater automatisch, ohne `unshift`, ohne Umbau der sechs, ohne Spezifitäts-Nachrechnen — und
+Anwender-Overrides werden allgemein einfacher statt schwerer. Bestehende Overrides brechen nicht:
+sie sind heute ungelayert und werden dadurch stärker, nie schwächer.
+
+Der Haken, den es wirklich gibt: **die Layer-Reihenfolge muss einmal deklariert werden.** u2 hat
+schon `@layer normalize` in `base.css`/`norm.css`; kommt `u2.el` dazu, entscheidet die
+Erstbegegnung — und `enhance` adoptiert asynchron. Die Antwort ist billig: `enhance` adoptiert als
+allererstes ein Mini-Sheet mit `@layer u2.norm, u2.base, u2.el, u2.class;`. Danach ist die Ordnung
+in jedem Root festgelegt, egal in welcher Reihenfolge die Sheets eintreffen.
+
+Zweiter Haken, kleiner: `!important` kehrt die Layer-Reihenfolge um, und Anwender, deren *eigenes*
+CSS gelayert ist, konkurrieren dann nach Layer-Ordnung statt nach „ungelayert schlägt gelayert".
+Beides selten, beides dokumentierbar.
+
+**Weg B macht Weg A überflüssig** — bis auf den Parse-Gewinn, der ein eigener, unabhängiger
+Optimierungsschritt bleibt.
+
+### 3. Ältere Browser
+
+Ohne Scoped Registries fällt `enhance` auf `customElements` zurück und alles verhält sich wie
+bisher — kein Fehler, aber auch keine Isolation. Der Fallback bleibt, weil `auto.js` über `enhance`
+auch auf öffentlichen Seiten läuft. Fürs CMS-Panel sind Scoped Registries Voraussetzung, der
+`browserCheck` von `cms.frontend` prüft das.

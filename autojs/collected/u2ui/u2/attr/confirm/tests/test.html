@@ -1,0 +1,98 @@
+<!DOCTYPE HTML>
+<html lang=en>
+<head>
+    <meta charset="utf-8">
+    <meta name=viewport content="width=device-width">
+    <script src="../../../u2/tests/test-init.js" type=module async></script>
+
+    <link rel=stylesheet href="../../../css/classless/full.css">
+    <link rel=stylesheet href="../../../css/classless/simple.css">
+
+    <script type=module>
+        import { customAttributes } from '../../../js/customAttribute/customAttribute.js';
+        import confirm from '../confirm.js';
+        customAttributes.define('u2-confirm', confirm);
+    </script>
+
+
+<body>
+
+<section>
+
+    <h2>Tests</h2>
+
+    <form u2-confirm="send form?" id=theForm>
+        <label>
+            <input name="x">
+        </label>
+        <br>
+        <button u2-confirm="Send form using btn?">
+            send
+            <small>(u2-confirm on the button element)</small>
+        </button>
+        <br>
+        <button>
+            send
+            <small>(u2-confirm on the form element)</small>
+        </button>
+    </form>
+
+    <button onclick="theForm.requestSubmit()">requestSubmit</button>
+
+    <h2>Using submit-event <small>(and preventDefault)</small></h2>
+
+    <form u2-confirm="send form?" id=theForm2>
+        <label>
+            <input name="y">
+        </label>
+        <button>send</button>
+    </form>
+
+    <script>
+        theForm2.addEventListener('submit',e=>{
+            e.preventDefault();
+            var data = new FormData(theForm2)
+            console.log(data)
+        });
+    </script>
+
+    <h2>Not form related Button</h2>
+
+    <button u2-confirm="Would you like an alert()?" onclick="alert('clicked')">
+        without form
+        <small>klick me</small>
+    </button>
+
+    <h2>No message (default message)</h2>
+    <button u2-confirm onclick="alert('clicked')" lang=en>
+        [lang="en"]
+    </button>
+
+    <button u2-confirm onclick="alert('clicked')" lang=de>
+        [lang="de"]
+    </button>
+
+    <button u2-confirm onclick="alert('clicked')" lang=fr>
+        [lang="fr"]
+    </button>
+
+    <h2>Shadow root with its own registry</h2>
+    <p>The dialog opens inside the shadow root (its own font, red here), not in the document.</p>
+    <div id=shadowHost></div>
+    <script type=module>
+        import { CustomAttributeRegistry } from '../../../js/customAttribute/customAttribute.js';
+        import confirm from '../confirm.js';
+        const root = shadowHost.attachShadow({ mode: 'open' });
+        root.innerHTML = `
+            <style>:host, dialog { font-family: monospace; color: red; }</style>
+            <button u2-confirm="Asked by the registry of the shadow root?" onclick="alert('clicked')">in the shadow root</button>`;
+        const registry = new CustomAttributeRegistry();
+        registry.initialize(root);
+        registry.define('u2-confirm', confirm);
+    </script>
+
+    <h2>Link (not working! implemented if needed)</h2>
+
+    <a u2-confirm="open U2Ui on github?" href="https://github.com/u2ui/u2" target="_blank">a link</a>
+
+</section>

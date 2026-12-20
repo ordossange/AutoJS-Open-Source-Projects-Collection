@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <title>Tests</title>
+    <meta name="viewport" content="width=device-width" />
+    <link rel="stylesheet" href="https://unpkg.com/mocha/mocha.css" />
+
+<body>
+    <div id="mocha"></div>
+
+    <script src="https://unpkg.com/chai@4.4.1/chai.js"></script>
+    <script src="https://unpkg.com/mocha@10.2.0/mocha.js"></script>
+
+    <script class="mocha-init">
+        mocha.setup('bdd');
+        mocha.checkLeaks();
+    </script>
+
+    <div class=container id=container>
+        <div class=item id=el1>added before</div>
+    </div>
+
+    <script type=module>
+    import {SelectorObserver} from '../SelectorObserver.js';
+
+    describe('SelectorObserver', () => {
+        let lastAdded = null;
+        let lastRemoved = null;
+        let o = new SelectorObserver({
+            on: el => lastAdded = el ,
+            off : el => lastRemoved = el ,
+        });
+        const options = {};
+        o.observe('.container .item', options);
+
+        let el2 = document.createElement('div');
+        el2.classList.add('item');
+        el2.id = 'el2';
+        el2.innerHTML = 'dynamicly added';
+
+        it('found existing:', () => {
+            chai.expect(lastAdded).to.equal(el1);
+        });
+
+        it('add dynamicly:', done => {
+            lastAdded = lastRemoved = null;
+            el1.after(el2)
+            setTimeout(()=>{
+                chai.expect(lastAdded).to.equal(el2);
+                done();
+            },50)
+        });
+
+        it('remove class:', done => {
+            lastAdded = lastRemoved = null;
+            el2.classList.remove('item');
+            setTimeout(()=>{
+                chai.expect(lastRemoved).to.equal(el2);
+                el2.classList.add('item');
+                done();
+            },50)
+        });
+
+        it('nested, remove parent class: (should not work)', done => {
+            lastAdded = lastRemoved = null;
+            container.classList.remove('container');
+            setTimeout(()=>{
+                chai.expect(lastRemoved).to.equal(null);
+                container.classList.add('container');
+                done();
+            },50);
+        });
+
+        it('nested, remove parent class: (using deep)', done => {
+            lastAdded = lastRemoved = null;
+            options.deep = true;
+            container.classList.remove('container');
+            setTimeout(()=>{
+                chai.expect(lastRemoved).to.equal(el2);
+                container.classList.add('container');
+                done();
+            },50);
+        });
+
+        it('add wrapper:', done => {
+            lastAdded = lastRemoved = null;
+            el1.insertAdjacentHTML('afterend', '<div id=wrapper><div class=item id=el3>wrapped</div></div>');
+            setTimeout(()=>{
+                chai.expect(lastAdded.id).to.equal('el3');
+                done();
+            },50)
+        });
+
+        it('remove wrapper:', done => {
+            lastAdded = lastRemoved = null;
+            wrapper.remove();
+            setTimeout(()=>{
+                chai.expect(lastRemoved.id).to.equal('el3');
+                done();
+            },50)
+        });
+
+        it('move node but keep it matched to the selector:', done => {
+            lastAdded = lastRemoved = null;
+            el2.remove();
+            container.prepend(el2);
+            setTimeout(()=>{
+                chai.expect(lastRemoved.id).to.equal('el2');
+                chai.expect(lastAdded.id).to.equal('el2');
+                done();
+            },100)
+        });
+
+        it('add after disconnect:', done => {
+            lastAdded = lastRemoved = null;
+            o.disconnect();
+            el1.insertAdjacentHTML('afterend', '<div class=item id=afterDisconnect>after disconnect</div>');
+            setTimeout(()=>{
+                chai.expect(lastAdded).to.equal(null);
+                afterDisconnect.remove();
+                done();
+            });
+        });
+
+    });
+
+    describe('SelectorObserver in shadow DOM', () => {
+        const host = document.createElement('div');
+        document.body.append(host);
+        const root = host.attachShadow({mode:'open'});
+        root.innerHTML = '<div class=container><div class=item id=sEl1>existing</div></div>';
+        const sEl1 = root.getElementById('sEl1');
+
+        let lastAdded = null;
+        let lastRemoved = null;
+        const o = new SelectorObserver({
+            on: el => lastAdded = el ,
+            off: el => lastRemoved = el ,
+        });
+        o.observe('.container .item', {root});
+
+        it('found existing inside shadow root:', () => {
+            chai.expect(lastAdded).to.equal(sEl1);
+        });
+
+        it('add dynamicly inside shadow root:', done => {
+            lastAdded = lastRemoved = null;
+            const sEl2 = document.createElement('div');
+            sEl2.className = 'item';
+            sEl2.id = 'sEl2';
+            root.querySelector('.container').append(sEl2);
+            setTimeout(()=>{
+                chai.expect(lastAdded).to.equal(sEl2);
+                done();
+            },50);
+        });
+
+        it('remove inside shadow root:', done => {
+            lastAdded = lastRemoved = null;
+            root.getElementById('sEl2').remove();
+            setTimeout(()=>{
+                chai.expect(lastRemoved.id).to.equal('sEl2');
+                done();
+            },50);
+        });
+
+        it('root isolation: does not see light-DOM elements:', done => {
+            lastAdded = lastRemoved = null;
+            document.body.insertAdjacentHTML('beforeend', '<div class=container><div class=item>light</div></div>');
+            const light = document.body.lastElementChild;
+            setTimeout(()=>{
+                chai.expect(lastAdded).to.equal(null);
+                light.remove();
+                done();
+            },50);
+        });
+
+        it('add after disconnect:', done => {
+            lastAdded = lastRemoved = null;
+            o.disconnect();
+            const sEl3 = document.createElement('div');
+            sEl3.className = 'item';
+            root.querySelector('.container').append(sEl3);
+            setTimeout(()=>{
+                chai.expect(lastAdded).to.equal(null);
+                host.remove();
+                done();
+            },50);
+        });
+
+    });
+
+    // A subtree inserted by a script is reported as one node, whatever the readyState.
+    describe('SelectorObserver nested inserts during page load', () => {
+        const nested = '<div><div class=nested></div></div>';
+
+        // module scripts run while readyState is "interactive"
+        const found = [];
+        new SelectorObserver({ on: el => found.push(el) }).observe('.nested');
+        const state = document.readyState;
+        document.body.insertAdjacentHTML('beforeend', `<div id=interactiveInsert>${nested}</div>`);
+
+        it('nested insert while "'+state+'":', done => {
+            setTimeout(()=>{
+                chai.expect(found).to.include(interactiveInsert.querySelector('.nested'));
+                interactiveInsert.remove();
+                done();
+            },50);
+        });
+
+        it('nested insert while "loading" (script inside a parsing document):', async () => {
+            const src = (await (await fetch('../SelectorObserver.js')).text()).replace('export class', 'class');
+            const frame = document.createElement('iframe');
+            document.body.append(frame);
+            const doc = frame.contentDocument;
+            doc.open();
+            doc.write('<!doctype html><script>'+src+'; window.found=[]; new SelectorObserver({on:el=>found.push(el)}).observe(".nested")<\/script>');
+            doc.write(`<div id=parsed>${nested}</div>`); // parser: every node reported on its own
+            doc.write(`<script>window.state=document.readyState; document.body.insertAdjacentHTML("beforeend", "<div id=scripted>${nested}</div>")<\/script>`);
+            await new Promise(r => setTimeout(r, 50));
+            const win = frame.contentWindow;
+            chai.expect(win.state).to.equal('loading');
+            chai.expect(win.found).to.include(doc.querySelector('#parsed .nested'));
+            chai.expect(win.found).to.include(doc.querySelector('#scripted .nested'));
+            doc.close();
+            frame.remove();
+        });
+    });
+
+    // all mutations of one task arrive as one batch; what counts is the state at its end
+    describe('SelectorObserver batched mutations', () => {
+        const ons = [], offs = [];
+        const o = new SelectorObserver({ on: el => ons.push(el), off: el => offs.push(el) });
+        o.observe('.batch');
+        const reset = () => { ons.length = offs.length = 0; };
+        const later = fn => new Promise(r => setTimeout(() => r(fn()), 50));
+
+        it('added and removed in the same task: neither on nor off', async () => {
+            reset();
+            const el = document.createElement('div');
+            el.className = 'batch';
+            document.body.append(el);
+            el.remove();
+            await later(() => {
+                chai.expect(ons).to.have.length(0);
+                chai.expect(offs).to.have.length(0);
+            });
+        });
+
+        it('touched after removal in the same task: not added', async () => {
+            const el = document.createElement('div');
+            el.className = 'batch';
+            document.body.append(el);
+            await later(() => {});
+            reset();
+            el.remove();
+            el.setAttribute('data-x', '1'); // still reported: the observer follows removed nodes until delivery
+            await later(() => {
+                chai.expect(offs).to.deep.equal([el]);
+                chai.expect(ons).to.have.length(0);
+                chai.expect(o.targets.has(el)).to.equal(false);
+            });
+        });
+
+        it('child appended to a parent inserted in the same task: on once', async () => {
+            reset();
+            const parent = document.createElement('div');
+            document.body.append(parent);
+            parent.innerHTML = '<div class=batch><div class=batch></div></div>';
+            parent.firstChild.append(Object.assign(document.createElement('div'), { className: 'batch' }));
+            await later(() => {
+                chai.expect(ons).to.have.length(3);
+                chai.expect(new Set(ons).size).to.equal(3);
+                parent.remove();
+            });
+        });
+
+        it('removed subtree: off for every match', async () => {
+            const parent = document.createElement('div');
+            parent.innerHTML = '<div class=batch><div class=batch></div></div>';
+            document.body.append(parent);
+            await later(() => {});
+            reset();
+            parent.remove();
+            await later(() => chai.expect(offs).to.have.length(2));
+        });
+    });
+
+    /*
+    describe('SelectorObserver check by animationend', () => {
+        it('nested, add parent class:', done => {
+            let o = new SelectorObserver({
+                on: el => {
+                    chai.expect(el.id).to.equal('el1');
+                    done();
+                }
+            })
+            o.observe('.test #el1', {checkAnimation: true});
+            container.classList.add('test');
+        });
+        it('nested, remove parent class:', done => {
+            let o = new SelectorObserver({
+                off: el => {
+                    chai.expect(el.id).to.equal('el1');
+                    done();
+                }
+            })
+            o.observe('.test #el1', {checkAnimation: true});
+            container.classList.remove('test');
+        });
+    });
+    */
+
+
+    </script>
+    <script class="mocha-exec" type=module>
+      mocha.run();
+    </script>
+</body>
+
+</html>

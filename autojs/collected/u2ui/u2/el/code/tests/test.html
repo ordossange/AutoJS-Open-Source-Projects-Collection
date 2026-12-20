@@ -1,0 +1,161 @@
+<!DOCTYPE HTML>
+<html lang=en>
+<head>
+    <meta charset=utf-8>
+    <meta name=viewport content="width=device-width">
+    <title>u2-code</title>
+    <script src="../../../u2/tests/test-init.js" type=module async></script>
+
+    <link rel=stylesheet href="../../../css/classless/full.css">
+    <link rel=stylesheet href="../../../css/classless/simple.css">
+
+
+    <link href="../../../el/ico/ico.css" rel=stylesheet>
+    <script type=module>import U2Ico from '../../../el/ico/ico.js'; customElements.define('u2-ico', U2Ico);</script>
+
+    <style>
+    html {
+        --u2-ico-dir:'https://cdn.jsdelivr.net/npm/@adobe/spectrum-css-workflow-icons@1.4.2/24/{IconName}.svg';
+    }
+    </style>
+        
+    <link href="../../../el/tooltip/tooltip.css" rel=stylesheet>
+    <script type=module>import U2Tooltip from '../../../el/tooltip/tooltip.js'; customElements.define('u2-tooltip', U2Tooltip);</script>
+
+    <style>
+    u2-tooltip {
+        font-size:max(12px, .7rem);
+        background:var(--color-text);
+        color:var(--color-bg);
+        border-radius:.3rem;
+    }
+    </style>
+
+
+    <link href="../code.css" rel=stylesheet >
+    <script type=module>import U2Code from '../code.js'; customElements.define('u2-code', U2Code);</script>
+
+    <style>
+    button::after {
+        display: none !important;
+        content: '' !important;
+        background: red;
+    }
+    </style>
+
+</head>
+
+<body>
+    
+    <section>
+
+        <h2>pre > code (preferred) + buttons</h2>
+        <u2-code trim editable>
+
+<pre><code>&lt;u2-code&gt;
+    &lt;pre&gt;
+        &lt;code&gt;
+            Shows decoded innerHTML
+        &lt;/code&gt;
+    &lt;/pre&gt;
+&lt;/u2-code&gt;</code></pre>
+
+            <button slot=tools onclick="document.fullscreenElement ? document.exitFullscreen() : this.parentNode.requestFullscreen()">
+                <u2-ico icon=full-screen style="font-size:1.2rem"></u2-ico>
+                <u2-ico icon=full-screen-exit style="font-size:1.2rem"></u2-ico>
+                <style>
+                    u2-code:fullscreen [icon=full-screen] { display:none }
+                    u2-code:not(:fullscreen) [icon=full-screen-exit] { display:none }
+                </style>
+                <u2-tooltip>Fullscreen</u2-tooltip>
+            </button>
+            <button slot=tools onclick="navigator.clipboard.writeText(this.parentNode.value); this.querySelector('.-done').showFor(this)" style="bottom:0; top:auto">
+                <u2-ico icon=copy style="font-size:1.2rem"></u2-ico>
+                <span><u2-tooltip class=-done>Copied</u2-tooltip></span>
+                <u2-tooltip>Copy</u2-tooltip>
+            </button>
+
+        </u2-code>
+
+        <h2>direct, no tag</h2>
+        <u2-code trim editable language=html>
+            &lt;u2-code&gt;
+                Shows decoded innerHTML
+            &lt;/u2-code&gt;
+        </u2-code>
+
+        <h2>foreign element (live! innerHTML)</h2>
+        <u2-code element=demo trim editable language=html> </u2-code>
+        <div id=demo contenteditable>
+            <div style="padding:.5rem; border-radius:1em; background:#0004">
+                Change the <b>code</b> or change this box
+                <b style="font-size:1.3em">
+                    directly!
+                </b>
+            </div>
+        </div>
+
+        <h2>Style Tag (live!)</h2>
+        <u2-code trim editable>
+            <style contenteditable>
+u2-code {
+    padding:.5rem;
+    font-size:14px;
+    background:#fff;
+    box-shadow:0 0 .3rem #0003;
+    max-block-size:11rem;
+    border-radius:.5rem;
+}
+            </style>
+        </u2-code>
+
+        <h2>Script Tag</h2>
+        <u2-code trim editable>
+            <script type=html>
+                <script type="html">
+                    alert('Shows raw content');
+                    alert('Exeption: /script> has to be translated to \\/script> to not break out');
+                <\/script>
+            </script>
+        </u2-code>
+
+        <h2>Textarea</h2>
+        <label>
+            Label
+
+            <u2-code trim>
+                <textarea>
+                &lt;u2-code&gt;
+                    &lt;textarea&gt;
+                        &amp;lt;u2-code&amp;gt;...
+                    &lt;/textarea&gt;
+                &lt;/u2-code&gt;
+                </textarea>
+            </u2-code>
+
+        </label>
+        
+        <h2>Textarea auto-height when js disabled</h2>
+
+        <label>
+            Label
+            <u2-code language=html trim style="min-block-size:140px; max-block-size:200px">
+                
+<textarea autocomplete=off autocorrect=off autocapitalize=off spellcheck=false>&lt;u2-code&gt;
+    For this test, you should deactivate javascript.
+    This u2-code element has min-height:140px; max-block-size:200px
+    It resizes between these values even without js (only chromium for now)
+&lt;/u2-code&gt;</textarea>
+            </u2-code>
+
+        </label>
+
+        <!--h2>Template tag</h2>
+        <u2-code trim editable>
+            <template>
+                Shows parsed DOM, useful?
+                <input type=checkbox checked>
+            </template>
+        </u2-code-->
+
+    </section>

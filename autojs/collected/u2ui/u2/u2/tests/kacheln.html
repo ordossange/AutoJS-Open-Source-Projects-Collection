@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang=en>
+    <head>
+        <meta charset=utf-8>
+        <meta name=viewport content="width=device-width">
+        <title>U2 design system | Showcase</title>
+        <link rel=manifest href="./kacheln.manifest.json">
+        <script src="./test-init.js" type=module async></script>
+
+        <script type=module src="../../el/ico/debug.js"></script>
+
+        <style>
+        html {
+            --color: #98742c;
+            --u2-ico-dir:var(--u2-ico-dir-material);
+            --width:100rem;
+            background-color:var(--color-lighter);
+            background-attachment: fixed;
+        }
+        dialog {
+            border:0;
+            border-radius: .5rem;
+            box-shadow: 0 0 1rem #0004;
+            min-width:20rem;
+        }
+        u2-code {
+            font-size: max(.8rem, 13px);
+            font-size: clamp(12px, .8rem, 1em);
+        }
+        #repos {
+            --u2-Items-width:15rem;
+            margin-block:2rem;
+            grid-auto-flow: row;
+        }
+        #repos > h2 {
+            grid-column: 1 / -1;
+            margin-top:4rem;
+            padding:.5rem;
+            border-bottom:1px solid var(--color-line);
+            text-align:center;
+        }
+        #repos > div {
+            display:grid;
+            position:relative;
+            background:var(--color-bg);
+            font-size:13px;
+            aspect-ratio: 1 / 1;
+            box-shadow: 0 0 .5rem #0002;
+            overflow:clip;
+            border-radius: .4rem;
+        }
+        #repos > div > .demo {
+            overflow:auto;
+            grid-area: 1 / 1 / 1 / 1;
+            display:grid;
+            align-items: center;
+            padding:1rem;
+            text-align:center;
+            height:100%;
+            place-items: safe stretch center;
+            z-index:0;
+            & > div {
+                min-width: 0;
+                max-width:100%;
+                display:flow-root;
+                margin-bottom: 2.4rem;
+            }
+
+            [u2-intersect] {
+                --u2-intersect-margin:-10%;
+                --u2-intersect-threshold:1;
+                background-color:var(--color);
+            }
+            & :is(u2-masonry, .u2-flex, .u2-grid, .u2-stack, u2-carousel, [u2-selectable], [u2-dropzone]) > :not([slot]), [u2-intersect], .u2-width {
+                background-color:var(--color-light);
+                padding: .2rem;
+                border-radius: .3rem;
+                margin-block: .6rem;
+
+                &[aria-selected="true"], &.\:dragging, &[u2-intersect~="0.5"] {
+                    background-color: var(--color);
+                    color: white;
+                }
+            }
+            & u2-code {
+                margin:0;
+                font-size:12px;
+            }
+            & u2-fields {
+                text-align:left;
+            }
+            & .u2-width {
+                --width:13em;
+            }
+            & .u2-table > * > * > * {
+                border-radius: 0.3rem;
+                background-image: linear-gradient(to left, var(--color-light), var(--color-light));
+                background-repeat: no-repeat;
+                background-origin: content-box;
+            }
+            & :is(u2-table, u2-toc, u2-alert) {
+                text-align:left;
+            }
+            & > div > u2-splitpanel {
+                position:absolute;
+                inset:0;
+            }
+            [u2-scrollspy] a.active {
+                font-weight:bold;
+            }
+        }
+        #repos > div > u2-code {
+            grid-area: 1 / 1 / 1 / 1;
+            opacity:0;
+            visibility: hidden;
+            transition: opacity .3s;
+            padding:1rem;
+            background:var(--color-bg);
+            font-size:13px;
+            z-index:1;
+        }
+        #repos > div > header {
+            position:absolute;
+            background:#0004;
+            backdrop-filter: blur(.3rem);
+            color:var(--color-lighter);
+            inset: auto 0 0 0;
+            text-align:center;
+            z-index:10;
+            transition: .3s;
+            & h3 {
+                font-size:1.3rem;
+            }
+            & > a {
+                display:block;
+                padding:.5rem;
+                color:inherit;
+                text-decoration:none;
+                font-weight:100;
+            }
+            & dialog {
+                background:var(--color-bg);
+                width:var(--width);
+                max-width:100%;
+                height:100vh;
+                max-height:none;
+                inset:0;
+                margin:0 auto;
+                font-size:1rem;
+                text-align:left;
+            }
+        }
+        #repos > div:has(>header:hover) > u2-code {
+            opacity:1;
+            visibility: visible;
+            font-size:11px;
+            margin:0;
+            border:0;
+        }
+        button, input:not([type=checkbox], [type=radio]) {
+            margin-block:.2rem;
+        }
+        </style>
+
+<body>
+
+    <header style="text-align:center; margin-top:2rem;">
+        <img src="../tools/logo/u1.svg" width=259 height=114 style="width: 8rem" alt="u2-logo">
+        <h1 class="u2-width" style="align-items: baseline;">
+            <u2-textfit style="flex:1 1 20rem">U2-Pattern-Library</u2-textfit>
+            <u2-textfit style="flex:1 1 12rem; font-weight:100">progressive, accessible, easy, opensource, toolingless</u2-textfit>
+        </h1>
+    </header>
+
+    <main>
+
+        <section id=reposSec>
+            <script type=module>
+                import "../auto.js";
+
+                const repos = await fetch('../projects.json').then(res=>res.json());
+
+                for (const name in repos.js) {
+                    import(`../../js/${name}/${name}.js`).then(exports => {
+                        window['u2_'+name] = exports;
+                    });
+                }
+
+
+                const reposEl = document.getElementById('repos');
+
+                const extToName = {
+                    'el':'Element',
+                    'attr':'Attribute',
+                    'class':'CSS Class',
+                    'js':'JavaScript',
+                    //'css':'Stylesheets',
+                };
+
+                //let str = '';
+                for (const [ext, catName] of Object.entries(extToName)) {
+                    const plural = catName.at(-1) === 's' ? catName+'es' : catName+'s';
+                    reposEl.insertAdjacentHTML('beforeend', `<h2>${plural}</h2>`);
+
+                    for (const [name, repo] of Object.entries(repos[ext])) {
+                        if (repo.beta) continue;
+                        const div = document.createElement('div');
+                        div.id = `repo_${ext}-${name}`;
+                        div.dataset.repo = name;
+                        div.dataset.type = ext;
+                        reposEl.append(div);
+
+                        (async () => {
+                            const path = `../../${ext}/${name}`;
+                            const res = await fetch(`${path}/tests/minimal.html`);
+                            const doc = new DOMParser().parseFromString(res.ok ? await res.text() : '', 'text/html');
+                            //const html = source.match(/<section\>([\s\S]*)<\/section>/)?.[1]; // raw content
+                            //html:doc.querySelector('section')?.innerHTML,
+                            let html = doc.querySelector('section.main')?.innerHTML; // raw content
+                            if (ext === 'el') html ??= `<u2-${name}>Content</u2-${name}>`;
+                            if (ext === 'attr') html ??= `<div u2-${name}>hello</div>`;
+                            if (html == null) return div.remove();
+
+                            /* */
+                            //requestAnimationFrame(()=>div.innerHTML = str);
+                            div.innerHTML = `
+                            <header>
+                                <a href="#${div.id}_dialog"><h3>u2-${name}</h3></a>
+                                <dialog class=-playground u2-navigable u2-intersect id=${div.id}_dialog>
+                                    <template>
+                                        <header class=u2-flex style="margin-bottom:2rem">
+                                            <div style="flex:1">
+                                                <h2 style="margin-bottom:0">u2-${name} ${catName}</h2>
+                                                <p>${repo.description.replaceAll('<','&lt;')}</p>
+                                            </div>
+                                            <a href="https://github.com/u2ui/u2/tree/main/${ext}/${name}" target=github rel=noopener>GitHub <u2-ico>open_in_new</u2-ico></a>
+                                        </header>
+                                        <ce-inspector manifest="${path}/manifest.json">${html}</ce-inspector>
+                                        <dev-iframe src="${path}/tests/minimal.html"></dev-iframe>
+                                    </template>
+                                    <u2-skeleton template="h4 p table(4x3)"></u2-skeleton>
+                                </dialog>
+                            </header>
+                            <div class=demo><div>${html}</div></div>
+                            <u2-code trim><script type=html>${html.replaceAll('=""','')}<\/script></u2-code>`;
+                        })();
+                    }
+                }
+
+                addEventListener('u2-intersect.enter', async e=>{
+                    const dialog = e.target;
+                    if (!dialog.matches('.-playground')) return;
+                    const template = dialog.querySelector('template');
+                    if (!template) return;
+                    await Promise.all([import('../tools/ce-inspector.js'), import('../tools/dev-iframe.js')]);
+                    dialog.innerHTML = template.innerHTML;
+                });
+
+            </script>
+
+
+            <div id=repos class="u2-grid u2-width"></div>
+        </section>
+    </main>
+    <div u2-skin="invert" style="padding-block:3rem">
+        <footer class="u2-width" >
+            The end.
+        </footer>
+    </div>

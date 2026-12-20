@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang=en>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width">
+        <title>Demo Page | U2-Design-System</title>
+        <script src="./test-init.js" type=module async></script>
+        <script src="../auto.js" type=module async></script>
+
+        <script type="module">
+            import {contextMenu} from '../../js/contextmenu/contextmenu.js';
+            contextMenu.add([{
+                label:'About u2-ui',
+                shortcut:'ctrl+F1',
+                action(e) { alert('todo') },
+                icon: 'info'
+            },{
+                label:'View Source',
+                action(e) { open('https://github.com/u2ui/u2/blob/main/tests/test.html') },
+                icon: 'code'
+            }]);
+        </script>
+
+<body>
+    <style>
+    section,
+    body > footer,
+    body > header {
+        padding-top:2rem;
+        padding-bottom:2rem;
+    }
+    body > footer {
+        border-top:.1em solid var(--color);
+        text-align:center;
+    }
+    .u2-card {
+        text-align:center;
+        background-color:var(--color-bg);
+        background-color:var(--color-light);
+        font-size:.9rem;
+    }
+    u2-tabs [role=tabpanel] {
+        border: 1px solid var(--color-line);
+        margin-top:-1px;
+        max-height:30rem;
+    }
+    </style>
+
+    <header role=banner style="text-align:center; box-shadow:var(--shadow);" class=u2-parallaxbg-stage>
+        <u2-parallaxbg style="background-color:black">
+            <u2-carousel autoplay tabindex=0 style="position:absolute; inset:0">
+                <img src="https://picsum.photos/2000/700?random=1" alt="x" loading=lazy width=2000 height=700>
+                <img src="https://picsum.photos/2000/700?random=2" alt="x" loading=lazy width=2000 height=700>
+                <img src="https://picsum.photos/2000/700?random=3" alt="x" loading=lazy width=2000 height=700>
+                <img src="https://picsum.photos/2000/700?random=4" alt="x" loading=lazy width=2000 height=700>
+                <img src="https://picsum.photos/2000/700?random=5" alt="x" loading=lazy width=2000 height=700>
+                <img src="https://picsum.photos/2000/700?random=6" alt="x" loading=lazy width=2000 height=700>
+                <img src="https://picsum.photos/2000/700?random=7" alt="x" loading=lazy width=2000 height=700>
+            </u2-carousel>
+        </u2-parallaxbg>
+        <h1 class=u2-width style="color:white; margin-top:20rem; margin-bottom:1rem; filter:drop-shadow(0 0 10px black)">
+            <u2-typewriter autoplay loop>
+                <u2-textfit contenteditable style="font-weight:bold">U2 Design System</u2-textfit>
+                <u2-textfit contenteditable>Presentation</u2-textfit></u2-typewriter>
+        </h1>
+    </header>
+
+    <main class=u2-width>
+
+        <section class=u2-grid>
+            <div class=u2-card u2-href="#features">
+                <u2-ico>♥</u2-ico>
+                <h3>Features</h3>
+                <p>Progressive, declarative, responsive, easy...</p>
+                <a href="#features">more</a>
+            </div>
+            <div class=u2-card u2-href="#reposSec">
+                <u2-ico>🍽</u2-ico>
+                <h3>Repos</h3>
+                <p>Browse the overview of all modules...</p>
+                <a href="#repos">more</a>
+            </div>
+            <div class=u2-card u2-href="#customize">
+                <u2-ico>📱</u2-ico>
+                <script>
+                    const esc = html => html.replace(/[<>"']/g, c => `&${{'<':'lt', '>':'gt', '"':'quot', "'":'#039'}[c]};`);
+                    document.write('<u2-qrcode style="width:8rem; margin:auto">'+esc(location.href)+'</u2-qrcode>')
+                </script>
+            </div>
+        </section>
+
+        <section id=usageSec>
+            <h2>Usage</h2>
+            <p>For fast prototyping just insert this:</p>
+            <u2-code trim style="font-size:max(13px, .7rem); padding:.5rem">
+                <button slot=tools onmousedown="navigator.clipboard.writeText(this.parentNode.value); let tt = this.querySelector('u2-tooltip'); tt.innerHTML = 'Copied!'; setTimeout(()=>tt.innerHTML = 'copy',2000)" style="bottom:0; top:auto">
+                    <u2-ico style="font-size:1.2rem">📋</u2-ico>
+                    <u2-tooltip>Copy</u2-tooltip>
+                </button>
+                <script type=text/html>
+                    <script src="https://cdn.jsdelivr.net/gh/u2ui/u2@main/u2/auto.js" type=module crossorigin async><\/script>
+                </script>
+            </u2-code>
+            <u2-alert open dismissable icon=star>
+                Don't forget to start the Project on Github
+                <a href="https://github.com/u2ui/u2" slot="action">Github</a>
+            </u2-alert>
+        </section>
+        <section id=reposSec>
+            <h2>Repos</h2>
+            <script type=module>
+                const reposData = await fetch('../projects.json').then(res=>res.json());
+                
+                // Define category names
+                const categoryNames = {
+                    'el': 'Elemente',
+                    'attr': 'Attribute',
+                    'class': 'CSS Klassen',
+                    'css': 'CSS',
+                    'js': 'JavaScript',
+                    'other': 'Andere'
+                };
+                
+                // Organize repos by category
+                const categories = {};
+                for (const [category, items] of Object.entries(reposData)) {
+                    categories[category] = [];
+                    for (const [key, repo] of Object.entries(items)) {
+                        if (repo.name && !repo.deprecated) {
+                            categories[category].push(repo);
+                        }
+                    }
+                    // Sort items in each category by name
+                    categories[category].sort((a, b) => a.name.localeCompare(b.name));
+                }
+                
+                let str = '';
+                
+                // Display categories in the desired order
+                const displayOrder = ['el', 'attr', 'class', 'css', 'js'];
+                
+                for (const category of displayOrder) {
+                    if (!categories[category] || categories[category].length === 0) continue;
+                    
+                    // Add category header
+                    str += `
+                    <tr>
+                        <th colspan="2" style="text-align:left; padding-top:2rem">
+                            <h3>${categoryNames[category] || category}</h3>
+                        </th>
+                    `;
+                    
+                    // Add items for this category
+                    for (const repo of categories[category]) {
+                        // Construct the correct GitHub URL based on the category and repo name
+                        let url = `https://github.com/u2ui/u2/tree/main/${category}/${repo.name}`;
+                        
+                        // Escape HTML in description
+                        const escapedDescription = repo.description 
+                            ? repo.description.replace(/[&<>]/g, 
+                                tag => ({
+                                    '&': '&amp;',
+                                    '<': '&lt;',
+                                    '>': '&gt;'
+                                }[tag] || tag))
+                            : '';
+                            
+                        str +=
+                        `<tr u2-href="${url}" style="--line-height:1.3">
+                            <td style="padding-left:2rem">
+                                <a href="${url}">${repo.name}</a>
+                            <td>${escapedDescription}
+                        `;
+                    }
+                }
+                document.getElementById('repos').innerHTML = str;
+
+            </script>
+            <figure style="max-height:60vh; overflow:auto; padding:0">
+                <table class="u2-table -Sticky">
+                    <tbody id=repos>
+                </table>
+            </figure>
+        </section>
+
+        <section id=features>
+            <h2>Features</h2>
+            <ul>
+                <li>Easy to implement</li>
+                <li>Tooling optional</li>
+                <li>Small</li>
+                <li>Accessible</li>
+                <li>Responsive</li>
+                <li>No media-queries</li>
+            </ul>
+        </section>
+
+
+        <section>
+            <h2>Default Styles</h2>
+            <u2-tabs>
+                <h2 slot="title">Inline Elements</h2>
+                <section>
+                    This is a paragraph with multiple inline elements. The <span>span</span> is not styled,
+                    but you may have <a href="#">some links with the a tag</a>; also you can
+                    <em>add emphasis with em</em> or <i>also with i</i>; Highlight the words by
+                    <strong>using strong</strong> or just <b>bold with the b tag</b>; of course, you can
+                    <u>underline</u> or <s>strikethrough text</s>; abbreviations are great, as you may have
+                    <abbr title="too many abbreviations">TMA</abbr>; <code>inline code</code> is cool too;
+                    <mark>Highlight text with mark</mark> or display a <kbd>Key</kbd>. You can also have
+                    <q>inline quotes with q</q>, or <samp>results from an operation with samp</samp> or a
+                    <var>variable</var>, also there's <small>small text</small>, text
+                    with<sup>superscript</sup>, or text with<sub>subscript</sub>... not to mention you can
+                    have time too. For example, this paragraph was originally written in <time>2020</time>.
+                    Not to forget about <dfn>definitions</dfn>! Also <del>del was deleted</del> and
+                    <ins>ins was inserted</ins>.
+                </section>
+
+                <h2 slot="title">Headings / Paragraphs</h2>
+                <section>
+                    <h1>Header 1 demo<br>with line break</h1>
+                    <p>A paragraph Lorem ipsum dolor sit amet consectetur adipisicing elit. Accusantium delectus voluptatum ex excepturi ducimus sunt soluta? Omnis harum molestiae nisi facere veritatis? Laudantium repellat temporibus, molestiae rerum aperiam odio doloremque!</p>
+                    <p>One more paragarph dolor sit amet consectetur adipisicing elit. Accusantium delectus voluptatum ex excepturi ducimus sunt soluta? Omnis harum molestiae nisi facere veritatis? Laudantium repellat temporibus, molestiae rerum aperiam odio doloremque!</p>
+                    <h2>Header 2 demo<br>with line break</h2>
+                    <h3>Header 3 demo<br>with line break</h3>
+                    <h4>Header 4 demo<br>with line break</h4>
+                    <h5>Header 5 demo<br>with line break</h5>
+                    <h6>Header 6 demo<br>with line break</h6>
+                </section>
+
+                <h2 slot="title">Form</h2>
+                <section>
+                    <div class="u2-table -Fields -Flex">
+                        <div>
+                            <label>
+                                <span>Select</span>
+                                <span>
+                                    <select>
+                                        <option>Black</option>
+                                        <option>White</option>
+                                    </select>
+                                </span>
+                            </label>
+                            <label>
+                                <span>Input</span>
+                                <span><input></span>
+                            </label>
+                            <label>
+                                <span>Checkbox</span>
+                                <span><input type=checkbox></span>
+                            </label>
+                            <label>
+                                <span>Textfield</span>
+                                <span><textarea></textarea></span>
+                            </label>
+                            <label>
+                                <span>Range</span>
+                                <span><input type=range></span>
+                            </label>
+                            <label>
+                                <span>Date</span>
+                                <span><input type=date></span>
+                            </label>
+                            <label>
+                                <span>Time</span>
+                                <span><input type=time></span>
+                            </label>
+                            <label>
+                                <span></span>
+                                <span>
+                                    <button u2-confirm>
+                                        <u2-tooltip>
+                                            <small>A request for confirmation follows</small>
+                                        </u2-tooltip>
+                                        Button
+                                    </button>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+                </section>
+                
+            </u2-tabs>
+
+        </section>
+
+
+        <section id=compat>
+            <h2>Compatibility</h2>
+            <figure>
+                <table class=u2-table>
+                    <thead>
+                        <tr>
+                            <th> Browser
+                            <th> Version
+                    <tbody>
+                        <tr>
+                            <td> Firefox
+                            <td> latest 3
+                        <tr>
+                            <td> Edge
+                            <td> latest 3
+                        <tr>
+                            <td> Chrome
+                            <td> latest 3
+                        <tr>
+                            <td> Safari
+                            <td> 10.3
+                        <tr>
+                            <td> IE
+                            <td> no
+                </table>
+            </figure>
+        </section>
+
+        <section>
+            <h2>FAQ</h2>
+            <details>
+                <summary>no IE11?</summary>
+                <p>Since IE11 is slowly dying, we will no longer support it. When your next project goes online, this browser will no longer be relevant. Or your project without IE11 support, helps to kill IE11.</p>
+            </details>
+            <details>
+                <summary>What if JS is disabled?</summary>
+                <p>We make sure that there is always a usable CSS-only fallback.<br> Try our Demos without JS</p>
+            </details>
+            <details>
+                <summary>Compatibility with other Frameworks</summary>
+                <p>
+                    We try to make as few style breaks as possible.
+                    Nevertheless, we have useful default styles that could influence third code.
+                    For example, we have <code>* { box-sizing:border-box };</code>
+                    and line-heigths should be defined as "--line-height:1.3em";
+                    The inheritance of line-height is pretty broken, with our method we fix that.
+                </p>
+            </details>
+        </section>
+
+    </main>
+
+    <footer role=contentinfo>
+        <div class=u2-width>
+            <div class=u2-flex style="justify-content: space-between">
+                <div>
+                    <form class=u2-input aria-label="newsletter registration">
+                        <input placeholder="john@doh.com">
+                        <button>
+                            los <u2-ico inline>🚀</u2-ico>
+                        </button>
+                    </form>
+                </div>
+                <div style="text-align:end">
+                    <ul class=u2-unstyle>
+                        <li>
+                            <button class=u2-unstyle  onclick="this.nextElementSibling.showModal()">About</button>
+                            <dialog u2-parallax>
+                                Made with ♥ by Tobias Buschor
+                            </dialog>
+                        <li> <a href="https://github.com/u2ui/" target=_blank>Github</a>
+                        <li> <a href="https://twitter.com/tobiasbu" target=_blank>Twitter</a>
+                        <li> <a href="#">Top</a>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </footer>
+    <u2-system></u2-system>
+    <u2-cookiebanner></u2-cookiebanner>

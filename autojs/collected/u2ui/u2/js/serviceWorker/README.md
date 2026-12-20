@@ -1,0 +1,17 @@
+# serviceWorker.js
+
+## Install
+
+```js
+import * as module from "https://cdn.jsdelivr.net/gh/u2ui/u2@main/js/serviceWorker/serviceWorker.js"
+```
+
+## Demos
+
+[index.html](https://gcdn.li/u2ui/u2@main/js/serviceWorker/tests/index.html)  
+
+## About
+
+- MIT License, Copyright (c) 2022 <u2> (like all repositories in this organization) <br>
+- Suggestions, ideas, finding bugs and making pull requests make us very happy. ♥
+

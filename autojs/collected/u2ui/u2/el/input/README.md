@@ -1,0 +1,44 @@
+# &lt;u2-input&gt; - element
+Input element, lot of types and options.
+
+## Usage
+
+```html
+<u2-input>
+    <span slot=start>☎</span>
+    <input type="tel">
+    <span slot=end>×</span>
+</u2-input>
+```
+
+```css
+u2-input:focus-within {
+    border-color: green;
+}
+```
+
+## Install
+
+```html
+<link href="https://cdn.jsdelivr.net/gh/u2ui/u2@main/el/input/input.css" rel=stylesheet>
+<script type=module>
+import U2Input from "https://cdn.jsdelivr.net/gh/u2ui/u2@main/el/input/input.js";
+customElements.define("u2-input", U2Input);
+</script>
+```
+
+## Demos
+
+[types.html](https://gcdn.li/u2ui/u2@main/el/input/tests/types.html)  
+[select.html](https://gcdn.li/u2ui/u2@main/el/input/tests/select.html)  
+[style.html](https://gcdn.li/u2ui/u2@main/el/input/tests/style.html)  
+[test.html](https://gcdn.li/u2ui/u2@main/el/input/tests/test.html)  
+[compare.html](https://gcdn.li/u2ui/u2@main/el/input/tests/compare.html)  
+[minimal.html](https://gcdn.li/u2ui/u2@main/el/input/tests/minimal.html)  
+[formParticipation.html](https://gcdn.li/u2ui/u2@main/el/input/tests/formParticipation.html)  
+
+## About
+
+- MIT License, Copyright (c) 2022 <u2> (like all repositories in this organization) <br>
+- Suggestions, ideas, finding bugs and making pull requests make us very happy. ♥
+

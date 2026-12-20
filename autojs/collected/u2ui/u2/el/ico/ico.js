@@ -1,0 +1,150 @@
+// icons from directory
+// [u2-ico] {
+//     --u2-ico-dir:'https://cdn.jsdelivr.net/npm/teenyicons@0.4.1/outline/x-{icon-name}.svg';
+// }
+
+
+/*
+const observeStyle = (
+	target,
+	property,
+	callback,
+	initialValue = ''
+) => {
+	let frameId, value
+	const css = getComputedStyle(target)
+	const observer = () => {
+		frameId = requestAnimationFrame(observer)
+		value = css.getPropertyValue(property).trim()
+		if (value !== initialValue) {
+			callback(initialValue = value);
+		}
+	}
+	observer()
+	return () => cancelAnimationFrame(frameId)
+}
+*/
+
+export default class U2Ico extends HTMLElement {
+    connectedCallback() {
+
+        // observeStyle(this, '--u2-ico-dir', dir => {
+        //     this._handleIcon();
+        // });
+
+        if (this.firstElementChild) return; // skip if not text-only
+        if (!this.hasAttribute('icon')) {
+            const inner = this.textContent.trim();
+            if (inner) {
+                this.setAttribute('icon', inner);
+                this.ariaLabel = inner;
+            }
+        }
+        this._handleIcon();
+    }
+
+    static observedAttributes = ['icon'];
+    attributeChangedCallback(name, oldValue, newValue) {
+        if (oldValue === newValue) return;
+        if (name === 'icon') {
+            setTimeout(() => this._handleIcon(),20); // wait for css to be applied
+        }
+    }
+    _handleIcon() {
+        // fetch svg if --ui-ico-directory is set
+        let icoDir = getComputedStyle(this).getPropertyValue('--u2-ico-dir').trim();
+        if (!icoDir || !this.hasAttribute('icon')) return;
+
+        const dir = icoDir.slice(1, -1);
+        const name = this.getAttribute('icon');
+        const path = dirTemplateToUrl(dir, name);
+
+        const pathStr = path.toString();
+        if (this._lastLoading === pathStr) return; // prevent multiple requests
+        this._lastLoading = pathStr;
+
+        requestAnimationFrame(()=>{
+            this.setAttribute('state','loading');
+        });
+
+        loadSvgString(path).then(svg=>{
+            // if (path.origin !== location.origin) {} todo: sanitize svg
+
+            svg = svg.replace(/<\?xml.*?\?>|<!--.*?-->|<!DOCTYPE.*?>/gs, ''); // remove xml header, comments and doctype
+
+            requestAnimationFrame(()=>{
+                if (this._lastLoading !== pathStr) return; // icon changed meanwhile
+                this.innerHTML = svg; // requestAnimationFrame??
+                this.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id')); // remove ids
+                const svgEl = this.firstElementChild;
+                if (!svgEl) return this.setAttribute('state','fail'); // an empty answer
+                if (!svgEl.hasAttribute('viewBox')) { // SF Symbol
+                    const width = parseFloat(svgEl.getAttribute('width')) || 24;
+                    const height = parseFloat(svgEl.getAttribute('height')) || 24;
+                    svgEl.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+                }
+                ['xmlns','xmlns:xlink','version','class'].forEach(attr=>svgEl.removeAttribute(attr));
+                svgEl.ariaHidden = true;
+                this.setAttribute('state','loaded');
+                this.dispatchEvent(new CustomEvent('u2-ico-loaded', {bubbles: true, composed: true}));
+            });
+
+        }).catch(err=>{
+            if (this._lastLoading !== pathStr) return; // icon changed meanwhile
+            console.error(err, this);
+            requestAnimationFrame(() => this.setAttribute('state','fail')); // after 'loading', which waits for the frame too
+        });
+    }
+
+}
+
+function dirTemplateToUrl(dir, name) {
+    let [prefix, firstWord, between='', nextWord, suffix] = dir.split(/{(icon)([^n]*)?(name)?}/i);
+    suffix ||= prefix.includes('#') ? '' : '.svg';
+    if (!nextWord) between = '-'; // if just: {icon}
+
+    // icon naming convertion
+    let fileName = name;
+    const upperFirst = firstWord?.[0] === 'I';
+    const upperWords = nextWord?.[0] === 'N';
+    if (upperFirst) fileName = fileName.replace(/^([a-z])/, g => g[0].toUpperCase()); // first upper
+    if (upperWords) fileName = fileName.replace(/-([a-z])/g, g => g[1].toUpperCase()); // camel-case
+    if (between !== '-') fileName = fileName.replaceAll('-', between);
+
+    return new URL(prefix + fileName + suffix, location.href);
+}
+
+async function loadSvgString(url) {
+    const hash = url.hash.substring(1);
+
+    // internal element
+    if (hash && url.origin === location.origin && url.pathname === location.pathname) { // svg on the same document
+        const element = document.getElementById(hash);
+        if (element) return element.outerHTML;
+        throw new Error("Element with id " + hash + " not found in the document");
+    }
+
+    // external element
+    if (hash) {
+        url.hash = '';
+        const svgDoc = await (cachedDocuments[url] ??= loadCached(url).then(svg =>
+            new DOMParser().parseFromString(svg, "image/svg+xml")));
+        const element = svgDoc.getElementById(hash);
+        if (element) return element.outerHTML;
+        throw new Error("Element with id " + hash + " not found in the document");
+    }
+
+    // external document
+    return loadCached(url);
+}
+
+const cachedRequests = {};
+const cachedDocuments = {};
+
+function loadCached(url) {
+    return cachedRequests[url] ??= fetch(url, {cache: "force-cache"}).then(res => {
+        if (!res.ok) throw new Error(`Failed to fetch icon ${url}: ${res.status} ${res.statusText}`);
+        return res.text();
+    });
+}
+

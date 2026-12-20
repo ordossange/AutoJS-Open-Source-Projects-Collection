@@ -1,0 +1,26 @@
+## navigator.js
+
+## Usage
+
+```html
+
+```
+
+## Install
+
+```js
+import * as module from "https://cdn.jsdelivr.net/gh/u2ui/u2@main/js/navigator/navigator.js"
+```
+
+## Demos
+
+[about.html](https://gcdn.li/u2ui/u2@main/js/navigator/tests/about.html)  
+[contact.html](https://gcdn.li/u2ui/u2@main/js/navigator/tests/contact.html)  
+[minimal.html](https://gcdn.li/u2ui/u2@main/js/navigator/tests/minimal.html)  
+[index.html](https://gcdn.li/u2ui/u2@main/js/navigator/tests/index.html)  
+
+## About
+
+- MIT License, Copyright (c) 2022 <u2> (like all repositories in this organization) <br>
+- Suggestions, ideas, finding bugs and making pull requests make us very happy. ♥
+

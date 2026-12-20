@@ -1,0 +1,103 @@
+<!DOCTYPE HTML>
+<html lang=en>
+<head>
+    <meta charset="utf-8">
+    <meta name=viewport content="width=device-width">
+    <title>u2-calendar — tests</title>
+    <script src="../../../u2/tests/test-init.js" type=module async></script>
+    <script src="../../../u2/auto.js" type=module async></script>
+
+    <link rel=stylesheet href="../../../css/classless/full.css">
+    <link rel=stylesheet href="../../../css/classless/simple.css">
+
+    <link rel=stylesheet href="../calendar.css">
+    <script type=module>import U2Calendar, { U2CalendarItem } from '../calendar.js'; customElements.define('u2-calendar', U2Calendar); customElements.define('u2-calendar-item', U2CalendarItem);</script>
+
+    <script type=module>import U2Code from '../../code/code.js'; customElements.define('u2-code', U2Code);</script>
+    <link rel=stylesheet href="../../code/code.css">
+
+</head>
+<body style="place-content: start stretch;"></body>
+
+<section>
+
+
+    <h2>Navigation</h2>
+    <p>
+      <button onclick="calendar.setAttribute('date', '2025-10-01')">Oktober 2025</button>
+      <button onclick="calendar.prev()">Previous</button>
+      <button onclick="calendar.next()">Next</button>
+      Locale:
+      <select id="localeSelect" onchange="calendar.setAttribute('lang', this.value)">
+        <option value="de-DE" selected>de-DE</option>
+        <option value="en-US">en-US</option>
+        <option value="fr-FR">fr-FR</option>
+        <option value="es-ES">es-ES</option>
+        <option value="ja-JP">ja-JP</option>
+      </select>
+    </p>
+
+    <u2-calendar view="month" id="calendar" date="2025-10-01" lang="de-DE">
+      <u2-calendar-item start="2025-10-12">Ganztägiges Ereignis</u2-calendar-item>
+      <u2-calendar-item start="2025-10-22" end="2025-10-29">Langzeit-Projekt</u2-calendar-item>
+      <u2-calendar-item start="2025-10-29T09:00" end="2025-10-29T10:30">Tägliches Standup</u2-calendar-item>
+      <u2-calendar-item start="2025-10-11T09:00" end="2025-10-14T10:30" draggable="true">Draggable Item</u2-calendar-item>
+      <u2-calendar-item start="2025-10-29T11:00" end="2025-10-29T12:00" style="background-color:#2196f3">Team Meeting</u2-calendar-item>
+      <u2-calendar-item start="2025-10-29T14:00" end="2025-10-29T15:30" style="background-color:#f44336" id="clickIt" onclick="alert('clicked!')">Click on me</u2-calendar-item>
+      <u2-calendar-item start="2025-10-29T16:00" end="2025-10-29T17:00" style="background-color:#ff9800">1:1 Meeting</u2-calendar-item>
+      <u2-calendar-item start="2025-10-30T10:00" end="2025-10-30T11:30" style="background-color:#9c27b0">Design Review</u2-calendar-item>
+      <u2-calendar-item start="2025-10-30T13:00" end="2025-10-30T14:00" style="background-color:#009688">Lunch &amp; Learn</u2-calendar-item>
+      <u2-calendar-item start="2025-11-01T09:00" end="2025-11-01T17:00" style="background-color:#607d8b">Workshop</u2-calendar-item>
+    </u2-calendar>
+
+    <u2-code editable trim>
+        <style>
+        u2-calendar {
+            font-size: 14px;
+            border-radius: 0.9em;
+            box-shadow: 0 0 1rem #0004;            
+        }
+        u2-calendar-item {
+            background: #88f;
+            border-radius: 0.7em;
+            background-image:linear-gradient(to bottom right,#0002, #fff4);
+        }
+        </style>
+    </u2-code>
+
+    <h2>Events API Test</h2>
+    <p>
+      <button onclick="testChangeEventTime()">Test: Change Event Time</button>
+      <button onclick="addEventWithoutEnd()">Test: Add Event without End</button>
+    </p>
+
+    <script>
+    // Demo: Interaktivität und API Tests
+    setTimeout(() => {
+      // Event Listener für Kalender-Items
+
+      window.testChangeEventTime = () => {
+        const item = clickIt;
+        const newStart = new Date(item.start);
+        const newEnd = new Date(item.end);
+        newStart.setHours(newStart.getHours() + 1);
+        newEnd.setHours(newEnd.getHours() + 1);
+        item.setAttribute('start', newStart.toISOString());
+        item.setAttribute('end', newEnd.toISOString());
+      };
+
+      window.addEventWithoutEnd = () => {
+        const item = document.createElement('u2-calendar-item');
+        item.setAttribute('start', '2025-10-29T13:00');
+        item.style.backgroundColor = '#673ab7';
+        item.textContent = 'Spontanes Meeting (30min)';
+        calendar.appendChild(item);
+      };
+
+    }, 200);
+    </script>
+
+</section>
+
+</body>
+</html>

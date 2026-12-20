@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test</title>
+
+<body>
+<script type=module>
+
+import { promiseElementById } from '../../tools/promiseElementById.js';
+
+
+const registry = new FinalizationRegistry(value => {
+    console.log('collected');
+});
+(function() {
+    let promise = new Promise((resolve, reject) => { console.log("Promise created"); });
+    registry.register(promise);
+})();
+
+
+
+
+
+
+(function(){
+    // Beispiel für die Nutzung
+    let elPromise = promiseElementById('meineElementId');
+
+    elPromise
+        .then(element => {
+            console.log('Element gefunden:', element);
+        })
+        .catch(error => {
+            if (error.message === 'Operation aborted due to garbage collection') {
+                console.log('Das Warten wurde aufgrund der Garbage Collection abgebrochen.');
+            } else {
+                console.error('Fehler:', error);
+            }
+        });
+
+    elPromise = null;
+
+})();
+
+
+
+
+</script>
