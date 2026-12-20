@@ -1,0 +1,29 @@
+# AutoXEO Platform: Kimi
+
+Moonshot AI platform GEO skill — diagnosis, citation preferences, and optimization.
+
+## Features
+
+- **Platform-specific diagnosis**: Content adaptation checks for Kimi citation preferences
+- **Citation preference analysis**: Based on AutoXEO observations
+- **Platform-specific prompt set**: YAML question sets for Kimi visibility testing
+- **Optimization strategies**: Prioritized P0/P1/P2 actions
+- **3 modes**: diagnose, optimize, promptset
+
+## Install
+
+```bash
+npx @anthropic-ai/claude-code add-skill ./skills/autoxeo-platform-kimi
+```
+
+## Usage
+
+```
+/xeo-kimi <url> --brand "Brand Name" [--mode diagnose|optimize|promptset]
+```
+
+## Related Skills
+
+- `autoxeo-audit` — Full GEO audit
+- `autoxeo-visibility` — AI visibility testing across all platforms
+- `autoxeo-content-brief` — Generate platform-optimized content briefs
