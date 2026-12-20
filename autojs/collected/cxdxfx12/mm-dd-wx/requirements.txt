@@ -1,0 +1,37 @@
+# 核心依赖
+pyyaml>=6.0
+
+# 钉钉截屏 OCR 采集（mode: ocr 时需要；PP-OCRv6 离线模型，中文效果好）
+# 新版 rapidocr（3.x，PP-OCRv6）：错字更少、置信度更高；模型首次运行时
+# 自动下载到 site-packages/rapidocr/models/（安装向导会预热一次，离线可用）。
+# 代码同时兼容旧包 rapidocr-onnxruntime（PP-OCRv3）作为回退，无需重装也能跑。
+rapidocr>=3.10.0
+onnxruntime>=1.20.0
+numpy>=1.26
+
+# 钉钉 Stream 长连接（mode: stream 时需要，钉钉官方 SDK）
+dingtalk-stream>=0.20.0
+
+# 微信投递依赖（wxauto 自身依赖，Windows 平台）
+pywin32>=306
+comtypes>=1.2.0
+pyperclip>=1.8.2
+pillow>=10.0.0
+psutil>=5.9.0
+colorama>=0.4.6
+tenacity>=8.2.0
+
+# 窗口抓帧：WGC（Windows Graphics Capture）—— 被遮挡/移出屏幕也能抓到
+# 微信自己的画面，替代 ImageGrab 截屏幕（Rust 扩展，cp312 win_amd64）。
+# ⚠ **故意不写在这里**：它声明依赖 opencv-python，而本包装的是
+#   opencv-python-headless（同一个 cv2 模块、体积小一半）。pip 按包名
+#   判依赖 → 离线安装直接 «No matching distribution found»。
+#   安装器里用 `pip install --no-deps windows-capture` 单独装
+#   （见 installer/setup_gui.py 的 `_env_wgc`）。
+
+# 漏转对账（可选）：解密钉钉 PC 本地库，拿真实时间戳核对微信侧有没有漏消息。
+# ⚠ 同样**故意不写在这里**：它只是旁路诊断能力，缺了主流程一点不受影响
+#   （对账器会自己停用，日志写清原因）；而本文件里任何一项装失败会让整个
+#   环境配置失败、用户连程序都装不上。安装器用 `--no-deps` 单独装
+#   （见 installer/setup_gui.py 的 `_env_pycryptodome`）。
+#   源码环境想跑对账就手动：pip install pycryptodome
