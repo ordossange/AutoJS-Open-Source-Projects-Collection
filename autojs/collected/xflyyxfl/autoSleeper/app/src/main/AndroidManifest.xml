@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Android 11 及以下：扫描 BLE 需要定位权限 -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+
+    <!-- Android 12 及以上 -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!-- 前台服务（连接型设备） -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 申请加入电池优化白名单，否则息屏后整夜采不到数据 -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- 悬浮窗：显示最近一次拉到的心率与近一小时曲线 -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- 看门狗定时唤醒，Doze 下仍能拉起服务 -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Android 13 起 SCHEDULE_EXACT_ALARM 默认不授予，会让内核定时器退化成不精确闹钟。
+         自用 App 直接声明 USE_EXACT_ALARM 由系统自动授予（上架 Play 需审核此项）。 -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+
+    <!-- 蓝牙 LE 特性声明（可选，用于应用商店过滤） -->
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@drawable/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.AutoSleeper">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|density|orientation"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".GuardService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
+        <!-- 设备管理器：只用于判定入睡后锁屏 -->
+        <receiver
+            android:name=".SleepAdminReceiver"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 开机自恢复守护 -->
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 内核定时器：每轮由精确闹钟叫醒。没这里注册，内核模式根本不会触发 -->
+        <receiver
+            android:name=".CycleAlarm"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.vlab.autosleeper.action.CYCLE" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 定时看门狗 -->
+        <receiver
+            android:name=".AlarmWatchdog"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.vlab.autosleeper.action.WATCHDOG" />
+            </intent-filter>
+        </receiver>
+
+    </application>
+
+</manifest>

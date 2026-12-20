@@ -1,0 +1,154 @@
+╔══════════════════════════════════════════════════════════════╗
+║     BDRIS Auto-fill Assistant — আপগ্রেড টাস্ক লিস্ট        ║
+╚══════════════════════════════════════════════════════════════╝
+
+GitHub: https://github.com/emonbaluahat/Autofill-BRapplication
+Status: Repo cloned ✅
+
+================================================================
+STEP 1 — database.sql
+================================================================
+☐ তৈরি করতে হবে: MySQL table schema
+  - Table: applications
+  - Columns: id (AUTO_INCREMENT PK),
+             application_number (VARCHAR 100, UNIQUE),
+             applicant_name (VARCHAR 255),
+             date_of_birth (VARCHAR 50),
+             father_name (VARCHAR 255),
+             mother_name (VARCHAR 255),
+             submitted_at (TIMESTAMP DEFAULT CURRENT_TIMESTAMP)
+  - Indexes: application_number, applicant_name, submitted_at
+  - Charset: utf8mb4
+
+================================================================
+STEP 2 — config.php
+================================================================
+☐ তৈরি করতে হবে: InfinityFree configuration file
+  - mysqli connection (PDO নয়)
+  - Constants: DB_HOST, DB_USER, DB_PASS, DB_NAME
+  - Constants: SECRET_TOKEN, DASHBOARD_PASSWORD
+  - utf8mb4 charset
+  - Placeholder credentials (YOUR_*)
+
+================================================================
+STEP 3 — .htaccess
+================================================================
+☐ তৈরি করতে হবে: Security rules
+  - Block direct access to config.php (Deny from all)
+  - Block GET requests to api.php (RewriteRule)
+
+================================================================
+STEP 4 — api.php
+================================================================
+☐ তৈরি করতে হবে: Server endpoint for extension
+  - CORS headers (Allow-Origin: *)
+  - Handle OPTIONS preflight
+  - Verify REQUEST_METHOD === POST
+  - Read JSON body
+  - Verify secret_token === SECRET_TOKEN
+  - Extract: application_number, applicant_name,
+             date_of_birth, father_name, mother_name
+  - Check duplicate application_number
+  - INSERT INTO applications
+  - Return JSON: {"status": "success"/"error"/"already_exists"}
+
+================================================================
+STEP 5 — login.php
+================================================================
+☐ তৈরি করতে হবে: Dashboard authentication
+  - session_start() — first line
+  - Redirect if already logged in
+  - Bengali password form UI
+  - Verify against DASHBOARD_PASSWORD
+  - On success: $_SESSION['logged_in'] = true → dashboard.php
+  - Responsive card layout
+  🎨 Theme: see design_plan.txt → Section 8 (Login Page Layout)
+
+================================================================
+STEP 6 — dashboard.php
+================================================================
+☐ তৈরি করতে হবে: Admin panel
+  - session_start() + session check (else → login.php)
+  - Logout button (session_destroy)
+  - Total applications counter
+  - Filters: date range + applicant name search
+  - Table: # | আবেদন নম্বর | আবেদনকারীর নাম | জন্ম তারিখ |
+            পিতার নাম | মাতার নাম | জমা দেওয়ার তারিখ
+  - Pagination (50 rows/page)
+  - Responsive Bengali UI (Noto Sans Bengali font)
+  - CSS: internal stylesheet
+  🎨 Theme: see design_plan.txt → Section 9 (Dashboard Page Layout)
+
+================================================================
+STEP 7 — content.js
+================================================================
+☐ modify করতে হবে: Add 4 new methods
+  - captureApplicantData():
+    • Read from fields: personFirstNameBn, personLastNameBn,
+      personFirstNameEn, personLastNameEn, fatherNameBn,
+      fatherNameEn, motherNameBn, motherNameEn, dateOfBirth
+    • Save to chrome.storage.local as pendingApplicantData
+    • Call at end of executeFormFilling()
+
+  - isSuccessPage():
+    • Check URL for: success, applicationId, confirmation
+    • Check DOM for: .success-message, #applicationNumber
+    • Check Bengali keywords: "আবেদন নং", "সফলভাবে"
+    • Return true/false
+
+  - extractApplicationNumber():
+    • Try multiple DOM selectors for app number
+    • Fallback: regex match 17-digit number
+    • Return string or null
+
+  - sendToServer(appNumber):
+    • Get pendingApplicantData from chrome.storage.local
+    • chrome.runtime.sendMessage → background.js
+    • On success: remove pendingApplicantData
+
+  - init() modify: Add success page check on page load
+
+================================================================
+STEP 8 — background.js
+================================================================
+☐ modify করতে হবে: Add API submission
+  - Add constants: API_URL, SECRET_TOKEN
+  - In handleMessage(): add case 'submitApplication'
+  - fetch() POST to API_URL with JSON body
+  - Return response to content.js
+
+================================================================
+STEP 9 — manifest.json
+================================================================
+☐ modify করতে হবে: Add host_permissions
+  - Add: "*://YOUR_INFINITYFREE_DOMAIN/*"
+
+================================================================
+STEP 10 — Deployment
+================================================================
+☐ Replace all placeholders
+  - config.php: DB_HOST, DB_USER, DB_PASS, DB_NAME,
+                SECRET_TOKEN, DASHBOARD_PASSWORD
+  - background.js: API_URL, SECRET_TOKEN
+  - manifest.json: YOUR_INFINITYFREE_DOMAIN
+☐ Upload to InfinityFree via FTP
+☐ Import database.sql via phpMyAdmin
+☐ Reload extension in Chrome
+
+================================================================
+ফাইলগুলোর অবস্থান (after creation):
+================================================================
+InfinityFree root:
+  /config.php
+  /api.php
+  /login.php
+  /dashboard.php
+  /.htaccess
+  database.sql (import via phpMyAdmin, then delete)
+
+Extension folder (/root/projects/BRAUTOFILL/):
+  content.js (modified)
+  background.js (modified)
+  manifest.json (modified)
+  todo.txt (this file)
+  design_plan.txt (theme reference)

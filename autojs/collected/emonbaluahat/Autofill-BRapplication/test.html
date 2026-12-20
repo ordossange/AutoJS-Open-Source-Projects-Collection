@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>BDRIS Autofiller Test Page</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    h1 {
+      color: #006A4E;
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    button {
+      background-color: #006A4E;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-right: 10px;
+      margin-bottom: 10px;
+    }
+    .section {
+      border: 1px solid #ddd;
+      padding: 15px;
+      margin-bottom: 20px;
+      border-radius: 4px;
+    }
+    h2 {
+      margin-top: 0;
+      color: #F42A41;
+    }
+    .test-results {
+      border: 1px solid #ddd;
+      padding: 10px;
+      margin-top: 20px;
+      background-color: #f5f5f5;
+      border-radius: 4px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .debug-section {
+      margin-top: 20px;
+      padding: 15px;
+      background-color: #f0f8ff;
+      border: 1px solid #add8e6;
+      border-radius: 4px;
+    }
+    .error {
+      color: #d9534f;
+      font-weight: bold;
+    }
+    .success {
+      color: #5cb85c;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>BDRIS Autofiller - Test Page</h1>
+  <p>This page simulates the RIS form structure to test the autofiller extension.</p>
+  
+  <div class="debug-section">
+    <h2>Testing Tools</h2>
+    <button id="inject-content-script">Manually Inject Content Script</button>
+    <button id="test-autofill">Test New Form Autofill</button>
+    <button id="test-correction-autofill">Test Correction Form Autofill</button>
+    <button id="clear-logs">Clear Logs</button>
+  </div>
+  
+  <div class="section">
+    <h2>Personal Information</h2>
+    <div class="form-group">
+      <label for="personFirstNameBn">First Name (Bengali):</label>
+      <input type="text" id="personFirstNameBn">
+    </div>
+    <div class="form-group">
+      <label for="personFirstNameEn">First Name (English):</label>
+      <input type="text" id="personFirstNameEn">
+    </div>
+  </div>
+  
+  <div class="section">
+    <h2>Birth Place Information</h2>
+    <div class="form-group">
+      <label for="birthPlaceCountry">Country:</label>
+      <select id="birthPlaceCountry">
+        <option value="">--Select Country--</option>
+        <option value="1">বাংলাদেশ</option>
+        <option value="2">India</option>
+        <option value="3">Pakistan</option>
+      </select>
+    </div>
+    
+    <div class="form-group">
+      <label for="birthPlaceDiv">Division:</label>
+      <select id="birthPlaceDiv">
+        <option value="">--Select Division--</option>
+        <option value="6">Rajshahi</option>
+        <option value="1">Dhaka</option>
+        <option value="2">Chittagong</option>
+      </select>
+    </div>
+    
+    <div class="form-group">
+      <label for="birthPlaceDist">District:</label>
+      <select id="birthPlaceDist">
+        <option value="">--Select District--</option>
+        <option value="52">Bogura</option>
+        <option value="51">Rajshahi</option>
+        <option value="53">Natore</option>
+      </select>
+    </div>
+    
+    <div class="form-group">
+      <label for="birthPlaceCityCorpCantOrUpazila">Upazila:</label>
+      <select id="birthPlaceCityCorpCantOrUpazila">
+        <option value="">--Select Upazila--</option>
+        <option value="121">Sonatola</option>
+        <option value="122">Sariakandi</option>
+        <option value="123">Bogura Sadar</option>
+      </select>
+    </div>
+    
+    <div class="form-group">
+      <label for="birthPlacePaurasavaOrUnion">Union:</label>
+      <select id="birthPlacePaurasavaOrUnion">
+        <option value="">--Select Union--</option>
+        <option value="1356">Balua</option>
+        <option value="1357">Pakulla</option>
+        <option value="1358">Sonatola</option>
+      </select>
+    </div>
+    
+    <div class="form-group">
+      <label for="birthPlacePostOfc">Post Office (Bengali):</label>
+      <input type="text" id="birthPlacePostOfc">
+    </div>
+    
+    <div class="form-group">
+      <label for="birthPlacePostOfcEn">Post Office (English):</label>
+      <input type="text" id="birthPlacePostOfcEn">
+    </div>
+    
+    <div class="form-group">
+      <label for="birthPlaceVilAreaTownBn">Village/Area (Bengali):</label>
+      <input type="text" id="birthPlaceVilAreaTownBn">
+    </div>
+    
+    <div class="form-group">
+      <label for="birthPlaceVilAreaTownEn">Village/Area (English):</label>
+      <input type="text" id="birthPlaceVilAreaTownEn">
+    </div>
+    
+    <div class="form-group">
+      <label for="birthPlaceHouseRoadBn">House/Road (Bengali):</label>
+      <input type="text" id="birthPlaceHouseRoadBn">
+    </div>
+    
+    <div class="form-group">
+      <label for="birthPlaceHouseRoadEn">House/Road (English):</label>
+      <input type="text" id="birthPlaceHouseRoadEn">
+    </div>
+  </div>
+  
+  <div class="section">
+    <h2>Parent Information</h2>
+    <div class="form-group">
+      <label for="fatherNationality">Father's Nationality:</label>
+      <select id="fatherNationality">
+        <option value="">--Select--</option>
+        <option value="1">বাংলাদেশি</option>
+        <option value="2">ভারতীয়</option>
+      </select>
+    </div>
+    
+    <div class="form-group">
+      <label for="motherNationality">Mother's Nationality:</label>
+      <select id="motherNationality">
+        <option value="">--Select--</option>
+        <option value="1">বাংলাদেশি</option>
+        <option value="2">ভারতীয়</option>
+      </select>
+    </div>
+  </div>
+  
+  <div class="test-results">
+    <h3>Autofill Test Results</h3>
+    <pre id="results">Ready to test the autofill functionality...</pre>
+  </div>
+  
+  <script>
+    // Listen for changes to form fields and log them
+    const formElements = document.querySelectorAll('input, select, textarea');
+    const resultsElement = document.getElementById('results');
+    
+    function logMessage(message, type = 'info') {
+      const timestamp = new Date().toLocaleTimeString();
+      const cssClass = type === 'error' ? 'error' : type === 'success' ? 'success' : '';
+      const logEntry = `[${timestamp}] ${cssClass ? `<span class="${cssClass}">` : ''}${message}${cssClass ? '</span>' : ''}`;
+      
+      resultsElement.innerHTML += `\n${logEntry}`;
+      resultsElement.scrollTop = resultsElement.scrollHeight;
+      console.log(`[${timestamp}] ${message}`);
+    }
+    
+    formElements.forEach(element => {
+      element.addEventListener('change', function() {
+        logMessage(`Changed ${this.id} to: ${this.value}`);
+      });
+    });
+    
+    // Manual injection button
+    document.getElementById('inject-content-script').addEventListener('click', function() {
+      logMessage('Attempting to inject content script manually...', 'info');
+      
+      try {
+        // Create a script element to load the content script
+        const script = document.createElement('script');
+        script.src = chrome.runtime.getURL('js/content.js');
+        script.onload = function() {
+          logMessage('Content script injected successfully!', 'success');
+        };
+        script.onerror = function(error) {
+          logMessage(`Failed to inject content script: ${error}`, 'error');
+        };
+        
+        // Add the script to the page
+        document.head.appendChild(script);
+      } catch (error) {
+        logMessage(`Error injecting content script: ${error.message}`, 'error');
+      }
+    });
+    
+    // Test autofill button
+    document.getElementById('test-autofill').addEventListener('click', function() {
+      logMessage('Testing New Form Autofill...', 'info');
+      
+      // Simulate the message that would be sent from the popup
+      const message = {
+        action: 'runNewFormAutofill',
+        options: {
+          fillName: true,
+          fillNationality: true,
+          fillAddress: true
+        },
+        customValues: {
+          firstNameBn: 'টেস্ট',
+          firstNameEn: 'TEST',
+          division: '6',
+          district: '52',
+          upazila: '121',
+          union: '1356',
+          postOfficeBn: 'বালুয়াহাট-৫৮২৬',
+          postOfficeEn: 'Baluahat-5826',
+          villageBn: 'ডাকঘরঃ',
+          villageEn: 'Post Office:',
+          houseBn: 'গ্রাম/মৌজাঃ',
+          houseEn: 'Village/Mouza:'
+        }
+      };
+      
+      try {
+        // Send message directly to the content script if it's already injected
+        chrome.runtime.sendMessage(message, function(response) {
+          if (chrome.runtime.lastError) {
+            logMessage(`Error: ${chrome.runtime.lastError.message}`, 'error');
+          } else if (response && response.success) {
+            logMessage('Test autofill completed successfully!', 'success');
+          } else {
+            logMessage(`Test autofill failed: ${response?.error || 'Unknown error'}`, 'error');
+          }
+        });
+      } catch (error) {
+        logMessage(`Error testing autofill: ${error.message}`, 'error');
+      }
+    });
+    
+    // Test correction autofill button
+    document.getElementById('test-correction-autofill').addEventListener('click', function() {
+      logMessage('Testing Correction Form Autofill...', 'info');
+      
+      // Simulate the message that would be sent from the popup
+      const message = {
+        action: 'runCorrectionFormAutofill',
+        options: {
+          fillBirth: true,
+          fillPermanent: true,
+          fillPresent: true
+        },
+        customValues: {
+          division: '6',
+          district: '52',
+          upazila: '121',
+          union: '1356',
+          postOfficeBn: 'বালুয়াহাট-৫৮২৬',
+          postOfficeEn: 'Baluahat-5826',
+          villageBn: 'ডাকঘরঃ',
+          villageEn: 'Post Office:',
+          houseBn: 'গ্রাম/মৌজাঃ',
+          houseEn: 'Village/Mouza:'
+        }
+      };
+      
+      try {
+        // Send message directly to the content script if it's already injected
+        chrome.runtime.sendMessage(message, function(response) {
+          if (chrome.runtime.lastError) {
+            logMessage(`Error: ${chrome.runtime.lastError.message}`, 'error');
+          } else if (response && response.success) {
+            logMessage('Test correction autofill completed successfully!', 'success');
+          } else {
+            logMessage(`Test correction autofill failed: ${response?.error || 'Unknown error'}`, 'error');
+          }
+        });
+      } catch (error) {
+        logMessage(`Error testing correction autofill: ${error.message}`, 'error');
+      }
+    });
+    
+    // Clear logs button
+    document.getElementById('clear-logs').addEventListener('click', function() {
+      resultsElement.innerHTML = 'Logs cleared...';
+    });
+    
+    // Log page load
+    logMessage('Test page loaded successfully. Use the buttons above to test the extension functionality.');
+  </script>
+</body>
+</html> 
