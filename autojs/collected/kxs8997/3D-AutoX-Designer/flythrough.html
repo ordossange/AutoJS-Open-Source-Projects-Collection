@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Seneca Runway - Walkable 3D</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#87b5d6;font-family:system-ui,sans-serif;}
+  #info{position:absolute;top:10px;left:10px;color:#fff;background:rgba(0,0,0,.55);
+        padding:10px 14px;border-radius:8px;font-size:13px;line-height:1.5;max-width:280px;}
+  #info b{color:#7fd1ff;}
+  #blocker{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+           background:rgba(0,0,0,.5);cursor:pointer;}
+  #prompt{color:#fff;background:rgba(0,0,0,.7);padding:24px 32px;border-radius:12px;text-align:center;}
+  #prompt h1{margin:0 0 8px;font-size:20px;}
+  #hud{position:absolute;bottom:10px;left:10px;color:#fff;background:rgba(0,0,0,.55);
+       padding:6px 10px;border-radius:6px;font-size:12px;}
+  #crosshair{position:absolute;top:50%;left:50%;width:6px;height:6px;margin:-3px 0 0 -3px;
+             background:#fff;border-radius:50%;opacity:.7;pointer-events:none;}
+</style>
+</head>
+<body>
+<div id="info">
+  <a href="index.html" style="color:#7fd1ff;text-decoration:none;font-size:12px">&#8592; menu</a><br/>
+  <b>Seneca Runway — surface walkthrough</b><br/>
+  <b>Move:</b> W A S D<br/>
+  <b>Up / Down:</b> Space / Shift<br/>
+  <b>Look:</b> mouse<br/>
+  <b>Sprint:</b> hold Ctrl<br/>
+  <b>Speed:</b> mouse wheel<br/>
+  <b>Release cursor:</b> Esc
+</div>
+<div id="crosshair" style="display:none"></div>
+<div id="hud">speed: <span id="spd">20</span> m/s &nbsp;|&nbsp; alt: <span id="alt">0</span> m</div>
+<div id="blocker"><div id="prompt"><h1>Click to enter</h1>WASD to move, mouse to look, Space/Shift up/down</div></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9ec6e0);
+scene.fog = new THREE.Fog(0x9ec6e0, 2500, 7000);
+
+const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.1, 8000);
+camera.position.set(0, 40, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x557755, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+sun.position.set(-600, 900, -400);
+scene.add(sun);
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+
+const controls = new PointerLockControls(camera, renderer.domElement);
+const blocker = document.getElementById('blocker');
+const crosshair = document.getElementById('crosshair');
+blocker.addEventListener('click', ()=>controls.lock());
+controls.addEventListener('lock', ()=>{ blocker.style.display='none'; crosshair.style.display='block'; });
+controls.addEventListener('unlock', ()=>{ blocker.style.display='flex'; crosshair.style.display='none'; });
+scene.add(controls.getObject());
+
+const keys = {};
+addEventListener('keydown', e=>keys[e.code]=true);
+addEventListener('keyup',   e=>keys[e.code]=false);
+
+let speed = 60;
+addEventListener('wheel', e=>{
+  speed = Math.min(400, Math.max(2, speed * (e.deltaY<0?1.15:0.87)));
+  document.getElementById('spd').textContent = speed.toFixed(0);
+});
+document.getElementById('spd').textContent = speed.toFixed(0);
+
+let terrain = null;
+const loader = new GLTFLoader();
+loader.load('runway_terrain.glb', (gltf)=>{
+  terrain = gltf.scene;
+  terrain.traverse(o=>{ if(o.isMesh){ o.material.side = THREE.DoubleSide; } });
+  scene.add(terrain);
+  // start with an elevated overview looking along the whole runway
+  const box = new THREE.Box3().setFromObject(terrain);
+  const c = box.getCenter(new THREE.Vector3());
+  camera.position.set(c.x, 750, c.z + 1250);
+  camera.lookAt(c.x, 0, c.z);
+}, undefined, (err)=>{ console.error(err); alert('Failed to load model: '+err); });
+
+const dir = new THREE.Vector3();
+const clock = new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.1, clock.getDelta());
+  if(controls.isLocked){
+    const s = speed * dt * (keys['ControlLeft']||keys['ControlRight']?4:1);
+    dir.set(0,0,0);
+    if(keys['KeyW']) dir.z -= 1;
+    if(keys['KeyS']) dir.z += 1;
+    if(keys['KeyA']) dir.x -= 1;
+    if(keys['KeyD']) dir.x += 1;
+    if(dir.lengthSq()>0){ dir.normalize(); controls.moveRight(dir.x*s); controls.moveForward(-dir.z*s); }
+    if(keys['Space'])      camera.position.y += s;
+    if(keys['ShiftLeft']||keys['ShiftRight']) camera.position.y -= s;
+    document.getElementById('alt').textContent = camera.position.y.toFixed(0);
+  }
+  renderer.render(scene, camera);
+}
+animate();
+
+addEventListener('resize', ()=>{
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
