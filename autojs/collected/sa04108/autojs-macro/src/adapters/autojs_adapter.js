@@ -1,0 +1,1265 @@
+"use strict";
+
+/**
+ * AutoJs6 Host Adapter
+ * Wraps AutoJs6 / Android Rhino globals behind an injectable interface so
+ * core modules can be unit-tested on Node.js without runtime globals.
+ */
+
+function isAutoJsRuntime() {
+  return (
+    typeof engines !== "undefined" &&
+    typeof storages !== "undefined" &&
+    typeof context !== "undefined"
+  );
+}
+
+function javaListToArray(list) {
+  if (!list) {
+    return [];
+  }
+  if (Array.isArray(list)) {
+    return list.slice();
+  }
+  const result = [];
+  if (typeof list.size === "function" && typeof list.get === "function") {
+    const len = list.size();
+    for (let i = 0; i < len; i += 1) {
+      result.push(list.get(i));
+    }
+    return result;
+  }
+  if (typeof list.length === "number") {
+    for (let j = 0; j < list.length; j += 1) {
+      result.push(list[j]);
+    }
+  }
+  return result;
+}
+
+function createMemoryStorage() {
+  const store = {};
+  return {
+    get: function (key, defaultValue) {
+      if (Object.prototype.hasOwnProperty.call(store, key)) {
+        return store[key];
+      }
+      return defaultValue;
+    },
+    put: function (key, value) {
+      store[key] = value;
+    },
+    remove: function (key) {
+      delete store[key];
+    },
+    contains: function (key) {
+      return Object.prototype.hasOwnProperty.call(store, key);
+    },
+    clear: function () {
+      const keys = Object.keys(store);
+      for (let i = 0; i < keys.length; i += 1) {
+        delete store[keys[i]];
+      }
+    }
+  };
+}
+
+function resolveProjectFilePath(filePath) {
+  const raw = String(filePath || "").trim();
+  if (!raw) {
+    return "";
+  }
+  if (raw.charAt(0) === "/") {
+    return raw;
+  }
+  let cwd = "";
+  try {
+    if (typeof engines !== "undefined" && engines && typeof engines.myEngine === "function") {
+      const eng = engines.myEngine();
+      if (eng && typeof eng.cwd === "function") {
+        cwd = String(eng.cwd() || "").trim();
+      }
+    }
+  } catch (err) {
+    cwd = "";
+  }
+  if (!cwd && typeof files !== "undefined" && files && typeof files.cwd === "function") {
+    try {
+      cwd = String(files.cwd() || "").trim();
+    } catch (err2) {
+      cwd = "";
+    }
+  }
+  if (cwd) {
+    if (typeof files !== "undefined" && files && typeof files.join === "function") {
+      try {
+        return String(files.join(cwd, raw));
+      } catch (err3) {
+        // Fall through to simple join
+      }
+    }
+    return cwd.replace(/\/+$/, "") + "/" + raw.replace(/^\/+/, "");
+  }
+  if (typeof files !== "undefined" && files && typeof files.path === "function") {
+    try {
+      return String(files.path(raw) || raw);
+    } catch (err4) {
+      return raw;
+    }
+  }
+  return raw;
+}
+
+function createAutoJsAdapter(overrides) {
+  const memoryStorages = {};
+
+  const adapter = {
+    isAutoJsRuntime: isAutoJsRuntime,
+
+    // --- Context / App ---
+    getSelfPackageName: function () {
+      if (typeof context !== "undefined" && context && typeof context.getPackageName === "function") {
+        return String(context.getPackageName());
+      }
+      return "io.github.sa04108.autojsmacro";
+    },
+
+    getCurrentPackage: function () {
+      if (typeof currentPackage === "function") {
+        return String(currentPackage() || "");
+      }
+      return "";
+    },
+
+    getCurrentActivity: function () {
+      if (typeof currentActivity === "function") {
+        return String(currentActivity() || "");
+      }
+      return "";
+    },
+
+    launchPackage: function (packageName) {
+      if (typeof app !== "undefined" && app && typeof app.launchPackage === "function") {
+        return Boolean(app.launchPackage(packageName));
+      }
+      return false;
+    },
+
+    launchApp: function (appName) {
+      if (typeof app !== "undefined" && app && typeof app.launchApp === "function") {
+        return Boolean(app.launchApp(appName));
+      }
+      return false;
+    },
+
+    // --- Accessibility / UI Tree ---
+    getAndroidSdkInt: function () {
+      try {
+        if (
+          typeof android !== "undefined" &&
+          android &&
+          android.os &&
+          android.os.Build &&
+          android.os.Build.VERSION &&
+          android.os.Build.VERSION.SDK_INT !== undefined
+        ) {
+          return Number(android.os.Build.VERSION.SDK_INT) || 0;
+        }
+      } catch (err) {
+        return 0;
+      }
+      return 0;
+    },
+
+    getAccessibilityWindows: function () {
+      if (typeof auto !== "undefined" && auto) {
+        if (auto.service && typeof auto.service.getWindows === "function") {
+          try {
+            const serviceWins = javaListToArray(auto.service.getWindows());
+            if (serviceWins.length > 0) {
+              return serviceWins;
+            }
+          } catch (err) {
+            // Fall back to auto.windows
+          }
+        }
+        if (auto.windows) {
+          const wins = javaListToArray(auto.windows);
+          if (wins.length > 0) {
+            return wins;
+          }
+        }
+      }
+      return [];
+    },
+
+    takeScreenshotOfWindow: function (windowId, options) {
+      const opts = options || {};
+      const timeoutMs =
+        typeof opts.timeoutMs === "number" && opts.timeoutMs > 0 ? Math.floor(opts.timeoutMs) : 3000;
+      const sdkInt = adapter.getAndroidSdkInt();
+
+      if (
+        sdkInt < 34 ||
+        typeof auto === "undefined" ||
+        !auto ||
+        !auto.service ||
+        typeof auto.service.takeScreenshotOfWindow !== "function" ||
+        typeof android === "undefined" ||
+        !android.accessibilityservice ||
+        !android.accessibilityservice.AccessibilityService ||
+        !android.accessibilityservice.AccessibilityService.TakeScreenshotCallback ||
+        !android.graphics ||
+        !android.graphics.Bitmap ||
+        typeof java === "undefined" ||
+        !java.util ||
+        !java.util.concurrent ||
+        !java.util.concurrent.CountDownLatch
+      ) {
+        return { ok: false, errorCode: -1, reason: "unsupported" };
+      }
+
+      if (typeof windowId !== "number" || !isFinite(windowId) || windowId < 0) {
+        return { ok: false, errorCode: -1, reason: "invalid_window_id" };
+      }
+
+      const AccessibilityService = android.accessibilityservice.AccessibilityService;
+      const secureErrorCode =
+        AccessibilityService.ERROR_TAKE_SCREENSHOT_SECURE_WINDOW !== undefined
+          ? Number(AccessibilityService.ERROR_TAKE_SCREENSHOT_SECURE_WINDOW)
+          : 6;
+      const noAccessErrorCode =
+        AccessibilityService.ERROR_TAKE_SCREENSHOT_NO_ACCESSIBILITY_ACCESS !== undefined
+          ? Number(AccessibilityService.ERROR_TAKE_SCREENSHOT_NO_ACCESSIBILITY_ACCESS)
+          : 2;
+
+      const latch = new java.util.concurrent.CountDownLatch(1);
+      let timedOut = false;
+      let outcome = { ok: false, errorCode: -1, reason: "window_capture_failed" };
+
+      const executor = new java.util.concurrent.Executor({
+        execute: function (runnable) {
+          runnable.run();
+        }
+      });
+
+      const callback = new AccessibilityService.TakeScreenshotCallback({
+        onSuccess: function (screenshotResult) {
+          let hardwareBuffer = null;
+          let wrapped = null;
+          try {
+            hardwareBuffer =
+              screenshotResult && typeof screenshotResult.getHardwareBuffer === "function"
+                ? screenshotResult.getHardwareBuffer()
+                : null;
+            if (timedOut) {
+              return;
+            }
+            const colorSpace =
+              screenshotResult && typeof screenshotResult.getColorSpace === "function"
+                ? screenshotResult.getColorSpace()
+                : null;
+            if (!hardwareBuffer) {
+              outcome = { ok: false, errorCode: -3, reason: "bitmap_copy_failed" };
+              return;
+            }
+            wrapped = android.graphics.Bitmap.wrapHardwareBuffer(hardwareBuffer, colorSpace);
+            if (!wrapped) {
+              outcome = { ok: false, errorCode: -3, reason: "bitmap_copy_failed" };
+              return;
+            }
+            const softBitmap = wrapped.copy(android.graphics.Bitmap.Config.ARGB_8888, false);
+            if (!softBitmap) {
+              outcome = { ok: false, errorCode: -3, reason: "bitmap_copy_failed" };
+              return;
+            }
+            outcome = { ok: true, bitmap: softBitmap };
+          } catch (err) {
+            outcome = {
+              ok: false,
+              errorCode: -3,
+              reason: "bitmap_copy_failed",
+              error: (err && err.message) || String(err)
+            };
+          } finally {
+            if (wrapped && typeof wrapped.recycle === "function") {
+              try {
+                wrapped.recycle();
+              } catch (recErr) {
+                // Ignore recycle error
+              }
+            }
+            if (hardwareBuffer && typeof hardwareBuffer.close === "function") {
+              try {
+                hardwareBuffer.close();
+              } catch (closeErr) {
+                // Ignore HardwareBuffer close error
+              }
+            }
+            latch.countDown();
+          }
+        },
+        onFailure: function (errorCode) {
+          const code = Number(errorCode);
+          let reason = "window_capture_failed";
+          if (code === secureErrorCode) {
+            reason = "flag_secure";
+          } else if (code === noAccessErrorCode) {
+            reason = "no_accessibility_access";
+          }
+          outcome = { ok: false, errorCode: code, reason: reason };
+          latch.countDown();
+        }
+      });
+
+      try {
+        auto.service.takeScreenshotOfWindow(Math.floor(windowId), executor, callback);
+        const completed = latch["await"](timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS);
+        if (!completed) {
+          timedOut = true;
+          if (outcome.ok && outcome.bitmap && typeof outcome.bitmap.recycle === "function") {
+            try {
+              outcome.bitmap.recycle();
+            } catch (lateRecErr) {
+              // Ignore late bitmap recycle error
+            }
+          }
+          return { ok: false, errorCode: -2, reason: "timeout" };
+        }
+        return outcome;
+      } catch (err2) {
+        return {
+          ok: false,
+          errorCode: -1,
+          reason: "window_capture_failed",
+          error: (err2 && err2.message) || String(err2)
+        };
+      }
+    },
+
+    getWindows: function () {
+      if (typeof auto !== "undefined" && auto) {
+        if (auto.windowRoots) {
+          const roots = javaListToArray(auto.windowRoots);
+          if (roots.length > 0) {
+            return roots;
+          }
+        }
+        if (auto.windows) {
+          const wins = javaListToArray(auto.windows);
+          if (wins.length > 0) {
+            return wins;
+          }
+        }
+        if (auto.service && typeof auto.service.getWindows === "function") {
+          return javaListToArray(auto.service.getWindows());
+        }
+      }
+      return [];
+    },
+
+    getRootNode: function () {
+      if (typeof auto !== "undefined" && auto) {
+        if (auto.rootInActiveWindow) {
+          return auto.rootInActiveWindow;
+        }
+        if (auto.root) {
+          return auto.root;
+        }
+        if (auto.service && typeof auto.service.getRootInActiveWindow === "function") {
+          try {
+            return auto.service.getRootInActiveWindow();
+          } catch (err) {
+            return null;
+          }
+        }
+      }
+      return null;
+    },
+
+    startAccessibilityEventListener: function (onEvent) {
+      if (typeof onEvent !== "function") {
+        return null;
+      }
+
+      const eventNames = [
+        "VIEW_CLICKED",
+        "VIEW_LONG_CLICKED",
+        "VIEW_SELECTED",
+        "VIEW_FOCUSED",
+        "VIEW_TEXT_CHANGED",
+        "VIEW_SCROLLED",
+        "WINDOW_STATE_CHANGED",
+        "WINDOW_CONTENT_CHANGED"
+      ];
+
+      function makeDispatchHandler(eventName) {
+        return function (rawEvent) {
+          try {
+            onEvent(rawEvent, eventName);
+          } catch (err) {
+            // Isolate listener errors from AutoJs6 accessibility callback thread
+          }
+        };
+      }
+
+      if (typeof auto !== "undefined" && auto && typeof auto.registerEvent === "function") {
+        const registered = [];
+        for (let i = 0; i < eventNames.length; i += 1) {
+          const name = eventNames[i];
+          const handler = makeDispatchHandler(name);
+          const candidates = [name, name.toLowerCase()];
+          for (let c = 0; c < candidates.length; c += 1) {
+            const candidateName = candidates[c];
+            try {
+              const handle = auto.registerEvent(candidateName, handler);
+              registered.push({ name: candidateName, handle: handle, listener: handler });
+              break;
+            } catch (err) {
+              // Try lowercase fallback or continue registering remaining event types
+            }
+          }
+        }
+        if (registered.length > 0) {
+          return {
+            type: "auto_register",
+            entries: registered
+          };
+        }
+      }
+
+      if (typeof events !== "undefined" && events && typeof events.on === "function") {
+        try {
+          if (typeof events.observeAccessibility === "function") {
+            events.observeAccessibility();
+          }
+          const entries = [];
+          for (let j = 0; j < eventNames.length; j += 1) {
+            const evtName = eventNames[j];
+            const listener = makeDispatchHandler(evtName);
+            events.on(evtName, listener);
+            entries.push({ name: evtName, listener: listener });
+          }
+          return {
+            type: "events_on",
+            entries: entries
+          };
+        } catch (err2) {
+          return null;
+        }
+      }
+
+      return null;
+    },
+
+    stopAccessibilityEventListener: function (subscription) {
+      if (!subscription) {
+        return false;
+      }
+      if (typeof subscription === "function") {
+        try {
+          subscription();
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+      if (subscription.type === "auto_register") {
+        let removedAny = false;
+        const entries = Array.isArray(subscription.entries) ? subscription.entries : [];
+        for (let i = 0; i < entries.length; i += 1) {
+          const entry = entries[i];
+          try {
+            if (typeof auto !== "undefined" && auto && typeof auto.removeEvent === "function") {
+              auto.removeEvent(entry.name);
+              removedAny = true;
+            } else if (typeof auto !== "undefined" && auto && typeof auto.unregisterEvent === "function") {
+              auto.unregisterEvent(entry.handle || entry.listener);
+              removedAny = true;
+            } else if (entry.handle && typeof entry.handle.unregister === "function") {
+              entry.handle.unregister();
+              removedAny = true;
+            }
+          } catch (err2) {
+            // Ignore individual unregister error
+          }
+        }
+        return removedAny;
+      }
+      if (subscription.type === "events_on" && typeof events !== "undefined" && events) {
+        let removedAny2 = false;
+        const entries2 = Array.isArray(subscription.entries) ? subscription.entries : [];
+        for (let j = 0; j < entries2.length; j += 1) {
+          const entry2 = entries2[j];
+          try {
+            if (typeof events.removeListener === "function") {
+              events.removeListener(entry2.name, entry2.listener);
+              removedAny2 = true;
+            } else if (typeof events.off === "function") {
+              events.off(entry2.name, entry2.listener);
+              removedAny2 = true;
+            }
+          } catch (err3) {
+            // Ignore individual listener removal error
+          }
+        }
+        return removedAny2;
+      }
+      return false;
+    },
+
+    // --- Actions / Gestures ---
+    clickCoord: function (x, y) {
+      if (typeof click === "function") {
+        return Boolean(click(Math.round(x), Math.round(y)));
+      }
+      return false;
+    },
+
+    longClickCoord: function (x, y, durationMs) {
+      const rx = Math.round(x);
+      const ry = Math.round(y);
+      const dur = typeof durationMs === "number" && durationMs > 0 ? Math.round(durationMs) : 650;
+      if (typeof press === "function") {
+        return Boolean(press(rx, ry, dur));
+      }
+      if (typeof longClick === "function") {
+        return Boolean(longClick(rx, ry));
+      }
+      if (typeof click === "function") {
+        return Boolean(click(rx, ry));
+      }
+      return false;
+    },
+
+    swipe: function (x1, y1, x2, y2, durationMs) {
+      if (typeof swipe === "function") {
+        return Boolean(
+          swipe(
+            Math.round(x1),
+            Math.round(y1),
+            Math.round(x2),
+            Math.round(y2),
+            durationMs || 300
+          )
+        );
+      }
+      return false;
+    },
+
+    back: function () {
+      if (typeof back === "function") {
+        return Boolean(back());
+      }
+      return false;
+    },
+
+    // --- Soft keyboard (IME) window ---
+    getInputMethodWindowRoots: function () {
+      const TYPE_INPUT_METHOD = 2; // AccessibilityWindowInfo.TYPE_INPUT_METHOD
+      const wins = adapter.getAccessibilityWindows();
+      const roots = [];
+      for (let i = 0; i < wins.length; i += 1) {
+        const w = wins[i];
+        if (!w) {
+          continue;
+        }
+        try {
+          const type = typeof w.getType === "function" ? Number(w.getType()) : Number(w.type);
+          if (type !== TYPE_INPUT_METHOD) {
+            continue;
+          }
+          const root = typeof w.getRoot === "function" ? w.getRoot() : w.root;
+          if (root) {
+            roots.push(root);
+          }
+        } catch (err) {
+          // Skip windows that disappear mid-enumeration
+        }
+      }
+      return roots;
+    },
+
+    // --- Outside touch watcher (user input detection without blocking touches) ---
+    startOutsideTouchWatcher: function (onTouch) {
+      if (typeof onTouch !== "function") {
+        return null;
+      }
+      if (
+        typeof android === "undefined" ||
+        !android ||
+        typeof context === "undefined" ||
+        !context ||
+        typeof java === "undefined"
+      ) {
+        return null;
+      }
+      const handle = { view: null, wm: null, removed: false };
+      try {
+        const WindowManager = android.view.WindowManager;
+        const LayoutParams = WindowManager.LayoutParams;
+        const MotionEvent = android.view.MotionEvent;
+        const sdkInt = adapter.getAndroidSdkInt();
+        const windowType =
+          sdkInt >= 26 ? LayoutParams.TYPE_APPLICATION_OVERLAY : LayoutParams.TYPE_PHONE;
+        const flags =
+          LayoutParams.FLAG_NOT_FOCUSABLE |
+          LayoutParams.FLAG_NOT_TOUCH_MODAL |
+          LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH |
+          LayoutParams.FLAG_LAYOUT_NO_LIMITS;
+        const mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+        mainHandler.post(
+          new java.lang.Runnable({
+            run: function () {
+              if (handle.removed) {
+                return;
+              }
+              try {
+                const wm = context.getSystemService(android.content.Context.WINDOW_SERVICE);
+                const view = new android.view.View(context);
+                view.setOnTouchListener(
+                  new android.view.View.OnTouchListener({
+                    onTouch: function (v, ev) {
+                      try {
+                        if (ev.getActionMasked() === MotionEvent.ACTION_OUTSIDE) {
+                          onTouch({
+                            x: Number(ev.getRawX()) || 0,
+                            y: Number(ev.getRawY()) || 0,
+                            at: Date.now()
+                          });
+                        }
+                      } catch (cbErr) {
+                        // Isolate consumer errors from the UI thread
+                      }
+                      return false;
+                    }
+                  })
+                );
+                const lp = new LayoutParams(1, 1, windowType, flags, android.graphics.PixelFormat.TRANSLUCENT);
+                lp.gravity = android.view.Gravity.TOP | android.view.Gravity.LEFT;
+                lp.x = 0;
+                lp.y = 0;
+                lp.alpha = 0;
+                wm.addView(view, lp);
+                handle.view = view;
+                handle.wm = wm;
+              } catch (addErr) {
+                handle.removed = true;
+              }
+            }
+          })
+        );
+        handle.mainHandler = mainHandler;
+        return handle;
+      } catch (err) {
+        return null;
+      }
+    },
+
+    stopOutsideTouchWatcher: function (handle) {
+      if (!handle || handle.removed) {
+        return false;
+      }
+      handle.removed = true;
+      const removeNow = function () {
+        try {
+          if (handle.wm && handle.view) {
+            handle.wm.removeView(handle.view);
+          }
+        } catch (err) {
+          // Ignore remove errors (window already gone)
+        }
+        handle.view = null;
+        handle.wm = null;
+      };
+      try {
+        if (handle.mainHandler) {
+          handle.mainHandler.post(new java.lang.Runnable({ run: removeNow }));
+          return true;
+        }
+      } catch (postErr) {
+        // Fall through to direct removal
+      }
+      removeNow();
+      return true;
+    },
+
+    getClip: function () {
+      if (typeof getClip === "function") {
+        return String(getClip() || "");
+      }
+      return "";
+    },
+
+    setClip: function (text) {
+      if (typeof setClip === "function") {
+        setClip(String(text || ""));
+        return true;
+      }
+      return false;
+    },
+
+    // --- Storage / Files ---
+    createStorage: function (name) {
+      if (typeof storages !== "undefined" && storages && typeof storages.create === "function") {
+        const nativeStorage = storages.create(name);
+        return {
+          get: function (key, defaultValue) {
+            return nativeStorage.get(key, defaultValue);
+          },
+          put: function (key, value) {
+            nativeStorage.put(key, value);
+          },
+          remove: function (key) {
+            nativeStorage.remove(key);
+          },
+          contains: function (key) {
+            return Boolean(nativeStorage.contains(key));
+          },
+          clear: function () {
+            nativeStorage.clear();
+          }
+        };
+      }
+      if (!memoryStorages[name]) {
+        memoryStorages[name] = createMemoryStorage();
+      }
+      return memoryStorages[name];
+    },
+
+    ensureDir: function (dirPath) {
+      const resolved = resolveProjectFilePath(dirPath);
+      if (!resolved) {
+        return false;
+      }
+      if (typeof java !== "undefined" && java && java.io && java.io.File) {
+        try {
+          const dirFile = new java.io.File(resolved);
+          if (dirFile.exists()) {
+            return Boolean(dirFile.isDirectory());
+          }
+          return Boolean(dirFile.mkdirs());
+        } catch (err) {
+          // Fall through to AutoJs files API
+        }
+      }
+      if (typeof files !== "undefined" && files) {
+        const cleanDir = resolved.replace(/\/+$/, "");
+        if (typeof files.ensureDir === "function") {
+          // files.ensureDir creates parent directory of given path, so pass a child placeholder
+          return Boolean(files.ensureDir(cleanDir + "/.keep"));
+        }
+        if (typeof files.createWithDirs === "function") {
+          return Boolean(files.createWithDirs(cleanDir + "/"));
+        }
+      }
+      return false;
+    },
+
+    exists: function (filePath) {
+      const resolved = resolveProjectFilePath(filePath);
+      if (!resolved) {
+        return false;
+      }
+      if (typeof java !== "undefined" && java && java.io && java.io.File) {
+        try {
+          return Boolean(new java.io.File(resolved).exists());
+        } catch (err) {
+          // Fall through
+        }
+      }
+      if (typeof files !== "undefined" && files && typeof files.exists === "function") {
+        return Boolean(files.exists(resolved));
+      }
+      return false;
+    },
+
+    readFile: function (filePath) {
+      const resolved = resolveProjectFilePath(filePath);
+      if (!resolved) {
+        return "";
+      }
+      if (typeof files !== "undefined" && files && typeof files.read === "function") {
+        try {
+          return String(files.read(resolved));
+        } catch (err) {
+          // Fall through to Java FileInputStream UTF-8 fallback
+        }
+      }
+      if (typeof java !== "undefined" && java && java.io && java.io.File && java.io.FileInputStream) {
+        let reader = null;
+        try {
+          const f = new java.io.File(resolved);
+          if (!f.exists() || !f.isFile()) {
+            return "";
+          }
+          reader = new java.io.BufferedReader(
+            new java.io.InputStreamReader(new java.io.FileInputStream(f), "UTF-8")
+          );
+          const lines = [];
+          let line;
+          while ((line = reader.readLine()) !== null) {
+            lines.push(String(line));
+          }
+          return lines.join("\n");
+        } catch (err2) {
+          return "";
+        } finally {
+          if (reader) {
+            try {
+              reader.close();
+            } catch (closeErr) {
+              // Ignore reader close error
+            }
+          }
+        }
+      }
+      return "";
+    },
+
+    writeFile: function (filePath, content) {
+      const resolved = resolveProjectFilePath(filePath);
+      if (!resolved) {
+        return false;
+      }
+      const text = String(content);
+      if (typeof java !== "undefined" && java && java.io && java.io.File) {
+        try {
+          const parent = new java.io.File(resolved).getParentFile();
+          if (parent && !parent.exists()) {
+            parent.mkdirs();
+          }
+        } catch (err) {
+          // Ignore parent mkdir fallback error
+        }
+      }
+      if (typeof files !== "undefined" && files) {
+        if (typeof files.ensureDir === "function") {
+          try {
+            files.ensureDir(resolved);
+          } catch (err2) {
+            // Ignore ensureDir error
+          }
+        }
+        if (typeof files.write === "function") {
+          try {
+            files.write(resolved, text);
+            return true;
+          } catch (err3) {
+            // Fall through to Java FileOutputStream UTF-8 fallback
+          }
+        }
+      }
+      if (typeof java !== "undefined" && java && java.io && java.io.File && java.io.FileOutputStream) {
+        let writer = null;
+        try {
+          const outFile = new java.io.File(resolved);
+          const outParent = outFile.getParentFile();
+          if (outParent && !outParent.exists()) {
+            outParent.mkdirs();
+          }
+          writer = new java.io.OutputStreamWriter(new java.io.FileOutputStream(outFile, false), "UTF-8");
+          writer.write(text);
+          writer.flush();
+          return true;
+        } catch (err4) {
+          return false;
+        } finally {
+          if (writer) {
+            try {
+              writer.close();
+            } catch (closeErr) {
+              // Ignore writer close error
+            }
+          }
+        }
+      }
+      return false;
+    },
+
+    appendFile: function (filePath, content) {
+      const resolved = resolveProjectFilePath(filePath);
+      if (!resolved) {
+        return false;
+      }
+      if (typeof java !== "undefined" && java && java.io && java.io.File) {
+        try {
+          const parent = new java.io.File(resolved).getParentFile();
+          if (parent && !parent.exists()) {
+            parent.mkdirs();
+          }
+        } catch (err) {
+          // Ignore parent mkdir fallback error
+        }
+      }
+      if (typeof files !== "undefined" && files) {
+        if (typeof files.ensureDir === "function") {
+          try {
+            files.ensureDir(resolved);
+          } catch (err2) {
+            // Ignore ensureDir error
+          }
+        }
+        if (typeof files.append === "function") {
+          files.append(resolved, String(content));
+          return true;
+        }
+      }
+      return false;
+    },
+
+    listFiles: function (dirPath) {
+      const resolved = resolveProjectFilePath(dirPath);
+      if (!resolved) {
+        return [];
+      }
+      if (typeof java !== "undefined" && java && java.io && java.io.File) {
+        try {
+          const dirFile = new java.io.File(resolved);
+          if (!dirFile.exists() || !dirFile.isDirectory()) {
+            return [];
+          }
+          const names = dirFile.list();
+          return javaListToArray(names).map(function (item) {
+            return String(item);
+          });
+        } catch (err) {
+          // Fall through to files.listDir
+        }
+      }
+      if (typeof files !== "undefined" && files && typeof files.listDir === "function") {
+        try {
+          if (typeof files.exists === "function" && !files.exists(resolved)) {
+            return [];
+          }
+          return javaListToArray(files.listDir(resolved)).map(function (item) {
+            return String(item);
+          });
+        } catch (err2) {
+          return [];
+        }
+      }
+      return [];
+    },
+
+    getFileSize: function (filePath) {
+      const resolved = resolveProjectFilePath(filePath);
+      if (!resolved) {
+        return 0;
+      }
+      if (typeof java !== "undefined" && java && java.io && java.io.File) {
+        const f = new java.io.File(resolved);
+        if (f.exists()) {
+          return Number(f.length());
+        }
+      }
+      return 0;
+    },
+
+    removeFile: function (filePath) {
+      const resolved = resolveProjectFilePath(filePath);
+      if (!resolved) {
+        return false;
+      }
+      if (typeof files !== "undefined" && files && typeof files.remove === "function") {
+        return Boolean(files.remove(resolved));
+      }
+      if (typeof java !== "undefined" && java && java.io && java.io.File) {
+        try {
+          return Boolean(new java.io.File(resolved)["delete"]());
+        } catch (err) {
+          return false;
+        }
+      }
+      return false;
+    },
+
+    // --- Time / Threads / Engines / Events ---
+    now: function () {
+      return Date.now();
+    },
+
+    sleep: function (ms) {
+      if (typeof sleep === "function") {
+        sleep(ms);
+      }
+    },
+
+    startThread: function (fn) {
+      if (typeof threads !== "undefined" && threads && typeof threads.start === "function") {
+        return threads.start(fn);
+      }
+      fn();
+      return {
+        interrupt: function () {},
+        isAlive: function () {
+          return false;
+        }
+      };
+    },
+
+    interruptThread: function (thread) {
+      if (thread && typeof thread.interrupt === "function") {
+        try {
+          thread.interrupt();
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+      return false;
+    },
+
+    runOnUi: function (fn) {
+      if (typeof ui !== "undefined" && ui && typeof ui.run === "function") {
+        ui.run(fn);
+        return;
+      }
+      fn();
+    },
+
+    execScriptFile: function (scriptPath, config) {
+      if (typeof engines !== "undefined" && engines && typeof engines.execScriptFile === "function") {
+        let cwd = "";
+        try {
+          if (typeof engines.myEngine === "function") {
+            const eng = engines.myEngine();
+            if (eng && typeof eng.cwd === "function") {
+              cwd = String(eng.cwd() || "");
+            }
+          }
+        } catch (err) {
+          cwd = "";
+        }
+        if (!cwd && typeof files !== "undefined" && files && typeof files.cwd === "function") {
+          try {
+            cwd = String(files.cwd() || "");
+          } catch (err2) {
+            cwd = "";
+          }
+        }
+
+        let resolvedScriptPath = String(scriptPath || "");
+        if (
+          resolvedScriptPath &&
+          resolvedScriptPath.charAt(0) !== "/" &&
+          typeof files !== "undefined" &&
+          files
+        ) {
+          let candidate = "";
+          if (cwd && typeof files.join === "function") {
+            candidate = String(files.join(cwd, resolvedScriptPath) || "");
+          } else if (typeof files.path === "function") {
+            candidate = String(files.path(resolvedScriptPath) || "");
+          }
+          if (candidate) {
+            if (typeof files.exists !== "function" || files.exists(candidate)) {
+              resolvedScriptPath = candidate;
+            }
+          }
+        }
+
+        const execConfig = {};
+        if (config && typeof config === "object") {
+          const configKeys = Object.keys(config);
+          for (let i = 0; i < configKeys.length; i += 1) {
+            const key = configKeys[i];
+            execConfig[key] = config[key];
+          }
+        }
+        if (!execConfig.path && cwd) {
+          execConfig.path = cwd;
+        }
+
+        return engines.execScriptFile(resolvedScriptPath, execConfig);
+      }
+      return null;
+    },
+
+    getRunningEngines: function () {
+      if (typeof engines !== "undefined" && engines && typeof engines.all === "function") {
+        return javaListToArray(engines.all());
+      }
+      return [];
+    },
+
+    myEngine: function () {
+      if (typeof engines !== "undefined" && engines && typeof engines.myEngine === "function") {
+        return engines.myEngine();
+      }
+      return null;
+    },
+
+    keepAlive: function (intervalMs) {
+      if (typeof timers !== "undefined" && timers && typeof timers.keepAlive === "function") {
+        timers.keepAlive();
+        return null;
+      }
+      if (typeof setInterval === "function") {
+        return setInterval(function () {}, intervalMs || 60000);
+      }
+      return null;
+    },
+
+    broadcastEmit: function (eventName, payload) {
+      if (
+        typeof events !== "undefined" &&
+        events &&
+        events.broadcast &&
+        typeof events.broadcast.emit === "function"
+      ) {
+        events.broadcast.emit(eventName, payload);
+        return true;
+      }
+      return false;
+    },
+
+    broadcastOn: function (eventName, handler) {
+      if (
+        typeof events !== "undefined" &&
+        events &&
+        events.broadcast &&
+        typeof events.broadcast.on === "function"
+      ) {
+        events.broadcast.on(eventName, handler);
+        return true;
+      }
+      return false;
+    },
+
+    broadcastOff: function (eventName, handler) {
+      if (typeof events !== "undefined" && events && events.broadcast) {
+        if (typeof events.broadcast.removeListener === "function") {
+          events.broadcast.removeListener(eventName, handler);
+          return true;
+        }
+        if (typeof events.broadcast.off === "function") {
+          events.broadcast.off(eventName, handler);
+          return true;
+        }
+      }
+      return false;
+    },
+
+    // --- Permissions / UI ---
+    hasAccessibility: function () {
+      if (typeof auto !== "undefined" && auto) {
+        return Boolean(auto.service);
+      }
+      return false;
+    },
+
+    hasOverlayPermission: function () {
+      if (typeof floaty !== "undefined" && floaty && typeof floaty.checkPermission === "function") {
+        return Boolean(floaty.checkPermission());
+      }
+      return false;
+    },
+
+    isIgnoringBatteryOptimizations: function () {
+      try {
+        if (typeof context !== "undefined" && context && typeof android !== "undefined") {
+          const pm = context.getSystemService(android.content.Context.POWER_SERVICE);
+          if (pm && typeof pm.isIgnoringBatteryOptimizations === "function") {
+            return Boolean(pm.isIgnoringBatteryOptimizations(context.getPackageName()));
+          }
+        }
+      } catch (err) {
+        return false;
+      }
+      return false;
+    },
+
+    toast: function (message) {
+      if (typeof toast === "function") {
+        toast(String(message));
+      }
+    },
+
+    getScreenMetrics: function () {
+      try {
+        if (
+          typeof android !== "undefined" &&
+          android &&
+          typeof context !== "undefined" &&
+          context &&
+          typeof context.getSystemService === "function"
+        ) {
+          const wm = context.getSystemService(android.content.Context.WINDOW_SERVICE);
+          if (wm) {
+            const sdkInt = adapter.getAndroidSdkInt();
+            if (sdkInt >= 30 && typeof wm.getMaximumWindowMetrics === "function") {
+              const maxMetrics = wm.getMaximumWindowMetrics();
+              const bounds =
+                maxMetrics && typeof maxMetrics.getBounds === "function"
+                  ? maxMetrics.getBounds()
+                  : null;
+              if (bounds && Number(bounds.width()) > 0 && Number(bounds.height()) > 0) {
+                return {
+                  width: Number(bounds.width()),
+                  height: Number(bounds.height())
+                };
+              }
+            }
+            if (typeof wm.getDefaultDisplay === "function" && android.util && android.util.DisplayMetrics) {
+              const display = wm.getDefaultDisplay();
+              if (display && typeof display.getRealMetrics === "function") {
+                const realDm = new android.util.DisplayMetrics();
+                display.getRealMetrics(realDm);
+                if (Number(realDm.widthPixels) > 0 && Number(realDm.heightPixels) > 0) {
+                  return {
+                    width: Number(realDm.widthPixels),
+                    height: Number(realDm.heightPixels)
+                  };
+                }
+              }
+            }
+          }
+        }
+      } catch (realErr) {
+        // Fallback to resources DisplayMetrics below
+      }
+      try {
+        if (
+          typeof context !== "undefined" &&
+          context &&
+          typeof context.getResources === "function"
+        ) {
+          const dm = context.getResources().getDisplayMetrics();
+          if (dm && Number(dm.widthPixels) > 0 && Number(dm.heightPixels) > 0) {
+            return {
+              width: Number(dm.widthPixels),
+              height: Number(dm.heightPixels)
+            };
+          }
+        }
+      } catch (err) {
+        // Fallback to device metrics below
+      }
+      if (typeof device !== "undefined" && device) {
+        return {
+          width: Number(device.width) || 1080,
+          height: Number(device.height) || 2400
+        };
+      }
+      return {
+        width: 1080,
+        height: 2400
+      };
+    }
+  };
+
+  if (overrides && typeof overrides === "object") {
+    const keys = Object.keys(overrides);
+    for (let i = 0; i < keys.length; i += 1) {
+      adapter[keys[i]] = overrides[keys[i]];
+    }
+  }
+
+  return adapter;
+}
+
+module.exports = {
+  createAutoJsAdapter: createAutoJsAdapter,
+  isAutoJsRuntime: isAutoJsRuntime
+};
