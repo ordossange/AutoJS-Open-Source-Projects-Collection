@@ -1,0 +1,105 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # only used to push refreshed lockfiles onto a dependabot branch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          gradle-version: "8.14.4"
+      # Dependabot bumps gradle/libs.versions.toml but cannot regenerate the lockfiles, so the
+      # lock still pins the old version and resolution fails before any check runs. Refreshing
+      # here rather than in a follow-up workflow is deliberate: a push made with GITHUB_TOKEN
+      # does not retrigger CI, so a separate job would leave a correct branch wearing a stale
+      # red check.
+      - name: Refresh dependency locks on a dependabot branch
+        if: github.actor == 'dependabot[bot]' && github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          remote="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Dependabot can rebase the branch while this run is in flight, so work from the
+          # current tip and retry rather than pushing onto a ref that has already moved.
+          for attempt in 1 2 3; do
+            git fetch --quiet "$remote" "$GITHUB_HEAD_REF"
+            git reset --quiet --hard FETCH_HEAD
+            gradle dependencies :app:dependencies --write-locks
+            if git diff --quiet -- '*.lockfile'; then
+              echo "locks already current"
+              exit 0
+            fi
+            git commit -m "Refresh Gradle dependency locks" -- '*.lockfile'
+            if git push "$remote" "HEAD:${GITHUB_HEAD_REF}"; then
+              echo "pushed refreshed locks on attempt ${attempt}"
+              exit 0
+            fi
+            echo "branch moved under us, retrying"
+          done
+          echo "could not push refreshed locks after 3 attempts" >&2
+          exit 1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Format and lint
+        run: gradle ktlintCheck :app:lintDebug
+      - name: Unit tests with coverage gate
+        run: gradle :app:testDebugUnitTest :app:koverVerifyDebug
+      - name: Build debug APK
+        run: gradle :app:assembleDebug
+      # The lockfiles are the ecosystem lockfile; a dependency that moved without one being
+      # regenerated is a supply-chain change nobody reviewed.
+      - name: Dependency locks are current
+        run: git diff --exit-code -- '*.lockfile'
+
+  cli:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Pinned here rather than via a third-party action, which would be one more SHA to keep
+      # honest for no gain.
+      RUFF_VERSION: "0.15.22"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - name: Install ruff
+        run: pip install "ruff==${{ env.RUFF_VERSION }}"
+      - name: Lint
+        run: ruff check cli tests
+      - name: Format check
+        run: ruff format --check cli tests
+      - name: CLI tests
+        run: python3 -m unittest discover -s tests -v
+
+  ci-ok:
+    needs: [android, cli]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo ok

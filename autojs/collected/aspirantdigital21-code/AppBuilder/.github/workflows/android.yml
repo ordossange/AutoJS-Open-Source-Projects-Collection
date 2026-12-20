@@ -1,0 +1,109 @@
+name: TECHWADH V14 Android
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/android.yml', 'TECHWADH_V14_SOURCE.zip', 'app/**', 'ci/**', 'tests/**', 'tools/**', '*.gradle', 'gradle.properties']
+  workflow_dispatch:
+    inputs:
+      free_quota_confirmed:
+        description: 'I verified remaining free Actions minutes/storage and disabled paid overage'
+        type: boolean
+        required: true
+        default: false
+      emulator_smoke:
+        description: 'Compatibility input; Android 35 smoke testing is mandatory'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: techwadh-v14-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.free_quota_confirmed == true) || (github.event_name == 'push' && (github.event.repository.private == false || vars.TECHWADH_V14_FREE_CI_APPROVED == 'true')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Check persistent signing configuration before spending build minutes
+        env:
+          TW_SIGNING_P12: ${{ secrets.TW_SIGNING_P12 }}
+          TW_SIGNING_PASSWORD: ${{ secrets.TW_SIGNING_PASSWORD }}
+          TW_SIGNER_SHA256: ${{ secrets.TW_SIGNER_SHA256 }}
+        run: |
+          test -n "$TW_SIGNING_P12" && test -n "$TW_SIGNING_PASSWORD" && [[ "$TW_SIGNER_SHA256" =~ ^[a-f0-9]{64}$ ]] || { echo "::error::Permanent signing configuration missing or invalid"; exit 1; }
+      - name: Set up Android SDK command line tools
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+          accept-android-sdk-licenses: true
+      - name: Verify Android toolchain and install pinned SDK
+        run: |
+          set -euo pipefail
+          command -v sdkmanager
+          command -v avdmanager
+          sdkmanager --version
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;28.2.13676358'
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          test -x "$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+      - name: Extract source ZIP if supplied; reject unsafe entries
+        run: |
+          python - <<'PY'
+          import pathlib, stat, zipfile
+          p=pathlib.Path('TECHWADH_V14_SOURCE.zip')
+          if p.exists():
+              target=pathlib.Path('workspace'); target.mkdir()
+              with zipfile.ZipFile(p) as z:
+                  seen=set(); total=0
+                  for f in z.infolist():
+                      n=pathlib.PurePosixPath(f.filename); total+=f.file_size
+                      if n.is_absolute() or '..' in n.parts or '\\' in f.filename or f.filename in seen or stat.S_ISLNK(f.external_attr>>16) or total>30*1024*1024: raise SystemExit('Unsafe source ZIP')
+                      seen.add(f.filename)
+                  if z.testzip(): raise SystemExit('Corrupt source ZIP')
+                  z.extractall(target)
+              assert (target/'app/src/main/python/techwadh_core.py').is_file()
+          elif not pathlib.Path('app/src/main/python/techwadh_core.py').is_file():
+              raise SystemExit('Source missing; upload TECHWADH_V14_SOURCE.zip')
+          PY
+      - name: Test and compile unsigned APK
+        run: |
+          if [ -d workspace ]; then cd workspace; fi
+          bash ci/build.sh
+      - name: Sign using permanent repository secrets and verify certificate
+        env:
+          TW_SIGNING_P12: ${{ secrets.TW_SIGNING_P12 }}
+          TW_SIGNING_PASSWORD: ${{ secrets.TW_SIGNING_PASSWORD }}
+          TW_SIGNER_SHA256: ${{ secrets.TW_SIGNER_SHA256 }}
+        run: |
+          if [ -d workspace ]; then cd workspace; fi
+          bash ci/sign.sh
+      - name: Android emulator smoke test
+        run: |
+          if [ -d workspace ]; then cd workspace; fi
+          bash ci/emulator_smoke.sh
+      - name: Prepare delivery
+        run: |
+          if [ -d workspace ]; then cd workspace; fi
+          mkdir -p "$GITHUB_WORKSPACE/artifact"
+          cp delivery/TECHWADH-V14-release.apk delivery/SHA256SUMS.txt delivery/verification.json "$GITHUB_WORKSPACE/artifact/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TECHWADH-V14-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifact/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
