@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claude Code Chrome Bridge</title>
+  <style>
+    /* WCAG 2.1 AA compliant styles */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      width: 360px;
+      min-height: 400px;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #1f2937;
+      background: #ffffff;
+    }
+
+    /* Focus visible for keyboard navigation (WCAG 2.1) */
+    *:focus-visible {
+      outline: 3px solid #2563eb;
+      outline-offset: 2px;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: #111827;
+    }
+
+    /* Status section */
+    .status-section {
+      margin-bottom: 24px;
+    }
+
+    .status-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+
+    .status-indicator {
+      flex-shrink: 0;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ef4444;
+      transition: background-color 0.3s ease;
+    }
+
+    .status-indicator.connected {
+      background: #10b981;
+    }
+
+    .status-indicator.connecting {
+      background: #f59e0b;
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .status-content {
+      flex: 1;
+    }
+
+    .status-title {
+      font-weight: 600;
+      font-size: 14px;
+      color: #111827;
+      margin-bottom: 2px;
+    }
+
+    .status-text {
+      font-size: 13px;
+      color: #6b7280;
+    }
+
+    /* Info grid */
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .info-item {
+      padding: 12px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+    }
+
+    .info-label {
+      font-size: 12px;
+      color: #6b7280;
+      margin-bottom: 4px;
+    }
+
+    .info-value {
+      font-size: 16px;
+      font-weight: 600;
+      color: #111827;
+    }
+
+    /* Buttons */
+    .button-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .button {
+      width: 100%;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 500;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .button-primary {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .button-primary:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
+
+    .button-primary:active:not(:disabled) {
+      background: #1e40af;
+    }
+
+    .button-secondary {
+      background: #ffffff;
+      color: #374151;
+      border: 1px solid #d1d5db;
+    }
+
+    .button-secondary:hover:not(:disabled) {
+      background: #f9fafb;
+      border-color: #9ca3af;
+    }
+
+    .button-secondary:active:not(:disabled) {
+      background: #f3f4f6;
+    }
+
+    .button-icon {
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    /* Configuration section */
+    .config-section {
+      padding-top: 16px;
+      border-top: 1px solid #e5e7eb;
+      margin-bottom: 16px;
+    }
+
+    .config-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #6b7280;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .config-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      font-size: 13px;
+    }
+
+    .config-label {
+      color: #6b7280;
+    }
+
+    .config-value {
+      color: #111827;
+      font-weight: 500;
+    }
+
+    /* Footer */
+    .footer {
+      padding-top: 16px;
+      border-top: 1px solid #e5e7eb;
+      text-align: center;
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    .footer-link {
+      color: #2563eb;
+      text-decoration: none;
+    }
+
+    .footer-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Screen reader only content */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border-width: 0;
+    }
+
+    /* Loading spinner */
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Claude Code Chrome Bridge</h1>
+  </header>
+
+  <main>
+    <!-- Status Section -->
+    <section class="status-section" aria-labelledby="status-heading">
+      <h2 id="status-heading" class="sr-only">Connection Status</h2>
+
+      <div class="status-card" role="status" aria-live="polite">
+        <span id="status-indicator" class="status-indicator" aria-hidden="true"></span>
+        <div class="status-content">
+          <div class="status-title" id="status-title">Checking connection...</div>
+          <div class="status-text" id="status-text">Connecting to localhost:3000</div>
+        </div>
+      </div>
+
+      <!-- Info Grid -->
+      <div class="info-grid">
+        <div class="info-item">
+          <div class="info-label">Active Tests</div>
+          <div class="info-value" id="active-tests">0</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Reconnect Attempts</div>
+          <div class="info-value" id="reconnect-attempts">0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Actions -->
+    <section class="button-group" aria-labelledby="actions-heading">
+      <h2 id="actions-heading" class="sr-only">Actions</h2>
+
+      <button
+        id="open-ui-btn"
+        class="button button-primary"
+        aria-label="Open Bridge UI in new tab"
+      >
+        <span class="button-icon" aria-hidden="true">↗</span>
+        <span>Open Bridge UI</span>
+      </button>
+
+      <button
+        id="reconnect-btn"
+        class="button button-secondary"
+        aria-label="Reconnect to server"
+      >
+        <span class="button-icon" aria-hidden="true">↻</span>
+        <span>Reconnect</span>
+      </button>
+
+      <button
+        id="disconnect-btn"
+        class="button button-secondary"
+        aria-label="Disconnect from server"
+        disabled
+      >
+        <span class="button-icon" aria-hidden="true">⊗</span>
+        <span>Disconnect</span>
+      </button>
+    </section>
+
+    <!-- Configuration -->
+    <section class="config-section" aria-labelledby="config-heading">
+      <h2 id="config-heading" class="config-title">Configuration</h2>
+
+      <div class="config-item">
+        <span class="config-label">Server URL</span>
+        <span class="config-value">localhost:3000</span>
+      </div>
+
+      <div class="config-item">
+        <span class="config-label">Version</span>
+        <span class="config-value" id="extension-version">2.0.0</span>
+      </div>
+
+      <div class="config-item">
+        <span class="config-label">Keepalive</span>
+        <span class="config-value">25s</span>
+      </div>
+
+      <div class="config-item">
+        <span class="config-label">Auto-Execute</span>
+        <span class="config-value">Enabled</span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>
+      Part of
+      <a href="#" class="footer-link" id="github-link">Claude Code Chrome Bridge</a>
+    </p>
+  </footer>
+
+  <script src="popup.js" type="module"></script>
+</body>
+</html>
