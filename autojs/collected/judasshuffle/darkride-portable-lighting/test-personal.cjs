@@ -1,0 +1,11 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),{environment}=require('./test-native.cjs');
+const h=environment();vm.runInContext(fs.readFileSync('Auto-Package.js','utf8'),h.ctx);
+const hub=h.box.Entities.addEntity({type:'Box',script:'other-domain'});let lists=0;
+h.box.Midi.listMidiDevices=()=>{lists++;return ['Launchkey Mini'];};
+const code=h.ctx.PortableAssets.personal.replace('"__PERSONAL_CONFIG__"',JSON.stringify(JSON.stringify({hub,script:'approved'})));
+vm.runInContext(code,h.ctx);h.tick(4000);assert.equal(lists,0,'personal companion touched MIDI outside the approved installation');assert(!h.state);
+h.db.get(hub).script='approved';h.tick(2500);assert(h.state);assert.equal(lists,1);assert.equal(h.midi.size,1);
+h.db.get(hub).script='other-domain';h.domain.emit();h.tick(3000);assert.equal(h.midi.size,0,'MIDI callback remained on leaving');assert.equal(lists,1);
+h.db.get(hub).script='approved';h.tick(2500);assert.equal(lists,2);assert.equal(h.midi.size,1,'desk failed to reconnect or duplicated MIDI listener');
+h.end();assert.equal(h.timers.size,0);assert.equal(h.midi.size,0);
+console.log('PASS trusted personal desk: exact registry binding; no hardware access away; automatic re-entry; one MIDI listener; complete shutdown.');

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exemplo com Textarea - Editor Rico</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f7fa;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #5a6fd8;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            margin-left: 10px;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .examples {
+            margin-top: 40px;
+            padding-top: 40px;
+            border-top: 2px solid #e9ecef;
+        }
+        
+        .example-box {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .example-box h4 {
+            margin-top: 0;
+            color: #495057;
+        }
+        
+        .code {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 14px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📝 Editor Rico com Textarea</h1>
+        <p>Demonstração de como usar o editor substituindo elementos textarea normais.</p>
+        
+        <!-- Formulário de exemplo -->
+        <form id="myForm">
+            <div class="form-group">
+                <label for="title">Título do Post:</label>
+                <input type="text" id="title" class="form-control" placeholder="Digite o título..." required>
+            </div>
+            
+            <div class="form-group">
+                <label for="content">Conteúdo:</label>
+                <!-- Textarea que será substituída pelo editor -->
+                <textarea 
+                    id="content" 
+                    name="content"
+                    data-editor="true" 
+                    placeholder="Digite o conteúdo do seu post aqui..."
+                    class="form-control"
+                    style="min-height: 300px;">
+                </textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="tags">Tags:</label>
+                <input type="text" id="tags" class="form-control" placeholder="tag1, tag2, tag3...">
+            </div>
+            
+            <div class="form-group">
+                <label for="excerpt">Resumo (textarea normal):</label>
+                <textarea 
+                    id="excerpt" 
+                    class="form-control" 
+                    placeholder="Breve resumo do post..."
+                    rows="3"></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="comments">Comentários (editor rico):</label>
+                <textarea 
+                    id="comments" 
+                    data-editor="true" 
+                    placeholder="Área para comentários ricos..."
+                    class="form-control">
+                </textarea>
+            </div>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <button type="button" class="btn" onclick="saveForm()">💾 Salvar Post</button>
+                <button type="button" class="btn btn-secondary" onclick="previewContent()">👁️ Visualizar</button>
+                <button type="reset" class="btn btn-secondary">🔄 Limpar</button>
+            </div>
+        </form>
+        
+        <!-- Área de resultado -->
+        <div id="result" style="margin-top: 30px; display: none;">
+            <h3>📋 Dados do Formulário:</h3>
+            <div id="resultContent"></div>
+        </div>
+        
+        <!-- Exemplos de código -->
+        <div class="examples">
+            <h2>💡 Exemplos de Uso</h2>
+            
+            <div class="example-box">
+                <h4>1. Textarea Básica:</h4>
+                <div class="code">&lt;textarea data-editor="true"&gt;&lt;/textarea&gt;</div>
+            </div>
+            
+            <div class="example-box">
+                <h4>2. Textarea com Atributos:</h4>
+                <div class="code">&lt;textarea 
+    id="myEditor" 
+    name="content"
+    data-editor="true" 
+    placeholder="Digite aqui..."
+    class="form-control"
+    style="min-height: 400px;"&gt;
+&lt;/textarea&gt;</div>
+            </div>
+            
+            <div class="example-box">
+                <h4>3. Obter Conteúdo via JavaScript:</h4>
+                <div class="code">// Por ID do textarea original
+const content = getEditorContent('#myEditor');
+
+// Por seletor do container atual
+const editor = document.querySelector('[data-editor="true"]');
+const html = getEditorContent(editor);
+const text = getEditorText(editor);</div>
+            </div>
+            
+            <div class="example-box">
+                <h4>4. Definir Conteúdo:</h4>
+                <div class="code">// Definir HTML
+setEditorContent('#myEditor', '&lt;h1&gt;Título&lt;/h1&gt;&lt;p&gt;Conteúdo...&lt;/p&gt;');
+
+// Em formulários
+document.getElementById('myForm').addEventListener('submit', function(e) {
+    const content = getEditorContent('#content');
+    console.log('Conteúdo do editor:', content);
+});</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Carregar o editor -->
+    <script src="js/rich-editor-auto.js"></script>
+    
+    <script>
+        function saveForm() {
+            const formData = {
+                title: document.getElementById('title').value,
+                content: getEditorContent('#content'),
+                tags: document.getElementById('tags').value,
+                excerpt: document.getElementById('excerpt').value,
+                comments: getEditorContent('#comments')
+            };
+            
+            // Mostrar resultado
+            const resultDiv = document.getElementById('result');
+            const resultContent = document.getElementById('resultContent');
+            
+            resultContent.innerHTML = `
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 10px 0;">
+                    <strong>Título:</strong> ${formData.title || '(vazio)'}<br><br>
+                    <strong>Tags:</strong> ${formData.tags || '(vazio)'}<br><br>
+                    <strong>Resumo (textarea normal):</strong><br>
+                    <div style="background: white; padding: 10px; border-radius: 4px; margin: 5px 0;">${formData.excerpt || '(vazio)'}</div><br>
+                    <strong>Conteúdo (editor rico):</strong><br>
+                    <div style="background: white; padding: 10px; border-radius: 4px; margin: 5px 0;">${formData.content || '(vazio)'}</div><br>
+                    <strong>Comentários (editor rico):</strong><br>
+                    <div style="background: white; padding: 10px; border-radius: 4px; margin: 5px 0;">${formData.comments || '(vazio)'}</div>
+                </div>
+            `;
+            
+            resultDiv.style.display = 'block';
+            resultDiv.scrollIntoView({ behavior: 'smooth' });
+            
+            console.log('Dados salvos:', formData);
+        }
+        
+        function previewContent() {
+            const content = getEditorContent('#content');
+            const comments = getEditorContent('#comments');
+            
+            const preview = window.open('', '_blank');
+            preview.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Preview</title>
+                    <style>
+                        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 40px; line-height: 1.6; }
+                        .section { margin: 30px 0; padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
+                    </style>
+                </head>
+                <body>
+                    <h1>${document.getElementById('title').value || 'Sem título'}</h1>
+                    <div class="section">
+                        <h2>Conteúdo:</h2>
+                        ${content || '<p><em>Nenhum conteúdo</em></p>'}
+                    </div>
+                    <div class="section">
+                        <h2>Comentários:</h2>
+                        ${comments || '<p><em>Nenhum comentário</em></p>'}
+                    </div>
+                </body>
+                </html>
+            `);
+        }
+        
+        // Exemplo de como capturar submit do formulário
+        document.getElementById('myForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            saveForm();
+        });
+        
+        // Exemplo de auto-save
+        let autoSaveTimer;
+        function setupAutoSave() {
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => {
+                const content = getEditorContent('#content');
+                if (content && content.trim() !== '<p>Digite o conteúdo do seu post aqui...</p>') {
+                    console.log('Auto-save:', content);
+                    // Aqui você salvaria no localStorage ou enviaria para o servidor
+                    localStorage.setItem('draft-content', content);
+                }
+            }, 2000);
+        }
+        
+        // Configurar auto-save após o editor ser inicializado
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                const editors = document.querySelectorAll('[data-editor="true"] .editor-content');
+                editors.forEach(editor => {
+                    editor.addEventListener('input', setupAutoSave);
+                });
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

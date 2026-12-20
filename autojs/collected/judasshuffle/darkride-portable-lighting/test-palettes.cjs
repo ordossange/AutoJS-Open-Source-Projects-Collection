@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict'),P=require('./Portable-Core.js'),{start}=require('./test-portable.cjs');
+const clone=x=>JSON.parse(JSON.stringify(x));
+const defaultPalette=P.paletteDefault('disco');assert.equal(defaultPalette.slots.filter(s=>s.enabled).length,7);assert.equal(defaultPalette.slots[7].enabled,false);
+assert.equal(P.webAsset('https://raw.githubusercontent.com/judasshuffle/darkride-portable-lighting/main/Portable-Desk.html'),'https://judasshuffle.github.io/darkride-portable-lighting/Portable-Desk.html');
+assert.equal(P.webAsset('file:///C:/Projects/darkride-portable-lighting/Portable-Desk.html'),'file:///C:/Projects/darkride-portable-lighting/Portable-Desk.html');
+assert.equal(P.webAsset('https://judasshuffle.github.io/darkride-portable-lighting/Portable-Desk.html'),'https://judasshuffle.github.io/darkride-portable-lighting/Portable-Desk.html');
+for(const name of ['disco','neon','theatre'])assert.deepEqual(P.validatePalette(P.paletteDefault(name)),P.paletteDefault(name));
+for(const bad of [{...defaultPalette,period:0},{...defaultPalette,fade:6},{...defaultPalette,distribution:'arbitrary'},{...defaultPalette,slots:[]},
+ {...defaultPalette,slots:defaultPalette.slots.map(s=>({...s,enabled:false}))},{...defaultPalette,slots:defaultPalette.slots.map(s=>({...s,color:'not hex'}))}])assert.throws(()=>P.validatePalette(bad));
+let old=P.defaults();delete old.palette;assert.equal(P.validate(old).palette.enabled,false,'old presets must preserve legacy colour behaviour');
+const packed=P.pack(P.validate(P.defaults()));assert.deepEqual(P.unpack(packed).palette,defaultPalette);
+delete packed.p;assert.equal(P.unpack(packed).palette.enabled,false,'old entity metadata must still load');
+const h=start();h.action('build');h.server();h.tick(6000);
+const lamps=()=>[...h.db.values()].filter(e=>e.type==='Light'&&e.localEntity);
+const colors=()=>lamps().map(e=>JSON.stringify(e.color));
+assert(new Set(colors()).size>=7,'palette must produce more than two group colours');
+let pal=P.paletteDefault('disco');pal.distribution='ring';h.action('palette',{palette:pal});h.tick(6000);assert.equal(new Set(colors()).size,2,'one colour per ring');
+pal.distribution='alternate';h.action('palette',{palette:pal});h.tick(6000);assert(new Set(colors()).size>=6,'alternate fixtures');
+const before=colors(),ids=lamps().map(l=>l.id);h.action('control',{index:2,value:.5});h.tick(6000);assert(colors().some((c,i)=>c!==before[i]),'knob 3 must shift palette');
+assert.deepEqual(lamps().map(l=>l.id),ids,'palette edit must not recreate lights');
+h.action('control',{index:2,value:0});pal.slots.forEach((s,i)=>s.enabled=i===1);h.action('palette',{palette:pal});h.tick(6000);
+assert.equal(new Set(colors()).size,1);assert.deepEqual(lamps()[0].color,P.color(pal.slots[1].color,0),'disabled swatches must not appear');
+pal=P.paletteDefault('disco');pal.cycle=true;pal.period=4;pal.fade=.4;h.action('palette',{palette:pal});h.tick(1000);const first=colors(),power=lamps().map(l=>l.intensity);
+h.tick(4000);assert(colors().some((c,i)=>c!==first[i]),'cycle must advance');lamps().forEach((l,i)=>assert(Math.abs(l.intensity-power[i])<.01,'colour cycle changed light intensity'));
+pal.cycle=false;h.action('palette',{palette:pal});h.tick(3000);const held=colors();h.tick(8000);assert.deepEqual(colors(),held,'hold mode must stop palette cycling');
+const previous=clone(h.state.definition.palette);h.action('palette',{palette:{...pal,slots:[]}});assert.deepEqual(h.state.definition.palette,previous,'invalid palette changed state');
+// Host + native controller both reject malformed/all-disabled palette packets.
+const root=h.state.selected,packet={v:1,root:root.id,rig:root.rig,session:'bad-palette',seq:100000,controls:[P.empty(),P.empty()],blackout:true,paused:true,pad:null,music:null,palette:{...pal,slots:[]}};
+h.bus.emit(P.CHANNEL,JSON.stringify(packet),'owner',false);h.tick(500);assert(lamps().every(l=>l.intensity>0),'malformed palette packet accepted');
+h.action('save',{slot:0,confirm:true});const saved=JSON.parse(h.store.get('darkride/portable-lighting/v1')).presets[0];assert.deepEqual(saved.definition.palette,previous);
+h.action('export');assert.deepEqual(JSON.parse(h.exported).definition.palette,previous);
+h.action('load',{slot:0});assert.deepEqual(h.state.definition.palette,previous);h.action('cancel');h.end();
+console.log('PASS: eight editable swatches; legacy migration; validation; three distributions; knob shift; live no-rez edits; cycle/hold; unchanged intensity; presets and export.');

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DarkRide · Portable lighting</title>
+<link rel="stylesheet" href="Portable-Desk.css"><script src="qrc:///qtwebchannel/qwebchannel.js"></script><script src="Portable-Core.js"></script><script defer src="Portable-Desk-ui.js"></script></head>
+<body><header>
+<div class="eyebrow"><span id="led" class="led"></span> DARKRIDE <span class="muted">/ PORTABLE LIGHTING</span></div>
+<div class="title-row"><h1>Your space.<span>Your lighting rig.</span></h1><span class="mark">✦</span></div>
+<div class="rig-art" aria-hidden="true"><i></i><i></i><span>NO TRUSS. NO LIMITS TO YOUR LOOK.</span></div>
+<div class="status-row"><span id="status" class="badge">CONNECTING</span><span id="summary">Two rings. One desk.</span><button id="auto" class="reset" disabled>↺ Controls to Auto</button></div>
+</header>
+<nav aria-label="Desk sections"><button class="tab active" data-tab="layout">Build <small>02 RINGS</small></button><button class="tab" data-tab="live">Live <small>08</small></button><button class="tab" data-tab="palette">Palette <small>08</small></button><button class="tab" data-tab="saved">Library <small>10</small></button><button class="tab" data-tab="midi">MIDI <small>↗</small></button></nav>
+<main>
+<section class="page active" id="layout">
+ <div class="section-heading"><h2>Build around your starting point</h2><span>LOCAL PREVIEW · DOMAIN LIGHTS</span></div>
+ <div class="card"><label for="rig-select">Saved rigs by name <button class="inline" id="refresh" disabled>↻ Refresh rigs</button></label><select id="rig-select" disabled><option value="">Choose a rig…</option></select>
+ <div class="actions"><button id="new" disabled>＋ New rig here</button><button id="capture" disabled>Capture start position</button><button id="move" disabled>Move rig here</button></div>
+ <p id="anchor" class="hint">Origin will be your avatar position, not a moving attachment.</p>
+ <label for="rig-name">Rig name</label><input id="rig-name" maxlength="40" value="My portable rig" disabled></div>
+ <div class="card" id="fixture-editor" hidden>
+ <h3>Existing fixtures</h3><label>Fixture by name<select id="fixture-select"></select></label>
+ <div class="fields"><label class="span2">Name<input id="fixture-name" maxlength="80"></label>
+ <label>Local X<input id="fixture-x" type="number" min="-100" max="100" step=".01"></label><label>Local Y<input id="fixture-y" type="number" min="-100" max="100" step=".01"></label><label>Local Z<input id="fixture-z" type="number" min="-100" max="100" step=".01"></label>
+ <label>Base intensity<input id="fixture-intensity" type="number" min="0" max="512" step=".1"></label>
+ <label>Beam cutoff (°)<input id="fixture-cutoff" type="number" min=".1" max="90" step=".1"></label>
+ <label>Falloff radius<input id="fixture-falloff" type="number" min=".01" max="100" step=".01"></label>
+ <label>Colour<input id="fixture-color" type="color"></label>
+ <label class="span2">Cookie URL<input id="fixture-cookie" maxlength="240"></label></div>
+ <button id="fixture-save" class="wide">Save this fixture</button>
+ <p class="hint">Keeps its entity ID and parent. Music can vary a moving fixture's base power, colour and beam. The hall retains its measured paths in Original mode.</p>
+ </div>
+ <div id="rings"></div>
+ <label class="checkbox"><input id="music" type="checkbox" disabled> Use an existing Shufflizer music feed</label>
+ <p class="hint">Ellipse size uses radii (half-width / half-depth). Heights are relative to the captured avatar position. Preview is not a collision/ceiling scan—check the numbered positions before Build.</p>
+ <div class="actions build-actions"><button id="preview" disabled>◌ Preview</button><button id="cancel-preview" disabled>Cancel preview</button><button id="build" class="primary" disabled>Build / Update</button></div>
+ <p class="hint">Build reuses the selected rig's lights and removes its previews. New rig / Load creates a separate rig. Moving a built rig moves the entire setup together.</p>
+ <button id="remove" class="danger wide" disabled>Remove selected rig…</button>
+</section>
+<section class="page" id="live">
+ <div class="section-heading"><h2>Shape the atmosphere</h2><span id="connection">NO RIG SELECTED</span></div>
+ <div class="card"><label for="target">Control target</label><select id="target" disabled><option value="both">Both rings</option><option value="ring1">Ring 1</option><option value="ring2">Ring 2</option></select>
+ <div class="actions"><button id="blackout" disabled>Blackout</button><button id="pause" disabled>Pause motion</button></div></div>
+ <div id="controls" class="controls"></div>
+ <p class="hint">Auto means the ring's built settings, with music when enabled. Orbit is continuous 360° pan; sweep spread applies to Sweep mode only. Knob pickup prevents jumps after using sliders or recalling presets.</p>
+ <p class="hint">Beam size is an approximate diameter at 6 m, not a measured floor pool. Actual surface size depends on distance and tilt. No zone or haze changes.</p>
+</section>
+<section class="page" id="palette">
+ <div class="section-heading"><h2>Your club colours</h2><span>CHOOSE · DISTRIBUTE · CYCLE</span></div>
+ <div class="card"><label class="checkbox"><input id="palette-enabled" type="checkbox" disabled> Use palette colours</label>
+ <label for="palette-preset">Starting palette</label><select id="palette-preset" disabled><option value="custom">Custom / current</option><option value="disco">Disco · seven saturated colours</option><option value="neon">Neon · pink / cyan / violet / green</option><option value="theatre">Warm theatre · amber / red / rose</option></select>
+ <p class="hint">Edit each swatch and tick the colours you want. White is optional. Keep at least one enabled. Selecting a starting palette replaces these eight swatches, not your saved rigs.</p>
+ <div id="palette-swatches" class="palette-grid"></div>
+ <label for="palette-distribution">Distribute colours</label><select id="palette-distribution" disabled><option value="both">Spread the palette across both rings</option><option value="alternate">Alternate colours around each ring</option><option value="ring">One colour per ring</option></select>
+ <label class="checkbox"><input id="palette-cycle" type="checkbox" disabled> Cycle smoothly through the palette</label>
+ <div class="fields"><label>Seconds per step<input id="palette-period" type="number" min="2" max="120" step=".1" value="6" disabled></label><label>Fade seconds<input id="palette-fade" type="number" min=".2" max="10" step=".1" value=".7" disabled></label></div>
+ <p class="hint">Untick Cycle to hold the colour layout. Fade must be at most 80% of the step time, so colours have time to settle. No strobes.</p></div>
+ <p class="hint">Knob 3 now shifts the selected palette around the lights, without changing its colours. Changes apply live to a connected updated rig. Save a Library slot to keep a palette; Build / Update stores it as the rig's standalone default. Disable Palette to use the older ring-colour hue wheel.</p>
+</section>
+<section class="page" id="saved">
+ <div class="section-heading"><h2>Your lighting library</h2><span>LAYOUT + CONTROLS</span></div>
+ <label class="checkbox"><input id="original" type="checkbox"> Restore saved position when loading</label>
+ <p class="hint">Otherwise presets preview at your current position. Load never edits a built rig. Save remembers both rings and manual controls, not entity IDs. Stored locally in viewer Settings.</p>
+ <div id="presets" class="presets"></div>
+ <div class="card"><h3>Take a rig with you</h3><p class="hint">Export to JSON, copy and save it anywhere. Paste a rig export to import it. No paths, scripts or entity IDs are accepted from a preset.</p>
+ <div class="actions"><button id="export" disabled>Export current rig</button><button id="import" disabled>Import as preview</button></div>
+ <label for="transfer">Rig JSON</label><textarea id="transfer" rows="8" spellcheck="false" placeholder="Export appears here, or paste a portable rig preset…"></textarea></div>
+</section>
+<section class="page" id="midi">
+ <div class="section-heading"><h2>Connect your controller</h2><span>INPUT ONLY</span></div>
+ <div class="card"><label for="device">MIDI input</label><select id="device" disabled><option>Waiting for desk…</option></select><div class="device-row"><span id="input-health">No hardware messages yet</span><button id="scan" disabled>↻ Refresh inputs</button></div></div>
+ <div class="card mapping"><h3>The portable mapping</h3><p>Knobs 1–8 · CC21–28 · Channel 1</p><p>Brightness · Size · Palette position · Tilt · Speed · Pan offset · Tilt swing · Pan spread</p><p>Pads · Channel 10 · Velocity-sensitive colour cues</p><p>Selected target on the Live tab controls knob routing. Pads colour the whole rig.</p></div>
+ <p class="hint">On-screen controls work without MIDI. Refresh lists ports already known to the viewer; it does not reset the driver. Newly connected hardware may require a viewer restart.</p>
+ <p class="hint">Stop the old hall MIDI bridge or set its input to Off if you don't want the same knobs controlling both projects. This tool never changes that bridge itself.</p>
+ <div class="card"><h3>Music feed</h3><p id="music-health" class="hint">No Shufflizer data received.</p><p class="hint">Uses the existing selected Shufflizer Web bridge when it is emitting local music messages. Does not install a player or modify its Web entity.</p></div>
+</section>
+</main><footer><span class="mint">✦</span><span id="notice" role="status" aria-live="polite">Connecting to your portable desk…</span></footer>
+<div id="modal" class="modal" hidden><form id="confirm-form" class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><div class="eyebrow">YOUR PORTABLE RIG</div><h2 id="dialog-title"></h2><p id="dialog-copy"></p><div class="actions"><button id="dismiss" type="button">Cancel</button><button id="confirm" type="submit" class="primary">Continue</button></div></form></div>
+</body></html>

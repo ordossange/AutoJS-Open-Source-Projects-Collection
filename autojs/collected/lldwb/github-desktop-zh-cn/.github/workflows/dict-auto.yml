@@ -1,0 +1,306 @@
+# dict-auto.yml — 定时按官方产物产出字典（字典 2.0「CI 自动更新」链路的入口）
+#
+# 触发：
+#   - schedule：每日一次，取官方最新非 beta 版本。已有 dictionaries/<版本>/ 就直接跳过，
+#     所以重复跑是安全的（幂等），不必担心「跑两次产出两份」；
+#   - workflow_dispatch：手动跑，versions 填版本列表即可**回填历史版本**（逗号分隔，脚本会
+#     按版本升序依次产出）。留空则同 schedule。目标版本已有字典时默认跳过——要重跑它，用
+#     on_exist 选 diff（照常产出但**不写字典与档案**，只报与现有字典的逐键差异；仍会落
+#     tmp 待译草稿供 artifact）或 overwrite（产出后覆盖，任一步失败则恢复原内容）。选 diff 时
+#     「提交」步骤必然空跑：字典与档案都没变。
+#
+# 产出直接提交到仓库（dictionaries/<版本>/zh-CN.json），不是 Release 附件——字典要能被
+# patch 联网取、也要能被用户 git pull 到，放仓库里最直接；体积也只有几百 KB。
+#
+# 为什么放在 CI 而不是本地跑：字典必须在**官方产物**上核对（继承旧译文与写入前干跑都要读
+# main.js / renderer.js 的字符串字面量），而产物要分平台各取一份（windows-x64 / macos-x64），
+# 本地很难同时凑齐两平台。脚本本身不下载整包——走 HTTP Range 只取 app 下的几个文件，
+# 单个版本两平台合计几 MB，跑起来很便宜。
+#
+# 提交身份取 RELEASE_TOKEN 持有者（而非 github-actions[bot]）：与仓库对「Release 须由作者
+# 身份创建」的一贯纪律一致，见 `docs/agents/发版.md`。push 用 PAT 也避开了内置 token 在
+# 分支保护规则下的推送限制。注意提交到 main **不会**触发 build.yml——它只认 v* tag 与手动触发，
+# 所以不存在「字典更新 → 重新构建 → 再更新字典」的回环。
+#
+# 翻译走 OpenAI 兼容接口，五项配置按「公开仓库里谁能看见」分两处放：
+#   Secrets（加密、日志自动脱敏成 ***、写入后不可读回）：AI_API_KEY 是凭据本身；
+#     AI_BASE_URL 指向自建网关——公开仓库的 Actions 日志人人可看，写进去等于把地址公之于众。
+#   Variables（明文、对任何人可见、日志原样打印）：AI_MODEL 只是模型名，加上
+#     AI_REASONING_EFFORT（思考强度）与 AI_TIMEOUT_SEC（单次请求超时秒数）。放这里换的是
+#     「排查时看得见」——日志里能看到本次用的哪个模型、参数有没有生效，而 Secret 只显示 ***。
+# **后两个不设就走脚本默认（low / 120 秒）**——批量翻译界面短句用不上深度推理，最低档的
+# 思考量约为最高档的 1/6、耗时差一个数量级。要开高思考强度（如 max）时务必同步放大超时：
+# 推理模型的耗时随思考强度非线性增长，实测同一个简单问题不传该字段 10 秒、max 档 97 秒，
+# 不放大超时的话每批都会超时并退化成逐条重试（更慢，请求数还翻倍）。
+# **配置不全就直接失败**（三项必配），不降级成「只继承不新译」——残缺字典一旦落盘，下次重跑会因
+# 「已有字典」跳过，把残缺永久固化下来（脚本内部的「失败即删」防的也是这件事）。
+# **地址拼错同样直接失败**（AI_BASE_URL 得是带 http(s):// 前缀的绝对地址）：拼错时每条文案都会
+# 各失败一遍、最后以「未译 100%」收场，症状离原因很远——所以预检拦一次、脚本发请求前再拦一次，
+# 两处都只判形态、不回显值（该值是 Secret）。失败原因（地址错 / 鉴权失败 / 超时……）随结论一起
+# 写进注解、step summary 与提交信息，不必翻日志才对得上号。
+# 需要离线排查时用本地 `node scripts/dict/dict-auto.js --no-ai`。
+#
+# 【成对产出（2026-11 起）】每个版本的资产是「字典 zh-CN.json + 替换逻辑档案 patch.json」成对：
+# 同一条链路在取到两平台官方产物后，用 version-profile 的 probeApp/buildProfile 探测生成档案，
+# 与字典同一轮落盘（任一步失败两份一起回滚，不留半对）。--on-exist=skip 的判据也是成对：
+# 只有字典缺档案的版本会走「只补产档案」的迁移路径，不会每天白跑。
+# 【失败分类】报告的 failureKind 区分 ai-unreachable（网关不可达/超时/鉴权/5xx/模型没按契约回）
+# 与 ai-quality（占位符不一致/空译/无中文）等，注解用 `::error title=…::` 直接标明类别；
+# 失败时把「待译草稿」（tmp/dict-auto-pending-<版本>.json，含 untranslatedRows/原因/来源）
+# 作为 artifact 上传，人工补译/排查不必翻几千行日志。
+# 【质量门禁不降级】未译比例、干跑语法与命中率、字典校验、测试门禁全部保留；不打折。
+
+name: 字典自动更新
+
+on:
+  schedule:
+    # 每日 03:17（UTC）——避开整点：整点是 GitHub 上定时任务最挤的时刻，容易排队延迟
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: '要产出的版本，逗号分隔（如 3.6.0,3.6.1）；留空 = 官方最新非 beta 版本'
+        required: false
+        type: string
+      dry_run:
+        description: '只干跑校验、不写入字典（用于先看看某版本能不能产出）'
+        required: false
+        type: boolean
+        default: false
+      on_exist:
+        description: '该版本已有字典时怎么办（填了 versions 才有意义）'
+        required: false
+        type: choice
+        default: skip
+        options:
+          - skip
+          - diff
+          - overwrite
+
+# 只需要读自己的仓库代码；推送到远端由 checkout 里的那个 token 负责，与此处无关
+permissions:
+  contents: read
+
+# 同一时刻只允许一个：两个 run 同时改 dictionaries/ 再同时 push 会互相打架
+concurrency:
+  group: dict-auto
+  cancel-in-progress: false
+
+jobs:
+  auto:
+    name: 产出字典
+    runs-on: ubuntu-latest
+    # 回填十几个历史版本时，每版都要取产物 + 调一次翻译服务，给足时间（失败也会尽早退出）
+    timeout-minutes: 180
+    steps:
+      - name: 校验翻译服务配置
+        env:
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_BASE_URL: ${{ secrets.AI_BASE_URL }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+          AI_REASONING_EFFORT: ${{ vars.AI_REASONING_EFFORT }}
+          AI_TIMEOUT_SEC: ${{ vars.AI_TIMEOUT_SEC }}
+        run: |
+          # 三项都得配，且分处两页：AI_BASE_URL / AI_API_KEY 在 Secrets，AI_MODEL 在 Variables。
+          # 只差 AI_MODEL 时症状是跑到翻译那步才报「需要翻译但没有 AI 配置」，不如在这里就说清
+          if [ -z "$AI_API_KEY" ] || [ -z "$AI_BASE_URL" ] || [ -z "$AI_MODEL" ]; then
+            echo "::error::翻译服务配置不全——自动产出必须能翻译官方新增文案，不能降级成只继承。三项必配：AI_BASE_URL、AI_API_KEY 在 Secrets 页，AI_MODEL 在 Variables 页（两处不在同一个地方，容易漏）。配置方法见 docs/design/dict-v2/design.md「CI 定时字典」一节"
+            exit 1
+          fi
+          # 地址不是绝对 URL 时，脚本会对每条文案各失败一次，最后以「未译 100% 超过上限」收场——
+          # 症状离原因很远，得翻日志才看得出是地址拼错了。这里先拦一次，两秒出结论。
+          # 只判前缀、不回显值：AI_BASE_URL 是 Secret，公开仓库的日志与注解人人可见
+          case "${AI_BASE_URL,,}" in
+            http://*|https://*) ;;
+            *) echo "::error::AI_BASE_URL 不是以 http:// 或 https:// 开头的绝对地址（该值本身已脱敏，请到 Secrets 页核对：常见原因是漏了前缀、整段被引号包住、或混进了空格/全角字符）"; exit 1 ;;
+          esac
+          # AI_BASE_URL 是 Secret，这里会显示成 *** 而不是地址——那是脱敏，不是没配上
+          echo "翻译服务：${AI_BASE_URL:-（默认）} / 模型 ${AI_MODEL:-（默认）} / 思考强度 ${AI_REASONING_EFFORT:-low（脚本默认）} / 单次超时 ${AI_TIMEOUT_SEC:-120（脚本默认）} 秒"
+
+      - uses: actions/checkout@v7
+        with:
+          # 用 PAT 拉取：后续 push 复用它，权限确定
+          token: ${{ secrets.RELEASE_TOKEN }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # 版本列表走环境变量而不是直接插值进脚本：workflow_dispatch 的输入不该被当作 shell 代码看待
+      - name: 产出字典
+        id: build
+        # 产出失败（某版本没过门槛）时也继续走后面的提交步骤：失败的版本脚本已自行删除，
+        # 磁盘上只剩成功的那些，把它们提交上去比整轮丢掉划算；job 最终仍是失败状态
+        continue-on-error: true
+        env:
+          IN_VERSIONS: ${{ inputs.versions }}
+          IN_DRY_RUN: ${{ inputs.dry_run }}
+          # 非 workflow_dispatch 触发（定时任务）时为空串，下面的判断会跳过它，脚本按默认 skip 走
+          IN_ON_EXIST: ${{ inputs.on_exist }}
+          AI_BASE_URL: ${{ secrets.AI_BASE_URL }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+          # Variables 而非 Secrets——模型名与这两个参数不暴露基础设施信息，且日志里看得见。
+          # 未设置时展开为空串，脚本按默认处理
+          AI_REASONING_EFFORT: ${{ vars.AI_REASONING_EFFORT }}
+          AI_TIMEOUT_SEC: ${{ vars.AI_TIMEOUT_SEC }}
+          # 读官方 Release 是公开数据，用内置 token 只为提高 API 速率限制
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          args=()
+          if [ -n "$IN_VERSIONS" ]; then args+=(--version "$IN_VERSIONS"); fi
+          if [ "$IN_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          if [ -n "$IN_ON_EXIST" ]; then args+=(--on-exist "$IN_ON_EXIST"); fi
+          node scripts/dict/dict-auto.js "${args[@]}" --report tmp/dict-auto-report.json
+
+      # 产出的字典与档案要先过一遍仓库自身的测试，再允许进版本库
+      - name: 跑测试
+        id: test
+        run: node --test
+
+      # 失败时也要上传：待译草稿正是人工补译 / 排查网关问题的输入。与报告 JSON 一起传，
+      # 不看日志也能知道「哪些文案没译出来、为什么」。
+      - name: 上传待译草稿与报告
+        if: ${{ always() && !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: dict-auto-pending-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            tmp/dict-auto-pending-*.json
+            tmp/dict-auto-report.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      # 成对门禁：字典与替换逻辑档案必须成对入库。否则提交出去的是半对资源——引擎会拒绝打补丁，
+      # 而下一轮定时任务又会因「已有字典」跳过，问题被永久固化（docs/agents/已知坑.md 有同类实证）。
+      # 成对门禁：字典与替换逻辑档案必须成对入库，且档案结构/证据自洽。否则提交出去的是半对
+      # 或坏档案——引擎会拒绝打补丁，而下一轮定时任务又会因「已有字典」跳过，问题被永久固化。
+      # 判据一律走 version-profile 的 SSOT（pairStatus / listPairVersions），不自己 existsSync
+      # 拼文件名；结构校验逐版本调离线 `version-profile.js validate`（与引擎加载同一套规则）。
+      - name: 校验字典与档案成对且结构合法
+        id: pair
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const { spawnSync } = require("child_process");
+            const common = require("./scripts/common.js");
+            const vp = require("./scripts/version-profile.js");
+            const root = path.join(common.REPO_ROOT, "dictionaries");
+            const unpaired = [];
+            for (const name of fs.readdirSync(root)) {
+              if (!common.DICT_VERSION_RE.test(name)) continue;
+              if (!fs.statSync(path.join(root, name)).isDirectory()) continue;
+              const st = vp.pairStatus(name);
+              if (!st.paired) unpaired.push(name + ": 缺 " + st.missing.join(" 与 "));
+            }
+            if (unpaired.length) {
+              console.log("::error title=字典与档案不成对::" + unpaired.join(" / "));
+              process.exit(1);
+            }
+            const bad = [];
+            for (const version of vp.listPairVersions()) {
+              const r = spawnSync(process.execPath, ["scripts/version-profile.js", "validate", "--version", version], { encoding: "utf8" });
+              if (r.status !== 0) {
+                const lines = String(r.stderr || r.stdout).trim().split("\n");
+                bad.push(version + ": " + (lines[0] || "validate 失败"));
+              }
+            }
+            if (bad.length) {
+              console.log("::error title=替换逻辑档案校验失败::" + bad.join(" / "));
+              process.exit(1);
+            }
+            console.log("成对与档案结构校验通过：" + vp.listPairVersions().join(" / "));
+          '
+
+      - name: 提交
+        # 被取消时不提交（可能是有人手动掐掉了一次跑偏的任务）；**测试没通过或成对校验没过也不提交**——
+        # 产出与测试校验是同一条链，测试红说明刚产出的字典不可用；半对资源（缺档案）提交出去会让
+        # 下一轮因「已有字典」跳过、把问题永久固化（docs/agents/已知坑.md 有同类实证）。
+        # 其余情况都走一遍，由下面的「有没有变化」自行决定是空跑还是真提交
+        if: ${{ always() && !cancelled() && steps.test.outcome == 'success' && steps.pair.outcome == 'success' }}
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          IN_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          # --dry-run 只干跑校验，磁盘上不会有新字典，不必进提交流程
+          if [ "$IN_DRY_RUN" = "true" ]; then
+            echo "dry-run：不提交"
+            exit 0
+          fi
+
+          # diff 模式不写盘，这里必然是「无变化」；overwrite 模式会真有变化
+          git add dictionaries/
+          if git diff --cached --quiet; then
+            echo "字典无变化（官方未发新版、该版本已有字典，或本次是 --on-exist=diff 只对比不写盘），不提交"
+            exit 0
+          fi
+
+          # 提交身份取 token 持有者。硬编码名字的话，换了账号维护就会署错名
+          login="$(GH_TOKEN="$RELEASE_TOKEN" gh api user --jq .login)"
+          uid="$(GH_TOKEN="$RELEASE_TOKEN" gh api user --jq .id)"
+          git config user.name "$login"
+          git config user.email "${uid}+${login}@users.noreply.github.com"
+
+          # 提交信息按仓库的约定式格式生成，正文带每版本的继承/新增/未译数字与档案锚点数——
+          # 光看「自动产出」看不出这轮到底动了什么，数字放在正文里便于回溯；失败条目带上
+          # failureKind（ai-unreachable / ai-quality / profile-probe …），一眼能看出是网关问题
+          # 还是翻译质量/产物结构问题。
+          node -e '
+            const fs = require("fs");
+            const r = JSON.parse(fs.readFileSync("tmp/dict-auto-report.json", "utf8"));
+            const made = r.reports.filter((p) => p.ok && !p.skipped && !p.diffMode && !p.profileOnly);
+            const filled = r.reports.filter((p) => p.ok && p.profileOnly);
+            const failed = r.reports.filter((p) => !p.ok && !p.skipped);
+            let title;
+            if (made.length === 1) title = `feat(dict): 自动产出 ${made[0].version} 字典与替换逻辑档案`;
+            else if (made.length > 1) title = `feat(dict): 自动产出 ${made.map((p) => p.version).join(" / ")} 字典与替换逻辑档案`;
+            else if (filled.length) title = `feat(dict): 补产 ${filled.map((p) => p.version).join(" / ")} 的替换逻辑档案`;
+            else title = "chore(dict): 自动产出巡检（无产出）";
+            const profileText = (p) => p.profile
+              ? `，档案 ${p.profile.anchors.length} 个锚点${p.profile.labels ? ` / 标签 ${p.profile.labels.windows}+${p.profile.labels.macos}` : ""}`
+              : "，档案未产出";
+            const body = made.map((p) =>
+              `- ${p.version}：继承 ${p.inherited} 条（其中 ${p.variant} 条官方改了大小写），` +
+              `新增 ${p.added} 条（译出 ${p.translated || 0}、判定无需翻译 ${p.echoed || 0}、未译 ${p.untranslated}），` +
+              `官方已删除 ${p.dropped} 条；分段 common ${p.counts.common} / macos ${p.counts.macos}` + profileText(p)
+            );
+            for (const p of filled) body.push(`- ${p.version}：已有字典，本轮补产替换逻辑档案（${p.profile ? p.profile.anchors.join(" / ") : "—"}）`);
+            for (const p of failed) {
+              body.push(`- ${p.version}：产出失败${p.failureKind ? `[${p.failureKind}]` : ""}——${p.reason}${p.reasonDetail ? `（${p.reasonDetail}）` : ""}`);
+            }
+            fs.writeFileSync("tmp/dict-auto-message.txt", `${title}\n\n${body.join("\n")}\n`);
+            console.log(fs.readFileSync("tmp/dict-auto-message.txt", "utf8"));
+          '
+          git commit -F tmp/dict-auto-message.txt
+
+          # 极少数情况下远端在本轮跑的过程中有了新提交，rebase 一次再推；再失败就报错，
+          # 下次定时任务会重新产出（runner 是全新的，不会因为「本地已有字典」而跳过）
+          git push || { git pull --rebase origin "$GITHUB_REF_NAME" && git push; }
+
+      - name: 汇总
+        if: ${{ always() && !cancelled() }}
+        run: |
+          if [ -f tmp/dict-auto-report.json ]; then
+            node -e '
+              const r = JSON.parse(require("fs").readFileSync("tmp/dict-auto-report.json", "utf8"));
+              const out = [];
+              for (const p of r.reports) {
+                if (p.skipped) out.push(`跳过 ${p.version}：${p.reason}`);
+                else if (p.profileOnly) out.push(`补产档案 ${p.version}：已有字典，本轮只探测生成替换逻辑档案`);
+                else if (p.diffMode) out.push(`对比 ${p.version}（磁盘未改动）：新增 ${p.diff.addedCount} / 删除 ${p.diff.removedCount} / 译文变化 ${p.diff.changedCount} / 换段 ${p.diff.movedCount} / 组归属变化 ${p.diff.groupsChangedCount}`);
+                else if (p.ok) out.push(`成功 ${p.version}：common ${p.counts.common} / macos ${p.counts.macos}，新译 ${p.translated || 0}，无需翻译 ${p.echoed || 0}，未译 ${p.untranslated}${p.draftOnly ? "（--no-ai 草稿，未译未补齐）" : ""}${p.reasonDetail ? `（${p.reasonDetail}）` : ""}；档案 ${p.profile ? p.profile.anchors.length + " 个锚点" : "未产出"}`);
+                else out.push(`失败 ${p.version}${p.failureKind ? ` [${p.failureKind}]` : ""}：${p.reason}${p.reasonDetail ? `——${p.reasonDetail}` : ""}${p.failureCounts ? `（分类 ${Object.entries(p.failureCounts).map(([k, n]) => `${k} ${n}`).join(" / ")}）` : ""}${p.pendingDraft ? `；待译草稿 ${p.pendingDraft}` : ""}`);
+              }
+              console.log(out.join("\n"));
+              require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## 字典与档案产出\n\n" + out.map((l) => "- " + l).join("\n") + "\n");
+            '
+          fi
+
+      # 上一步 continue-on-error，失败要在这里显式暴露，否则整轮跑绿而问题被吞掉。
+      # 注解带 title 与下一步：失败时报告/待译草稿已作为 artifact 上传（见「上传待译草稿与报告」）。
+      - name: 检查产出结果
+        if: steps.build.outcome == 'failure'
+        run: |
+          echo "::error title=字典产出未通过::字典产出未通过（详见上方日志与汇总；待译草稿见本次运行的 Artifacts）"
+          exit 1

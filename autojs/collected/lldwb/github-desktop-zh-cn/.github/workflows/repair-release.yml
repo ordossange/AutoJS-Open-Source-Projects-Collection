@@ -1,0 +1,655 @@
+# repair-release.yml — 修已发布的 Release 的呈现层（署名 / 正文 / 产物命名），手动触发
+#
+# 为什么需要它：Release 的**署名**在建的那一刻就定死（update 接口没有 author 字段），
+# 正文与标题也不能靠重跑 CI 改（build.yml 的发布步骤对已发布的 Release 直接跳过）。
+# 于是「换署名」「改产物名」「改正文」这类事只剩一条路：删了重建、或把附件重新传一遍。
+# 本流程把那件事做成按钮，免得每次手敲一串 gh 命令时漏掉某个附件。
+#
+# 三个任务（都**只动 Release、不动 tag、不动产物字节**）：
+#   restore-release —— 备份（附件 + 标题 + 正文）→ 删 → 用 RELEASE_TOKEN 以同一 tag 重建
+#                      → 用内置 token 逐个回传**同样字节**的附件 → 核对署名与附件名单
+#                      用途：修署名（v0.1.0 / v0.1.1 的 Release 当年是内置 token 建的，
+#                      署名 github-actions[bot]，见 `docs/agents/发版.md`）
+#                      **正文以 CHANGELOG.md 的对应条目为准**（与 build.yml 同一来源），
+#                      条目取不到才沿用现网 Release 那份快照——改了 CHANGELOG 再跑一次，
+#                      正文就跟着变（v0.1.0 / v0.1.1 开头补引用块就是这么补的）
+#   delete-release  —— 只删 Release（不带 --cleanup-tag，tag 保留），随后强推 tag 即可让 CI
+#                      用新命名 / 新正文重发。用途：修产物与正文（v0.2.0 的 cli / gui 命名
+#                      与正文引用块就是这么修的）
+#   rename-assets   —— **不删 Release**，只把附件名换成当前规范：下载 → 改名 → 传新名
+#                      → 重算 SHA256SUMS → 删旧名。用途：把 v0.2.0 之前发布的版本
+#                      统一到 cli / gui 命名（v0.1.0 / v0.1.1 的附件缺通道词、
+#                      macOS / Linux 还缺后缀，见 `docs/agents/发版.md` 的「产物命名」）。
+#                      **GitHub 没有重命名附件的接口**，只有「传新名 + 删旧名」这一条路；
+#                      顺序上先传新的（新旧短暂并存）→ 覆盖清单 → 再删旧的，于是**任何时刻
+#                      页面上都有一份完整可用的产物**，中途失败也只是多留了一组旧名字。
+#                      为什么不像另两个任务那样删了重建：重建会连署名一起重来、把
+#                      published_at 重置（订阅者看到一次「重新发布」）、下载计数清零，
+#                      而这件事只需要换个名字——不碰 Release 本身，代价小、窗口也小。
+#
+# `confirm` 必须与 `tag` 逐字相同——两个任务都会让该版本的下载页短暂消失，防的是手滑。
+# 控制面（建 / 改 Release）走 RELEASE_TOKEN、数据面（附件传输）走内置 GITHUB_TOKEN，
+# 与 build.yml 同一套纪律；附件传输用 PAT 会卡死，见 `docs/agents/发版.md`。
+#
+# **控制面一律用 build.yml 里跑通过的那几条命令**（gh release create / edit / delete）：
+# 更新 Release 的接口只认**数字 id**（`PATCH /repos/{o}/{r}/releases/{release_id}`，文档里
+# release_id 就一句「The unique identifier of the release.」；传 tag 名是 404——实测过
+# `GET /releases/<tag>` 也是 404，只有 `/releases/tags/<tag>` 这个独立端点收 tag、且只支持 GET）。
+# v0.1.0 / v0.1.1 的两次修复就是栽在这条上：步骤 exit 1 却没有任何 ::error:: 注解，
+# 因为出错的那行是我手拼的 tag 形式 PATCH。本文件里每个控制面命令都包了错误输出。
+#
+# **别在 checkout 之前往工作区落盘**：工作区目录本来就存在（runner 建好的）而里面还没有 `.git`，
+# 于是 actions/checkout 走的是 prepareExistingDirectory 的 remove 分支——「Deleting the contents
+# of '<工作区>'」，把整个目录清空重建。上一版在「校验输入」那步 `| tee prev-latest.txt`，
+# 几步之后 `sed` 读不到这个文件、退出码 2、bash -e 闷声退出且一条注解都没有——于是出现
+# 「Release 明明发布成功了，流程却报失败」这种最难查的状态。要跨步骤传文件就放在 checkout
+# 之后；能用现算解决的（Latest 的归属）就别传文件。
+#
+# 三个 run 块都装了 ERR trap：意外失败会留下一条**带行号**的 ::error:: 注解（注解匿名可读，
+# job 日志则要仓库权限），被 `if` / `||` 明确接住的失败不触发它。
+#
+# 兜底：备份在删之前先传成 Artifacts（`release-backup-<tag>`，留 30 天）。万一回传失败，
+# 附件字节还在——重跑 `restore-release` 即可续传。同理，若上一次修复删了却没建回来
+# （该 tag 眼下没有 Release），也这么重跑：备份步骤认「没有现网 Release」这条路，
+# 自己去找同名的那份备份（不用手抄运行 id），从里面取字节把 Release 建回来。
+# 想指定用哪一份，才填 `backup_run_id`。
+
+name: 修复已发布 Release
+
+run-name: 修复 ${{ inputs.tag }}（${{ inputs.task }}）
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: 要做的事
+        type: choice
+        required: true
+        default: restore-release
+        options:
+          - restore-release   # 备份 → 删 → 以同一 tag 重建（修署名）
+          - delete-release    # 只删 Release、保留 tag（修产物与正文的前置步骤）
+          - rename-assets     # 只改附件名（对齐全仓库的 cli / gui 命名），不删 Release
+      tag:
+        description: 目标 tag（形如 v0.2.0）
+        type: string
+        required: true
+      confirm:
+        description: 原样再填一次上面的 tag，确认知道自己在改已发布的 Release
+        type: string
+        required: true
+      backup_run_id:
+        description: （可选，仅 restore-release）指定用哪次运行的备份；留空则优先取现网 Release，没有就自己找同名备份
+        type: string
+        required: false
+
+# 同一个 tag 的修复不许并行跑——两个运行同时删 / 建，只会得到一个附件不全的 Release
+concurrency:
+  group: repair-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45        # 与 build.yml 的发版 job 同量级：附件传完只需几分钟，超过这么多半是卡住了
+    permissions:
+      contents: write         # 附件传输走内置 token（PAT 传附件实测卡死）
+      actions: read           # 续传要从上一次运行的 Artifacts 取字节（gh run download 走的是 /actions/ 接口）。
+                              # 注意：显式写 permissions 会把没列出的权限清零——少了这条，兜底续传必 403
+    env:
+      GH_REPO: ${{ github.repository }}   # runner 上没有仓库工作区，gh 只能靠这个变量定位仓库
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: 校验输入
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          # confirm 与 tag 逐字相同才会动手：这一步防的是「想修 v0.1.0，手滑填成 v0.2.0」
+          if [ "$CONFIRM" != "$TAG" ]; then
+            echo "::error::confirm（$CONFIRM）与 tag（$TAG）不一致——原样再填一次 tag 才会动手"
+            exit 1
+          fi
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::tag 形如 v0.2.0（收到：$TAG）"
+            exit 1
+          fi
+          # **这一步在 checkout 之前跑，别在这里落盘任何后面要读的文件。**
+          # 工作区目录本来就存在（runner 建好的）而里面还没有 .git，于是 actions/checkout 会走
+          # prepareExistingDirectory 的 remove 分支——「Deleting the contents of '<工作区>'」，
+          # 把整个目录清空重建。本流程栽过：上一版在这里 `| tee prev-latest.txt`，下面那步
+          # `sed` 读不到文件、退出码 2，bash -e 闷声退出、连一条 ::error:: 注解都没有，
+          # v0.1.0 / v0.1.1 两次修复就是这么「发布成功了却报失败」的。要跨步骤传文件就得放在
+          # checkout 之后；能用「现算」解决的（如 Latest 的归属）就别传文件。
+          echo "当前 Latest：$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name 2>/dev/null || echo 无)"
+
+      # 仓库工作区：只为两件事——gh 在有 git 仓库的目录里跑（与 build.yml 一致），
+      # 以及「现网 Release 已不在」时用 CHANGELOG.md 现生成正文
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0      # 连 tag 一起取全，gh release 系列要靠它认出 tag 已存在
+
+      - name: 备份目标 Release（标题 + 正文 + 全部附件）
+        if: ${{ success() && inputs.task == 'restore-release' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          BACKUP_RUN_ID: ${{ inputs.backup_run_id }}
+        run: |
+          # 意外失败时留一条带行号的注解：bash -e 默认闷声退出，而 job 日志要仓库权限才读得到、
+          # 注解匿名可读（见 `docs/agents/发版.md`）。被 if / || 明确接住的失败不触发它。
+          set -E
+          trap 'echo "::error::第 $LINENO 行意外失败（退出码 $?）——在上面这个步骤的日志里看这一行的上下文"' ERR
+          mkdir -p backup
+          # 查现网有没有这个 Release **用 PAT**（作者本人的身份）：草稿的可见性有边界，
+          # 查漏了会让流程误以为「没有 Release」而去新建，撞 already_exists 白跑一趟。
+          # PAT 没配才退回内置 token。查到的字节随后仍用内置 token 下载（数据面）。
+          rel_token="${RELEASE_TOKEN:-$GH_TOKEN}"
+          # 先看现网有没有这个 Release。可能没有——上一次修复删掉后没建回来，那种情形也得能接着干：
+          # 字节改从 backup_run_id 那份 Artifacts 里取（下面分支）。
+          if GH_TOKEN="$rel_token" gh api "repos/$GH_REPO/releases/tags/$TAG" > release.json 2> api-error.txt; then
+            jq -j 'if (.title // "") == "" then .tag_name else .title end' release.json > title.txt
+            jq -j '.body // ""' release.json > notes-release.md
+            echo "目标：$(jq -r '.tag_name' release.json)，标题「$(cat title.txt)」，草稿=$(jq -r '.draft' release.json)，署名=$(jq -r '.author.login' release.json)，附件 $(jq '.assets | length' release.json) 个"
+          else
+            rm -f release.json
+            : > title.txt
+            : > notes-release.md
+            echo "::warning::$TAG 眼下没有 Release：$(tr '\n' ' ' < api-error.txt | tail -c 200)"
+          fi
+
+          # 正文取自 CHANGELOG.md 的对应条目——与 build.yml 的发版步骤同一来源。现网 Release 上那份
+          # 只是它发布时的快照；而且「现网没有 Release」那条重建路一直就是用 CHANGELOG 现生成的，
+          # 同一个流程的两条路不该对正文从哪来有两种说法。条目找不到（老版本、条目被删）才退回快照。
+          : > notes.md
+          if [ -f tools/changelog.js ] && node tools/changelog.js "${TAG#v}" > notes-changelog.md 2> changelog-error.txt; then
+            cp notes-changelog.md notes.md
+            echo "正文取自 CHANGELOG.md 的 ${TAG#v} 条目（$(wc -l < notes.md) 行）"
+            if [ -s notes-release.md ] && [ "$(sha256sum < notes.md)" != "$(sha256sum < notes-release.md)" ]; then
+              echo "::notice::CHANGELOG.md 的条目与现网 Release 的正文不同——本次以 CHANGELOG.md 为准重建正文"
+            fi
+          elif [ -s notes-release.md ]; then
+            cp notes-release.md notes.md
+            echo "::warning::CHANGELOG.md 里没有 ${TAG#v} 的条目，正文沿用现网 Release 那份：$(tr '\n' ' ' < changelog-error.txt | tail -c 160)"
+          fi
+
+          # 都没给、现网也没有：自己去找同名的那份备份 Artifact（保留 30 天）——
+          # 「还得手抄运行 id」这件事没人记得住，能找到就自己找
+          if [ -z "$BACKUP_RUN_ID" ] && [ ! -f release.json ]; then
+            echo "现网没有 $TAG 的 Release，也没给 backup_run_id——去找名为 release-backup-$TAG 的备份"
+            # 走内置 token 的 actions: read（上面的 permissions）取 /actions/artifacts，
+            # 按 created_at 取最近一份**没过期**的，再从它的 workflow_run.id 找回那次运行
+            arts="$(gh api "repos/$GH_REPO/actions/artifacts?name=release-backup-$TAG&per_page=100" 2> art-error.txt || true)"
+            BACKUP_RUN_ID="$(printf '%s' "$arts" | jq -r '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .workflow_run.id // empty' 2>/dev/null || true)"
+            if [ -n "$BACKUP_RUN_ID" ]; then
+              echo "找到最近一份可用的备份，来路 run $BACKUP_RUN_ID"
+            else
+              BACKUP_RUN_ID=""
+              # 把原始返回一并塞进注解：注解匿名可读而 job 日志不行，这样下次谁看都能一眼分清
+              # 「确实没有备份」还是「这条查询本身出错（限额 / 权限 / 字段改名）」
+              echo "::error::$TAG 眼下没有 Release，也没有名为 release-backup-$TAG 的可用备份——没有字节可回传。**没有删任何东西**。要么等该 tag 的产物重建后再发，要么人工确认那份备份是否已过期（保留 30 天）。查询返回：$(printf '%s' "$arts" | tr -d '\n' | head -c 240)$(tr -d '\n' < art-error.txt 2>/dev/null | head -c 120)"
+              exit 1
+            fi
+          fi
+
+          if [ -n "$BACKUP_RUN_ID" ]; then
+            # 从指定运行的 Artifacts 取字节——上次没传完 / 上次把 Release 删没了时走这条，
+            # 拿到的是**当初那份**完整备份
+            echo "附件字节取自 run $BACKUP_RUN_ID 的备份"
+            if ! out="$(gh run download "$BACKUP_RUN_ID" -n "release-backup-$TAG" -D backup 2>&1)"; then
+              echo "::error::从 run $BACKUP_RUN_ID 取名为 release-backup-$TAG 的 Artifact 失败（运行 id 或名字不对？）：$(printf '%s' "$out" | tr '\n' ' ' | tail -c 300)"
+              exit 1
+            fi
+          elif [ -f release.json ]; then
+            if ! out="$(gh release download "$TAG" --dir backup --clobber 2>&1)"; then
+              echo "::error::下载附件失败：$(printf '%s' "$out" | tr '\n' ' ' | tail -c 300)"
+              exit 1
+            fi
+          fi
+
+          if [ -z "$(ls -A backup)" ]; then
+            echo "::error::备份目录是空的——一个附件都没拿到，**没有删任何东西**"
+            exit 1
+          fi
+
+          # 删之前必须确认备份完整：附件个数对得上，且每个附件的 sha256 与远端的 digest 一致
+          #（digest 为空的老式上传退回比字节数）。没有现网 Release 可比对时，按备份自己造清单。
+          if [ -f release.json ]; then
+            expect="$(jq '.assets | length' release.json)"
+            have="$(find backup -maxdepth 1 -type f | wc -l)"
+            if [ "$expect" != "$have" ]; then
+              echo "::error::备份到 $have 个文件，Release 上有 $expect 个附件——**没有删任何东西**，先查明原因再重跑"
+              exit 1
+            fi
+            jq -r '.assets[] | "\(.name)\t\(.size)\t\(.digest // "")"' release.json > assets.tsv
+            trouble=""
+            while IFS="$(printf '\t')" read -r name size digest; do
+              f="backup/$name"
+              if [ ! -f "$f" ]; then
+                echo "::error::附件 $name 没下载下来"
+                trouble=1
+                continue
+              fi
+              if [ -z "$digest" ]; then
+                if [ "$(stat -c%s "$f")" != "$size" ]; then
+                  echo "::error::$name 字节数不符（Release $size，备份 $(stat -c%s "$f")）"
+                  trouble=1
+                else
+                  echo "（$name 远端没有 sha256 记录，按字节数核对通过）"
+                fi
+              elif [ "$digest" != "sha256:$(sha256sum "$f" | cut -d' ' -f1)" ]; then
+                echo "::error::$name 校验和不符（远端 $digest）"
+                trouble=1
+              fi
+            done < assets.tsv
+            if [ -n "$trouble" ]; then
+              echo "::error::备份不完整，**没有删任何东西**，先查明原因再重跑"
+              exit 1
+            fi
+          else
+            echo "没有现网 Release 可比对——按备份里的字节自己造一份清单："
+            : > assets.tsv
+            for f in backup/*; do
+              printf '%s\t%s\tsha256:%s\n' "$(basename "$f")" "$(stat -c%s "$f")" "$(sha256sum "$f" | cut -d' ' -f1)" >> assets.tsv
+            done
+            cut -f1 assets.tsv | sed 's/^/  - /'
+          fi
+          sha256sum backup/* | tee backup-sha256.txt
+
+      - name: 存档备份（Artifacts）
+        if: ${{ success() && inputs.task == 'restore-release' && inputs.backup_run_id == '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-backup-${{ inputs.tag }}
+          path: backup/
+          retention-days: 30
+
+      - name: 删掉旧 Release，以同一 tag 重建（署名走 RELEASE_TOKEN）
+        if: ${{ success() && inputs.task == 'restore-release' }}
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # 意外失败时留一条带行号的注解：bash -e 默认闷声退出，而 job 日志要仓库权限才读得到、
+          # 注解匿名可读（见 `docs/agents/发版.md`）。v0.1.0 / v0.1.1 两次失败只留下「exit code 1/2」
+          # 一行字，就是缺了它。被 if / || 明确接住的失败不触发。
+          set -E
+          trap 'echo "::error::第 $LINENO 行意外失败（退出码 $?）——在上面这个步骤的日志里看这一行的上下文"' ERR
+          if [ -z "$RELEASE_TOKEN" ]; then
+            echo "::error::未配置 RELEASE_TOKEN secret——署名要落到作者本人就得用它，配置方法见 \`docs/agents/发版.md\`"
+            exit 1
+          fi
+          if ! pat_login="$(GH_TOKEN="$RELEASE_TOKEN" gh api user --jq .login 2>&1)"; then
+            echo "::error::用 RELEASE_TOKEN 取不到身份（过期 / 被撤销 / 权限不足？）：$(printf '%s' "$pat_login" | tr '\n' ' ' | tail -c 200)"
+            exit 1
+          fi
+          echo "发布令牌身份：$pat_login"
+
+          # 三种现状分别处理：
+          #   没有 release.json      → 现网没这个 Release，直接新建（多半是上一次修复删了没建回来）
+          #   已是自己建的草稿        → 复用，别删——删了附件要重传一遍（发布那步失败就会留下这个状态）
+          #   其余（公开的 / 别人建的）→ 删掉重建，署名才换得掉
+          need_create=""
+          if [ ! -f release.json ]; then
+            echo "现网没有 $TAG 的 Release——直接新建"
+            need_create=1
+          else
+            author="$(jq -r '.author.login' release.json)"
+            was_draft="$(jq -r '.draft' release.json)"
+            if [ "$was_draft" = "true" ] && [ "$author" = "$pat_login" ]; then
+              echo "目标是草稿且署名已是 $pat_login——复用，不删"
+            else
+              echo "删除现有 Release（不带 --cleanup-tag：tag 保留；原署名 $author，草稿=$was_draft）"
+              if ! out="$(GH_TOKEN="$RELEASE_TOKEN" gh release delete "$TAG" --yes 2>&1)"; then
+                echo "::error::删除失败：$(printf '%s' "$out" | tr '\n' ' ' | tail -c 300)"
+                exit 1
+              fi
+              need_create=1
+            fi
+          fi
+
+          if [ -n "$need_create" ]; then
+            # 标题：现网 Release 还在时原样沿用，已不在时退回 tag 名。正文已在上一步定好（CHANGELOG 优先）。
+            if [ ! -s title.txt ]; then printf '%s' "$TAG" > title.txt; fi
+            if [ ! -s notes.md ]; then
+              printf '%s\n' "本版正文未能取回。附件是发布时的原始字节，校验和见 SHA256SUMS。" > notes.md
+            fi
+            # 先建**草稿**：草稿对使用者不可见，附件不全时没人看得到一个残缺的下载页。
+            # 命令形状与 build.yml 的发版步骤一致（那边跑通过），差别只在署名令牌。
+            if ! out="$(GH_TOKEN="$RELEASE_TOKEN" gh release create "$TAG" --draft --title "$(cat title.txt)" --notes-file notes.md 2>&1)"; then
+              echo "::error::建草稿失败：$(printf '%s' "$out" | tr '\n' ' ' | tail -c 300)"
+              exit 1
+            fi
+            echo "已建草稿：$(printf '%s' "$out" | head -1)"
+          fi
+
+          # 复用草稿这条路不重建草稿，里面那份正文可能还是旧的——正文以 CHANGELOG.md 为准，
+          # 这里统一对齐一次；失败不致命，下面发布那步还会再带一次 --notes-file。
+          if ! out="$(GH_TOKEN="$RELEASE_TOKEN" gh release edit "$TAG" --notes-file notes.md 2>&1)"; then
+            echo "::warning::更新正文失败：$(printf '%s' "$out" | tr '\n' ' ' | tail -c 200)"
+          fi
+
+          # 逐个上传、互不牵连：失败原因进 ::error:: 注解（匿名可读），已传成功的重跑时按 digest 跳过
+          failed=""
+          for f in backup/*; do
+            name="$(basename "$f")"
+            want="$(sha256sum "$f" | cut -d' ' -f1)"
+            have="$(gh api "repos/$GH_REPO/releases/tags/$TAG" --jq ".assets[] | select(.name == \"$name\") | (.digest // \"\")" 2>/dev/null || true)"
+            if [ "$have" = "sha256:$want" ]; then
+              echo "已在 Release 上且内容一致，跳过：$name"
+              continue
+            fi
+            ok=""
+            for attempt in 1 2 3; do
+              if out="$(timeout 1200 gh release upload "$TAG" "$f" --clobber 2>&1)"; then
+                echo "已回传 $name（$(du -h "$f" | cut -f1)）"
+                ok=1
+                break
+              fi
+              detail="$(printf '%s' "$out" | tr '\n' ' ' | tr -d '\r' | tail -c 200)"
+              if [ "$attempt" -lt 3 ]; then
+                echo "附件 $name 第 $attempt 次回传失败，15 秒后重试：$detail"
+                sleep 15
+              else
+                echo "附件 $name 第 $attempt 次回传失败：$detail"
+              fi
+            done
+            if [ -z "$ok" ]; then
+              failed="$failed $name"
+              echo "::error::附件 $name 回传失败：$(printf '%s' "$out" | tr '\n' ' ' | tr -d '\r' | tail -c 300)"
+            fi
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::本次未能回传：$failed。Release 仍是**草稿**（使用者看不见），附件字节在本次运行的 Artifacts 里——带上 backup_run_id=$GITHUB_RUN_ID 重跑本流程即可续传"
+            exit 1
+          fi
+
+          # 发布：草稿转正。用 gh release edit（build.yml 里跑通过的那条）；万一它失败，
+          # 退回 id 形式的 PATCH——**注意是数字 id**，tag 形式的 PATCH 会 404（本流程栽过）
+          note=""
+          if ! out="$(GH_TOKEN="$RELEASE_TOKEN" gh release edit "$TAG" --draft=false --notes-file notes.md 2>&1)"; then
+            note="gh release edit 失败（$(printf '%s' "$out" | tr '\n' ' ' | tail -c 200)）；改用 id 形式 PATCH"
+            echo "::warning::$note"
+            rel_id="$(gh api "repos/$GH_REPO/releases/tags/$TAG" --jq .id 2>/dev/null || true)"
+            if [ -z "$rel_id" ] || ! out="$(GH_TOKEN="$RELEASE_TOKEN" gh api -X PATCH "repos/$GH_REPO/releases/$rel_id" -f draft=false -f make_latest=false 2>&1)"; then
+              echo "::error::发布失败（Release 仍是草稿，使用者看不见）：$(printf '%s' "$out" | tr '\n' ' ' | tail -c 300)"
+              exit 1
+            fi
+          fi
+
+          # 核对：署名、每个附件的内容、Latest 归属
+          #（published_at 会被重置成重建时刻——API 没有回填它的字段；订阅者会看到一次「重新发布」）
+          # 署名读不回来时（报错文本落进 $login）也会走到下面的比对里，报出人话
+          login="$(gh api "repos/$GH_REPO/releases/tags/$TAG" --jq .author.login 2>&1 || true)"
+          if [ "$login" != "$pat_login" ]; then
+            echo "::error::重建后署名是 $login，不是发布令牌身份 $pat_login"
+            exit 1
+          fi
+          trouble=""
+          while IFS="$(printf '\t')" read -r name size digest; do
+            f="backup/$name"
+            [ -f "$f" ] || continue
+            now_digest="$(gh api "repos/$GH_REPO/releases/tags/$TAG" --jq ".assets[] | select(.name == \"$name\") | (.digest // \"\")" 2>/dev/null || true)"
+            now_size="$(gh api "repos/$GH_REPO/releases/tags/$TAG" --jq ".assets[] | select(.name == \"$name\") | .size" 2>/dev/null || true)"
+            if [ -z "$now_digest" ]; then
+              [ "$now_size" = "$(stat -c%s "$f")" ] || { echo "::error::$name 回传后字节数不符"; trouble=1; }
+            elif [ "$now_digest" != "sha256:$(sha256sum "$f" | cut -d' ' -f1)" ]; then
+              echo "::error::$name 回传后校验和不符（远端 $now_digest）"
+              trouble=1
+            fi
+          done < assets.tsv
+          if [ -n "$trouble" ]; then
+            echo "::error::回传后有附件对不上，请人工核对 $TAG"
+            exit 1
+          fi
+
+          # Latest 归属：草稿转正会把 Latest 抢过来（文档：make_latest 默认 true，
+          #「Defaults to true for newly published releases」），得把该在的那个放回去。
+          #
+          # 这里**不记忆「原来是谁」**，而是按版本号现算——两条原因：
+          #   1) 两次修复可以并发跑（并发组是按 tag 分的，v0.1.0 与 v0.1.1 实测相隔 11 秒同时发布），
+          #      记忆下来的「原来是哪个」会被另一次运行改掉；
+          #   2) 重建会把 published_at 重置成当下（API 没有回填字段），按时间也排不出先后。
+          # 于是取「版本号最大的那个正式 Release（非草稿、非预发布）」——这本来就是 GitHub 上
+          # 「Latest」一词的含义。tag 不是 vX.Y.Z 形状的不参与（预发布形如 -beta 的会被正则滤掉）。
+          want_latest="$(gh api "repos/$GH_REPO/releases?per_page=100" \
+            --jq '.[] | select((.draft | not) and (.prerelease | not)) | .tag_name' 2>/dev/null \
+            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^v//' \
+            | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1 || true)"
+          if [ -n "$want_latest" ]; then want_latest="v$want_latest"; fi
+          now_latest="$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name 2>/dev/null || true)"
+          if [ -n "$want_latest" ] && [ "$want_latest" != "$now_latest" ]; then
+            echo "::warning::Latest 眼下是 ${now_latest:-无}，按版本号该是 $want_latest，改过去"
+            # gh release edit --latest 内部自己把 tag 换成数字 id——避开「PATCH 只认 id」那个坑
+            if ! out="$(GH_TOKEN="$RELEASE_TOKEN" gh release edit "$want_latest" --latest 2>&1)"; then
+              echo "::warning::改 Latest 失败（请在 Release 页面上手动把 $want_latest 设为 latest）：$(printf '%s' "$out" | tr '\n' ' ' | tail -c 200)"
+            fi
+          fi
+          echo "已重建 $TAG：署名 $login，附件 $(gh api "repos/$GH_REPO/releases/tags/$TAG" --jq '.assets | length') 个，Latest 为 $(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name 2>/dev/null || echo 无)"
+
+      - name: 删除 Release、保留 tag（delete-release）
+        if: ${{ success() && inputs.task == 'delete-release' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          # 意外失败时留一条带行号的注解（同上面两步的理由）
+          set -E
+          trap 'echo "::error::第 $LINENO 行意外失败（退出码 $?）——在上面这个步骤的日志里看这一行的上下文"' ERR
+          # 查与删都用 PAT：草稿的可见性有边界，用内置 token 会把「有个草稿」看成「没有 Release」
+          gh_view() { GH_TOKEN="${RELEASE_TOKEN:-$GH_TOKEN}" gh release view "$@"; }
+          if ! gh_view "$TAG" > /dev/null 2>&1; then
+            echo "::error::$TAG 没有 Release——先确认 tag 推过、名字没打错（若确实只有草稿而这里也查不到，说明 RELEASE_TOKEN 没配）"
+            exit 1
+          fi
+          echo "即将删除：$(gh_view "$TAG" --json tagName,isDraft,name,assets --jq '"\(.tagName)｜标题「\(.name)」｜草稿=\(.isDraft)｜附件 \(.assets | length) 个"')"
+          gh_view "$TAG" --json assets --jq '.assets[].name' | sed 's/^/  - /'
+          GH_TOKEN="${RELEASE_TOKEN:-$GH_TOKEN}" gh release delete "$TAG" --yes     # 不带 --cleanup-tag：tag 必须留着，CI 才认得出该发哪一版
+          echo "已删除 $TAG 的 Release（tag 仍在）。要重发：把该 tag 强推一次即可触发 CI 用当前提交重建（见 \`docs/agents/发版.md\`）"
+
+      - name: 只改附件名（rename-assets）
+        if: ${{ success() && inputs.task == 'rename-assets' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          # 意外失败时留一条带行号的注解（同上面几步的理由）
+          set -E
+          trap 'echo "::error::第 $LINENO 行意外失败（退出码 $?）——在上面这个步骤的日志里看这一行的上下文"' ERR
+
+          # 查现网 Release 走 PAT（草稿的可见性有边界，见「备份」那步的注释）
+          rel_token="${RELEASE_TOKEN:-$GH_TOKEN}"
+          if ! rel="$(GH_TOKEN="$rel_token" gh api "repos/$GH_REPO/releases/tags/$TAG" 2> api-error.txt)"; then
+            echo "::error::$TAG 没有 Release（或查不到）：$(tr '\n' ' ' < api-error.txt | tail -c 200)"
+            exit 1
+          fi
+          # 同一个 tag 下若还留着一个草稿（此前哪一轮修复跑到一半留下的），这个 Release 就有了
+          # 两个候选，而本任务要下载、上传、删附件——命中哪个由不得我们，这种赌不起。实测
+          # /releases/tags/<tag> 在有草稿时返回的是已发布那个，但那是服务端行为、不是承诺，
+          # 所以这里显式要求「恰好一个、且已发布」，不满足就停下来让人先去页面上清理。
+          if [ "$(printf '%s' "$rel" | jq -r '.draft')" != "false" ]; then
+            echo "::error::$TAG 的 Release 还是草稿、尚未发布——本任务只改已发布的 Release；先在页面上删掉这个草稿（或者先把它发布）再跑"
+            exit 1
+          fi
+          # --paginate 的产物是多个 JSON 数组拼在一起，先 jq -s 读成一个再展平
+          if ! all="$(GH_TOKEN="$rel_token" gh api "repos/$GH_REPO/releases?per_page=100" --paginate 2>&1)"; then
+            echo "::error::查不到 Release 列表（要确认 $TAG 名下只有一个 Release）：$(printf '%s' "$all" | tr '\n' ' ' | tail -c 200)"
+            exit 1
+          fi
+          dup="$(printf '%s' "$all" | jq -s "[.[][] | select(.tag_name == \"$TAG\")] | length" 2>/dev/null || true)"
+          if [ "$dup" != "1" ]; then
+            echo "::error::$TAG 名下查到 ${dup:-?} 个 Release（草稿也算）——页面上会看到重复项。两个候选时本任务改的是哪个由不得我们，先在页面上把多余的草稿删掉再跑"
+            exit 1
+          fi
+
+          printf '%s' "$rel" | jq -r '.assets[] | "\(.name)\t\(.size)\t\(.digest // "")"' > assets.tsv
+          if [ ! -s assets.tsv ]; then
+            echo "::error::$TAG 的 Release 一个附件都没有——没有可改的（先确认它是不是刚删剩的空壳）"
+            exit 1
+          fi
+          echo "现网附件："
+          cut -f1 assets.tsv | sed 's/^/  - /'
+
+          # ── 算「旧名 → 新名」映射 ────────────────────────────────────────────
+          # 规则就两条，与 `docs/agents/发版.md` 的「产物命名」一一对应：
+          #   ① 名字里没有通道词的老产物一律是 cli——v0.2.0 之前只发单文件产物，没有第二个通道；
+          #   ② macOS / Linux 补 .bin 后缀（Windows 早就有 .exe），此前无后缀的附件在下载页里
+          #      看不出是什么文件，浏览器也可能不给存成可执行文件。
+          # 只认「含 -<本版本号>- 且既非 -cli- 也非 -gui-」的名字；SHA256SUMS 这样不含版本号的
+          # 一概不进来（它在下面单独重算）。认不出的名字宁可不动——猜错名字比不改更麻烦。
+          : > rename.tsv
+          while IFS="$(printf '\t')" read -r name size digest; do
+            case "$name" in
+              *-cli-"$TAG"-*|*-gui-"$TAG"-*) continue ;;   # 已是当前的通道命名
+              *-"$TAG"-*) new="${name/-"$TAG"-/-cli-$TAG-}" ;;
+              *) continue ;;                                # 不含本版本号——不动
+            esac
+            # 后缀：末段已经带扩展名的不动（win32-x64.exe、linux-x86_64.AppImage）；
+            # 其余按平台补——Windows 是 .exe、macOS / Linux 是 .bin，与 tools/build.js 一致。
+            # 判据取末段而不是「名字里有没有点」：版本号 v0.1.0 自己就带点。
+            case "${new##*-}" in
+              *.*) ;;
+              *) case "$new" in
+                *-win32-*) new="$new.exe" ;;
+                *)         new="$new.bin" ;;
+              esac ;;
+            esac
+            printf '%s\t%s\n' "$name" "$new" >> rename.tsv
+          done < assets.tsv
+
+          if [ ! -s rename.tsv ]; then
+            echo "$TAG 的附件已经全是当前命名（cli / gui 通道），无需改动——本流程是幂等的"
+            exit 0
+          fi
+          echo "本次改名："
+          while IFS="$(printf '\t')" read -r old new; do printf '  %s\n  → %s\n' "$old" "$new"; done < rename.tsv
+
+          # ── 取回产物 ────────────────────────────────────────────────────────
+          # 要改的当然得取；不需要改的（已经是新命名的）也得取——SHA256SUMS 是拿**全部**
+          # 产物的哈希算的，只取一部分会生成一份缺项的清单，比不改还糟。
+          mkdir -p work
+          while IFS="$(printf '\t')" read -r name size digest; do
+            case "$name" in SHA256SUMS) continue ;; esac
+            if ! out="$(gh release download "$TAG" --pattern "$name" --dir work --clobber 2>&1)"; then
+              echo "::error::下载 $name 失败：$(printf '%s' "$out" | tr '\n' ' ' | tail -c 300)"
+              exit 1
+            fi
+            f="work/$name"
+            if [ ! -f "$f" ]; then
+              echo "::error::$name 没下载下来"
+              exit 1
+            fi
+            # 取回来先与远端核对（digest 为空的老式上传退回比字节数）：马上要用这份字节
+            # 去顶替**唯一**的那份，下载不全就传上去等于把好字节弄丢
+            if [ -n "$digest" ]; then
+              if [ "$digest" != "sha256:$(sha256sum "$f" | cut -d' ' -f1)" ]; then
+                echo "::error::$name 取回后校验和不符（远端 $digest）——**没有改任何东西**"
+                exit 1
+              fi
+            elif [ "$size" != "$(stat -c%s "$f")" ]; then
+              echo "::error::$name 取回后字节数不符（远端 $size）——**没有改任何东西**"
+              exit 1
+            fi
+            echo "已取回 $name（$(du -h "$f" | cut -f1)）"
+          done < assets.tsv
+
+          # ── 改名、传新名 ────────────────────────────────────────────────────
+          # 这一段**只增不减**：新名字传上去，旧名字一律先留着——传到一半失败时页面上仍是
+          # 完整的一组旧名字，使用者那边没有任何感觉
+          while IFS="$(printf '\t')" read -r old new; do
+            mv "work/$old" "work/$new"
+            echo "已改名：$old → $new"
+          done < rename.tsv
+
+          failed=""
+          while IFS="$(printf '\t')" read -r old new; do
+            f="work/$new"
+            want="$(sha256sum "$f" | cut -d' ' -f1)"
+            have="$(gh api "repos/$GH_REPO/releases/tags/$TAG" --jq ".assets[] | select(.name == \"$new\") | (.digest // \"\")" 2>/dev/null || true)"
+            if [ "$have" = "sha256:$want" ]; then
+              echo "已在 Release 上且内容一致，跳过：$new"
+              continue
+            fi
+            ok=""
+            for attempt in 1 2 3; do
+              if out="$(timeout 1200 gh release upload "$TAG" "$f" --clobber 2>&1)"; then
+                echo "已上传 $new（$(du -h "$f" | cut -f1)）"
+                ok=1
+                break
+              fi
+              detail="$(printf '%s' "$out" | tr '\n' ' ' | tr -d '\r' | tail -c 200)"
+              if [ "$attempt" -lt 3 ]; then
+                echo "附件 $new 第 $attempt 次上传失败，15 秒后重试：$detail"
+                sleep 15
+              else
+                echo "附件 $new 第 $attempt 次上传失败：$detail"
+              fi
+            done
+            if [ -z "$ok" ]; then
+              failed="$failed $new"
+              echo "::error::附件 $new 上传失败：$(printf '%s' "$out" | tr '\n' ' ' | tr -d '\r' | tail -c 300)"
+            fi
+          done < rename.tsv
+          if [ -n "$failed" ]; then
+            echo "::error::本次未能上传：$failed。**旧名字的附件一个都没删**，页面照旧可下载；修好后重跑本流程即可续传（已传上的按 digest 跳过）"
+            exit 1
+          fi
+
+          # ── 重算清单 ────────────────────────────────────────────────────────
+          # 与 build.yml 同一形状（sha256sum 全部产物），差别只在名字已是新的——老清单里写的
+          # 是旧名字，不重算的话它指向的文件马上就没了。顺序随 glob 变（名字变了字典序也变）；
+          # 清单是给人核对用的，顺序不重要。
+          (
+            cd work
+            for f in *; do
+              if [ "$f" = "SHA256SUMS" ]; then continue; fi
+              sha256sum "$f"
+            done > SHA256SUMS
+          )
+          echo "新的 SHA256SUMS（$(wc -l < work/SHA256SUMS) 行）："
+          sed 's/^/  /' work/SHA256SUMS
+          if ! out="$(timeout 1200 gh release upload "$TAG" work/SHA256SUMS --clobber 2>&1)"; then
+            echo "::error::上传新的 SHA256SUMS 失败：$(printf '%s' "$out" | tr '\n' ' ' | tail -c 300)。**旧名字的附件一个都没删**，页面照旧可下载；修好后重跑本流程即可（产物已就位，只会重传清单）"
+            exit 1
+          fi
+          echo "已更新 SHA256SUMS"
+
+          # ── 删旧名 ──────────────────────────────────────────────────────────
+          # 走到这里才删：新名字的产物已全部就位、清单也已经指向它们——于是任何时刻页面上
+          # 的 SHA256SUMS 都只列**真实存在且哈希对得上**的文件。这是「先传后删」而不是
+          # 「先删后传」的理由。
+          failed=""
+          while IFS="$(printf '\t')" read -r old new; do
+            if ! out="$(gh release delete-asset "$TAG" "$old" --yes 2>&1)"; then
+              failed="$failed $old"
+              echo "::error::删除旧附件 $old 失败：$(printf '%s' "$out" | tr '\n' ' ' | tail -c 300)"
+            else
+              echo "已删除旧附件：$old"
+            fi
+          done < rename.tsv
+          if [ -n "$failed" ]; then
+            echo "::error::旧名字没能删干净：$failed。**新名字的产物与清单都已就位、页面可用**；重跑本流程会把剩下的删掉"
+            exit 1
+          fi
+
+          # ── 核对 ────────────────────────────────────────────────────────────
+          # 名单没拿到（查询失败）时单独报一句：否则下面逐个比对的循环会把每个附件都报成
+          # 「不在 Release 上」，看着像改名没生效，实际是查询本身没成
+          now="$(gh api "repos/$GH_REPO/releases/tags/$TAG" --jq '.assets[].name' 2>/dev/null || true)"
+          if [ -z "$now" ]; then
+            echo "::error::拿不到 $TAG 的附件名单（查询失败，或该 Release 上一个附件都没有）——改名动作**已经做完**，请人工核对一眼"
+            exit 1
+          fi
+          trouble=""
+          while IFS="$(printf '\t')" read -r old new; do
+            printf '%s\n' "$now" | grep -qxF "$new" || { echo "::error::改名后 $new 不在 Release 上"; trouble=1; }
+            if printf '%s\n' "$now" | grep -qxF "$old"; then
+              echo "::error::旧名 $old 仍在 Release 上"
+              trouble=1
+            fi
+          done < rename.tsv
+          printf '%s\n' "$now" | grep -qxF 'SHA256SUMS' || { echo "::error::SHA256SUMS 不在 Release 上"; trouble=1; }
+          if [ -n "$trouble" ]; then
+            exit 1
+          fi
+          echo "已改完 $TAG：附件 $(printf '%s\n' "$now" | grep -c .) 个"
+          printf '%s\n' "$now" | sed 's/^/  - /'
