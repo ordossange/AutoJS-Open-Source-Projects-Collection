@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1719">
+<title>عدّاد الصلاة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Reem+Kufi:wght@500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="style.css?v=70">
+</head>
+<body>
+
+<!-- Home: choose the prayer -->
+<section id="home" class="screen">
+  <!-- v26: back from Dropbox's "Allow": connected here, or (opened in Safari) the code to copy -->
+  <div class="dbx-panel" id="dbxPanel" hidden>
+    <p class="dbx-panel-title" id="dbxPanelTitle"></p>
+    <p class="dbx-code" id="dbxPanelCode" dir="ltr"></p>
+    <button class="stop" id="dbxPanelCopy" hidden>انسخ الكود</button>
+    <p class="hint" id="dbxPanelHint"></p>
+    <button class="link-btn" id="dbxPanelClose">تمام، اقفل</button>
+  </div>
+  <header class="home-head">
+    <h1>عدّاد الصلاة</h1>
+    <p class="sub">قاعد أو واقف · بيعدّ الركعات والسجدات ويحسب وقت كل جزء</p>
+  </header>
+
+  <div class="set-group">
+    <span class="set-label">طريقة الصلاة</span>
+    <div class="places postures" id="postureButtons">
+      <button class="place" data-posture="auto" aria-pressed="true">تلقائي</button>
+      <button class="place" data-posture="sit" aria-pressed="false">قاعد</button>
+      <button class="place" data-posture="stand" aria-pressed="false">واقف</button>
+      <button class="place" data-posture="mixed" aria-pressed="false">أول ركعة واقف</button>
+    </div>
+    <p class="hint" id="postureHint"></p>
+  </div>
+
+  <!-- each prayer: its name and rak'ahs, and (v18) today's adhan time and what is left / done -->
+  <div class="prayers" id="prayerButtons">
+    <button class="prayer" data-key="fajr"><span class="pn">الفجر</span><small class="pr">ركعتين</small><span class="pt" hidden><b class="ptime"></b><small class="pleft"></small></span></button>
+    <button class="prayer" data-key="dhuhr"><span class="pn">الظهر</span><small class="pr">٤ ركعات</small><span class="pt" hidden><b class="ptime"></b><small class="pleft"></small></span></button>
+    <button class="prayer" data-key="asr"><span class="pn">العصر</span><small class="pr">٤ ركعات</small><span class="pt" hidden><b class="ptime"></b><small class="pleft"></small></span></button>
+    <button class="prayer" data-key="maghrib"><span class="pn">المغرب</span><small class="pr">٣ ركعات</small><span class="pt" hidden><b class="ptime"></b><small class="pleft"></small></span></button>
+    <button class="prayer" data-key="isha"><span class="pn">العشاء</span><small class="pr">٤ ركعات</small><span class="pt" hidden><b class="ptime"></b><small class="pleft"></small></span></button>
+  </div>
+  <div class="times-row">
+    <p class="hint" id="timesNote"></p>
+    <button class="link-btn" id="whereBtn">حدّد مكاني</button>
+  </div>
+  <!-- v37: yesterday's prayers not saved yet (another earlier day can be picked): start one as makeup, or mark it prayed -->
+  <div class="missed" id="missed" hidden></div>
+  <!-- v27: every record of today in one go (the share menu: Save to Files -> Dropbox) -->
+  <button class="ghost" id="sendToday" hidden>ابعت تسجيلات النهارده</button>
+
+  <div class="settings">
+    <div class="set-group" id="placeRow">
+      <span class="set-label">مكان الموبايل</span>
+      <div class="places" id="placeButtons">
+        <button class="place" data-place="front" aria-pressed="true">قدامي</button>
+        <button class="place" data-place="lap" aria-pressed="false">على رجلي</button>
+      </div>
+    </div>
+    <label for="sens">حساسية القرب من الموبايل <small class="hint">(محفوظة لكل مكان)</small></label>
+    <div class="sens-row">
+      <span class="hint">حساس أكتر</span>
+      <input id="sens" type="range" min="1.15" max="1.8" step="0.05" value="1.35">
+      <span class="hint">أقل</span>
+    </div>
+    <p class="hint" id="sensText"></p>
+    <span class="set-label">التنبيه عند التشهد</span>
+    <div class="places alerts" id="alertButtons">
+      <button class="place alert-opt" data-alert="voice" aria-pressed="true">كلام</button>
+      <button class="place alert-opt" data-alert="tone" aria-pressed="false">نغمة</button>
+      <button class="place alert-opt" data-alert="off" aria-pressed="false">من غير صوت</button>
+    </div>
+    <button class="ghost" id="testSound">جرّب الصوت</button>
+    <p class="hint" id="soundNote" hidden></p>
+    <span class="set-label">مواعيد الأذان</span>
+    <div class="places" id="timesSrcButtons">
+      <button class="place" data-src="app" aria-pressed="true">من البرنامج</button>
+      <button class="place" data-src="web" aria-pressed="false">من الإنترنت</button>
+    </div>
+    <p class="hint" id="timesSrcHint"></p>
+    <!-- v25: the records go to Dropbox by themselves (connected once); hidden since v27, as he asked -->
+    <div class="set-group" id="dbxSection" hidden>
+    <span class="set-label">التسجيلات في الـ Dropbox</span>
+    <p class="hint" id="dbxState"></p>
+    <div class="dbx-connect" id="dbxConnect">
+      <a class="ghost dbx-open" id="dbxOpen" href="#">1) افتح الـ Dropbox ودوس Allow</a>
+      <input id="dbxCode" dir="rtl" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="2) الصق الكود اللي ظهرلك هنا">
+      <button class="ghost" id="dbxDone">3) تمام</button>
+    </div>
+    <button class="link-btn" id="dbxOff" hidden>افصل الـ Dropbox</button>
+    </div>
+  </div>
+
+  <button class="ghost" id="checkPlace">اختبر مكان الموبايل وإيديك</button>
+  <button class="link-btn" id="openHistory">السجل · الصلوات اللي فاتت</button>
+  <p class="privacy" id="privacyNote">الكاميرا بتشتغل على الموبايل بس. مفيش تسجيل ولا حاجة بتتبعت لأي مكان.</p>
+  <p class="privacy" id="appVer"></p>
+</section>
+
+<!-- Calibration: learn the normal face size -->
+<section id="calib" class="screen" hidden>
+  <h2 id="calibTitle">صلاة …</h2>
+  <p class="hint" id="calibHint"></p>
+  <div class="cam-wrap" id="camWrap">
+    <video id="video" playsinline muted></video>
+    <canvas id="overlay"></canvas>
+  </div>
+  <p class="calib-msg" id="calibMsg">بنشغّل الكاميرا…</p>
+  <div class="meter"><div class="meter-fill" id="calibBar"></div></div>
+  <!-- v22: the qibla compass. The ring turns with the phone; the Kaaba sits on it at the qibla; the
+       mark at the top is the way you face. Built by app.js (showQibla). -->
+  <div class="qibla" id="qibla" hidden>
+    <svg class="qdial" viewBox="-110 -118 220 228" aria-hidden="true">
+      <circle class="qface" r="96"></circle>
+      <g id="qRing"></g>
+      <path class="qmark" d="M -9 -116 L 9 -116 L 0 -100 Z"></path>
+    </svg>
+    <p class="qtext" id="qText"></p>
+  </div>
+  <p class="diag"></p>
+  <button class="stop" id="startNow" hidden>ابدأ من غير ما يشوف إيدي</button>
+  <button class="ghost" id="calibCancel">إلغاء</button>
+</section>
+
+<!-- Prayer: live list -->
+<section id="pray" class="screen" hidden>
+  <div class="top">
+    <div class="top-row">
+      <span class="pname" id="pName">الظهر</span>
+      <span class="top-side"><span class="chip" id="chip">شايفك</span><span class="thumb" id="thumb"></span></span>
+    </div>
+    <div class="total num" id="total">0:00</div>
+    <div class="rakah" id="rakahNow">الركعة الأولى من ٤</div>
+    <div class="meter small" title="القرب من الموبايل"><div class="meter-fill" id="nearBar"></div><div class="meter-mark"></div></div>
+  </div>
+  <ol class="log" id="log"></ol>
+  <p class="diag"></p>
+  <nav class="bottom">
+    <button class="ghost" id="btnBack">حسبت زيادة</button>
+    <button class="ghost" id="btnNext">فاتتك حركة</button>
+    <button class="stop" id="btnStop">إنهاء</button>
+  </nav>
+</section>
+
+<!-- Report: the same list, frozen -->
+<section id="report" class="screen" hidden>
+  <div class="top">
+    <div class="top-row">
+      <span class="pname" id="rName">الظهر</span>
+      <span class="when" id="rWhen"></span>
+    </div>
+    <div class="total num" id="rTotal">0:00</div>
+    <div class="rakah" id="rHow"></div>
+  </div>
+  <!-- v37: the day it counts for: a makeup prayer says so; the picker sets it by hand -->
+  <div class="day-row" id="rDay" hidden></div>
+  <ol class="log" id="rLog"></ol>
+  <textarea class="trace" id="rTrace" readonly hidden aria-label="تسجيل الصلاة"></textarea>
+  <p class="hint dbx-sent" id="rDbx" hidden></p>
+  <nav class="bottom">
+    <button class="ghost" id="rCopy" hidden>ابعت التسجيل</button>
+    <button class="ghost" id="rHistory">السجل</button>
+    <button class="stop" id="rHome">الرئيسية</button>
+  </nav>
+</section>
+
+<!-- History -->
+<section id="history" class="screen" hidden>
+  <h2>السجل</h2>
+  <div id="histAvg"></div>
+  <ul class="hist" id="histList"></ul>
+  <p class="hint" id="histEmpty" hidden>لسه مفيش صلوات محفوظة. أول صلاة تخلّصها هتظهر هنا.</p>
+  <nav class="bottom">
+    <button class="stop" id="hHome">الرئيسية</button>
+  </nav>
+</section>
+
+<div class="flash" id="flash" hidden>الله أكبر</div>
+
+<script type="module" src="app.js?v=70"></script>
+</body>
+</html>
