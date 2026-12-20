@@ -1,0 +1,165 @@
+name: release
+
+# Builds release packages and publishes them as a GitHub release.
+#   scripts/release.sh 0.1.0   checks, tests, tags v0.1.0 and pushes the tag (a version with "-" is a prerelease)
+#   scripts/release.sh 0.1.0 --dry-run   runs this workflow without publishing
+#   Or run by hand:  Actions > release > Run workflow, with a version. "publish" off = build only, packages
+#                    are kept as workflow artifacts (a dry run).
+#
+# The packaging commands live in scripts/package.sh, so local builds match.
+# Packages (self-contained: no .NET install needed):
+#   autox-robot-<v>-win-x64.zip            rpa.exe (robot, recorder, Studio, agent), hook DLLs x86/x64, Studio UI, samples
+#   autox-orchestrator-<v>-<platform>      central server + web console: linux-x64/arm64, osx-x64/arm64, win-x64
+#   autox-vbinfo-<v>-<platform>            VB6 program analyser, one file: same platforms
+#   SHA256SUMS.txt
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version without the v, e.g. 0.1.0 or 0.2.0-rc.1'
+        required: true
+      publish:
+        description: 'Create the GitHub release (off: build only)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - id: v
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then v="${GITHUB_REF_NAME#v}"; else v="${INPUT_VERSION#v}"; fi
+          if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Version '$v' is not semantic (expected 1.2.3 or 1.2.3-rc.1)"; exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          [[ "$v" == *-* ]] && echo "prerelease=true" >> "$GITHUB_OUTPUT" || echo "prerelease=false" >> "$GITHUB_OUTPUT"
+
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - run: dotnet build Rpa.slnx -c Release
+      - run: dotnet test --project tests/Rpa.Core.Tests -c Release --no-build
+      - run: dotnet test --project tests/Rpa.Orchestrator.Tests -c Release --no-build
+      - name: Native text-map tests
+        run: |
+          g++ -std=c++20 -Wall -Wextra -O1 -o textmap_test tests/native/textmap_test.cpp
+          ./textmap_test
+
+  robot:
+    # Windows-only robot, cross-built on Linux like the dev machine: .NET for win-x64, hook DLLs with mingw-w64.
+    needs: [version, test]
+    runs-on: ubuntu-24.04
+    env:
+      V: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '24', cache: npm, cache-dependency-path: studio/package-lock.json }
+      - run: sudo apt-get update && sudo apt-get install -y mingw-w64 cmake zip
+      - name: Package
+        run: scripts/package.sh "$V" robot
+      - uses: actions/upload-artifact@v4
+        with: { name: robot, path: 'dist/autox-robot-*.zip', if-no-files-found: error }
+
+  portable:
+    # Platform-neutral tools: one self-contained build per platform. macOS builds run on macOS, where the SDK
+    # signs the executables (Apple Silicon refuses to run unsigned arm64 programs). "smoke" runs the package
+    # on the runner itself, so it is set where the runner's CPU and OS match.
+    needs: [version, test]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { rid: linux-x64,   os: ubuntu-24.04, smoke: true }
+          - { rid: linux-arm64, os: ubuntu-24.04, smoke: false }
+          - { rid: win-x64,     os: ubuntu-24.04, smoke: false }
+          - { rid: osx-arm64,   os: macos-15,     smoke: true }
+          - { rid: osx-x64,     os: macos-15,     smoke: false }
+    env:
+      V: ${{ needs.version.outputs.version }}
+      RID: ${{ matrix.rid }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - name: Package
+        shell: bash
+        run: scripts/package.sh "$V" portable "$RID"
+      - name: Smoke test
+        if: matrix.smoke
+        shell: bash
+        run: |
+          dist/stage/autox-vbinfo-$V-$RID/rpa-vbinfo tests/fixtures/vb6/clix/Clix.exe --summary | grep -q "VB6 project Project1"
+          cd "$RUNNER_TEMP"
+          Orchestrator__AdminToken=ci "$GITHUB_WORKSPACE/dist/stage/autox-orchestrator-$V-$RID/rpa-orchestrator" \
+            --urls http://127.0.0.1:5180 --Orchestrator:DataDir="$RUNNER_TEMP/orch" > orch.log 2>&1 &
+          pid=$!
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://127.0.0.1:5180/ && break; sleep 0.5; done
+          curl -sf http://127.0.0.1:5180/ | grep -qi "orchestrator" || { cat orch.log; exit 1; }
+          curl -sf -H "Authorization: Bearer ci" http://127.0.0.1:5180/api/info
+          kill $pid
+      - uses: actions/upload-artifact@v4
+        with: { name: 'portable-${{ matrix.rid }}', path: 'dist/autox-*-${{ matrix.rid }}.*', if-no-files-found: error }
+
+  release:
+    needs: [version, robot, portable]
+    if: github.event_name == 'push' || inputs.publish
+    runs-on: ubuntu-24.04
+    env:
+      V: ${{ needs.version.outputs.version }}
+      PRERELEASE: ${{ needs.version.outputs.prerelease }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - name: Create the release
+        run: |
+          cd dist
+          sha256sum autox-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          cat > notes.md <<EOF
+          ## Downloads
+
+          | Package | Platform |
+          |---|---|
+          | \`autox-robot-$V-win-x64.zip\` | Windows 10 1809+ / 11, x64: robot, recorder, Studio, debugger, agent |
+          | \`autox-orchestrator-$V-*\` | Linux, macOS, Windows: central server and web console |
+          | \`autox-vbinfo-$V-*\` | Linux, macOS, Windows: VB6 program analyser |
+
+          All packages are self-contained: no .NET install needed. Check downloads against \`SHA256SUMS.txt\`.
+          Binaries are not code-signed yet: Windows SmartScreen and antivirus may warn, and on macOS run
+          \`xattr -d com.apple.quarantine <file>\` after extracting.
+
+          EOF
+          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="v$V" -f target_commitish="$GITHUB_SHA" --jq .body >> notes.md
+          flags=()
+          [ "$PRERELEASE" = "true" ] && flags+=(--prerelease)
+          gh release create "v$V" autox-* SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "autox $V" --notes-file notes.md "${flags[@]}"
