@@ -1,0 +1,1 @@
+-- Get Offset by Class and Method Name.
