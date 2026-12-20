@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Test runner — snapDiff</title>
+<link rel="canonical" href="https://zumerlab.com/snapdiff/in-page.html" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" />
+<link rel="stylesheet" href="./shared.css?v=2" />
+
+<style>
+  /* ── Fixtures grid ── */
+  .grid {
+    display: grid; gap: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+  .fixture {
+    --surface: #FFFCF4;
+    --border: #0F1E4D;
+    --radius: 10px;
+    --font-mono: 'JetBrains Mono', monospace;
+    --text-muted: #5A6478;
+    color: #0F1E4D;
+    font-family: 'DM Sans', sans-serif;
+    line-height: normal;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .fixture > h2 {
+    margin: 0 0 10px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  /* ───────────────────────────────────────────────
+     Below: the *captured* fixtures.
+     Don't touch — these are the visual baselines.
+     ─────────────────────────────────────────────── */
+  .hero {
+    background: linear-gradient(135deg, #6f5cff, #2f6df6);
+    color: white; padding: 28px; border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(47, 109, 246, .35);
+  }
+  .hero .badge {
+    display: inline-block; padding: 3px 10px; background: rgba(255,255,255,.18);
+    border-radius: 999px; font-size: 11px; letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .hero h3 { margin: 10px 0 4px; font-size: 20px; font-family: 'DM Sans', sans-serif; }
+  .hero p { margin: 0; opacity: .85; font-size: 13px; }
+
+  .pricing { display: grid; gap: 8px; }
+  .pricing .row {
+    display: flex; justify-content: space-between; padding: 10px 12px;
+    background: #f9fafb; border-radius: 6px; border: 1px solid #e6e8ee;
+    color: #1a1d24;
+  }
+  .pricing .row strong { font-variant-numeric: tabular-nums; }
+  .pricing .row.highlight { background: #fff8e1; border-color: #f5d877; }
+
+  .avatar-row { display: flex; gap: 12px; align-items: center; }
+  .avatar {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: conic-gradient(from 220deg, #ff8a3d, #d63d4d, #6f5cff, #2f6df6, #ff8a3d);
+    display: grid; place-items: center; color: white; font-weight: 700; font-size: 22px;
+    box-shadow: inset 0 0 0 3px white, 0 4px 12px rgba(0,0,0,.15);
+  }
+  .avatar-meta strong { display: block; color: #1a1d24; }
+  .avatar-meta span { opacity: .7; font-size: 12px; color: #1a1d24; }
+
+  /* Mutation styles, applied via toggle */
+  body.mutated .hero { background: linear-gradient(135deg, #d63d4d, #ff8a3d); }
+  body.mutated .hero h3::after { content: ' (sale!)'; }
+  body.mutated .pricing .row:nth-child(2) strong { color: #d63d4d; }
+  body.mutated .pricing .row.highlight { background: #ffe5d0; border-color: #ff8a3d; }
+  body.mutated .avatar-meta strong::after { content: ' Pro'; color: #6f5cff; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="brand" href="./">snapDiff</a>
+  <nav class="site-links" aria-label="Project">
+    <a href="https://github.com/zumerlab/snapdiff">GitHub</a>
+    <a href="https://www.npmjs.com/package/@zumer/snapdiff">npm</a>
+  </nav>
+</header>
+
+<nav class="page-nav" aria-label="Examples">
+  <a href="./">Overview</a>
+  <a href="./auto.html">Script tag</a>
+  <a href="./in-page.html" class="current" aria-current="page">Test runner</a>
+  <a href="./components-test.html">Components</a>
+</nav>
+
+<section class="hero-block compact">
+  <h1>Test runner</h1>
+  <p class="tagline">Run three <code>runner.test()</code> calls, then save the baselines in the report. Toggle a mutation and run again to compare.</p>
+</section>
+
+<main class="page-main">
+  <div class="toolbar">
+    <button id="run" class="btn btn-primary" disabled>
+      Run tests
+    </button>
+    <button id="mutate" class="btn" aria-pressed="false" disabled>
+      Toggle mutation
+    </button>
+    <button id="reset" class="btn" disabled>
+      Clear baselines
+    </button>
+    <label class="field">
+      <input type="checkbox" id="includeAA" />
+      Count anti-aliasing
+    </label>
+    <label class="field">
+      Threshold
+      <input type="range" id="threshold" min="0" max="0.5" step="0.01" value="0.1" />
+      <span id="thresholdVal">0.10</span>
+    </label>
+  </div>
+  <p id="status" class="demo-status" role="status">Loading capture library…</p>
+
+  <h2 class="section-label">Fixtures</h2>
+
+  <div class="grid">
+    <div class="fixture" data-test="hero">
+      <h2>Hero</h2>
+      <div class="hero">
+        <span class="badge">New</span>
+        <h3>Ship faster</h3>
+        <p>Capture, diff and review — all client-side.</p>
+      </div>
+    </div>
+    <div class="fixture" data-test="pricing">
+      <h2>Pricing rows</h2>
+      <div class="pricing">
+        <div class="row"><span>Hobby</span><strong>$0</strong></div>
+        <div class="row highlight"><span>Pro</span><strong>$19</strong></div>
+        <div class="row"><span>Team</span><strong>$49</strong></div>
+      </div>
+    </div>
+    <div class="fixture" data-test="avatar">
+      <h2>Avatar</h2>
+      <div class="avatar-row">
+        <div class="avatar">JM</div>
+        <div class="avatar-meta">
+          <strong>Juan Martin</strong>
+          <span>zumerlab</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="page-footer"><span>Part of <a href="https://zumerlab.com/">Zumerlab</a>.</span></footer>
+
+<script type="module">
+  const status = document.getElementById('status')
+  const run = document.getElementById('run')
+  const mutate = document.getElementById('mutate')
+  const reset = document.getElementById('reset')
+  const includeAA = document.getElementById('includeAA')
+  const threshold = document.getElementById('threshold')
+  const thresholdVal = document.getElementById('thresholdVal')
+  threshold.oninput = () => thresholdVal.textContent = Number(threshold.value).toFixed(2)
+
+  function setBusy(busy) {
+    for (const control of [run, mutate, reset, includeAA, threshold]) control.disabled = busy
+  }
+
+  try {
+    const [{ snapdom }, { createRunner, Reporter }] = await Promise.all([
+      import('https://esm.sh/@zumer/snapdom@2.9.0'),
+      import('./lib/snapdiff.mjs'),
+    ])
+
+    const runner = createRunner({
+      snapdom,
+      namespace: 'demo',
+      threshold: 0.1,
+      failureRatio: 0,
+      snapdomOptions: { embedFonts: true },
+    })
+
+    const diffOptions = { threshold: 0.1, includeAA: false }
+    runner.test('hero', () => document.querySelector('[data-test="hero"]'), diffOptions)
+    runner.test('pricing', () => document.querySelector('[data-test="pricing"]'), diffOptions)
+    runner.test('avatar', () => document.querySelector('[data-test="avatar"]'), diffOptions)
+
+    const reporter = new Reporter(runner, { onClose: () => {} })
+
+    run.onclick = async () => {
+      setBusy(true)
+      run.textContent = 'Running…'
+      status.textContent = 'Capturing fixtures…'
+      diffOptions.threshold = Number(threshold.value)
+      diffOptions.includeAA = includeAA.checked
+      try {
+        reporter.mount()
+        const results = await reporter.runAndShow()
+        const summary = runner.summary(results)
+        status.textContent = `${summary.pass} passed, ${summary.fail} failed, ${summary.new} new, ${summary.error} errors. Review the results to save or update baselines.`
+      } catch (error) {
+        reporter.unmount()
+        status.textContent = `Could not run tests: ${error.message}`
+      } finally {
+        setBusy(false)
+        run.textContent = 'Run tests'
+      }
+    }
+
+    mutate.onclick = () => {
+      const mutated = document.body.classList.toggle('mutated')
+      mutate.setAttribute('aria-pressed', String(mutated))
+      status.textContent = `Mutation ${mutated ? 'on' : 'off'}. Run tests to compare.`
+    }
+
+    reset.onclick = async () => {
+      if (!confirm('Delete all baselines for namespace "demo"?')) return
+      setBusy(true)
+      try {
+        await runner.store.clear()
+        status.textContent = 'Baselines cleared. Run tests, then save the new baselines in the report.'
+      } catch (error) {
+        status.textContent = `Could not clear baselines: ${error.message}`
+      } finally {
+        setBusy(false)
+      }
+    }
+    setBusy(false)
+    status.textContent = 'Ready. Run tests to capture the three fixtures.'
+  } catch (error) {
+    status.textContent = `Could not load the demo: ${error.message}. Reload to try again.`
+  }
+</script>
+</body>
+</html>

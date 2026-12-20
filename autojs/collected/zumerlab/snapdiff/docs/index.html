@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>snapDiff — Visual regression testing in the browser</title>
+  <link rel="canonical" href="https://zumerlab.com/snapdiff/" />
+  <meta name="description" content="Capture DOM elements, compare them with saved baselines, and review visual changes. Three working snapDiff examples: script tag, test runner, and component folder." />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="stylesheet" href="./shared.css?v=2" />
+  <style>
+    .install { margin-top: 24px; max-width: 700px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-elev); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .home-section { margin-top: 30px; }
+    .home-section h2 { margin: 0 0 18px; font-size: 22px; line-height: 1.4; letter-spacing: -.025em; font-weight: 600; }
+    .examples { padding: 0; margin: 0; list-style: none; border-top: 1px solid var(--border); }
+    .example { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 24px; padding: 22px 0; border-bottom: 1px solid var(--border); }
+    .example h3 { font-size: 17px; font-weight: 550; margin: 0; }
+    .example h3 a { display: inline-block; padding: 4px 0; }
+    .example p { margin: 4px 0 0; max-width: 64ch; color: var(--text-muted); font-size: 15px; }
+    .usage { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 32px; margin-top: 40px; }
+    .usage pre { padding: 18px; background: var(--surface-elev); border: 1px solid var(--border-soft); border-radius: var(--radius); }
+    .usage-note { color: var(--text-muted); font-size: 14px; }
+    .usage-note p { margin: 0 0 16px; }
+    .usage-note strong { color: var(--text); font-weight: 600; }
+    .reference { margin-top: 36px; max-width: 720px; font-size: 15px; color: var(--text-muted); }
+    .reference p { margin: 0; }
+    @media (max-width: 700px) {
+      .example { grid-template-columns: 1fr; gap: 4px; padding: 18px 0; }
+      .usage { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 32px; }
+      .install { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#examples">Skip to examples</a>
+  <header class="site-header">
+    <a class="brand" href="./">snapDiff</a>
+    <nav class="site-links" aria-label="Project">
+      <a href="https://github.com/zumerlab/snapdiff">GitHub</a>
+      <a href="https://www.npmjs.com/package/@zumer/snapdiff">npm</a>
+    </nav>
+  </header>
+  <nav class="page-nav" aria-label="Examples">
+    <a href="./" class="current" aria-current="page">Overview</a>
+    <a href="./auto.html">Script tag</a>
+    <a href="./in-page.html">Test runner</a>
+    <a href="./components-test.html">Components</a>
+  </nav>
+
+  <main>
+    <div class="hero-block">
+      <h1>Visual regression testing<br />in the browser.</h1>
+      <p class="tagline">Capture DOM elements with <a href="https://snapdom.dev/">snapDOM</a>, compare them with saved baselines, and review what changed.</p>
+      <pre class="install"><code>npm install --save-dev @zumer/snapdiff @zumer/snapdom</code></pre>
+    </div>
+
+    <div class="page-main">
+      <section class="home-section" id="examples" aria-labelledby="examples-title" tabindex="-1">
+        <h2 id="examples-title">Try an example</h2>
+        <ul class="examples" role="list">
+          <li class="example">
+            <h3><a href="./auto.html">Script tag</a></h3>
+            <p>Mark elements with <code>data-snap</code> and run checks when the page loads. Missing baselines are saved automatically.</p>
+          </li>
+          <li class="example">
+            <h3><a href="./in-page.html">Test runner</a></h3>
+            <p>Register elements with <code>runner.test()</code>. Run a check, change the example, and compare the result.</p>
+          </li>
+          <li class="example">
+            <h3><a href="./components-test.html">Component folder</a></h3>
+            <p>Load HTML examples from a directory listing or manifest and test each one in an iframe.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="home-section usage" aria-labelledby="usage-title">
+        <div>
+          <h2 id="usage-title">From your code</h2>
+          <pre tabindex="0" aria-label="JavaScript test runner example"><code>import { snapdom } from '@zumer/snapdom'
+import { createRunner, Reporter } from '@zumer/snapdiff'
+
+const runner = createRunner({ snapdom })
+runner.test('profile', () =&gt;
+  document.querySelector('#profile'))
+
+const report = new Reporter(runner)
+report.mount()
+await report.runAndShow()</code></pre>
+        </div>
+        <div class="usage-note">
+          <h2>Saving a baseline</h2>
+          <p>The runner marks a first capture as <strong>new</strong>. Review it in the report and save it as a baseline. Later runs compare against that image.</p>
+          <p>These examples keep baselines in your browser. Use the report’s export and import controls to move them between browsers.</p>
+        </div>
+      </section>
+
+      <section class="home-section reference" aria-labelledby="ci-title">
+        <h2 id="ci-title">Running in CI</h2>
+        <p>The package also includes a <a href="https://github.com/zumerlab/snapdiff#vitest-browser-suite">Vitest browser suite</a> with baselines on disk, and <code>snapdiff-stale</code> to check for outdated baselines. See the <a href="https://github.com/zumerlab/snapdiff#readme">README</a> for setup and API details.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="page-footer">
+    <span>snapDiff · MIT license</span>
+    <a href="https://zumerlab.com/">Zumerlab</a>
+    <a href="https://snapdom.dev/">Built on snapDOM</a>
+  </footer>
+</body>
+</html>

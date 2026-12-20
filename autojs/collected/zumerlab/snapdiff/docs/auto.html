@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Script tag — snapDiff</title>
+<link rel="canonical" href="https://zumerlab.com/snapdiff/auto.html" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" />
+<link rel="stylesheet" href="./shared.css?v=2" />
+
+<style>
+  /* ── Fixtures grid ── */
+  .grid {
+    display: grid; gap: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+  .fixture {
+    --surface: #FFFCF4;
+    --border: #0F1E4D;
+    --radius: 10px;
+    --font-mono: 'JetBrains Mono', monospace;
+    --text-muted: #5A6478;
+    color: #0F1E4D;
+    font-family: 'DM Sans', sans-serif;
+    line-height: normal;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .fixture > h2 {
+    margin: 0 0 10px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  /* ─── Captured fixtures (don't restyle) ─── */
+  .hero {
+    background: linear-gradient(135deg, #6f5cff, #2f6df6);
+    color: white; padding: 24px; border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(47,109,246,.35);
+  }
+  .hero h3 { margin: 0 0 4px; font-size: 18px; font-family: 'DM Sans', sans-serif; }
+  .hero p { margin: 0; opacity: .85; font-size: 13px; }
+
+  .pricing { display: grid; gap: 6px; }
+  .pricing .row {
+    display: flex; justify-content: space-between;
+    padding: 10px 12px; background: #f9fafb;
+    border: 1px solid #e6e8ee; border-radius: 6px;
+    color: #1a1d24;
+  }
+  .pricing .row strong { font-variant-numeric: tabular-nums; }
+  .pricing .row.highlight { background: #fff8e1; border-color: #f5d877; }
+
+  .avatar-row { display: flex; gap: 12px; align-items: center; color: #1a1d24; }
+  .avatar {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: conic-gradient(from 220deg, #ff8a3d, #d63d4d, #6f5cff, #2f6df6, #ff8a3d);
+    display: grid; place-items: center; color: white; font-weight: 700; font-size: 22px;
+  }
+
+  body.mutated .hero { background: linear-gradient(135deg, #d63d4d, #ff8a3d); }
+  body.mutated .pricing .row.highlight { background: #ffe5d0; border-color: #ff8a3d; }
+  body.mutated .avatar { filter: hue-rotate(120deg); }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="brand" href="./">snapDiff</a>
+  <nav class="site-links" aria-label="Project">
+    <a href="https://github.com/zumerlab/snapdiff">GitHub</a>
+    <a href="https://www.npmjs.com/package/@zumer/snapdiff">npm</a>
+  </nav>
+</header>
+
+<nav class="page-nav" aria-label="Examples">
+  <a href="./">Overview</a>
+  <a href="./auto.html" class="current" aria-current="page">Script tag</a>
+  <a href="./in-page.html">Test runner</a>
+  <a href="./components-test.html">Components</a>
+</nav>
+
+<section class="hero-block compact">
+  <h1>Script tag</h1>
+  <p class="tagline">A <code>&lt;script data-auto&gt;</code> tag captures each <code>data-snap</code> element. The first run saves a baseline; later runs compare against it.</p>
+</section>
+
+<main class="page-main">
+  <div class="toolbar">
+    <button id="mutate" class="btn" aria-pressed="false" disabled>
+      Toggle mutation + reload
+    </button>
+    <button id="reset" class="btn" disabled>
+      Clear baselines + reload
+    </button>
+  </div>
+  <p id="status" class="demo-status" role="status">Loading capture library…</p>
+
+  <h2 class="section-label">Fixtures</h2>
+
+  <div class="grid">
+    <div class="fixture" data-snap="hero">
+      <h2>Hero</h2>
+      <div class="hero">
+        <h3>Ship faster</h3>
+        <p>Capture, diff and review — all client-side.</p>
+      </div>
+    </div>
+    <div class="fixture" data-snap="pricing">
+      <h2>Pricing rows</h2>
+      <div class="pricing">
+        <div class="row"><span>Hobby</span><strong>$0</strong></div>
+        <div class="row highlight"><span>Pro</span><strong>$19</strong></div>
+        <div class="row"><span>Team</span><strong>$49</strong></div>
+      </div>
+    </div>
+    <div class="fixture" data-snap="avatar">
+      <h2>Avatar</h2>
+      <div class="avatar-row">
+        <div class="avatar">JM</div>
+        <div>
+          <strong>Juan Martin</strong>
+          <div style="opacity:.7;font-size:12px">zumerlab</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="page-footer"><span>Part of <a href="https://zumerlab.com/">Zumerlab</a>.</span></footer>
+
+<script>
+  // Demo controls only. The data-auto script below handles capture and comparison.
+  const mutationURL = new URL(location.href)
+  const mutated = mutationURL.searchParams.has('mutated')
+  document.body.classList.toggle('mutated', mutated)
+  const mutate = document.getElementById('mutate')
+  const reset = document.getElementById('reset')
+  const status = document.getElementById('status')
+  mutate.setAttribute('aria-pressed', String(mutated))
+
+  mutate.onclick = () => {
+    if (mutated) mutationURL.searchParams.delete('mutated')
+    else mutationURL.searchParams.set('mutated', '1')
+    location.assign(mutationURL)
+  }
+
+  reset.onclick = async () => {
+    if (!confirm('Delete all baselines for namespace "auto-demo"?')) return
+    mutate.disabled = reset.disabled = true
+    status.textContent = 'Clearing baselines…'
+    try {
+      const { BaselineStore } = await import('./lib/snapdiff.mjs')
+      await new BaselineStore('auto-demo').clear()
+      location.reload()
+    } catch (error) {
+      status.textContent = `Could not clear baselines: ${error.message}`
+      mutate.disabled = reset.disabled = false
+    }
+  }
+
+  const loadingTimeout = setTimeout(() => {
+    if (!document.querySelector('.sd-fab')) {
+      status.textContent = 'Capture has not started. Check your connection and reload to try again.'
+      mutate.disabled = reset.disabled = false
+    }
+  }, 15000)
+  const captureStatus = new MutationObserver(() => {
+    const result = document.querySelector('.sd-fab')
+    if (!result) return
+    const running = result.classList.contains('sd-running')
+    mutate.disabled = reset.disabled = running
+    const message = running
+      ? 'Capturing fixtures…'
+      : result.textContent.includes('error')
+        ? 'Capture failed. Reload to try again.'
+        : `${mutated ? 'Mutation on. ' : ''}Open the snapDiff result in the corner to review.`
+    if (status.textContent !== message) status.textContent = message
+    if (!running) {
+      clearTimeout(loadingTimeout)
+      captureStatus.disconnect()
+    }
+  })
+  captureStatus.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] })
+</script>
+<script type="module">
+  // The fixtures use webfonts. Load them before the automatic first capture.
+  await document.fonts.ready
+  const script = document.createElement('script')
+  script.src = './lib/snapdiff-auto.js'
+  script.dataset.auto = ''
+  script.dataset.namespace = 'auto-demo'
+  script.onerror = () => {
+    document.getElementById('status').textContent = 'The capture library could not load. Reload to try again.'
+  }
+  document.body.appendChild(script)
+</script>
+
+</body>
+</html>
