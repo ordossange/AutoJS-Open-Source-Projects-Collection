@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stretch Zone Austin Team Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@e965/xlsx@0.20.3/dist/xlsx.full.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="stylesheet" href="css/base.css?v=20261116a">
+<link rel="stylesheet" href="css/glass.css?v=20261201w">
+<link rel="stylesheet" href="css/polish.css?v=20261201u">
+<link rel="stylesheet" href="css/clean.css?v=20261202j">
+<link rel="stylesheet" href="css/login.css?v=20261202d">
+<script>try { if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark'); localStorage.removeItem('look'); } catch (e) {} document.documentElement.classList.add('clean');   // the Clean look is everyone's look</script>
+</head>
+<body>
+
+<section id="login" hidden>
+  <div class="lg-bg" aria-hidden="true"></div>
+  <div class="lg-gloss" aria-hidden="true"></div>
+  <div class="lg-shade" aria-hidden="true"></div>
+  <div class="lg-brand">
+    <img class="lg-logo" src="img/sz-logo-dark.png" alt="Stretch Zone. Stretch. Work. Play. Repeat." width="900" height="400">
+    <p class="lg-eyebrow">Austin team portal</p>
+    <p class="lg-tag" id="lgTag">Six studios. One team. Zero stiff necks.</p>
+  </div>
+  <div class="lg-side">
+    <div class="lg-rings" aria-hidden="true"><i class="lg-ring r1"></i><i class="lg-ring r2"></i><i class="lg-ring r3"></i></div>
+    <form class="card lg-card" id="loginForm">
+      <h1>Sign in</h1>
+      <p>Use your Stretch Zone work email.</p>
+      <label>Email <input id="email" type="email" autocomplete="username" required></label>
+      <label>Password <input id="pw" type="password" autocomplete="current-password" required></label>
+      <div id="err" role="alert"></div>
+      <div id="okmsg" role="status" style="color:#1d7a52;min-height:1.3em;margin:0 0 .75rem;font-size:.9rem"></div>
+      <button type="submit"><span>Sign in</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg></button>
+      <p style="margin:1rem 0 0"><a href="#" id="forgot">Forgot your password?</a></p>
+    </form>
+  </div>
+</section>
+
+<section id="reset" hidden>
+  <form class="card" id="resetForm">
+    <h1>New password</h1>
+    <p>Choose a new password for your account.</p>
+    <label>New password <input id="rp1" type="password" autocomplete="new-password" required></label>
+    <label>Confirm password <input id="rp2" type="password" autocomplete="new-password" required></label>
+    <div id="rerr" role="alert" style="color:var(--danger);min-height:1.3em;margin:0 0 .75rem;font-size:.9rem"></div>
+    <button type="submit">Save password</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header>
+    <div class="hrow">
+      <h1>Stretch Zone Austin</h1>
+      <div class="who">
+        <a class="hicon" id="slackBtn" href="https://app.slack.com/client" target="_blank" rel="noopener" title="Slack" aria-label="Open Slack"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="#E01E5A" d="M5.04 15.17a2.53 2.53 0 1 1-2.52-2.53h2.52v2.53zm1.27 0a2.53 2.53 0 0 1 5.05 0v6.31a2.53 2.53 0 1 1-5.05 0v-6.31z"/><path fill="#36C5F0" d="M8.83 5.04a2.53 2.53 0 1 1 2.53-2.52v2.52H8.83zm0 1.27a2.53 2.53 0 0 1 0 5.05H2.52a2.53 2.53 0 1 1 0-5.05h6.31z"/><path fill="#2EB67D" d="M18.96 8.83a2.53 2.53 0 1 1 2.52 2.53h-2.52V8.83zm-1.27 0a2.53 2.53 0 0 1-5.05 0V2.52a2.53 2.53 0 1 1 5.05 0v6.31z"/><path fill="#ECB22E" d="M15.17 18.96a2.53 2.53 0 1 1-2.53 2.52v-2.52h2.53zm0-1.27a2.53 2.53 0 0 1 0-5.05h6.31a2.53 2.53 0 1 1 0 5.05h-6.31z"/></svg></a>
+        <a class="hicon" id="crBtn" href="https://stretchzone.clubready.com/" target="_blank" rel="noopener" title="ClubReady" aria-label="Open ClubReady"><img src="img/clubready.png" width="17" height="17" alt=""></a>
+        <a class="hicon" id="olBtn" href="https://outlook.office.com/mail/" target="_blank" rel="noopener" title="Outlook email" aria-label="Open Outlook email"><img src="img/outlook.png" width="19" height="19" alt=""></a>
+        <div class="acct"><button type="button" class="acctbtn" id="acctBtn" aria-haspopup="true" aria-expanded="false"><span class="avatar" id="acctAv" aria-hidden="true"></span><span class="wtxt"><span id="who"></span><small id="meta"></small></span><svg class="navcaret" viewBox="0 0 20 20" aria-hidden="true"><polyline points="5.5 8 10 12.5 14.5 8"/></svg></button>
+          <div class="navmenu acctmenu" id="acctMenu" role="menu" hidden>
+            <button type="button" role="menuitem" id="myProfileBtn"><span aria-hidden="true">👤</span> My profile</button>
+            <button type="button" role="menuitem" id="themeBtn"><span aria-hidden="true">🌙</span> <span id="themeTxt">Dark mode</span></button>
+            <button type="button" role="menuitem" id="pwBtn"><span aria-hidden="true">🔑</span> Change password</button>
+            <button type="button" role="menuitem" id="signout"><span aria-hidden="true">↪</span> Sign out</button>
+          </div></div>
+      </div>
+    </div>
+    <nav id="topnav">
+      <a href="#home" id="navHome"><svg class="navic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.5 10 3.5l7 6"/><path d="M5 8.5V16h4v-4h2v4h4V8.5"/></svg>My page</a>
+      <a href="#tasks" id="navTasks"><svg class="navic" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="2.2"/><polyline points="6.5 10.3 9 12.8 14 7.3"/></svg>Tasks</a>
+      <a href="#members" id="navMem"><svg class="navic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="7.3" cy="6.6" r="2.9"/><path d="M2.2 16.8c0-3.2 2.4-5.7 5.1-5.7s5.1 2.5 5.1 5.7"/><circle cx="15" cy="7.6" r="2.2"/><path d="M13.3 16.8c.2-2.5 1.7-4.4 3.6-4.9"/></svg>Members &amp; prospects</a>
+      <a href="#dpr" id="navRep"><svg class="navic" viewBox="0 0 20 20" aria-hidden="true"><polyline points="3 14.2 8 9 11 12 17.2 4.8"/><polyline points="12.7 4.8 17.2 4.8 17.2 9.3"/></svg>Performance</a>
+      <a href="#calendar" id="navCal"><svg class="navic" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="1.6"/><line x1="3" y1="8" x2="17" y2="8"/><line x1="6.6" y1="2.6" x2="6.6" y2="5.6"/><line x1="13.4" y1="2.6" x2="13.4" y2="5.6"/></svg>Calendar</a>
+      <a href="#library" id="navLib"><svg class="navic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 4.5c2-1 4.5-1 6.5.5v11c-2-1.5-4.5-1.5-6.5-.5v-11Z"/><path d="M16.5 4.5c-2-1-4.5-1-6.5.5v11c2-1.5 4.5-1.5 6.5-.5v-11Z"/></svg>Library</a>
+      <div class="navdrop" id="navAdminWrap" hidden>
+        <button type="button" id="navAdminBtn" aria-haspopup="true" aria-expanded="false"><svg class="navic" viewBox="0 0 20 20" aria-hidden="true"><line x1="3" y1="6" x2="17" y2="6"/><circle cx="8" cy="6" r="1.7"/><line x1="3" y1="10" x2="17" y2="10"/><circle cx="13" cy="10" r="1.7"/><line x1="3" y1="14" x2="17" y2="14"/><circle cx="9.5" cy="14" r="1.7"/></svg>More <span class="navdot" id="navMoreDot" hidden></span><svg class="navcaret" viewBox="0 0 20 20" aria-hidden="true"><polyline points="5.5 8 10 12.5 14.5 8"/></svg></button>
+        <div class="navmenu" id="navAdminMenu" role="menu" hidden>
+          <a role="menuitem" href="#supplies" id="navSup"><svg class="navic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5 10 3l7 3.5-7 3.5-7-3.5Z"/><path d="M3 6.5V14l7 3.5 7-3.5V6.5"/><line x1="10" y1="10" x2="10" y2="17.4"/></svg>Supplies</a>
+          <a role="menuitem" href="#team" id="navTeam"><svg class="navic" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="3" width="12" height="14" rx="2"/><circle cx="10" cy="8" r="2.1"/><line x1="6.6" y1="13.4" x2="13.4" y2="13.4"/><line x1="7.4" y1="15.2" x2="12.6" y2="15.2"/></svg>Team</a>
+          <a role="menuitem" href="#studio" id="navStudio"><svg class="navic" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="3" width="12" height="14" rx="1"/><rect x="6.2" y="5.5" width="2" height="2"/><rect x="11.8" y="5.5" width="2" height="2"/><rect x="6.2" y="9.4" width="2" height="2"/><rect x="11.8" y="9.4" width="2" height="2"/><rect x="8" y="13.4" width="4" height="3.6"/></svg>Studio</a>
+          <a role="menuitem" href="#timeoff" id="navOff"><svg class="navic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><polyline points="10 6.2 10 10 12.8 11.8"/></svg>Time off</a>
+          <div class="navsep" id="navAdminSep" role="separator" hidden>Admin</div>
+          <a href="#leadership" id="navHr" role="menuitem" hidden><svg class="navic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8 16.3 5.3V9.8c0 4-2.7 6.3-6.3 7.5-3.6-1.2-6.3-3.5-6.3-7.5V5.3Z"/><polyline points="7.2 9.8 9.2 11.8 13.1 7.3"/></svg>Directory</a>
+          <a href="#payroll" id="navPay" role="menuitem" hidden><svg class="navic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="M12.4 7.5c-.4-.7-1.3-1.1-2.4-1.1-1.5 0-2.6.8-2.6 1.9 0 2.7 5 1.2 5 3.9 0 1.1-1.1 1.9-2.6 1.9-1.1 0-2-.4-2.4-1.1"/><line x1="10" y1="5.1" x2="10" y2="14.9"/></svg>Payroll</a>
+          <a href="#financials" id="navFin" role="menuitem" hidden><svg class="navic" viewBox="0 0 20 20" aria-hidden="true"><line x1="3" y1="16.5" x2="17" y2="16.5"/><rect x="4.5" y="10" width="2.6" height="5"/><rect x="8.7" y="6.5" width="2.6" height="8.5"/><rect x="12.9" y="3.5" width="2.6" height="11.5"/></svg>Financials</a>
+          <a href="#socials" id="navSoc" role="menuitem" hidden><svg class="navic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 13.5l4-4 3 3 6-6"/><path d="M12.5 6.5h4v4"/></svg>Socials</a>
+          <a href="#people" id="navPeople" role="menuitem" hidden><svg class="navic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.3" cy="6.8" r="2.9"/><path d="M3.4 16.8c0-3.1 2.2-5.5 4.9-5.5s4.9 2.4 4.9 5.5"/><circle cx="15.3" cy="14" r="2.3"/><line x1="15.3" y1="11.6" x2="15.3" y2="12.3"/><line x1="15.3" y1="15.7" x2="15.3" y2="16.4"/><line x1="12.9" y1="14" x2="13.6" y2="14"/><line x1="17" y1="14" x2="17.7" y2="14"/><line x1="13.7" y1="12.4" x2="14.2" y2="12.9"/><line x1="16.4" y1="15.1" x2="16.9" y2="15.6"/><line x1="16.9" y1="12.4" x2="16.4" y2="12.9"/><line x1="14.2" y1="15.1" x2="13.7" y2="15.6"/></svg>People</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+  <div id="homeView">
+  <section class="hero">
+    <svg class="peaks" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 200V120L140 60l90 50 130-80 150 110 120-50 170 90 130-70 140 60 130-40 140 70V200z"/></svg>
+    <div class="hero-in">
+      <h1 id="hello"></h1>
+      <p class="hmission" title="Our mission is to deliver world class member experiences, change lives through practitioner assisted stretching, and build the strongest Stretch Zone market in the country!"><span aria-hidden="true">👋</span> <span class="hmshort">World-class member experiences that change lives, and the strongest Stretch Zone market in the country.</span><span class="hmfull">Our mission is to deliver world class member experiences, change lives through practitioner assisted stretching, and build the strongest Stretch Zone market in the country!</span></p>
+    </div>
+  </section>
+  <main>
+    <p class="lead" id="note" hidden></p>
+    <div class="hattnrow"><div id="ytTasks"></div><div id="nlTile"></div><div id="alertCards"></div></div>
+    <div class="ytpanel" id="ytPanel" hidden></div>
+    <div class="skel hgrid status" id="myCards"></div>
+    <section id="annCards" aria-label="Announcements"></section>
+
+  </main>
+  </div>
+  <main id="teamView" hidden>
+    <h2>Meet the team</h2>
+    <p class="lead">Faces, roles, and a little about each of us. Tap someone to read more.</p>
+    <div class="bar">
+      <select id="studioFilter" aria-label="Filter by studio"><option value="">All studios</option></select>
+      <input id="teamFind" type="search" placeholder="Search the team" aria-label="Search the team">
+      <button class="quiet" id="editMine">Edit my card</button>
+    </div>
+    <div id="teamNudge"></div>
+    <div class="people" id="people"></div>
+  </main>
+  <main id="calView" hidden>
+    <h2>Calendar</h2>
+    <div class="tabs" id="calTabs"><button data-t="all">All Austin</button><button data-t="events">Events</button><button data-t="meet">Meetings</button><button data-t="off">Time off</button><button data-t="cel">Celebrations</button></div>
+    <div class="bar">
+      <button class="quiet" id="calToday">Today</button><button class="quiet" id="prevM" aria-label="Previous month">&lsaquo;</button>
+      <b id="monthLbl"></b>
+      <button class="quiet" id="nextM" aria-label="Next month">&rsaquo;</button>
+      <select id="calStudio" aria-label="Studio" hidden></select>
+      <button id="calAdd"></button>
+      <span class="tabs" id="calViewTabs"><button data-v="month">Month</button><button data-v="list">List</button></span>
+    </div>
+    <p class="lead" id="calNote" style="margin:0 0 .5rem"></p>
+    <div class="cal-layout" id="calLayout"><div class="skel cal-wrap" id="calGridWrap"><div class="cal" id="cal"></div></div><aside class="cal-up" id="calUp"></aside></div>
+    <p class="legend" id="calLegend"><span><i class="sw ea"></i>Austin event</span><span><i class="sw es"></i>Studio event</span><span><i class="sw mt"></i>Meeting</span><span><i class="sw off"></i>Time off</span><span><i class="sw pend"></i>Time off, pending</span><span><i class="sw cel"></i>Birthday / anniversary</span><span><i class="sw hol"></i>Holiday</span><span><i class="sw closed"></i>Studio closed</span><span><i class="sw half"></i>Half day</span><span><span class="cov">2 out</span> two or more out at one studio</span></p>
+    <div id="offPanel" hidden></div>
+  </main>
+  <main id="taskView" hidden>
+    <h2>Tasks</h2>
+    <div class="tabs" id="taskTabs"></div>
+    <div class="bar" id="taskBar"></div>
+    <div id="taskBody" class="skel"></div>
+  </main>
+  <main id="memView" hidden>
+    <div class="mem-head">
+      <div><h2>Members</h2><span id="memAsOf" class="mem-asof"></span><span id="memBotStat" class="mem-botstat" role="status"></span></div>
+      <div class="mem-headacts"><select id="memStudio" aria-label="Studio" hidden></select><button class="quiet" id="memBot" hidden>Update from ClubReady</button><button class="quiet" id="memUp" hidden>Upload reports</button></div>
+    </div>
+    <div class="tabs" id="memTabs"><button data-sec="risk">At-risk members</button><button data-sec="renew">Renewals</button><button data-sec="new">New members</button><button data-sec="lead">Leads</button><button data-sec="fz">Freezes</button><button data-sec="cx">Cancellations</button></div>
+    <div class="sum mem-tiles" id="memSum"></div>
+    <div class="mem-tools">
+      <div class="tabs" id="memSubs"></div>
+      <div class="mem-filters">
+        <input id="memFind" type="search" placeholder="Find a member" aria-label="Find a member">
+        <select id="memSort" aria-label="Sort" hidden><option value="credits">Most unused credits</option><option value="due">Invoice date (soonest first)</option><option value="last">Last session (oldest first)</option><option value="contact">Last contact (oldest first)</option></select>
+        <select id="memBill" aria-label="Billing window" hidden><option value="30">Billing in next 30 days</option><option value="60">Billing in next 60 days</option><option value="9999">All upcoming invoices</option></select>
+        <select id="memWin" aria-label="Signed up" hidden><option value="30">Signed up: last 30 days</option><option value="60" selected>Signed up: last 60 days</option><option value="90">Signed up: last 90 days</option><option value="9999">Signed up: all</option></select>
+        <label class="mem-mine"><input type="checkbox" id="memMine"> Mine only</label>
+        <span id="memExtra" class="mem-extra"></span>
+      </div>
+    </div>
+    <div id="memBody" class="skel"></div>
+  </main>
+  <main id="toView" hidden>
+    <h2>Time off</h2>
+    <p class="lead" style="margin:0 0 1.2rem">The official way to ask for time off. It isn’t approved until your GM or Lead confirms it. <details class="mem-why"><summary>How requests work</summary>Texts and Slack messages are great for quick heads-ups, but this is the official request. Everyone can see approved and pending time off on the Calendar, but only you and your managers see your reason. Requests made less than 2 weeks ahead are marked as short notice.</details></p>
+    <div id="toBody" class="skel"></div>
+  </main>
+  <main id="studioView" hidden><div id="studioBody" class="skel"></div></main>
+  <main id="peopleView" hidden>
+    <section id="team" hidden>
+      <div class="thead"><div><h2 id="teamTitle">Team</h2><p class="lead" id="teamNote"></p></div><button class="quiet" id="addPerson" hidden>Add & invite</button></div>
+      <div class="table-wrap">
+        <table class="ppl">
+          <thead><tr id="teamHead"><th>Name</th><th>Email</th><th>Role</th><th>Studio</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <section id="accessSec" hidden style="margin-top:2.5rem">
+      <h2>Page access</h2>
+      <p class="lead" id="accessNote"></p>
+      <div id="accessBody"></div>
+    </section>
+  </main>
+  <main id="repView" hidden>
+    <h2>Performance</h2>
+    <div class="tabs" id="repTabs">
+      <button data-t="dpr">Daily</button>
+      <button data-t="weekly">Weekly</button>
+      <button data-t="monthly">Monthly</button>
+      <button data-t="master">All Stretch Zone</button>
+      <button data-t="compare">Compare</button>
+      <button data-t="projection">Projection</button>
+      <button data-t="flow">Lead flow</button>
+      <button data-t="mine">My performance</button>
+      <button data-t="enter">Enter numbers</button>
+    </div>
+  <div id="repDpr"><div id="dlBody"></div></div>
+  <div id="repMine" hidden><p class="lead mplead">Your time clocked in, how much of it was stretching, contacts in your open time, and your daily tasks. Only you and your managers can see this.</p><div class="bar" id="mpBar"></div><div id="mpBody"></div></div>
+  <div id="repFlow" hidden><div class="bar lfbar" id="lfBar"></div><div id="lfBody" class="skel"></div></div>
+  <div id="repPerf">
+    <div class="tabs toseg pfnetseg" id="pfNetSeg" hidden role="group" aria-label="All Stretch Zone view"><button type="button" data-net="master">Network scorecard</button><button type="button" data-net="compare">Compare</button></div>
+    <div class="bar">
+      <select id="pfStudio" aria-label="Studio"></select>
+      <select id="pfMonth" aria-label="Month"></select>
+      <select id="pfRange" aria-label="History shown"><option value="3">Last 3 months</option><option value="6">Last 6 months</option><option value="12" selected>Last 12 months</option><option value="99">All history</option></select>
+      <button class="quiet" id="pfData" hidden style="margin-left:auto">Update data</button>
+    </div>
+    <div id="pfBody" class="skel"></div>
+  </div>
+  </main>
+  <main id="libView" hidden>
+    <div class="mem-head lbhead"><div class="lbhl"><h2 title="Trainings, scripts, SOPs and resources in one place">Library</h2><div class="tabs" id="lbTabs"></div></div><div class="mem-headacts"><button class="quiet" id="lbNewPath" hidden>New path</button><button id="lbAdd" hidden>Add resource</button><button id="lbAssignNew" hidden>Assign training</button></div></div>
+    <div id="lbBody" class="skel"></div>
+  </main>
+  <main id="supView" hidden>
+    <div class="mem-head"><div><h2>Supplies</h2><p class="lead" id="spLead" style="margin:.2rem 0 0"></p></div><div class="mem-headacts"><button class="quiet" id="spManage" hidden>Manage supply list</button></div></div>
+    <div class="tabs" id="spTabs" hidden><button data-t="order">Order list</button><button data-t="grid">All studios</button><button data-t="mins">Minimums</button></div>
+    <div class="bar"><select id="spStudio" aria-label="Studio" hidden></select></div>
+    <div id="spBody" class="skel"></div>
+  </main>
+
+  <main id="hrView" hidden>
+    <div class="thead"><div><h2>Directory</h2><p class="lead">Confidential. Everyone’s current pay, raise history, reviews and discipline. Staff don’t need a portal login to be on here. Only the owner and people given Directory access can see this page.</p></div></div>
+    <div class="sum" id="hrSum"></div>
+    <div class="bar" id="hrTools">
+      <select id="hrStudio" aria-label="Studio"></select>
+      <input id="hrFind" type="search" placeholder="Find someone" aria-label="Find someone" style="width:auto;min-width:200px">
+      <select id="hrFilter" aria-label="Show"></select>
+      <span style="margin-left:auto;display:flex;gap:.5rem;flex-wrap:wrap"><button class="quiet" id="hrCsv">Download</button><button class="quiet" id="hrUp">Import pay sheet</button><button id="hrAddBtn">+ Add employee</button></span>
+    </div>
+    <div class="tabs" id="hrTabs" style="margin:0 0 1rem"><button data-v="pay" class="on">Current pay</button><button data-v="history">Raise history</button></div>
+    <div id="hrBody" class="skel"></div>
+  </main>
+  <main id="soView" hidden>
+    <div class="thead"><div><h2>Socials</h2><p class="lead">Stretch Zone Austin on Instagram and Facebook: followers, reach, how posts do, and unread DMs. Studio accounts and TikTok come next.</p></div><button id="soSync" class="quiet">Refresh</button></div>
+    <div class="bar so-bar" id="soBar"></div>
+    <div id="soBody"></div>
+  </main>
+  <main id="finView" hidden>
+    <div class="thead"><div><h2>Financials</h2><p class="lead">Profit &amp; loss from QuickBooks for every account. Only Lennon and Kevin can see this page.</p></div><button id="finUp">Upload P&amp;L</button></div>
+    <div class="bar fin-topbar" id="finBar"></div>
+    <div id="finBody"></div>
+  </main>
+  <main id="payView" hidden>
+    <div class="thead"><div><h2>Payroll</h2><p class="lead">Hours, stretch pay, and commission for one pay period, ready to copy into ADP. Confidential, same access as Directory.</p></div></div>
+    <div class="sum" id="payAlert"></div>
+    <div class="bar">
+      <select id="payStudio" aria-label="Studio"></select>
+      <select id="payPeriod" aria-label="Pay period"></select>
+      <span style="margin-left:auto;display:flex;gap:.5rem;flex-wrap:wrap"><button class="quiet" id="payRates">Rates</button><button class="quiet" id="payCsv">Download for ADP</button><button id="payUp">Upload reports</button></span>
+    </div>
+    <div id="payBody" class="skel"></div>
+  </main>
+</div>
+
+<dialog id="dlg"><div id="dlgBody"></div></dialog>
+
+<script src="js/core.js?v=20261202a"></script>
+<script src="js/calendar.js?v=20261123a"></script>
+<script src="js/tasks.js?v=20261120r"></script>
+<script src="js/members.js?v=20261130a"></script>
+<script src="js/leads.js?v=20261130a"></script>
+<script src="js/cancels.js?v=20261130a"></script>
+<script src="js/daily-auto.js?v=20261120r"></script>
+<script src="js/timeoff.js?v=20261120r"></script>
+<script src="js/mypage.js?v=20261201v"></script>
+<script src="js/studio.js?v=20261202a"></script>
+<script src="js/performance.js?v=20261201v"></script>
+<script src="js/leadflow.js?v=20261202a"></script>
+<script src="js/compare.js?v=20261201w"></script>
+<script src="js/projection.js?v=20261124a"></script>
+<script src="js/goalplan.js?v=20261201a"></script>
+<script src="js/performance-uploads.js?v=20261120r"></script>
+<script src="js/supplies.js?v=20261201r"></script>
+<script src="js/daily.js?v=20261201v"></script>
+<script src="js/passwords.js?v=20261120r"></script>
+<script src="js/leadership.js?v=20261120r"></script>
+<script src="js/library.js?v=20261120r"></script>
+<script src="js/access.js?v=20261202a"></script>
+<script src="js/invite.js?v=20261120r"></script>
+<script src="js/payroll.js?v=20261120r"></script>
+<script src="js/financials.js?v=20261202a"></script>
+<script src="js/socials.js?v=20261207a"></script>
+<script src="js/myperf.js?v=20261201l"></script>
+<script src="js/start.js?v=20261120r"></script>
+<script src="js/motion.js?v=20261202d"></script>
+<script src="js/login.js?v=20261202c"></script>
+</body>
+</html>
