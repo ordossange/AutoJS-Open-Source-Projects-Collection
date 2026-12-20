@@ -1,0 +1,1 @@
+import tkinter as tk  # Python's Tkinter library is used to create the GUI interface for our calculator app, which will be a simple two-digit number display and four buttons (0 through 9) that perform basic arithmetic operations. The user can use decimal points ('.'), plus or minus signs as needed in addition/subtraction calculations
