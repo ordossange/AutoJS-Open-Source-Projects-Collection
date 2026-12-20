@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Evita que el celular haga zoom o mueva la página mientras jugamos -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1b2a3a" />
+  <meta name="description" content="Juego 3D de conducción: da tu examen práctico de manejo en un pueblo inspirado en Chile." />
+  <title>ConduDrive</title>
+  <!-- Aplicación instalable (PWA) -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ConduDrive" />
+  <link rel="stylesheet" href="css/estilos.css" />
+
+  <!-- "Mapa de importación": le dice al navegador de dónde bajar Three.js (desde internet, CDN jsdelivr) -->
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <!-- Aquí se dibuja el mundo 3D -->
+  <div id="juego"></div>
+
+  <!-- ===== HUD: información sobre la pantalla ===== -->
+  <div id="hud">
+    <div id="tablero">
+      <div id="velocimetro"><span id="velocidad">0</span><small>km/h</small></div>
+      <div id="marcha">D1</div>
+      <div id="rpm"><div id="rpm-barra"></div></div>
+      <div id="testigos">
+        <span id="t-abs" title="ABS frenando">ABS</span>
+        <span id="t-esc" title="Control de estabilidad">ESC</span>
+        <span id="t-fm" title="Freno de mano">(P)</span>
+      </div>
+    </div>
+    <div id="limite" title="Velocidad máxima"><span id="limite-num">50</span></div>
+    <div id="indicadores">
+      <span id="ind-izq" class="flecha">◀</span>
+      <span id="ind-der" class="flecha">▶</span>
+    </div>
+    <canvas id="minimapa"></canvas>
+    <!-- Panel del examen: puntaje, tiempo, instrucción del examinador y últimas faltas -->
+    <div id="examen">
+      <div class="fila">
+        <div>Puntaje <b id="ex-puntaje" class="ok">100</b></div>
+        <div>⏱ <span id="ex-tiempo">0:00</span></div>
+      </div>
+      <div class="progreso"><div id="ex-barra"></div></div>
+      <div id="ex-instruccion">—</div>
+      <div id="ex-extra"></div>
+      <ul id="ex-faltas"></ul>
+    </div>
+    <div id="aviso"></div>
+    <div id="ayuda-teclado">
+      Flechas/WASD: manejar · Espacio: freno de mano · Q/E: intermitentes · C: cámara · B: mirar atrás · R: reubicar · P: pausa
+    </div>
+  </div>
+
+  <!-- ===== Controles táctiles (solo se muestran en celular) ===== -->
+  <div id="controles-tactiles">
+    <!-- Arriba a la izquierda: intermitentes -->
+    <div class="grupo arriba-izq">
+      <button class="boton chico" data-toque="intIzq">⬅</button>
+      <button class="boton chico" data-toque="intDer">➡</button>
+    </div>
+    <!-- Arriba a la derecha: cámara y pausa -->
+    <div class="grupo arriba-der">
+      <button class="boton chico" data-toque="camara">🎥</button>
+      <button class="boton chico" data-toque="pausa">⏸</button>
+    </div>
+    <!-- Abajo a la izquierda: volante (arrastra el dedo para girar) -->
+    <div class="grupo abajo-izq">
+      <div id="volante-tactil" class="boton">
+        <svg class="aro" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="9"/>
+          <path d="M8 52 Q50 40 92 52" fill="none" stroke="currentColor" stroke-width="8"/>
+          <path d="M50 48 L50 92" stroke="currentColor" stroke-width="8"/>
+          <circle cx="50" cy="50" r="10" fill="#e63946"/>
+          <rect x="46" y="4" width="8" height="10" fill="#ffb300"/>
+        </svg>
+      </div>
+    </div>
+    <!-- Abajo a la derecha: pedales (más arriba = más fuerza) y cambios -->
+    <div class="grupo abajo-der">
+      <div class="columna-cambios">
+        <button class="boton chico cambio" data-toque="subirMarcha">▲</button>
+        <button class="boton chico cambio" data-toque="bajarMarcha">▼</button>
+      </div>
+      <button class="boton mediano freno-mano" data-mantener="frenoMano">FRENO<br>MANO</button>
+      <button class="boton pedal freno" data-pedal="freno">FRENO<br><small>/ atrás</small></button>
+      <button class="boton pedal acelerador" data-pedal="acelerador">ACELERAR<br><small>↑ más</small></button>
+    </div>
+  </div>
+
+  <!-- ===== Menú de pausa ===== -->
+  <div id="pausa">
+    <div class="panel">
+      <h1>ConduDrive</h1>
+      <p class="sub">Pausa</p>
+      <button id="btn-continuar" class="opcion principal">▶ Continuar</button>
+      <div class="opciones">
+        <button class="opcion" data-opcion="examen">📋 <b>Iniciar examen</b></button>
+        <button class="opcion" data-opcion="menu">☰ Menú principal</button>
+        <button class="opcion" data-instalar hidden>📲 <b>Instalar ConduDrive</b></button>
+      </div>
+      <div class="opciones">
+        <button class="opcion" data-opcion="caja">Caja: <b>Automática</b></button>
+        <button class="opcion" data-opcion="lluvia">Clima: <b>Despejado</b></button>
+        <button class="opcion" data-opcion="esc">Control de estabilidad: <b>Sí</b></button>
+        <button class="opcion" data-opcion="sonido">Sonido: <b>Sí</b></button>
+        <button class="opcion" data-opcion="reiniciar">↺ Volver a la calle más cercana</button>
+        <button class="opcion" data-opcion="inicio">⌂ Volver al estacionamiento</button>
+      </div>
+      <details>
+        <summary>Controles</summary>
+        <table>
+          <tr><th></th><th>Teclado</th><th>Control (gamepad)</th></tr>
+          <tr><td>Acelerar / frenar</td><td>↑ ↓ o W S</td><td>RT / LT</td></tr>
+          <tr><td>Girar</td><td>← → o A D</td><td>Stick izquierdo</td></tr>
+          <tr><td>Freno de mano</td><td>Espacio</td><td>A</td></tr>
+          <tr><td>Reversa</td><td colspan="2">Detenido: suelta y vuelve a mantener el freno</td></tr>
+          <tr><td>Cambios (manual)</td><td>X / Z (o Shift / Ctrl)</td><td>B / X</td></tr>
+          <tr><td>Intermitentes</td><td>Q / E</td><td>LB / RB</td></tr>
+          <tr><td>Cámara · mirar atrás</td><td>C · B</td><td>Y</td></tr>
+          <tr><td>Caja · lluvia · sonido</td><td>T · L · M</td><td></td></tr>
+          <tr><td>Reubicar · pausa</td><td>R · P</td><td>Back · Start</td></tr>
+        </table>
+        <p class="nota">En celular: gira el volante arrastrando el dedo. En los pedales, mientras más arriba aprietes, más fuerte.</p>
+      </details>
+    </div>
+  </div>
+
+  <!-- ===== Pantalla de inicio ===== -->
+  <div id="inicio" class="pantalla visible">
+    <div class="panel">
+      <h1>ConduDrive 🚗</h1>
+      <p class="sub">Villa ConduDrive · Examen práctico de conducción</p>
+      <button class="opcion principal" data-inicio="examen">📋 Dar el examen práctico</button>
+      <button class="opcion principal secundaria" data-inicio="libre">🛣️ Manejo libre</button>
+      <button class="opcion principal instalar" data-instalar hidden>📲 Instalar ConduDrive</button>
+      <p id="ayuda-ios" class="nota-ios" hidden>📲 Para instalarlo en tu iPhone o iPad: toca <b>Compartir</b> y luego <b>Agregar a pantalla de inicio</b>.</p>
+      <div class="reglas">
+        <p>Partes con <b>100 puntos</b>. El examinador te irá dando instrucciones.</p>
+        <ul>
+          <li><span class="leve">Falta leve −3</span> no señalizar, frenar brusco, exceso leve de velocidad…</li>
+          <li><span class="grave">Falta grave −10</span> chocar, pista contraria, no ceder el paso, exceso en zona escolar…</li>
+          <li><span class="eliminatoria">Eliminatoria</span> luz roja, no parar en el PARE, no respetar al peatón, contra el sentido de la rotonda.</li>
+        </ul>
+        <p>Apruebas si terminas con <b>75 puntos o más</b>.</p>
+        <p id="mejor-puntaje"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Resultado del examen ===== -->
+  <div id="resultado" class="pantalla">
+    <div class="panel">
+      <h1 id="res-titulo">APROBADO</h1>
+      <p class="sub" id="res-motivo"></p>
+      <div class="res-numeros">
+        <div><span>Puntaje</span><b id="res-puntaje">100</b></div>
+        <div><span>Tiempo</span><b id="res-tiempo">0:00</b></div>
+        <div><span>Faltas</span><b id="res-cantidad">0</b></div>
+      </div>
+      <ul id="res-faltas"></ul>
+      <p id="res-mejor"></p>
+      <div class="opciones">
+        <button class="opcion principal" data-resultado="repetir">↺ Repetir examen</button>
+        <button class="opcion principal secundaria" data-resultado="libre">🛣️ Manejo libre</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mensaje para poner el celular en horizontal -->
+  <div id="girar-celular">
+    <div>📱↻</div>
+    <p>Gira tu celular en horizontal para manejar</p>
+  </div>
+
+  <!-- Punto de partida del juego -->
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

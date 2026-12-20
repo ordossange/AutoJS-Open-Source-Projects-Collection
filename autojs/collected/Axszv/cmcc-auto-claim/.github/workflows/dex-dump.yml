@@ -1,0 +1,216 @@
+name: cmcc-dex-dump
+
+# 在 ARM runner 的 root Redroid 里跑中国移动 App 的 H5 自动化。
+# 目的：在 App WebView 内完成 ageFeedbackV2Yk 页面登录并领取 2GB 流量月包券。
+# 依赖：Frida 17 + 系统 WebView JS RPC + ADB 坐标点击 + SmsForwarder 短信转发。
+
+on:
+  workflow_dispatch:
+    inputs:
+      relay_token:
+        description: "SMS relay token"
+        required: false
+        default: ""
+      mode:
+        description: "claim_redeem / claim / probe / redeem / capture"
+        required: false
+        default: "claim_redeem"
+      sms_codes:
+        description: "Manual SMS codes, comma separated (for test phone without relay)"
+        required: false
+        default: ""
+      phone:
+        description: "Target phone number"
+        required: false
+        default: "13681128743"
+      relay_account:
+        description: "SMS relay account name for separate inbox"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cmcc-dex-dump
+  cancel-in-progress: false
+
+jobs:
+  dump:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 50
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install host tools
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p diagnostics dex_dump artifacts
+          sudo apt-get update
+          sudo apt-get install -y adb xz-utils unzip
+          python -m pip install -q --upgrade pip
+          python -m pip install -q "frida==17.32.1" mitmproxy
+          python - <<'PY' | tee diagnostics/frida-version.txt
+          import frida
+          print(frida.__version__)
+          PY
+
+      - name: Download APK
+        shell: bash
+        run: |
+          set -euxo pipefail
+          curl -fsSL -m 900 -o artifacts/cmcc.apk \
+            "https://res.app.coc.10086.cn/downfile/apk/ChinaMobile10086.apk"
+          echo "apk_bytes=$(stat -c%s artifacts/cmcc.apk)" | tee diagnostics/apk.txt
+
+      - name: Enable Android Binder devices
+        shell: bash
+        run: |
+          set -euxo pipefail
+          if ! sudo modprobe binder_linux; then
+            sudo apt-get install -y "linux-modules-extra-$(uname -r)" || true
+            sudo modprobe binder_linux
+          fi
+          modinfo binder_linux > diagnostics/binder.txt 2>&1 || true
+
+      - name: Start Redroid
+        shell: bash
+        run: |
+          set -euxo pipefail
+          docker pull redroid/redroid:12.0.0_64only-latest
+          docker run -d --name redroid --privileged \
+            -p 5555:5555 \
+            redroid/redroid:12.0.0_64only-latest \
+            androidboot.redroid_width=1080 \
+            androidboot.redroid_height=2280 \
+            androidboot.redroid_dpi=420 \
+            androidboot.redroid_gpu_mode=guest \
+            ro.product.model=25060RK16C \
+            ro.product.brand=REDMI \
+            ro.product.manufacturer=REDMI \
+            ro.build.tags=release-keys \
+            ro.build.characteristics=default
+
+      - name: Wait for Redroid
+        shell: bash
+        run: bash scripts/redroid-boot.sh diagnostics
+
+      - name: Install and launch app
+        shell: bash
+        run: |
+          set -euxo pipefail
+          adb disconnect 127.0.0.1:5555 > /dev/null 2>&1 || true
+          adb connect 127.0.0.1:5555
+          timeout --kill-after=5s 90s adb -s 127.0.0.1:5555 wait-for-device
+          adb -s 127.0.0.1:5555 install -r artifacts/cmcc.apk
+          for c in cn.richinfo.richpush.service.PushMessageService cn.richinfo.richpush.service.AppPushMessageService cn.richinfo.richpush.EnterService com.cmic.promopush.push.base.MqttService com.xiaomi.push.service.XMPushService; do
+            adb -s 127.0.0.1:5555 shell pm disable-user "com.greenpoint.android.mc10086.activity/$c" >/dev/null 2>&1 || true
+          done
+          adb -s 127.0.0.1:5555 shell am start -n \
+            com.greenpoint.android.mc10086.activity/com.mc10086.cmcc.base.StartPageActivity
+          sleep 15
+          adb -s 127.0.0.1:5555 shell pidof com.greenpoint.android.mc10086.activity \
+            | tee diagnostics/app_pid.txt
+
+      - name: Start frida-server
+        shell: bash
+        run: |
+          set -euxo pipefail
+          adb -s 127.0.0.1:5555 root || true
+          sleep 3
+          adb connect 127.0.0.1:5555 || true
+          timeout --kill-after=5s 90s adb -s 127.0.0.1:5555 wait-for-device
+          adb -s 127.0.0.1:5555 shell id | tee diagnostics/adb-id.txt
+          FRIDA_VER="$(cat diagnostics/frida-version.txt | head -1 | tr -d '\r')"
+          echo "frida version: $FRIDA_VER"
+          curl -fsSL -m 600 -o frida-server.xz \
+            "https://github.com/frida/frida/releases/download/${FRIDA_VER}/frida-server-${FRIDA_VER}-android-arm64.xz"
+          xz -d -f frida-server.xz
+          adb -s 127.0.0.1:5555 push frida-server /data/local/tmp/frida-server
+          adb -s 127.0.0.1:5555 shell chmod 755 /data/local/tmp/frida-server
+          adb -s 127.0.0.1:5555 shell /data/local/tmp/frida-server > diagnostics/frida-server.log 2>&1 &
+          sleep 5
+          adb -s 127.0.0.1:5555 shell ps -A | grep frida-server | tee diagnostics/frida-process.txt
+
+      - name: Install MITM CA in Redroid and start proxy
+        if: ${{ github.event.inputs.mode == 'capture' }}
+        shell: bash
+        run: |
+          set -euxo pipefail
+          HASH="$(openssl x509 -inform PEM -subject_hash_old -in tools/mitmproxy-ca-cert.pem | head -1)"
+          echo "ca hash=$HASH" | tee diagnostics/mitm-ca-hash.txt
+          adb -s 127.0.0.1:5555 root
+          adb -s 127.0.0.1:5555 shell mount -o rw,remount /system || true
+          adb -s 127.0.0.1:5555 push tools/mitmproxy-ca-cert.pem /data/local/tmp/mitm-ca.pem
+          adb -s 127.0.0.1:5555 shell cp /data/local/tmp/mitm-ca.pem "/system/etc/security/cacerts/$HASH.0"
+          adb -s 127.0.0.1:5555 shell chmod 644 "/system/etc/security/cacerts/$HASH.0"
+          adb -s 127.0.0.1:5555 reverse tcp:8888 tcp:8888
+          adb -s 127.0.0.1:5555 shell settings put global http_proxy 127.0.0.1:8888
+          mitmdump -p 8888 -w coupon_capture.mitm --set ssl_insecure=true > diagnostics/mitmdump.log 2>&1 &
+          sleep 8
+          head -5 diagnostics/mitmdump.log
+
+      - name: Hook WebView
+        shell: bash
+        env:
+          RELAY_TOKEN: ${{ github.event.inputs.relay_token }}
+          MODE: ${{ github.event.inputs.mode }}
+          SMS_CODES: ${{ github.event.inputs.sms_codes }}
+          PHONE: ${{ github.event.inputs.phone }}
+          RELAY_ACCOUNT: ${{ github.event.inputs.relay_account }}
+        run: |
+          set -euxo pipefail
+          PID="$(head -1 diagnostics/app_pid.txt | awk '{print $1}' | tr -d '\r')"
+          if [ -z "$PID" ]; then
+            sleep 10
+            PID="$(adb -s 127.0.0.1:5555 shell pidof com.greenpoint.android.mc10086.activity | awk '{print $1}' | tr -d '\r')"
+          fi
+          echo "pid=$PID" | tee diagnostics/app_pid.txt
+          test -n "$PID"
+          adb -s 127.0.0.1:5555 shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 || true
+          adb -s 127.0.0.1:5555 exec-out cat /sdcard/window.xml > diagnostics/ui-start.xml 2>/dev/null || true
+          python - <<'PY'
+          import re, subprocess
+          s = open("diagnostics/ui-start.xml", encoding="utf-8", errors="ignore").read()
+          for m in re.finditer(r'text="([^"]+)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', s):
+              t = m.group(1)
+              if t.strip() in ("同意", "同意并继续", "同意并授权", "接受", "知道了", "确定"):
+                  x = (int(m.group(2)) + int(m.group(4))) // 2
+                  y = (int(m.group(3)) + int(m.group(5))) // 2
+                  print("tap", t, x, y, flush=True)
+                  subprocess.run(["adb", "-s", "127.0.0.1:5555", "shell", "input", "tap", str(x), str(y)], check=False)
+                  break
+          PY
+          sleep 25
+          npm install --silent frida-compile frida-java-bridge
+          npx frida-compile scripts/hook_webview.js -o scripts/hook_webview.bundle.js
+          npx frida-compile scripts/bridge_hook.js -o scripts/bridge_hook.bundle.js
+          timeout --kill-after=5s 280s python scripts/frida_webview_hook.py "$PID" 2>&1 | tee diagnostics/frida-webview-hook.log
+
+      - name: Collect diagnostics
+        if: always()
+        shell: bash
+        run: |
+          docker logs --timestamps redroid > diagnostics/redroid.log 2>&1 || true
+          timeout --kill-after=2s 15s docker exec redroid \
+            /system/bin/logcat -b all -d > diagnostics/logcat.txt 2>&1 || true
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cmcc-dex-dump-${{ github.run_id }}
+          path: |
+            dex_dump/
+            diagnostics/
+            coupon_capture.mitm
+          if-no-files-found: warn
+          retention-days: 30
