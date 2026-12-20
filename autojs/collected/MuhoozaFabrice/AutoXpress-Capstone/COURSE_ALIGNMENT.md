@@ -1,0 +1,2 @@
+# Course alignment
+Original java-track modules are unchanged. Day 1: BigDecimal, methods, switch. Days 2–3: classes, packages, collections and constructor injection. Day 4: reporting concepts. Day 5: exception handling. Day 6: tests. Day 7: PostgreSQL and JDBC. Days 8–9: Spring REST controllers, services and transactions. Capstone uses JdbcTemplate (a Spring JDBC helper), not the trainer API’s JPA repositories or Flyway migrations. Frontend HTML/CSS/JS is an explicit addition requested by the student. The original trainer API remains available for comparison.
