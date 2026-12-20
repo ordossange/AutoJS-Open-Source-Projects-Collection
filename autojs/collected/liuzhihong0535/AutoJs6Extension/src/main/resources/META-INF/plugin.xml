@@ -1,0 +1,129 @@
+<idea-plugin>
+    <name>AutoJs6 Connector</name>
+    <id>com.autojs6.connector</id>
+    <version>2.2.0</version>
+    <vendor email="dev@autojs6.com" url="https://github.com/your-username/autojs6-webstorm-plugin">AutoJs6</vendor>
+    <description>
+        <![CDATA[AutoJs6 Connector is a JetBrains IDE plugin that connects to AutoJs6 on Android devices. It supports three connection modes: Server LAN, Client LAN and ADB.<br/><br/>
+<b>Features:</b><br/>
+<ul>
+<li><b>Run on AutoJs6</b> — Built-in esbuild engine automatically resolves require/import dependencies, bundles them into a single file, and pushes it to the device for execution.</li>
+<li><b>Export Bundled for AutoJs6</b> — Packages the current file and its dependencies into an independent single file for manual transfer.</li>
+<li><b>Upload to AutoJs6</b> — Uploads the current file to the device, preserving the project directory structure under <code>/sdcard/脚本/</code>. Missing directories are created automatically.</li>
+<li><b>AutoJs6 Console</b> — Real-time log output from the device, displayed in a dedicated tool window at the bottom of the IDE.</li>
+<li><b>AutoJs6 Type Definitions</b> — Built-in TypeScript definitions for AutoJs6 APIs, providing intelligent code completion and type hints.</li>
+</ul>
+<br/>
+<b>Keyboard Shortcuts:</b><br/>
+<ul>
+<li><code>Shift+Ctrl+R</code> — Run on AutoJs6</li>
+<li><code>Shift+Ctrl+S</code> — Stop Script</li>
+</ul>]]>
+    </description>
+
+    <change-notes><![CDATA[
+        <b>v2.2.0</b>
+        <ul>
+            <li>Add "Upload to AutoJs6" action to save files to device, preserving project directory structure</li>
+            <li>Default upload path changed to <code>/sdcard/脚本/{projectName}/{relativePath}</code></li>
+            <li>Fix log forwarding issue that prevented file operation responses from being received</li>
+        </ul>
+        <br/>
+        <b>v2.1.0</b>
+        <ul>
+            <li>Add "Export Bundled for AutoJs6" action to save bundled script as a single file</li>
+            <li>Add diagnostic logging for esbuild bundler in plugin console</li>
+        </ul>
+        <br/>
+        <b>v2.0.0</b>
+        <ul>
+            <li>Add embedded esbuild script bundling for require()/import dependencies</li>
+            <li>Auto-download esbuild v0.24.2 binary during build</li>
+            <li>Bundle scripts into single file before sending to AutoJs6 device</li>
+        </ul>
+        <br/>
+        <b>v1.0.1</b>
+        <ul>
+            <li>Fix http response type to avoid Node.js Promise collision</li>
+            <li>Restructure android namespace to flat object for WebStorm resolution</li>
+            <li>Add UiSelector interface with chaining support</li>
+        </ul>
+    ]]></change-notes>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <postStartupActivity implementation="com.autojs6.plugin.types.AutoJs6TypeDefinitionStartup"/>
+    </extensions>
+
+    <extensions defaultExtensionNs="com.intellij">
+
+        <applicationService
+                serviceImplementation="com.autojs6.plugin.AutoJs6Plugin"/>
+
+        <applicationService
+                serviceImplementation="com.autojs6.plugin.settings.AutoJs6SettingsState"/>
+
+        <applicationConfigurable
+                parentId="tools"
+                instance="com.autojs6.plugin.settings.AutoJs6SettingsConfigurable"
+                id="autojs6.settings"
+                displayName="AutoJs6"/>
+    </extensions>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <notificationGroup
+                id="AutoJs6 Notification"
+                displayType="BALLOON"/>
+
+        <toolWindow
+                id="AutoJs6 Console"
+                factoryClass="com.autojs6.plugin.console.AutoJs6ConsoleView"
+                anchor="bottom"
+                icon="/icons/autojs6.svg"/>
+    </extensions>
+
+    <actions>
+        <action
+                id="autojs6.action.runScript"
+                class="com.autojs6.plugin.action.RunScriptAction"
+                text="Run on AutoJs6"
+                description="Run current script on connected AutoJs6 device">
+            <add-to-group group-id="EditorPopupMenu" anchor="first"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="first"/>
+            <keyboard-shortcut first-keystroke="shift ctrl R" keymap="$default"/>
+        </action>
+
+        <action
+                id="autojs6.action.exportBundled"
+                class="com.autojs6.plugin.action.ExportBundledAction"
+                text="Export Bundled for AutoJs6"
+                description="Bundle and save current script as a single file for manual transfer">
+            <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="autojs6.action.runScript"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="after" relative-to-action="autojs6.action.runScript"/>
+        </action>
+
+        <action
+                id="autojs6.action.uploadToDevice"
+                class="com.autojs6.plugin.action.UploadToDeviceAction"
+                text="Upload to AutoJs6"
+                description="Upload current file to AutoJs6 device">
+            <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="autojs6.action.exportBundled"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="after" relative-to-action="autojs6.action.exportBundled"/>
+        </action>
+
+        <action
+                id="autojs6.action.stopScript"
+                class="com.autojs6.plugin.action.StopScriptAction"
+                text="Stop Script"
+                description="Stop current running script on AutoJs6">
+            <keyboard-shortcut first-keystroke="shift ctrl S" keymap="$default"/>
+        </action>
+
+        <action
+                id="autojs6.action.stopAllScripts"
+                class="com.autojs6.plugin.action.StopAllScriptsAction"
+                text="Stop All Scripts"
+                description="Stop all running scripts on AutoJs6"/>
+    </actions>
+</idea-plugin>
