@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>AutoXpress Uganda Limited - Management System</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f4f6f9; margin: 0; padding: 20px 20px 160px 20px; color: #333; }
+        header { background: #1e293b; color: #fff; padding: 20px 30px; border-radius: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+        header h1 { margin: 0; font-size: 22px; }
+        header p { margin: 5px 0 0; color: #94a3b8; font-size: 13px; }
+        .nav-links a { background: #334155; color: #fff; text-decoration: none; padding: 8px 14px; border-radius: 6px; font-size: 13px; margin-left: 8px; transition: 0.2s; }
+        .nav-links a:hover { background: #3b82f6; }
+        .alert { padding: 14px 18px; border-radius: 8px; margin-bottom: 20px; font-weight: 600; font-size: 14px; }
+        .alert-success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px; }
+        @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+        .card { background: #fff; border-radius: 10px; padding: 20px; margin-bottom: 25px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .grid-2 .card { margin-bottom: 0; }
+        h2 { margin-top: 0; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; font-size: 17px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px; }
+        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; color: #475569; font-weight: 600; }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 11.5px; font-weight: bold; display: inline-block; }
+        .paid { background: #dcfce7; color: #166534; }
+        .partial { background: #fef9c3; color: #854d0e; }
+        .pending { background: #fee2e2; color: #991b1b; }
+        .cash { background: #e0f2fe; color: #075985; }
+        .deferred { background: #fef3c7; color: #92400e; }
+        .btn { background: #2563eb; color: #fff; border: none; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
+        .btn:hover { background: #1d4ed8; }
+        .btn-pay { background: #16a34a; }
+        .btn-pay:hover { background: #15803d; }
+        .form-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 15px; padding-top: 15px; border-top: 1px dashed #cbd5e1; align-items: center; }
+        input, select { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>
+        <h1>AutoXpress Uganda Limited — Digital Operations Dashboard</h1>
+        <p>Full-Stack Spring Boot + MySQL System (autoxpress_db)</p>
+    </div>
+    <div class="nav-links">
+        <a href="#master-data">Products &amp; Customers</a>
+        <a href="#inventory">Inventory</a>
+        <a href="#sales">Sales &amp; Credit</a>
+        <a href="#clinic">Tire Clinic</a>
+        <a href="/api/inventory" target="_blank">JSON API</a>
+    </div>
+</header>
+
+<div th:if="${successMsg}" class="alert alert-success" th:text="${successMsg}"></div>
+<div th:if="${errorMsg}" class="alert alert-error" th:text="${errorMsg}"></div>
+
+<div class="grid-2" id="master-data">
+    <div class="card">
+        <h2>Catalog: Register New Product</h2>
+        <form action="/products/add" method="post" class="form-row" style="border-top:none; margin-top:0; padding-top:0;">
+            <input type="text" name="name" placeholder="Product Name (e.g. Michelin 215/60 R16)" required style="flex:1; min-width:200px;">
+            <select name="category" required>
+                <option value="TIRE">TIRE</option>
+                <option value="SPARE_PART">SPARE_PART</option>
+            </select>
+            <select name="itemCondition" required>
+                <option value="NEW">NEW</option>
+                <option value="USED">USED</option>
+            </select>
+            <button type="submit" class="btn">+ Add Product</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Directory: Register New Customer</h2>
+        <form action="/customers/add" method="post" class="form-row" style="border-top:none; margin-top:0; padding-top:0;">
+            <input type="text" name="name" placeholder="Customer or Company Name" required style="flex:1; min-width:180px;">
+            <input type="text" name="phone" placeholder="Phone (+256...)" required style="width:140px;">
+            <select name="customerType" required>
+                <option value="INDIVIDUAL">INDIVIDUAL</option>
+                <option value="ORGANIZATION">ORGANIZATION</option>
+            </select>
+            <button type="submit" class="btn">+ Add Customer</button>
+        </form>
+    </div>
+</div>
+
+<div class="card" id="inventory">
+    <h2>1. Import Batches &amp; Inventory Stock (Ledger 1)</h2>
+    <table>
+        <thead>
+        <tr>
+            <th>Batch Code</th>
+            <th>Product Name</th>
+            <th>Category</th>
+            <th>Condition</th>
+            <th>Origin Country</th>
+            <th>Import Date</th>
+            <th>Unit Cost (UGX)</th>
+            <th>Resale Price (UGX)</th>
+            <th>Qty Available</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="b : ${batches}">
+            <td th:text="${b.batchCode}"></td>
+            <td th:text="${b.product != null ? b.product.name : ''}"></td>
+            <td th:text="${b.product != null ? b.product.category : ''}"></td>
+            <td th:text="${b.product != null ? b.product.itemCondition : ''}"></td>
+            <td th:text="${b.originCountry}"></td>
+            <td th:text="${b.importDate}"></td>
+            <td th:text="${#numbers.formatDecimal(b.unitCost, 1, 'COMMA', 2, 'POINT')}"></td>
+            <td th:text="${#numbers.formatDecimal(b.resalePrice, 1, 'COMMA', 2, 'POINT')}"></td>
+            <td><strong th:text="${b.qtyAvailable}"></strong></td>
+        </tr>
+        </tbody>
+    </table>
+    <form action="/batches/add" method="post" class="form-row">
+        <strong>+ Record Batch:</strong>
+        <input type="text" name="batchCode" placeholder="Code (e.g. IMP-2026-IT09)" required>
+        <select name="productId" required>
+            <option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name + ' (' + p.itemCondition + ')'}"></option>
+        </select>
+        <input type="text" name="originCountry" placeholder="Origin (e.g. Japan)" required style="width:120px;">
+        <input type="date" name="importDate" title="Import Date">
+        <input type="number" step="0.01" min="1" name="unitCost" placeholder="Unit Cost (UGX)" required style="width:130px;">
+        <input type="number" step="0.01" min="1" name="resalePrice" placeholder="Resale Price (UGX)" required style="width:130px;">
+        <input type="number" min="1" name="qtyAvailable" placeholder="Qty" required style="width:75px;">
+        <button type="submit" class="btn">Save Batch</button>
+    </form>
+</div>
+
+<div class="card" id="sales">
+    <h2>2. Sales, Sold Items &amp; Deferred Accounts (Ledger 2)</h2>
+    <table>
+        <thead>
+        <tr>
+            <th>Sale ID</th>
+            <th>Customer</th>
+            <th>Items Sold (Product &times; Qty)</th>
+            <th>Type</th>
+            <th>Total (UGX)</th>
+            <th>Paid (UGX)</th>
+            <th>Balance (UGX)</th>
+            <th>Status</th>
+            <th>Record Payment</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="s : ${sales}">
+            <td th:text="${s.id}"></td>
+            <td th:text="${s.customer != null ? s.customer.name : 'Walk-in'}"></td>
+            <td>
+                <div th:each="item : ${s.items}" style="font-size:12.5px;">
+                    <span th:text="${item.batch.product.name + ' [' + item.batch.originCountry + ']'}"></span>
+                    <strong>(&times;<span th:text="${item.quantity}"></span>)</strong>
+                </div>
+            </td>
+            <td><span class="badge" th:classappend="${s.paymentType == 'CASH' ? 'cash' : 'deferred'}" th:text="${s.paymentType}"></span></td>
+            <td th:text="${#numbers.formatDecimal(s.totalAmount, 1, 'COMMA', 2, 'POINT')}"></td>
+            <td th:text="${#numbers.formatDecimal(s.amountPaid, 1, 'COMMA', 2, 'POINT')}"></td>
+            <td><strong th:text="${#numbers.formatDecimal(s.outstandingBalance, 1, 'COMMA', 2, 'POINT')}"></strong></td>
+            <td>
+                <span class="badge"
+                      th:classappend="${s.status == 'PAID' ? 'paid' : (s.status == 'PARTIALLY_PAID' ? 'partial' : 'pending')}"
+                      th:text="${s.status}"></span>
+            </td>
+            <td>
+                <form th:if="${s.status != 'PAID'}" th:action="@{/sales/{id}/pay(id=${s.id})}" method="post" style="display:flex; gap:5px; margin:0;">
+                    <input type="number" step="0.01" min="1" th:max="${s.outstandingBalance}" name="amountPaid"
+                           th:value="${s.outstandingBalance}" style="width:110px; padding:5px;" required>
+                    <button type="submit" class="btn btn-pay">Pay</button>
+                </form>
+                <span th:if="${s.status == 'PAID'}" style="color:#64748b; font-size:12px;">Settled</span>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <form action="/sales/add" method="post" class="form-row">
+        <strong>+ New Sale:</strong>
+        <select name="customerId" required>
+            <option th:each="cust : ${customers}" th:value="${cust.id}" th:text="${cust.name}"></option>
+        </select>
+        <select name="batchId" required>
+            <option th:each="b : ${batches}" th:if="${b.qtyAvailable > 0}" th:value="${b.id}"
+                    th:text="${b.batchCode + ' - ' + b.product.name + ' [' + b.originCountry + '] (Stock: ' + b.qtyAvailable + ' @ ' + b.resalePrice + ' UGX)'}"></option>
+        </select>
+        <input type="number" min="1" name="quantity" placeholder="Qty" style="width:80px;" required>
+        <select name="paymentType" required>
+            <option value="CASH">CASH</option>
+            <option value="DEFERRED">DEFERRED (Credit)</option>
+        </select>
+        <button type="submit" class="btn">Complete Sale</button>
+    </form>
+</div>
+
+<div class="card" id="clinic">
+    <h2>3. Tire Clinic Services (Ledger 3)</h2>
+    <table>
+        <thead>
+        <tr>
+            <th>Service ID</th>
+            <th>Vehicle Plate</th>
+            <th>Customer</th>
+            <th>Service Description</th>
+            <th>Fee (UGX)</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="c : ${clinicServices}">
+            <td th:text="${c.id}"></td>
+            <td th:text="${c.vehiclePlate}"></td>
+            <td th:text="${c.customer != null ? c.customer.name : 'Walk-in'}"></td>
+            <td th:text="${c.description}"></td>
+            <td th:text="${#numbers.formatDecimal(c.serviceFee, 1, 'COMMA', 2, 'POINT')}"></td>
+            <td><span class="badge" th:classappend="${c.paymentStatus == 'PAID' ? 'paid' : 'pending'}" th:text="${c.paymentStatus}"></span></td>
+            <td>
+                <form th:if="${c.paymentStatus != 'PAID'}" th:action="@{/clinic/{id}/pay(id=${c.id})}" method="post" style="margin:0;">
+                    <button type="submit" class="btn btn-pay">✔ Collect Fee</button>
+                </form>
+                <span th:if="${c.paymentStatus == 'PAID'}" style="color:#64748b; font-size:12px;">Settled</span>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <form action="/clinic/add" method="post" class="form-row">
+        <strong>+ New Service:</strong>
+        <input type="text" name="vehiclePlate" placeholder="Plate (e.g. UBD 123X)" required>
+        <select name="customerId" required>
+            <option th:each="cust : ${customers}" th:value="${cust.id}" th:text="${cust.name}"></option>
+        </select>
+        <input type="text" name="description" placeholder="Service Description" required>
+        <input type="number" step="0.01" min="1" name="serviceFee" placeholder="Fee (UGX)" required>
+        <select name="paymentStatus" required>
+            <option value="PAID">PAID</option>
+            <option value="UNPAID">UNPAID</option>
+        </select>
+        <button type="submit" class="btn">Add Service</button>
+    </form>
+</div>
+
+</body>
+</html>
