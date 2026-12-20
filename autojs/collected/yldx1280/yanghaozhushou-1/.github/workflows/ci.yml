@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 语法检查（剥离 E4X 后 node --check）
+        run: python scripts/check_syntax.py
+
+      - name: 功能自测
+        run: node tests/test_flow.js
+
+      - name: 校验 project.json
+        run: |
+          python - <<'EOF'
+          import json, sys
+          cfg = json.load(open('project.json', encoding='utf-8'))
+          for k in ('name', 'versionName', 'versionCode', 'packageName', 'main'):
+              assert k in cfg, f'project.json 缺少字段 {k}'
+          assert cfg['main'] == 'main.js'
+          assert cfg['packageName'].count('.') >= 1
+          print('project.json OK:', cfg['name'], cfg['versionName'], cfg['packageName'])
+          EOF
