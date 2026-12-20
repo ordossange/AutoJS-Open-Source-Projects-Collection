@@ -1,0 +1,50 @@
+from django.db import models
+from django.urls import reverse
+
+AUTOMOBILE_TYPE_CHOICES = (
+    ("used", "used"),
+    ("new", "new"),
+)
+class Manufacturer(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+
+    def get_api_url(self):
+        return reverse("api_manufacturer", kwargs={"pk": self.id})
+
+
+class VehicleModel(models.Model):
+    name = models.CharField(max_length=100)
+    picture_url = models.URLField(max_length=20000)
+
+    manufacturer = models.ForeignKey(
+        Manufacturer,
+        related_name="models",
+        on_delete=models.CASCADE,
+    )
+
+    def get_api_url(self):
+        return reverse("api_vehicle_model", kwargs={"pk": self.id})
+
+    def __str__(self):
+        return self.name
+
+class Automobile(models.Model):
+    color = models.CharField(max_length=50)
+    year = models.PositiveSmallIntegerField()
+    vin = models.CharField(max_length=17, unique=True)
+    sold = models.BooleanField(default=False)
+    type = models.CharField(max_length=30,
+                            choices = AUTOMOBILE_TYPE_CHOICES,
+                            null=True)
+    mileage = models.PositiveIntegerField()
+    dealer_price = models.PositiveIntegerField()
+    is_favorite = models.BooleanField(default=False, null=True)
+
+    model = models.ForeignKey(
+        VehicleModel,
+        related_name="automobiles",
+        on_delete=models.CASCADE,
+    )
+
+    def get_api_url(self):
+        return reverse("api_automobile", kwargs={"vin": self.vin})
