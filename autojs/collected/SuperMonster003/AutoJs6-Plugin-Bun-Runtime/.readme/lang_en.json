@@ -1,0 +1,159 @@
+{
+  "$name": "English",
+  "text_current_lowercase": "current",
+  "text_plugin_synopsis": "Runs JavaScript and TypeScript with the independent Bun engine in an isolated Android process",
+  "h3_languages": "Languages",
+  "p_languages_all_supported": "The current README.md supports the following languages",
+  "h3_introduction": "Introduction",
+  "p_introduction": "Bun Runtime is a standalone plugin that adds an optional modern script engine to AutoJs6: [Bun]({{ bun_official_url }}). Once the plugin is installed and enabled, putting `\"bun\";` on the first line of a JavaScript or TypeScript file hands that file to a real Bun {{ bun_version }} engine instead of the built-in Rhino engine, so modern JavaScript syntax, TypeScript, and built-in Bun APIs such as `fetch` become directly usable on Android devices.\n\nThe plugin works in a straightforward way: AutoJs6 sends the script content to the plugin, the plugin launches the official Bun Android executable in its own isolated process, and the output plus the final result stream back to the AutoJs6 console in real time. This is genuine Bun, not an alias or emulation layer over Rhino or Node.js. On Android 17 or later, allow Nearby devices before enabling this plugin in the AutoJs6 plugin center. You can also manage this permission from the Settings page for this plugin. Without permission, the plugin stays disabled and automatic startup is skipped silently. The grant belongs to this plugin, independently of AutoJs6.",
+  "h3_features": "Features",
+  "features": [
+    "A real Bun engine: scripts are executed directly by the official Bun {{ bun_version }} Android executable, with no transpilation and no forwarding to other AutoJs6 engines.",
+    "TypeScript out of the box: TS files run directly without a compile step or extra configuration, and modern JavaScript syntax, single-file ESM syntax, and the Bun APIs available in the pinned Android build all work.",
+    "Transparent execution: output such as `console.log` streams back to the AutoJs6 console in real time, and the final result reports the exit status, duration, and whether the run timed out or was cancelled.",
+    "Stable and controllable: each script runs in an isolated plugin process, can be cancelled at any time, and is terminated automatically on timeout, so a misbehaving script never takes AutoJs6 down with it.",
+    "Verifiable engine provenance: the bundled Bun executable corresponds byte for byte to the official release, and its tag, commit, size, SHA-256, and ELF properties are enforced during build and CI.",
+    "Fully localized delivery: plugin metadata, plugin-center instructions, README, and changelog cover 10 languages, all generated from one validated source set.",
+    "OpenCC conversions and common image APIs through the host client, including pixel reads, encoding, transforms, color searches and execution-owned image handles; host image file access has a separate opt-in grant.",
+    "Bun supports screen capture with a separate opt-in grant, Android consent, timeout/cancellation cleanup and repeated authorization.",
+    "Bun screenRecorder writes H.264 MP4 with optional microphone, app-playback or mixed AAC audio and screenshots during recording, with independent audio grants and cancellation cleanup.",
+    "Bun accessibility, app operations and clipboard APIs aligned with the Node.js interfaces, with independent grants and packaged-app support.",
+    "Bun file and persistent storage APIs with separate host-file grants and shared Node.js storage.",
+    "Host database/sqlite APIs for Bun and Node.js Workers with parameterized queries, transactions and persistence.",
+    "Sensor sampling and subscriptions for Bun and Node.js Workers with cancellation and automatic listener cleanup.",
+    "Host Shell streaming, Shizuku authorization and process cleanup for Bun, Node.js and Workers."
+  ],
+  "h3_usage": "Install and Use",
+  "usage_steps": [
+    "Prepare the environment: install AutoJs6 build {{ required_host_version_code }} ({{ required_host_version_name }}) or later on Android {{ min_android_version }} (API {{ android_min_sdk }}) or later.",
+    "Install the plugin: download and install the APK matching the device from [Releases]({{ repo_url }}/releases). Choose `arm64-v8a` for most phones and tablets, `x86_64` for emulators or x86_64 devices, or `universal` when unsure (slightly larger, works on both).",
+    "Enable the plugin: open the AutoJs6 plugin center and enable Bun Runtime. If the freshly installed plugin shows as stopped, tap the `Activate` action shown by the host.",
+    "Run a script: put `\"bun\";` alone on the first line of a JavaScript or TypeScript file (including the quotes and the semicolon), then run the file from AutoJs6 as usual."
+  ],
+  "p_usage_note": "Project files require a host that negotiates workspace archives: scripts under project.json/package.json can then use relative imports. Otherwise only one source snapshot is sent. Dependencies are never installed automatically (--no-install).",
+  "h3_quick_start": "Quick Start",
+  "p_quick_start_intro": "Save the following content as a script file and run it to confirm that the Bun engine has taken over execution",
+  "p_quick_start_result": "If everything works, the first output line is `Bun {{ bun_version }}` and the second line is `android`.",
+  "p_typescript_intro": "TypeScript files run directly as well, with no ahead-of-time compilation or extra configuration",
+  "p_more_samples": "More annotated, copy-and-run examples for network requests, private-workspace file I/O, stdout/stderr, and TypeScript types are available in [samples/]({{ samples_url }}). Every example stays within the current single-source and `--no-install` boundaries.",
+  "h3_compatibility": "Compatibility",
+  "compatibility_points": [
+    "Engine: official Bun {{ bun_version }}, tag `{{ bun_tag }}`, revision `{{ bun_revision }}`, commit [`{{ bun_commit }}`]({{ bun_commit_url }}).",
+    "System: Android {{ min_android_version }} (API {{ android_min_sdk }}) or later, with official 64-bit executables for `arm64-v8a` and baseline `x86_64`. Android 9 through 12L (API 28 through 32) are not supported yet; the FAQ above explains why. Real-device tests on API 33 and API 35 passed.",
+    "Host: AutoJs6 build {{ required_host_version_code }} or later, with Bun runtime contract version {{ plugin_contract_version }}.",
+    "Per-run bounds: source up to {{ max_source_size }}, combined stdout and stderr output up to {{ max_output_size }}, and a default timeout of {{ default_timeout }}.",
+    "Packages: single-ABI APKs keep installs smaller, while the larger `universal` APK contains both supported ABIs.",
+    "Test evidence: the [generated compatibility matrix (Chinese)]({{ compatibility_matrix_url }}) lists devices, API levels, ABIs, page sizes and results for each recorded suite. Official, experimental, translated and failed runs retain their own scope; these records do not broaden published support."
+  ],
+  "h3_limitations": "Current Limitations",
+  "limitations": [
+    "Project files require a host that negotiates workspace archives: scripts under project.json/package.json can then use relative imports. Otherwise only one source snapshot is sent. Dependencies are never installed automatically (--no-install).",
+    "Rhino globals are not injected. Use the explicit SDK for documented host text, image, capture, UI/Compose, WebView and automation APIs. Unlisted APIs and arbitrary Java objects remain unsupported.",
+    "No Java bridge: Bun scripts cannot directly access Java classes or objects in the AutoJs6 process.",
+    "No full Bun toolchain promise: `bunx`, on-device executable output, runtime C compilation, and arbitrary native addons are outside the supported scope.",
+    "Not a security sandbox: a Bun script runs as trusted code in the plugin process and can use the permissions granted to the plugin, so only run scripts you trust."
+  ],
+  "h3_security": "Permissions and Integrity",
+  "security_points": [
+    "A separately locked, read-only supervisor handles timeout, cancellation and output limits, including scripts that ignore SIGTERM. It reaps the direct Bun child; it is not a sandbox or a manager for arbitrary detached descendants.",
+    "The exported activation (Wake), info, and runtime components are protected by `org.autojs.permission.PLUGIN`, and AutoJs6 still performs its normal plugin authorization checks.",
+    "The script snapshot is staged in a private per-run directory, and the Bun executable is launched from Android's read-only native library directory instead of being copied to writable storage.",
+    "The repository lock records both the official release archives and the binaries packaged into the APK; CI rejects any drift in size, SHA-256, or ELF properties before building.",
+    "The plugin declares Internet access because trusted Bun scripts may use network APIs such as `fetch`. The plugin is not a sandbox; only run scripts you trust."
+  ],
+  "h3_faq": "FAQ",
+  "faq": [
+    {
+      "q": "Why are AutoJs6 functions such as `click()` and `toast()` unavailable in Bun scripts?",
+      "a": "Import `process.env.AUTOJS6_HOST_CLIENT_MODULE` and await `createHostClient()`. Host build 5572 with Bun Runtime 0.3.0 adds `host.app`, `host.accessibility` and `host.clipboard`. Enable their independent grants in Plugin Center; gestures need the additional `accessibility.gesture` grant. Packaged projects declare the same grants. Android accessibility-service authorization and clipboard foreground restrictions still apply. See [Host API]({{ repo_url }}/blob/master/docs/host-api.md) for all supported interfaces and limits. Bun file and persistent storage APIs with separate host-file grants and shared Node.js storage. (`host.files`, `host.storage`, `host.storages`; `files.control`, `storage.control`.)"
+    },
+    {
+      "q": "Can I use npm packages?",
+      "a": "Not by installing them on the device. The plugin always runs with `--no-install` and never downloads dependencies. If a third-party library is really needed, bundle the script and its pure-JS dependencies into a single file on a computer first, for example with `bun build`, then run that file on the device; packages that rely on native addons cannot be used this way."
+    },
+    {
+      "q": "Can a script `import` other files from the project?",
+      "a": "Project files require a host that negotiates workspace archives: scripts under project.json/package.json can then use relative imports. Otherwise only one source snapshot is sent. Dependencies are never installed automatically (--no-install)."
+    },
+    {
+      "q": "Why is Android 13 the minimum?",
+      "a": "Bun invokes the Linux `close_range` system call (syscall 436), which the app seccomp allowlist on Android 12L and earlier does not include, so the Bun process is killed with `SIGSYS` (reproduced on a real API 31 device). Android 13 allows the call, and real-device tests on API 33 and API 35 passed. Supporting older versions requires patching Bun; see the roadmap for progress."
+    },
+    {
+      "q": "What happens when a script times out or prints too much?",
+      "a": "A run is limited to {{ default_timeout }} by default; on timeout the Bun process is terminated and the result is marked as timed out. When combined stdout and stderr output exceeds {{ max_output_size }}, the run ends with an output-limit error instead of being silently truncated. In either case, split the task or reduce the amount of output."
+    },
+    {
+      "q": "Are 16 KB page-size devices supported?",
+      "a": "16 KB: ELF and APK alignment checks pass. On Samsung SM-A566B (Android 16 / API 36, PAGE_SIZE=16384), the v0.2.1 development arm64-only APK with official Bun passed all 8 Binder tests twice without translation. The earlier ARM64-on-x86_64 AVD result remains translation-only; native x86_64 aborts even on a minimal script with exit code 134. This is device-scoped development evidence, not acceptance of a published Release APK or general 16 KB support."
+    },
+    {
+      "q": "Which APK should I install?",
+      "a": "Most phones and tablets use `arm64-v8a`. Use baseline `x86_64` for emulators or x86_64 devices. When unsure, install `universal`, which contains both ABIs and is slightly larger but the safest choice."
+    },
+    {
+      "q": "Where can I troubleshoot installation and execution problems?",
+      "a": "See the [troubleshooting guide (Chinese)]({{ troubleshooting_url }}) for a minimal script, symptom-based checks for activation, Android/ABI/page size, timeouts, output limits and imports, and the information needed in a bug report."
+    }
+  ],
+  "h3_plugin_interface": "Plugin Interface",
+  "p_plugin_interface": "This section is for AutoJs6 host and plugin developers; regular users can skip it. The stable identifiers and limits are",
+  "p_contract": "`BunRuntimeService` is discovered by action `{{ plugin_service_action }}` and category `{{ plugin_service_category }}`. It accepts the source through `ParcelFileDescriptor` and an execution ID in the request, then runs `bun run --no-install <source>` while the synchronous `runScript` call remains active. Stdout and stderr are sent only as bounded chunks through the oneway callback. The returned terminal Bundle and `finished` event contain status and diagnostic summary fields, never the complete output streams, which keeps each Binder transaction below its size limit. The service supports explicit cancellation and runtime prewarming and runs in `:bun_runtime`.",
+  "p_16kb_status": "16 KB: ELF and APK alignment checks pass. On Samsung SM-A566B (Android 16 / API 36, PAGE_SIZE=16384), the v0.2.1 development arm64-only APK with official Bun passed all 8 Binder tests twice without translation. The earlier ARM64-on-x86_64 AVD result remains translation-only; native x86_64 aborts even on a minimal script with exit code 134. This is device-scoped development evidence, not acceptance of a published Release APK or general 16 KB support.",
+  "h3_roadmap": "Roadmap",
+  "p_roadmap": "The roadmap answers two questions: what works now and what comes next. Checked items describe the actual behavior of the current version; unchecked items (multi-file projects, an AutoJs6 capability bridge, broader Android version support, Bun upgrades, and more) are plans, not promises of current support.",
+  "text_link_roadmap": "View ROADMAP.md",
+  "h3_release_history": "Release History",
+  "h5_more_release_history": "For more release history",
+  "h3_build": "Build and Verification",
+  "p_build_intro": "Git LFS must materialize both pinned runtime binaries before verification or Gradle packaging. The standard local checks are shown below; building requires JDK 17 or later, Node.js, and Android SDK 36.",
+  "h3_localization": "Localization and Docs Generation",
+  "p_localization": "Edit the JSON and Markdown templates, then run `py .python/generate_markdown.py`. Do not edit generated README, changelog, or plugin-instruction files by hand. `--check` validates language shape, version alignment, localized resources, orphan artifacts, and generated-file drift without writing files.",
+  "h3_license": "License",
+  "p_license": "Plugin code is licensed under the [Mozilla Public License 2.0]({{ license_url }}). The bundled official Bun executable contains Bun's MIT-licensed code plus statically linked JavaScriptCore and WebKit under LGPL-2 and other third-party components under their own licenses. Applicable Releases publish a public license/relinking notice and the matching corresponding-source assets separately from the APKs in the same Release, with a machine-readable manifest and SHA256SUMS verified by automated technical checks. See [Third-Party Notices]({{ third_party_notices_url }}) and Bun's pinned [LICENSE.md]({{ bun_license_url }}).",
+  "h3_links": "Links",
+  "text_link_autojs6": "AutoJs6 project",
+  "text_link_bun": "Bun official site",
+  "text_link_bun_release": "Pinned Bun release",
+  "text_link_third_party_notices": "Third-party notices",
+  "instruction_p_what": "Bun Runtime lets AutoJs6 run JavaScript and TypeScript with the Bun 1.4.0 engine: files that start with `\"bun\";` run in this plugin's separate process, TypeScript runs without compiling, and Bun built-in APIs such as `fetch` work directly. Scripts can also call authorized AutoJs6 capabilities through the host client.",
+  "instruction_h3_start": "Getting started",
+  "instruction_start_steps": [
+    "Make sure this plugin is enabled in the AutoJs6 Plugin Center.",
+    "Write `\"bun\";` alone on the first line of a JavaScript or TypeScript file, then run the file in AutoJs6 as usual.",
+    "When a script needs AutoJs6 capabilities (such as screen capture, files or accessibility), open this plugin's settings in the Plugin Center and turn on the matching switches under \"Bun capability bridge\"."
+  ],
+  "instruction_h3_features": "Main features",
+  "instruction_features": [
+    "**Bun engine**: the official Bun 1.4.0 Android executable, with modern JavaScript, TypeScript and the Bun built-in APIs.",
+    "**AutoJs6 capabilities**: use toast, images and screen capture, screen recording, files and storage, accessibility, clipboard and other AutoJs6 capabilities through the host client; each capability is authorized separately under \"Bun capability bridge\".",
+    "**Separate process**: every script runs in this plugin's own process, can be stopped at any time, ends automatically on timeout, and errors do not affect AutoJs6."
+  ],
+  "instruction_h3_script": "Using it in scripts",
+  "instruction_p_script": "The `\"bun\";` on the first line makes this plugin run the file; it works the same for TypeScript files:",
+  "instruction_p_script_host": "To use AutoJs6 capabilities, load the host client from the path given by the environment variable. Calls return Promises, and the capability must be turned on under \"Bun capability bridge\":",
+  "instruction_script_notes": [
+    "Bun scripts have no AutoJs6 global functions (such as `click()` or `images`); always call through `host`, and check a capability first with `host.hasCapability(name)` if needed.",
+    "This plugin does not install npm dependencies on the device. For third-party libraries, bundle the script and its pure JavaScript dependencies into a single file with `bun build` on a computer first."
+  ],
+  "instruction_h3_requirements": "Requirements",
+  "instruction_requirements": [
+    "Android 13 or later and AutoJs6 6.8.0 or later; arm64-v8a and x86_64 devices are supported.",
+    "Capabilities such as pdf, xlsx and camera need AutoJs6 6.8.1 or later, and some also need the plugin that provides the feature.",
+    "Screen capture, audio recording, accessibility and similar capabilities also need the matching Android permission besides their switch under \"Bun capability bridge\".",
+    "On Android 17 and later, allow nearby devices for this plugin in the \"Local network access\" prompt before enabling it."
+  ],
+  "instruction_h3_faq": "FAQ",
+  "instruction_faq": [
+    {
+      "q": "Why a `host` call is refused in a script",
+      "a": "The capability is not turned on under \"Bun capability bridge\", or the installed AutoJs6 does not support it. Once turned on, it takes effect from the next run."
+    },
+    {
+      "q": "Importing other files of a project",
+      "a": "Possible. When the script is in a project with `project.json` or `package.json`, it can import files of the project with relative paths; a standalone script file is sent alone."
+    }
+  ],
+  "instruction_faq_errors": "Handling runtime errors",
+  "instruction_p_more": "See [AutoJs6 documentation > Runtime APIs](https://supermonster003.github.io/AutoJs6-Documentation/#/runtimeApis) for every capability of the host client, and the [project homepage]({{ repo_url }}) for more information."
+}
