@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "AutoXLA"
+version = "0.0.1.1"
+description = "Automatically optimize and prepare language models for TPU distributed training."
+authors = [{name = "Sebastian Gabarain"}]
+requires-python = ">=3.11"
+readme = "README.md"
+license = "Apache-2.0"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: POSIX :: Linux",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+dependencies = [
+    "transformers>=5.26.0",
+    "zstandard>=0.26.0",
+    "jsonlines>=4.0.0",
+    "peft>=0.22.0",
+    "wandb>=0.31.3",
+    "bitsandbytes>=0.50.2",
+    "accelerate>=1.16.0",
+    "datasets>=5.2.0",
+    "sentencepiece>=0.2.3",
+    "langchain>=1.5.2",
+    "torch~=2.9.0",
+    "torch_xla[tpu]~=2.9.0",
+    "torch_xla[pallas]~=2.9.0",
+    "tensorflow-cpu>=2.22.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=9.2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+# The repository uses a flat-root layout: the repo root itself is the top-level
+# `AutoXLA` package (root __init__.py + utils.py), with subpackages under
+# kernels/, models/, optim/, quantization/. Map the import name to the repo
+# root and list every subpackage explicitly so that installing from source
+# (`pip install .`, `pip install -e .`, or `pip install git+<url>`) produces an
+# importable `AutoXLA` package. Automatic discovery cannot handle this layout:
+# `find_packages` skips the root package and cannot descend into kernels/.
+[tool.setuptools]
+packages = [
+    "AutoXLA",
+    "AutoXLA.kernels",
+    "AutoXLA.kernels.attention",
+    "AutoXLA.kernels.attention.flash_attention",
+    "AutoXLA.kernels.attention.splash_attention",
+    "AutoXLA.kernels.attention.splash_attention.models",
+    "AutoXLA.kernels.quantization",
+    "AutoXLA.models",
+    "AutoXLA.optim",
+    "AutoXLA.quantization",
+]
+
+[tool.setuptools.package-dir]
+"AutoXLA" = "."
