@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FreeFire Bot — Project Overview</title>
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --panel2: #1c2330;
+    --border: #2d3748; --text: #e6edf3; --muted: #8b949e;
+    --green: #00e676; --red: #ff5252; --amber: #ffd54f; --blue: #4fc3f7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font: 14px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 24px; max-width: 960px; margin: 0 auto;
+  }
+  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+  .logo {
+    width: 48px; height: 48px; border-radius: 10px; background: linear-gradient(135deg, #1b5e20, #00e676);
+    display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; color: #06240f;
+  }
+  h1 { font-size: 22px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 20px; }
+  .badge { font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); }
+  .badge.g { color: var(--green); border-color: #1b5e20; }
+  .badge.b { color: var(--blue); border-color: #155e75; }
+  .badge.a { color: var(--amber); border-color: #7a5c00; }
+  .warn {
+    border: 1px solid #7a3b3b; background: #2a1212; color: #ffb3b3;
+    padding: 12px 14px; border-radius: 10px; margin-bottom: 22px; font-size: 13px;
+  }
+  section { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: var(--green); margin-bottom: 12px; }
+  h3 { font-size: 13px; color: var(--blue); margin: 14px 0 6px; }
+  p { color: var(--text); margin-bottom: 8px; }
+  code, .mono { font-family: "Cascadia Code", Consolas, monospace; font-size: 12.5px; }
+  code { background: var(--panel2); padding: 1px 6px; border-radius: 5px; color: var(--amber); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+  .node {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 12px; font-size: 12.5px; font-family: Consolas, monospace;
+  }
+  .node.on { border-color: var(--green); color: var(--green); }
+  .arrow { color: var(--muted); }
+  .tree { list-style: none; }
+  .tree li { padding: 3px 0; font-family: Consolas, monospace; font-size: 12.5px; }
+  .tree .dir { color: var(--blue); }
+  .tree .desc { color: var(--muted); font-family: inherit; margin-left: 10px; }
+  .kbd { background: var(--panel2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 7px; font-size: 12px; }
+  footer { color: var(--muted); font-size: 12px; text-align: center; padding: 10px 0 30px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">FF</div>
+  <div>
+    <h1>FreeFire Bot</h1>
+    <div class="sub">On-device vision-based auto-play bot for Garena Free Fire · AutoX.js · v0.1.0</div>
+  </div>
+</header>
+
+<div class="badges">
+  <span class="badge g">Android-only</span>
+  <span class="badge b">No PC / ADB required</span>
+  <span class="badge b">Auto-start matches</span>
+  <span class="badge a">Educational use</span>
+</div>
+
+<div class="warn">
+  ⚠ <b>Terms-of-Service risk:</b> automating Free Fire violates Garena's ToS and the game's
+  anti-cheat can detect accessibility-based input and ban the account. Use only on a
+  secondary / throwaway account, at your own risk.
+</div>
+
+<section>
+  <h2>What it does</h2>
+  <p>Full autonomous match loop, driven by a state machine, with three threads running in parallel
+  (capture, movement, combat):</p>
+  <div class="flow">
+    <span class="node">idle</span><span class="arrow">→</span>
+    <span class="node">lobby</span><span class="arrow">→</span>
+    <span class="node">plane</span><span class="arrow">→</span>
+    <span class="node">jump</span><span class="arrow">→</span>
+    <span class="node">parachute</span><span class="arrow">→</span>
+    <span class="node on">play</span><span class="arrow">→</span>
+    <span class="node">dead</span><span class="arrow">→</span>
+    <span class="node">lobby</span>
+  </div>
+  <h3>During play</h3>
+  <ul style="margin-left:20px">
+    <li><b>Auto-start</b> — calibrated lobby taps (mode → ready → confirm) re-queue matches unattended; plane detected via <code>jump.png</code> template with retry on stalled matchmaking.</li>
+    <li><b>Loot</b> — scans for item-glow pixel clusters and taps the nearest one.</li>
+    <li><b>Navigate</b> — reads the minimap (heading arrow, blue safe-zone, red zone) and drives the virtual joystick toward the zone; holds still near red zones.</li>
+    <li><b>Combat</b> — enemy detection (name-tag template + red health-bar fallback), auto-aim camera swipes, auto-fire when centered; skips when the out-of-zone red overlay tints the screen.</li>
+    <li><b>Live settings</b> — floating panel (⚙ on the overlay): sliders/toggles for detection thresholds and bot behavior, applied instantly, saved to <code>config.local.json</code> as diffs.</li>
+    <li><b>Boot auto-start</b> — <code>tools/bootstart.js</code> + boot mode: after a reboot the bot waits, launches Free Fire, and starts playing unattended.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Project layout</h2>
+  <ul class="tree">
+    <li><span class="dir">main.js</span><span class="desc">entry — state machine, overlay, key controls</span></li>
+    <li><span class="dir">config.js</span><span class="desc">HUD layout (screen fractions) + detection thresholds</span></li>
+    <li><span class="dir">state.js</span><span class="desc">shared runtime state (singleton across threads)</span></li>
+    <li><span class="dir">lib/</span>
+      <ul class="tree">
+        <li><span class="dir">vision.js</span><span class="desc">capture thread + color/template detection</span></li>
+        <li><span class="dir">input.js</span><span class="desc">joystick thread, taps, fire, camera swipes</span></li>
+        <li><span class="dir">minimap.js</span><span class="desc">zone / red-zone / heading analysis</span></li>
+        <li><span class="dir">loot.js</span><span class="desc">loot-glow clustering</span></li>
+        <li><span class="dir">combat.js</span><span class="desc">enemy detection + auto-aim/fire thread</span></li>
+        <li><span class="dir">settings.js</span><span class="desc">live settings panel + config.local.json persistence</span></li>
+      </ul>
+    </li>
+    <li><span class="dir">tools/</span>
+      <ul class="tree">
+        <li><span class="dir">calibrate.js</span><span class="desc">on-phone HUD + lobby calibration → config.local.json</span></li>
+        <li><span class="dir">capture.js</span><span class="desc">screenshot tool for building templates</span></li>
+        <li><span class="dir">bootstart.js</span><span class="desc">guided auto-start-at-boot setup</span></li>
+      </ul>
+    </li>
+    <li><span class="dir">templates/</span><span class="desc">captured enemy_tag / jump / death / ground images</span></li>
+  </ul>
+</section>
+
+<section>
+  <h2>Key configuration (config.js)</h2>
+  <table>
+    <tr><th>Key</th><th>Default</th><th>Meaning</th></tr>
+    <tr><td><code>layout.joyX/joyY</code></td><td>0.13 / 0.83</td><td>joystick center (fraction of screen)</td></tr>
+    <tr><td><code>layout.fireX/fireY</code></td><td>0.90 / 0.87</td><td>fire button</td></tr>
+    <tr><td><code>layout.jumpX/jumpY</code></td><td>0.80 / 0.72</td><td>jump button (plane phase)</td></tr>
+    <tr><td><code>layout.mapX/mapY/mapR</code></td><td>0.925 / 0.075 / 0.075</td><td>minimap center &amp; radius</td></tr>
+    <tr><td><code>layout.startX/startY</code></td><td>0 / 0</td><td>legacy single-tap start button</td></tr>
+    <tr><td><code>layout.exitX/exitY</code></td><td>0 / 0</td><td>death-screen exit button</td></tr>
+    <tr><td><code>lobby.enabled</code></td><td>true</td><td>auto-start matches from the lobby</td></tr>
+    <tr><td><code>lobby.steps</code></td><td>[]</td><td>ordered taps: mode → ready → confirm (from calibration)</td></tr>
+    <tr><td><code>lobby.retryMs</code></td><td>90000</td><td>re-tap last step if the match hasn't started</td></tr>
+    <tr><td><code>lobby.fallbackWaitMs</code></td><td>15000</td><td>blind wait when <code>jump.png</code> is missing</td></tr>
+    <tr><td><code>bot.jumpDelaySec</code></td><td>8</td><td>seconds in the plane before jumping</td></tr>
+    <tr><td><code>bot.fps</code></td><td>5</td><td>frames analyzed per second</td></tr>
+    <tr><td><code>bot.scanStep</code></td><td>5</td><td>color-scan pixel step</td></tr>
+    <tr><td><code>colors.*</code></td><td>—</td><td>loot glow / enemy red / zone blue thresholds</td></tr>
+    <tr><td><code>boot.autoStart</code></td><td>false</td><td>run boot sequence when launched (survive reboots)</td></tr>
+    <tr><td><code>boot.graceDelaySec</code></td><td>20</td><td>wait after boot before acting</td></tr>
+    <tr><td><code>boot.launchGame</code></td><td>true</td><td>launch Free Fire at boot (package <code>com.dts.freefireth</code>)</td></tr>
+  </table>
+  <p style="margin-top:10px">Measured values are stored separately in <code>config.local.json</code>, keeping personal
+  calibration separate from defaults. All coordinates are screen fractions, so the bot adapts to any resolution.</p>
+</section>
+
+<section>
+  <h2>Controls</h2>
+  <table>
+    <tr><th>Action</th><th>How</th></tr>
+    <tr><td>Pause / resume</td><td><span class="kbd">volume_down</span></td></tr>
+    <tr><td>Toggle "in match" (manual override)</td><td><span class="kbd">volume_up</span></td></tr>
+    <tr><td>Open live settings panel</td><td>tap <b>⚙</b> on the overlay</td></tr>
+    <tr><td>Stop bot</td><td>tap the status overlay</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>Setup on your phone</h2>
+  <ol style="margin-left:20px">
+    <li>Install <b>AutoX.js</b> (or Auto.js 4.1.1) and copy this folder to <code>/sdcard/freefire-bot</code>.</li>
+    <li>Grant Accessibility (Auto.js service), overlay, screen capture and storage permissions.</li>
+    <li>Run <code>tools/calibrate.js</code> — drag the crosshair over each HUD element and lobby button.</li>
+    <li>(Recommended) Capture <code>templates/enemy_tag.png</code>, <code>templates/jump.png</code>, <code>templates/death.png</code> with <code>tools/capture.js</code>.</li>
+    <li>Run <code>main.js</code> — a status overlay appears top-left; the bot starts matches on its own.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Build a standalone APK</h2>
+  <p>The project is pre-configured for AutoX.js's on-device APK builder
+  (<code>package.json</code> <code>auto.js</code> block + <code>project.json</code>,
+  launcher icon <code>icon.png</code> generated by <code>tools/make_icon.py</code>).</p>
+  <ol style="margin-left:20px">
+    <li>Open the project in <b>AutoX.js</b> → project menu → <b>打包应用 / Build APK</b> (first build downloads build tools, ~100 MB).</li>
+    <li>Install the APK (allow unknown sources); enable the <b>FreeFire Bot</b> accessibility service, overlay and screen-capture permissions.</li>
+    <li>Copy templates + <code>config.local.json</code> into the <code>BASE</code> folder shown in the startup toast (or re-calibrate).</li>
+    <li>Launch <b>FreeFire Bot</b> from the home screen — no editor on the device.</li>
+  </ol>
+</section>
+
+<footer>FreeFire Bot — educational project · not affiliated with or endorsed by Garena · use at your own risk</footer>
+
+</body>
+</html>
