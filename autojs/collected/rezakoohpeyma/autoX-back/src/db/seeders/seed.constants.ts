@@ -1,0 +1,1 @@
+export const SEEDERS_TOKEN = "SEEDERS_TOKEN";
