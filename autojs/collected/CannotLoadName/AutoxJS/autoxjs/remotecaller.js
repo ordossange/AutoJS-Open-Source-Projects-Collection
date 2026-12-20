@@ -1,0 +1,139 @@
+var clientSocket=new java.net.Socket(%r,%d);
+try{
+    var inputReader=new java.io.BufferedReader(new java.io.InputStreamReader(clientSocket.getInputStream(),"utf-8"));
+    try{
+        var namespace={};
+        var outputWriter=new java.io.PrintWriter(new java.io.BufferedWriter(new java.io.OutputStreamWriter(clientSocket.getOutputStream(),"utf-8")),true);
+        try{
+            var inputLine,inputObject,key,target,success,value,outputLine,result,outputObject;
+            while(true){
+                try{
+                    inputLine=inputReader.readLine();
+                }
+                catch(error){
+                    break;
+                }
+                if(inputLine){
+                    inputObject=JSON.parse(inputLine);
+                    if("name" in inputObject){
+                        if("target" in inputObject){
+                            key=inputObject.keys;
+                            target=inputObject.target;
+                            success=true;
+                            try{
+                                value=new Function(key,target);
+                            }
+                            catch(error){
+                                outputLine=JSON.stringify({error:String(error)});
+                                success=false;
+                            }
+                            if(success){
+                                namespace[inputObject.name]=value;
+                                outputLine="{}";
+                            }
+                            try{
+                                outputWriter.println(outputLine);
+                            }
+                            catch(error){
+                                break;
+                            }
+                        }
+                        else{
+                            target=namespace[inputObject.name];
+                            value=inputObject.args;
+                            success=true;
+                            try{
+                                result=target.apply(namespace,value);
+                            }
+                            catch(error){
+                                outputLine=JSON.stringify({error:String(error)});
+                                success=false;
+                            }
+                            if(success){
+                                outputObject={result:result};
+                                try{
+                                    outputLine=JSON.stringify(outputObject);
+                                }
+                                catch(error){
+                                    outputLine=JSON.stringify({error:String(error)});
+                                }
+                            }
+                            try{
+                                outputWriter.println(outputLine);
+                            }
+                            catch(error){
+                                break;
+                            }
+                        }
+                    }
+                    else if("target" in inputObject){
+                        key=inputObject.keys;
+                        target=inputObject.target;
+                        value=inputObject.args;
+                        success=true;
+                        try{
+                            result=new Function(key,target).apply(namespace,value);
+                        }
+                        catch(error){
+                            outputLine=JSON.stringify({error:String(error)});
+                            success=false;
+                        }
+                        if(success){
+                            outputObject={result:result};
+                            try{
+                                outputLine=JSON.stringify(outputObject);
+                            }
+                            catch(error){
+                                outputLine=JSON.stringify({error:String(error)});
+                            }
+                        }
+                        try{
+                            outputWriter.println(outputLine);
+                        }
+                        catch(error){
+                            break;
+                        }
+                    }
+                    else if("value" in inputObject){
+                        namespace[inputObject.key]=inputObject.value;
+                    }
+                    else if("query" in inputObject){
+                        if(inputObject.query){
+                            outputObject={result:namespace[inputObject.key]};
+                            try{
+                                outputLine=JSON.stringify(outputObject);
+                            }
+                            catch(error){
+                                outputLine=JSON.stringify({error:String(error)});
+                            }
+                            try{
+                                outputWriter.println(outputLine);
+                            }
+                            catch(error){
+                                break;
+                            }
+                        }
+                        else{
+                            delete namespace[inputObject.key];
+                        }
+                    }
+                    else{
+                        break;
+                    }
+                }
+                else{
+                    break;
+                }
+            }
+        }
+        finally{
+            outputWriter.close();
+        }
+    }
+    finally{
+        inputReader.close();
+    }
+}
+finally{
+    clientSocket.close();
+}
