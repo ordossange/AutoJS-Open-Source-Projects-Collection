@@ -1,0 +1,1488 @@
+{
+  "source": "..\\api\\ui.md",
+  "modules": [
+    {
+      "textRaw": "用户界面 (UI)",
+      "name": "用户界面_(ui)",
+      "desc": "<!-- runtime-support:begin ui -->\n<!-- 本段由 generator/runtime-support.js 根据 AutoJs6 运行时覆盖矩阵生成, 不要手动修改; 数据源 ksp -->\n<table>\n<thead>\n<tr>\n<th>运行时支持</th>\n<th>Rhino</th>\n<th>Node.js 主线程</th>\n<th>Node.js Worker</th>\n<th>Bun</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>入口</td>\n<td><code>ui</code>, 全局 2 项</td>\n<td><code>autojs6:ui</code></td>\n<td><code>autojs6:ui</code></td>\n<td><code>host.ui</code></td>\n</tr>\n<tr>\n<td>状态</td>\n<td>已支持 42 项</td>\n<td>已支持 35 项, 不适用 7 项</td>\n<td>已支持 35 项, 不适用 7 项</td>\n<td>需授权 35 项, 不适用 7 项</td>\n</tr>\n<tr>\n<td>授权</td>\n<td>-</td>\n<td>-</td>\n<td>-</td>\n<td><code>ui.layout</code> 35 项</td>\n</tr>\n</tbody>\n</table>\n<p>差异项 (5 项): 下表列出入口, 状态或授权与同列多数 API 不同的 API, 未列出的 API 与同列多数一致.</p>\n<table>\n<thead>\n<tr>\n<th>API</th>\n<th>Node.js 主线程</th>\n<th>Node.js Worker</th>\n<th>Bun</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>ui.__autojs6Tsx</code>, <code>__autojs6Tsx</code></td>\n<td><span title=\"not-portable: rhino-only\">不适用</span> (仅限 Rhino 引擎)</td>\n<td><span title=\"not-portable: rhino-only\">不适用</span> (仅限 Rhino 引擎)</td>\n<td><span title=\"not-portable: rhino-only\">不适用</span> (仅限 Rhino 引擎)</td>\n</tr>\n<tr>\n<td><code>ui.__autojs6TsxFragment</code>, <code>__autojs6TsxFragment</code></td>\n<td><span title=\"not-portable: rhino-only\">不适用</span> (仅限 Rhino 引擎)</td>\n<td><span title=\"not-portable: rhino-only\">不适用</span> (仅限 Rhino 引擎)</td>\n<td><span title=\"not-portable: rhino-only\">不适用</span> (仅限 Rhino 引擎)</td>\n</tr>\n<tr>\n<td><code>ui.__inflate__</code></td>\n<td><span title=\"not-portable: rhino-only\">不适用</span> (仅限 Rhino 引擎)</td>\n<td><span title=\"not-portable: rhino-only\">不适用</span> (仅限 Rhino 引擎)</td>\n<td><span title=\"not-portable: rhino-only\">不适用</span> (仅限 Rhino 引擎)</td>\n</tr>\n<tr>\n<td><code>ui.__widgets__</code></td>\n<td><span title=\"not-portable: rhino-only\">不适用</span> (仅限 Rhino 引擎)</td>\n<td><span title=\"not-portable: rhino-only\">不适用</span> (仅限 Rhino 引擎)</td>\n<td><span title=\"not-portable: rhino-only\">不适用</span> (仅限 Rhino 引擎)</td>\n</tr>\n<tr>\n<td><code>ui.layoutInflater</code></td>\n<td><span title=\"not-portable: java-prototype\">不适用</span> (需要 Java 对象), 等价写法: <code>ui.inflate / ui.createView</code></td>\n<td><span title=\"not-portable: java-prototype\">不适用</span> (需要 Java 对象), 等价写法: <code>ui.inflate / ui.createView</code></td>\n<td><span title=\"not-portable: java-prototype\">不适用</span> (需要 Java 对象), 等价写法: <code>ui.inflate / ui.createView</code></td>\n</tr>\n</tbody>\n</table>\n<p>Node.js 与 Bun 的导入方式, 异步返回值与授权检查见 <a href=\"runtimeApis#执行方式\">运行时 API</a>.</p>\n<!-- runtime-support:end -->\n<p>UI 模式用于在独立的 <code>ScriptExecuteActivity</code> 中运行脚本并显示 Android 视图. 普通 JavaScript 的布局采用声明式 XML, 由 Rhino 按 <a href=\"e4x\">E4X</a> XML 处理, 不是浏览器 DOM 或 React 组件树. 配套 TypeScript Engine 的 <code>.tsx</code> 入口也可编译小写 XML UI 标签; Compose 标签的版本条件与独立挂载边界见 <a href=\"compose#tsx-接入\">Compose TSX 接入</a>.</p>\n<p><code>ui</code> 模块提供布局渲染, 视图查询, UI 线程调度, 自定义控件和系统栏控制等功能. <code>$ui</code> 是 <code>ui</code> 的等效别名.</p>\n<p>布局标签及属性的完整清单参阅 <a href=\"uiAttributes\">UI 布局属性</a>.</p>\n<p>3-Block Compose 插件 1.6.0 起的可视化设计器可以打开 ui 模式脚本, 在画布上编辑 XML 布局并由 AutoJs6 绘制预览, 见 <a href=\"composeDesigner#ui-xml-工程-160\">3-Block Compose 设计器</a>; AutoJs6 6.8.0 起可以从编辑器 &quot;更多&quot; 菜单的 &quot;在 3-Block Compose 设计器中打开&quot; 直接进入, 见 <a href=\"composeDesigner#与-autojs6-的衔接\">与 AutoJs6 的衔接</a>. 不打开设计器时, 编辑器内的布局预览见下文 <a href=\"#在编辑器中预览布局\">在编辑器中预览布局</a>.</p>\n",
+      "modules": [
+        {
+          "textRaw": "UI 模式",
+          "name": "ui_模式",
+          "desc": "<p>脚本的第一个有效语句使用字符串指令 <code>&#39;ui&#39;;</code> 可启用 UI 模式. 注释和空行可以位于指令之前. 指令必须位于其他有效语句之前.</p>\n<pre><code class=\"lang-js\">&#39;ui&#39;;\n\nui.layout(\n    &lt;vertical padding=&quot;16&quot;&gt;\n        &lt;text id=&quot;title&quot; text=&quot;AutoJs6&quot; textSize=&quot;24sp&quot;/&gt;\n        &lt;button id=&quot;ok&quot; text=&quot;确定&quot;/&gt;\n    &lt;/vertical&gt;,\n);\n\nui.ok.on(&#39;click&#39;, function () {\n    ui.title.attr(&#39;text&#39;, &#39;已点击&#39;);\n});\n</code></pre>\n<p>UI 模式脚本的 JavaScript 主线程就是 Android UI 线程. 不应在该线程执行耗时计算, 阻塞 I/O 或 <code>sleep</code>. 可在线程中完成耗时任务, 再通过 <a href=\"#m-post\">ui.post</a> 或 <a href=\"#m-run\">ui.run</a> 更新视图.</p>\n",
+          "modules": [
+            {
+              "textRaw": "在编辑器中预览布局",
+              "name": "在编辑器中预览布局",
+              "desc": "<p>AutoJs6 6.8.0 起, 编辑 UI 模式的 <code>.js</code> 脚本时, 编辑器工具栏显示 &quot;预览&quot; 开关, 打开后可以在编辑器内查看 <code>ui.layout</code> 的布局:</p>\n<ul>\n<li>竖屏时预览在编辑区下半区, 横屏时在右半区; 开关按文件记住.</li>\n<li>预览显示第一个 <code>ui.layout(...)</code> 调用的布局 (XML 字面量, 或只被一个 XML 字面量初始化且没有重新赋值的变量), 按整个窗口的尺寸排布后等比缩小, 停止输入约 0.4 秒后刷新.</li>\n<li>点按预览中的控件, 编辑器光标跳到对应元素的源码行.</li>\n<li>预览不运行脚本. <code>{表达式}</code> 与 <code>{{ }}</code> 绑定只在安全作用域内求值 (字面量, 脚本中初始化为字面量的顶层声明, 运算符与方法调用等), 不能求值的属性按原文显示并说明原因; 布局失败时给出行号并保留上一次成功的布局.</li>\n<li>已安装 3-Block Compose 1.2.0 或更高版本时, 预览面板与编辑器 &quot;更多&quot; 菜单提供 &quot;在 3-Block Compose 设计器中打开&quot;.</li>\n</ul>\n<p>TSX 脚本与 Node.js / Bun / QuickJS 脚本不显示该开关. 详细行为见 <a href=\"composeDesigner#autojs6-编辑器中的布局预览\">AutoJs6 编辑器中的布局预览</a>.</p>\n",
+              "type": "module",
+              "displayName": "在编辑器中预览布局"
+            }
+          ],
+          "type": "module",
+          "displayName": "UI 模式"
+        },
+        {
+          "textRaw": "布局 XML",
+          "name": "布局_xml",
+          "desc": "<p>布局必须有一个根元素. 属性值最终会转换为字符串并交给对应的视图属性处理器. 标签和属性名称区分大小写.</p>\n<pre><code class=\"lang-js\">let xml = (\n    &lt;frame w=&quot;*&quot; h=&quot;*&quot;&gt;\n        &lt;text id=&quot;message&quot;\n              w=&quot;auto&quot;\n              h=&quot;auto&quot;\n              layout_gravity=&quot;center&quot;\n              text=&quot;Hello&quot;/&gt;\n    &lt;/frame&gt;\n);\n\nui.layout(xml);\n</code></pre>\n<p>在 AutoJs6 简写布局中:</p>\n<ul>\n<li><code>w=&quot;*&quot;</code> 和 <code>h=&quot;*&quot;</code> 分别转换为 <code>match_parent</code>.</li>\n<li><code>w=&quot;auto&quot;</code> 和 <code>h=&quot;auto&quot;</code> 分别转换为 <code>wrap_content</code>.</li>\n<li>未写单位的简写尺寸会补充 <code>dp</code>.</li>\n<li><code>id=&quot;name&quot;</code> 会转换为 <code>@+id/name</code>.</li>\n<li><code>vertical</code>, <code>horizontal</code>, <code>frame</code> 等小写标签会转换为对应的 Android 视图类.</li>\n<li><code>text</code>, <code>button</code> 和 <code>input</code> 元素的直接文本内容会转换为 <code>text</code> 属性. 其他元素的直接文本内容不会成为视图内容.</li>\n</ul>\n<p>原生名称形式可使用 <code>android:layout_width=&quot;match_parent&quot;</code> 等属性. 详细差异参阅 <a href=\"#布局转换模式\">布局转换模式</a>.</p>\n",
+          "modules": [
+            {
+              "textRaw": "内置标签",
+              "name": "内置标签",
+              "desc": "<p>以下表格列出 AutoJs6 简写布局的全部内置标签. 同一行中的标签互为别名.</p>\n<table>\n<thead>\n<tr>\n<th>标签</th>\n<th>实际视图</th>\n<th>用途</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>view</code></td>\n<td><code>android.view.View</code></td>\n<td>基础视图</td>\n</tr>\n<tr>\n<td><code>space</code></td>\n<td><code>android.widget.Space</code></td>\n<td>空白占位视图</td>\n</tr>\n<tr>\n<td><code>linear</code>, <code>horizontal</code></td>\n<td><code>JsLinearLayout</code></td>\n<td>默认水平方向的线性布局</td>\n</tr>\n<tr>\n<td><code>vertical</code></td>\n<td><code>JsLinearLayout</code></td>\n<td>垂直方向的线性布局</td>\n</tr>\n<tr>\n<td><code>frame</code></td>\n<td><code>JsFrameLayout</code></td>\n<td>帧布局</td>\n</tr>\n<tr>\n<td><code>compose</code></td>\n<td><code>ComposeContainerView</code></td>\n<td>F2 空容器, 用 <a href=\"compose#m-attach\">compose.attach</a> 填入 Compose 内容</td>\n</tr>\n<tr>\n<td><code>relative</code></td>\n<td><code>JsRelativeLayout</code></td>\n<td>相对布局</td>\n</tr>\n<tr>\n<td><code>scroll</code></td>\n<td><code>JsScrollView</code></td>\n<td>垂直滚动布局</td>\n</tr>\n<tr>\n<td><code>drawer</code></td>\n<td><code>JsDrawerLayout</code></td>\n<td>抽屉布局</td>\n</tr>\n<tr>\n<td><code>appbar</code></td>\n<td><code>JsAppBarLayout</code></td>\n<td>Material AppBar 布局</td>\n</tr>\n<tr>\n<td><code>toolbar</code></td>\n<td><code>JsToolbar</code></td>\n<td>工具栏</td>\n</tr>\n<tr>\n<td><code>actionmenu</code></td>\n<td><code>JsActionMenuView</code></td>\n<td>工具栏菜单布局</td>\n</tr>\n<tr>\n<td><code>card</code></td>\n<td><code>JsCardView</code></td>\n<td>卡片布局</td>\n</tr>\n<tr>\n<td><code>text</code></td>\n<td><code>JsTextView</code></td>\n<td>文本视图. Android API 级别低于 <code>26</code> 时使用兼容实现</td>\n</tr>\n<tr>\n<td><code>button</code>, <code>btn</code></td>\n<td><code>JsButton</code></td>\n<td>按钮</td>\n</tr>\n<tr>\n<td><code>input</code>, <code>edittext</code></td>\n<td><code>JsEditText</code></td>\n<td>文本输入框</td>\n</tr>\n<tr>\n<td><code>checkedtext</code></td>\n<td><code>JsCheckedTextView</code></td>\n<td>可勾选文本</td>\n</tr>\n<tr>\n<td><code>chronometer</code></td>\n<td><code>JsChronometer</code></td>\n<td>计时文本</td>\n</tr>\n<tr>\n<td><code>textclock</code></td>\n<td><code>JsTextClock</code></td>\n<td>时钟文本</td>\n</tr>\n<tr>\n<td><code>textswitcher</code></td>\n<td><code>JsTextSwitcher</code></td>\n<td>带切换动画的文本</td>\n</tr>\n<tr>\n<td><code>checkbox</code></td>\n<td><code>JsCheckBox</code></td>\n<td>复选框</td>\n</tr>\n<tr>\n<td><code>radio</code>, <code>radiobutton</code></td>\n<td><code>JsRadioButton</code></td>\n<td>单选按钮</td>\n</tr>\n<tr>\n<td><code>radiogroup</code>, <code>radios</code></td>\n<td><code>JsRadioGroup</code></td>\n<td>单选按钮组</td>\n</tr>\n<tr>\n<td><code>switch</code></td>\n<td><code>JsSwitch</code></td>\n<td>开关</td>\n</tr>\n<tr>\n<td><code>togglebutton</code></td>\n<td><code>JsToggleButton</code></td>\n<td>切换按钮</td>\n</tr>\n<tr>\n<td><code>spinner</code></td>\n<td><code>JsSpinner</code></td>\n<td>下拉选择器</td>\n</tr>\n<tr>\n<td><code>numberpicker</code></td>\n<td><code>JsNumberPicker</code></td>\n<td>数值选择器</td>\n</tr>\n<tr>\n<td><code>datepicker</code></td>\n<td><code>JsDatePicker</code></td>\n<td>日期选择器</td>\n</tr>\n<tr>\n<td><code>timepicker</code></td>\n<td><code>JsTimePicker</code></td>\n<td>时间选择器</td>\n</tr>\n<tr>\n<td><code>calendar</code></td>\n<td><code>JsCalendarView</code></td>\n<td>日历</td>\n</tr>\n<tr>\n<td><code>search</code></td>\n<td><code>JsSearchView</code></td>\n<td>搜索框</td>\n</tr>\n<tr>\n<td><code>progressbar</code></td>\n<td><code>JsProgressBar</code></td>\n<td>进度条</td>\n</tr>\n<tr>\n<td><code>seekbar</code></td>\n<td><code>JsSeekBar</code></td>\n<td>拖动条</td>\n</tr>\n<tr>\n<td><code>ratingbar</code></td>\n<td><code>JsRatingBar</code></td>\n<td>评分条</td>\n</tr>\n<tr>\n<td><code>image</code>, <code>img</code></td>\n<td><code>JsImageView</code></td>\n<td>支持圆角的图片视图</td>\n</tr>\n<tr>\n<td><code>imagebutton</code></td>\n<td><code>JsImageButton</code></td>\n<td>图片按钮</td>\n</tr>\n<tr>\n<td><code>quickcontactbadge</code></td>\n<td><code>JsQuickContactBadge</code></td>\n<td>联系人快捷入口</td>\n</tr>\n<tr>\n<td><code>fab</code></td>\n<td><code>JsFloatingActionButton</code></td>\n<td>Material 浮动操作按钮</td>\n</tr>\n<tr>\n<td><code>video</code></td>\n<td><code>JsVideoView</code></td>\n<td>视频视图</td>\n</tr>\n<tr>\n<td><code>webview</code>, <code>web</code></td>\n<td><code>JsWebView</code></td>\n<td>WebView</td>\n</tr>\n<tr>\n<td><code>canvas</code></td>\n<td><code>JsCanvasView</code></td>\n<td>可持续绘制的 Canvas 视图</td>\n</tr>\n<tr>\n<td><code>console</code></td>\n<td><code>JsConsoleView</code></td>\n<td>当前脚本的控制台视图 (<code>global=&quot;true&quot;</code> 或裸属性 <code>global</code> 时显示全局控制台)</td>\n</tr>\n<tr>\n<td><code>globalconsole</code></td>\n<td><code>JsGlobalConsoleView</code></td>\n<td>全局控制台视图, 等价于 <code>&lt;console global&gt;</code></td>\n</tr>\n<tr>\n<td><code>list</code></td>\n<td><code>JsListView</code></td>\n<td>基于 RecyclerView 的列表</td>\n</tr>\n<tr>\n<td><code>grid</code></td>\n<td><code>JsGridView</code></td>\n<td>基于 RecyclerView 的网格</td>\n</tr>\n<tr>\n<td><code>viewpager</code></td>\n<td><code>JsViewPager</code></td>\n<td>分页视图</td>\n</tr>\n<tr>\n<td><code>tabs</code>, <code>tab</code></td>\n<td><code>JsTabLayout</code></td>\n<td>Material 标签栏</td>\n</tr>\n<tr>\n<td><code>viewflipper</code></td>\n<td><code>JsViewFlipper</code></td>\n<td>自动或手动切换子视图</td>\n</tr>\n<tr>\n<td><code>viewswitcher</code></td>\n<td><code>JsViewSwitcher</code></td>\n<td>两个子视图之间切换</td>\n</tr>\n</tbody>\n</table>\n<p>也可将完整类名作为标签, 如 <code>&lt;android.widget.TextView&gt;</code>. 常用 AndroidX 和 Material 类还支持短类名, 如 <code>&lt;ConstraintLayout&gt;</code>, <code>&lt;RecyclerView&gt;</code>, <code>&lt;NavigationView&gt;</code> 和 <code>&lt;TextInputLayout&gt;</code>. 这些类仍由 AutoJs6 的动态布局器创建, 可用属性取决于 <a href=\"uiAttributes\">UI 布局属性</a> 中与其最近父类匹配的属性处理器. 未列出的 Android XML 属性不会因此自动获得支持.</p>\n<p><code>menu</code>, <code>item</code>, <code>shape</code>, <code>paths</code>, <code>set</code>, <code>selector</code>, <code>merge</code> 和小写 <code>view</code> 之外的保留节点不能作为动态类名使用. 其中小写 <code>view</code> 由 AutoJs6 显式映射为 <code>android.view.View</code>.</p>\n",
+              "type": "module",
+              "displayName": "内置标签"
+            },
+            {
+              "textRaw": "布局转换模式",
+              "name": "布局转换模式",
+              "desc": "<p>默认情况下, <code>ui.useAndroidLayout(null)</code> 使用自动模式:</p>\n<ul>\n<li>XML 包含命名空间声明, 或包含 <code>android:</code> 或 <code>app:</code> 属性时, 保留原 XML.</li>\n<li>其他 XML 先经过 AutoJs6 简写标签及属性转换.</li>\n</ul>\n<p><code>ui.useAndroidLayout(true)</code> 可强制保留原 XML, <code>ui.useAndroidLayout(false)</code> 可强制执行 AutoJs6 简写转换.</p>\n<p>这里的 &quot;保留原 XML&quot; 只表示跳过 <code>XmlConverter</code> 的标签及属性改写. 布局仍由 AutoJs6 <code>DynamicLayoutInflater</code> 创建, 不会改用 Android 平台 <code>LayoutInflater</code>. 原生 XML 中的属性先由 AutoJs6 的属性处理器处理, 其余属性按 Android SDK 与 AndroidX / Material 的属性元数据以视图的公开方法或父容器的布局参数设置; 无法设置或未知的属性被跳过并在控制台警告一次. 各类支持的属性参阅 <a href=\"uiAndroidAttributes\">Android XML 属性</a>.</p>\n<pre><code class=\"lang-js\">ui.useAndroidLayout(true);\n\nlet view = ui.inflate(\n    &#39;&lt;android.widget.TextView &#39; +\n    &#39;xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; &#39; +\n    &#39;android:layout_width=&quot;match_parent&quot; &#39; +\n    &#39;android:layout_height=&quot;wrap_content&quot; &#39; +\n    &#39;android:text=&quot;Hello&quot;/&gt;&#39;,\n);\n</code></pre>\n",
+              "type": "module",
+              "displayName": "布局转换模式"
+            },
+            {
+              "textRaw": "工程资源",
+              "name": "工程资源",
+              "desc": "<p>布局中的 <code>@string/name</code>, <code>@dimen/name</code>, <code>@color/name</code>, <code>@drawable/name</code>, <code>@layout/name</code> 与 <code>@style/name</code> 等引用先在工程的 <code>res</code> 目录中查找, 找不到时再查找 AutoJs6 应用资源. <code>@android:type/name</code> 引用系统资源.</p>\n<p><code>res</code> 目录的位置:</p>\n<ul>\n<li><a href=\"#m-layoutfile\">ui.layoutFile</a> 从布局文件所在目录开始逐级向上查找 <code>res</code> 目录.</li>\n<li><a href=\"#m-layout\">ui.layout</a> 与 <a href=\"#m-inflate\">ui.inflate</a> 使用工作目录下的 <code>res</code> 目录.</li>\n</ul>\n<p>支持的资源:</p>\n<ul>\n<li><code>res/values</code>: <code>string</code>, <code>color</code>, <code>dimen</code>, <code>integer</code>, <code>bool</code>, <code>fraction</code> 等单值资源, <code>string-array</code> / <code>integer-array</code> / <code>array</code> 数组, <code>&lt;item type=&quot;...&quot;&gt;</code>, 以及 <code>style</code> (支持 <code>parent</code> 与点号名称的隐式继承).</li>\n<li><code>res/layout</code>: <a href=\"#m-layoutfile\">ui.layoutFile</a> 与 <code>&lt;include layout=&quot;@layout/name&quot;/&gt;</code> (可用 <code>&lt;merge&gt;</code> 根元素, 嵌套深度上限为 32).</li>\n<li><code>res/drawable</code> 与 <code>res/mipmap</code>: <code>png</code>, <code>jpg</code>, <code>jpeg</code>, <code>webp</code>, <code>gif</code> 图片, 经 aapt 编译的 <code>.9.png</code>, 以及根元素为 <code>shape</code>, <code>selector</code>, <code>layer-list</code>, <code>level-list</code>, <code>transition</code>, <code>inset</code>, <code>clip</code>, <code>scale</code>, <code>rotate</code>, <code>ripple</code>, <code>animation-list</code>, <code>bitmap</code>, <code>nine-patch</code>, <code>color</code> 或 <code>vector</code> 的 XML.</li>\n<li><code>res/color</code>: 颜色状态列表 XML.</li>\n</ul>\n<p><code>vector</code> 矢量图支持 <code>group</code> (旋转, 缩放, 平移), <code>path</code> (填充与描边的颜色, 透明度, 线宽, 线帽, 线连接, <code>fillType</code>, <code>trimPath*</code>), <code>clip-path</code>, 根元素的 <code>tint</code>, <code>tintMode</code>, <code>alpha</code> 与 <code>autoMirrored</code>, 以及 <code>&lt;aapt:attr&gt;</code> 内联的线性, 径向与扫描渐变, 按平台 VectorDrawable 的方式绘制. <code>animated-vector</code> 不受支持.</p>\n<p>资源目录可带限定符, 如 <code>values-night</code>, <code>values-zh-rCN</code>, <code>layout-land</code>, <code>drawable-xxhdpi</code>. 支持的限定符:</p>\n<ul>\n<li>语言与地区: <code>zh</code>, <code>zh-rCN</code>, <code>b+zh+Hant+TW</code>.</li>\n<li>布局方向: <code>ldrtl</code>, <code>ldltr</code>.</li>\n<li>最小宽度与可用宽高: <code>sw600dp</code>, <code>w720dp</code>, <code>h480dp</code>.</li>\n<li>屏幕方向: <code>port</code>, <code>land</code>.</li>\n<li>夜间模式: <code>night</code>, <code>notnight</code>.</li>\n<li>屏幕密度: <code>ldpi</code>, <code>mdpi</code>, <code>tvdpi</code>, <code>hdpi</code>, <code>xhdpi</code>, <code>xxhdpi</code>, <code>xxxhdpi</code>, <code>nodpi</code>, <code>anydpi</code>, <code>&lt;N&gt;dpi</code>.</li>\n<li>平台版本: <code>v26</code> 等.</li>\n</ul>\n<p>每个资源按 Android 的规则在当前配置下选取: 先排除与配置冲突的目录, 再按语言, 布局方向, 最小宽度, 宽度, 高度, 屏幕方向, 夜间模式, 屏幕密度, 平台版本的优先级逐项选择最匹配的目录. 屏幕密度不排除目录, 取最接近的密度 (优先缩小). 含其他限定符 (如 <code>large</code>, <code>mcc310</code>) 的目录被忽略. 每次渲染布局时按当时的配置重新选取.</p>\n<p>样式与主题:</p>\n<ul>\n<li>元素的 <code>style</code> 引用工程样式时, 样式中的属性先于元素自身的属性应用, 因此元素属性优先. 样式的父样式为系统或应用样式时, 父样式在创建视图时生效.</li>\n<li><code>android:theme</code> 引用工程样式时, <code>?attr/name</code> 引用在该主题中解析, 主题中的视图属性作为该元素及其子孙元素的默认属性, 优先级低于样式与元素属性.</li>\n<li>样式与主题中视图不接受的属性被静默忽略.</li>\n</ul>\n",
+              "type": "module",
+              "displayName": "工程资源"
+            },
+            {
+              "textRaw": "动态属性表达式",
+              "name": "动态属性表达式",
+              "desc": "<p>属性字符串中的 <code>{{ expression }}</code> 会在应用属性时执行. 普通布局的求值上下文默认为脚本全局作用域. 一个属性可包含多个表达式.</p>\n<pre><code class=\"lang-js\">&#39;ui&#39;;\n\nlet name = &#39;AutoJs6&#39;;\n\nui.layout(\n    &lt;vertical&gt;\n        &lt;text text=&quot;Hello, {{name}}&quot;/&gt;\n    &lt;/vertical&gt;,\n);\n</code></pre>\n<p>普通布局中的表达式只在布局或属性被应用时求值, 不提供 React 式的自动重渲染. 变量改变后应使用视图方法或 <code>attr</code> 主动更新. <code>&lt;list&gt;</code> 和 <code>&lt;grid&gt;</code> 会在项目绑定时以项目对象为上下文重新应用动态属性.</p>\n<p>表达式结果的转换规则:</p>\n<ul>\n<li>字符串保持原值.</li>\n<li>AutoJs6 颜色对象转换为十六进制颜色字符串.</li>\n<li><code>ThemeColor</code> 转换为主题主色.</li>\n<li>其他值使用字符串形式拼接到属性值.</li>\n</ul>\n<p>表达式会执行 JavaScript 代码. 不应把不可信文本直接拼接为 <code>{{ ... }}</code> 表达式.</p>\n",
+              "type": "module",
+              "displayName": "动态属性表达式"
+            },
+            {
+              "textRaw": "视图 ID 与访问",
+              "name": "视图_id_与访问",
+              "desc": "<p>设置内容视图后, <code>ui.&lt;id&gt;</code> 会从 <code>ui.view</code> 开始递归查找对应 ID:</p>\n<pre><code class=\"lang-js\">ui.layout(\n    &lt;vertical id=&quot;panel&quot;&gt;\n        &lt;text id=&quot;message&quot; text=&quot;Hello&quot;/&gt;\n    &lt;/vertical&gt;,\n);\n\nui.message.attr(&#39;text&#39;, &#39;World&#39;);\nui.panel.message.attr(&#39;textColor&#39;, &#39;#ff5722&#39;);\n</code></pre>\n<p>包装后的任意父视图也支持以 <code>parent.&lt;id&gt;</code> 递归查找后代视图.</p>\n<p>若名称与 <code>ui</code> 已有成员冲突, 应使用 <code>ui.findById(id)</code>. 给 <code>ui.someName</code> 赋值会保存自定义属性并遮蔽同名 ID 查询; 赋值为 <code>null</code> 或 <code>undefined</code> 会移除遮蔽值.</p>\n",
+              "type": "module",
+              "displayName": "视图 ID 与访问"
+            },
+            {
+              "textRaw": "列表与网格",
+              "name": "列表与网格",
+              "desc": "<p><code>&lt;list&gt;</code> 和 <code>&lt;grid&gt;</code> 的第一个元素子节点是项目模板, 不是普通子视图. 数据源必须是 Rhino JavaScript 数组. <code>setDataSource(array)</code> 设置数据源后, 模板中的动态表达式以当前项目对象为求值上下文.</p>\n<pre><code class=\"lang-js\">&#39;ui&#39;;\n\nui.layout(\n    &lt;list id=&quot;people&quot;&gt;\n        &lt;horizontal padding=&quot;8&quot;&gt;\n            &lt;text id=&quot;label&quot;\n                  layout_weight=&quot;1&quot;\n                  text=&quot;{{name}}: {{age}}&quot;/&gt;\n            &lt;button id=&quot;remove&quot; text=&quot;删除&quot;/&gt;\n        &lt;/horizontal&gt;\n    &lt;/list&gt;,\n);\n\nlet people = [\n    { name: &#39;Alice&#39;, age: 18 },\n    { name: &#39;Bob&#39;, age: 20 },\n];\n\nui.people.setDataSource(people);\n\nui.people.on(&#39;item_click&#39;, function (item, position) {\n    toast(item.name + &#39;, index=&#39; + position);\n});\n\nui.people.on(&#39;item_bind&#39;, function (itemView, holder) {\n    itemView.remove.on(&#39;click&#39;, function () {\n        people.splice(holder.position, 1);\n    });\n});\n</code></pre>\n<p>AutoJs6 使用 <code>Array.observe</code> 监听数组本身的 <code>splice</code> 和索引更新, 并通知 RecyclerView. 修改 <code>people[0].name</code> 这类嵌套对象属性不会触发数组更新; 可替换整个数组元素, 或重新设置数据源.</p>\n<p><code>item_bind</code> 在 ViewHolder 创建时触发一次, 此时项目可能尚未写入 holder. <code>holder.item</code> 和 <code>holder.position</code> 是动态 getter, 应在之后发生的点击等回调中读取, 如上例所示.</p>\n<p>列表事件参阅 <a href=\"#nativeview-事件\">NativeView 事件</a>. <code>&lt;grid&gt;</code> 另外支持 <code>spanCount</code> 和布局方向等属性.</p>\n",
+              "type": "module",
+              "displayName": "列表与网格"
+            },
+            {
+              "textRaw": "分页, 标签栏和抽屉",
+              "name": "分页,_标签栏和抽屉",
+              "desc": "<p><code>&lt;viewpager&gt;</code> 的直接子视图会成为页面. <code>titles</code> 属性提供以分隔符拆分的页面标题. Material <code>TabLayout</code> 的原生方法可将标签栏与分页视图关联:</p>\n<pre><code class=\"lang-js\">ui.layout(\n    &lt;vertical&gt;\n        &lt;tabs id=&quot;tabs&quot;/&gt;\n        &lt;viewpager id=&quot;pages&quot; titles=&quot;首页|设置&quot; layout_weight=&quot;1&quot;&gt;\n            &lt;frame&gt;&lt;text text=&quot;首页&quot;/&gt;&lt;/frame&gt;\n            &lt;frame&gt;&lt;text text=&quot;设置&quot;/&gt;&lt;/frame&gt;\n        &lt;/viewpager&gt;\n    &lt;/vertical&gt;,\n);\n\nui.tabs.setupWithViewPager(ui.pages);\n</code></pre>\n<p><code>JsToolbar#setupWithDrawer(drawer)</code> 可安装 <code>ActionBarDrawerToggle</code> 并监听抽屉状态:</p>\n<pre><code class=\"lang-js\">ui.toolbar.setupWithDrawer(ui.drawer);\n</code></pre>\n",
+              "type": "module",
+              "displayName": "分页, 标签栏和抽屉"
+            },
+            {
+              "textRaw": "Canvas 视图",
+              "name": "canvas_视图",
+              "desc": "<p><code>&lt;canvas&gt;</code> 是基于 <code>TextureView</code> 的持续绘制视图. <code>draw</code> 事件在专用单线程绘制循环中触发, 回调参数为 <code>(canvas, view)</code>. <code>setMaxFps(fps)</code> 设置最大帧率; <code>fps &lt;= 0</code> 表示不主动限制帧间隔.</p>\n<pre><code class=\"lang-js\">ui.layout(&lt;canvas id=&quot;board&quot; w=&quot;*&quot; h=&quot;*&quot;/&gt;);\n\nui.board.setMaxFps(30);\nui.board.on(&#39;draw&#39;, function (canvas) {\n    canvas.drawColor(&#39;#ffffff&#39;);\n});\n</code></pre>\n<p>Canvas 绘图 API 参阅 <a href=\"canvas\">画布</a>.</p>\n",
+              "type": "module",
+              "displayName": "Canvas 视图"
+            },
+            {
+              "textRaw": "WebView 视图",
+              "name": "webview_视图",
+              "desc": "<p><code>&lt;webview&gt;</code> 创建 <code>JsWebView</code>. 视图创建后, AutoJs6 会附加:</p>\n<ul>\n<li><code>webview.events</code> - WebView 原生事件发射器.</li>\n<li><code>webview.jsBridge</code> - 页面 JavaScript 与脚本之间的消息桥.</li>\n</ul>\n<p><code>jsBridge</code> 提供 <code>send(event, ...args)</code>, <code>handle(channel, handler)</code>, <code>invoke(channel, ...args)</code> 和 <code>eval(code)</code>. <code>invoke</code> 和 <code>eval</code> 返回 <a href=\"https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise\">Promise</a>. WebView 同时保留 Android <code>WebView</code> 的原生方法.</p>\n",
+              "type": "module",
+              "displayName": "WebView 视图"
+            },
+            {
+              "textRaw": "控制台视图",
+              "name": "控制台视图",
+              "desc": "<p><strong><code>6.8.0</code></strong></p>\n<p><code>&lt;console&gt;</code> 显示当前脚本自身的控制台, 内容与 <code>console.log</code> 等方法的输出一致 (脚本的输出同时会转发到全局控制台); <code>&lt;globalconsole&gt;</code> 显示所有脚本共用的全局控制台 (即应用 &quot;日志&quot; 页面显示的内容), 与 <code>&lt;console global=&quot;true&quot;&gt;</code> 或裸属性写法 <code>&lt;console global&gt;</code> 等价. 两者默认不显示标题栏, 不显示时间前缀, 并按日志等级着色.</p>\n<pre><code class=\"lang-js\">&quot;ui&quot;;\n\nui.layout(\n    &lt;vertical&gt;\n        &lt;console id=&quot;con&quot; h=&quot;0&quot; layout_weight=&quot;1&quot; title=&quot;控制台&quot; titleBackgroundColor=&quot;#3F51B5&quot;/&gt;\n        &lt;globalconsole h=&quot;0&quot; layout_weight=&quot;1&quot; timeVisible=&quot;true&quot; timeFormat=&quot;HH:mm:ss&quot;/&gt;\n    &lt;/vertical&gt;\n);\n\nconsole.log(&quot;hello&quot;);\n</code></pre>\n<p>视图属性与 <a href=\"console\">console</a> 模块的 <code>setXxx</code> 方法一一对应, 如 <code>titleBackgroundColor</code> 对应 <a href=\"console#m-settitlebackgroundcolor\">console.setTitleBackgroundColor</a>, <code>timeVisible</code> 对应 <a href=\"console#m-settimevisible\">console.setTimeVisible</a>. 设置 <code>title</code> 后显示标题栏, 其右侧的 &quot;更多&quot; 按钮可显示或隐藏输入栏, 清空或复制日志以及打开设置对话框. 完整属性列表参阅 <a href=\"uiAttributes#consoleview\">UI 布局属性</a>.</p>\n<p>脚本调用 <a href=\"console#m-rawinput\">console.rawInput</a> 或 <a href=\"console#m-input\">console.input</a> 等待输入时, 视图底部会自动显示输入栏, 提交后自动隐藏; <code>inputVisible=&quot;true&quot;</code> 可使其常驻显示.</p>\n",
+              "type": "module",
+              "displayName": "控制台视图"
+            }
+          ],
+          "type": "module",
+          "displayName": "布局 XML"
+        },
+        {
+          "textRaw": "控件扩展方法",
+          "name": "控件扩展方法",
+          "desc": "<p>内置标签返回的对象可调用对应 Android 类的原生方法. 下表列出 AutoJs6 控件类在 Android 父类之外新增的公开方法.</p>\n<table>\n<thead>\n<tr>\n<th>控件</th>\n<th>方法</th>\n<th>返回值及行为</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>text</code>, <code>button</code>, <code>btn</code>, <code>input</code>, <code>edittext</code></td>\n<td><code>text()</code></td>\n<td>返回当前文本的 JavaScript 字符串</td>\n</tr>\n<tr>\n<td><code>text</code>, <code>button</code>, <code>btn</code>, <code>input</code>, <code>edittext</code></td>\n<td><code>text(value)</code></td>\n<td>调用 <code>setText(value)</code>, 无返回值</td>\n</tr>\n<tr>\n<td><code>frame</code>, <code>linear</code>, <code>horizontal</code>, <code>vertical</code>, <code>relative</code></td>\n<td><code>id(id)</code></td>\n<td>从自身递归查找 ID, 返回 Android View 或 <code>null</code></td>\n</tr>\n<tr>\n<td><code>checkbox</code>, <code>switch</code></td>\n<td><code>setChecked(checked, notify)</code></td>\n<td>设置勾选状态. <code>notify=false</code> 时抑制本次 <code>check</code> 回调</td>\n</tr>\n<tr>\n<td><code>checkbox</code>, <code>switch</code></td>\n<td><code>toggle(notify)</code></td>\n<td>切换勾选状态. <code>notify=false</code> 时抑制本次 <code>check</code> 回调</td>\n</tr>\n<tr>\n<td><code>image</code>, <code>img</code></td>\n<td><code>setSource(uri)</code></td>\n<td>使用该视图的 Drawable 加载器设置 URI 或路径</td>\n</tr>\n<tr>\n<td><code>image</code>, <code>img</code></td>\n<td><code>setSource(image)</code></td>\n<td>使用 <a href=\"imageWrapperType\">ImageWrapper</a> 的位图</td>\n</tr>\n<tr>\n<td><code>list</code>, <code>grid</code></td>\n<td><code>setDataSource(array)</code></td>\n<td>设置 Rhino JavaScript 数组数据源</td>\n</tr>\n<tr>\n<td><code>list</code>, <code>grid</code></td>\n<td><code>getDataSource()</code></td>\n<td>返回当前数据源</td>\n</tr>\n<tr>\n<td><code>viewpager</code></td>\n<td><code>setTitles(titles)</code></td>\n<td>设置字符串数组标题. 直接调用后可再调用 <code>getAdapter().notifyDataSetChanged()</code></td>\n</tr>\n<tr>\n<td><code>toolbar</code></td>\n<td><code>setupWithDrawer(drawer)</code></td>\n<td>安装并同步 <code>ActionBarDrawerToggle</code></td>\n</tr>\n<tr>\n<td><code>canvas</code></td>\n<td><code>setMaxFps(fps)</code></td>\n<td>设置绘制循环最大帧率</td>\n</tr>\n<tr>\n<td><code>video</code></td>\n<td><code>clearMediaController()</code></td>\n<td>清除 MediaController</td>\n</tr>\n<tr>\n<td><code>video</code></td>\n<td><code>resetMediaController()</code></td>\n<td>恢复视图创建时生成的默认 MediaController</td>\n</tr>\n<tr>\n<td><code>video</code></td>\n<td><code>setCustomMediaController(controller)</code></td>\n<td>设置自定义 MediaController 或 <code>null</code></td>\n</tr>\n</tbody>\n</table>\n<p><code>list</code> 和 <code>grid</code> 还有供布局器使用的 <code>setItemTemplate</code>, <code>setDataSourceAdapter</code> 和 <code>initWithScriptRuntime</code>. 常规脚本不应替换这些内部协作对象.</p>\n",
+          "type": "module",
+          "displayName": "控件扩展方法"
+        },
+        {
+          "textRaw": "Compose 容器",
+          "name": "compose_容器",
+          "desc": "<p>配套宿主 5320 与支持 F2 的 3-Block Compose 插件提供 <code>&lt;compose&gt;</code> 标签. 它沿用 FrameLayout 的布局尺寸和 ID 属性, XML 内只能留空或包含空白, 不能放置 XML 元素子节点. <code>&lt;compose&gt;</code> 是 Android 容器 View, 与 <code>&lt;compose.Text&gt;</code> 这样的 Compose TSX 组件不同.</p>\n<p>完成 <code>ui.layout</code> 后, 使用原有 <code>ui.&lt;id&gt;</code> 或 <code>ui.findById</code> 取得容器并调用 <a href=\"compose#m-attach\">compose.attach</a>. 旧悬浮窗口中的同类容器也通过该窗口的 ID 查找访问. ID 查找继续返回 NativeView, 不返回 ComposeNode; Compose 根节点从 attach 返回的会话获取.</p>\n<pre><code class=\"lang-js\">&#39;ui&#39;;\n\nui.layout(&#39;&lt;vertical&gt;&lt;text text=&quot;XML&quot; /&gt;&lt;compose id=&quot;slot&quot; w=&quot;*&quot; h=&quot;120&quot; /&gt;&lt;/vertical&gt;&#39;);\nlet session = compose.attach(ui.slot, compose.Text({text: &#39;Compose&#39;}));\n</code></pre>\n<p>不要把任意 FrameLayout 当作 <code>&lt;compose&gt;</code> 使用, 不向该容器手动添加子视图, 也不把 ComposeNode 直接交给 <code>ui.layout</code> 或 <code>addView</code>. 反方向嵌入使用 Compose 的 <a href=\"composeComponents#androidview\">AndroidView</a> 节点及实际 View, 不直接嵌入 XML TSX 表达式.</p>\n",
+          "type": "module",
+          "displayName": "Compose 容器"
+        },
+        {
+          "textRaw": "NativeView 包装",
+          "name": "nativeview_包装",
+          "desc": "<p>由 <code>ui.inflate</code>, <code>ui.findById</code> 或 ID 属性访问返回的对象是 Android <code>View</code> 的 Rhino 包装对象. 它既可调用实际 Java 视图的方法, 也附加属性访问, 后代 ID 查询和事件方法.</p>\n",
+          "methods": [
+            {
+              "textRaw": "attr(name)",
+              "type": "method",
+              "name": "attr",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "**name** { [string](dataTypes#string) } - 属性名称 ",
+                      "name": "**name**",
+                      "type": " [string](dataTypes#string) ",
+                      "desc": "属性名称"
+                    },
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [string](dataTypes#string) | [undefined](dataTypes#undefined) } - 最近一次通过布局器设置的原始属性字符串 ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [string](dataTypes#string) | [undefined](dataTypes#undefined) ",
+                      "desc": "最近一次通过布局器设置的原始属性字符串"
+                    }
+                  ]
+                },
+                {
+                  "params": [
+                    {
+                      "name": "name"
+                    }
+                  ]
+                }
+              ],
+              "desc": "<p>返回已注册属性保存的最近值. 此值不保证反映之后通过 Android 原生方法修改的实时状态. 未注册的属性返回 <code>undefined</code>.</p>\n"
+            },
+            {
+              "textRaw": "attr(name, value)",
+              "type": "method",
+              "name": "attr",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "**name** { [string](dataTypes#string) } - 属性名称 ",
+                      "name": "**name**",
+                      "type": " [string](dataTypes#string) ",
+                      "desc": "属性名称"
+                    },
+                    {
+                      "textRaw": "**value** { [any](dataTypes#any) } - 转换为字符串后应用的属性值 ",
+                      "name": "**value**",
+                      "type": " [any](dataTypes#any) ",
+                      "desc": "转换为字符串后应用的属性值"
+                    },
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [void](dataTypes#void) "
+                    }
+                  ]
+                },
+                {
+                  "params": [
+                    {
+                      "name": "name"
+                    },
+                    {
+                      "name": "value"
+                    }
+                  ]
+                }
+              ],
+              "desc": "<p>应用一个已注册属性. 未知属性不执行操作. 明确列为不支持的属性会抛出异常.</p>\n<pre><code class=\"lang-js\">ui.message.attr(&#39;text&#39;, &#39;Ready&#39;);\nui.message.attr(&#39;visibility&#39;, &#39;gone&#39;);\n</code></pre>\n"
+            },
+            {
+              "textRaw": "attrReset(name)",
+              "type": "method",
+              "name": "attrReset",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "**name** { [string](dataTypes#string) } - 属性名称 ",
+                      "name": "**name**",
+                      "type": " [string](dataTypes#string) ",
+                      "desc": "属性名称"
+                    },
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [void](dataTypes#void) "
+                    }
+                  ]
+                },
+                {
+                  "params": [
+                    {
+                      "name": "name"
+                    }
+                  ]
+                }
+              ],
+              "desc": "<p>重新应用 <a href=\"#attr-name\">attr(name)</a> 当前保存的属性字符串. 此方法不是恢复 Android 默认值.</p>\n"
+            },
+            {
+              "textRaw": "click()",
+              "type": "method",
+              "name": "click",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [void](dataTypes#void) "
+                    }
+                  ]
+                },
+                {
+                  "params": []
+                }
+              ],
+              "desc": "<p>调用 Android <code>View#performClick()</code>.</p>\n"
+            },
+            {
+              "textRaw": "click(listener)",
+              "type": "method",
+              "name": "click",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "**listener** { [Function](dataTypes#function) } - `(view) => void` ",
+                      "name": "**listener**",
+                      "type": " [Function](dataTypes#function) ",
+                      "desc": "`(view) => void`"
+                    },
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [void](dataTypes#void) "
+                    }
+                  ]
+                },
+                {
+                  "params": [
+                    {
+                      "name": "listener"
+                    }
+                  ]
+                }
+              ],
+              "desc": "<p>注册 <code>click</code> 事件监听器, 等效于 <code>view.on(&#39;click&#39;, listener)</code>.</p>\n"
+            },
+            {
+              "textRaw": "longClick()",
+              "type": "method",
+              "name": "longClick",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [void](dataTypes#void) "
+                    }
+                  ]
+                },
+                {
+                  "params": []
+                }
+              ],
+              "desc": "<p>调用 Android <code>View#performLongClick()</code>.</p>\n"
+            },
+            {
+              "textRaw": "longClick(listener)",
+              "type": "method",
+              "name": "longClick",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "**listener** { [Function](dataTypes#function) } - `(event, view) => void` ",
+                      "name": "**listener**",
+                      "type": " [Function](dataTypes#function) ",
+                      "desc": "`(event, view) => void`"
+                    },
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [void](dataTypes#void) "
+                    }
+                  ]
+                },
+                {
+                  "params": [
+                    {
+                      "name": "listener"
+                    }
+                  ]
+                }
+              ],
+              "desc": "<p>注册 <code>long_click</code> 事件监听器.</p>\n"
+            }
+          ],
+          "modules": [
+            {
+              "textRaw": "EventEmitter 方法",
+              "name": "eventemitter_方法",
+              "desc": "<p>NativeView 转发以下 <a href=\"events#eventemitter\">EventEmitter</a> 方法:</p>\n<ul>\n<li><code>once(eventName, listener)</code></li>\n<li><code>on(eventName, listener)</code></li>\n<li><code>addListener(eventName, listener)</code></li>\n<li><code>emit(eventName, ...args)</code></li>\n<li><code>eventNames()</code></li>\n<li><code>listenerCount(eventName)</code></li>\n<li><code>listeners(eventName)</code></li>\n<li><code>prependListener(eventName, listener)</code></li>\n<li><code>prependOnceListener(eventName, listener)</code></li>\n<li><code>removeAllListeners()</code></li>\n<li><code>removeAllListeners(eventName)</code></li>\n<li><code>removeListener(eventName, listener)</code></li>\n<li><code>setMaxListeners(number)</code></li>\n</ul>\n<p><code>maxListeners</code> 是当前最大监听器数量属性. 包装原型的 <code>defaultMaxListeners()</code> 返回全局默认值.</p>\n",
+              "type": "module",
+              "displayName": "EventEmitter 方法"
+            },
+            {
+              "textRaw": "widget",
+              "name": "widget",
+              "desc": "<p>自定义控件根视图的 <code>widget</code> 属性指向该 <a href=\"#c-widget\">ui.Widget</a> 实例. 普通视图的该属性为 <code>null</code>.</p>\n",
+              "type": "module",
+              "displayName": "widget"
+            },
+            {
+              "textRaw": "NativeView 事件",
+              "name": "nativeview_事件",
+              "desc": "<table>\n<thead>\n<tr>\n<th>事件</th>\n<th>回调参数</th>\n<th>适用视图及说明</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>click</code></td>\n<td><code>(view)</code></td>\n<td>所有 View</td>\n</tr>\n<tr>\n<td><code>long_click</code></td>\n<td><code>(event, view)</code></td>\n<td>所有 View. <code>event.consumed = true</code> 可消费长按</td>\n</tr>\n<tr>\n<td><code>touch</code></td>\n<td><code>(event, view)</code></td>\n<td>所有 View. 每个触摸事件触发</td>\n</tr>\n<tr>\n<td><code>touch_down</code></td>\n<td><code>(event, view)</code></td>\n<td>所有 View. <code>ACTION_DOWN</code></td>\n</tr>\n<tr>\n<td><code>touch_up</code></td>\n<td><code>(event, view)</code></td>\n<td>所有 View. <code>ACTION_UP</code></td>\n</tr>\n<tr>\n<td><code>touch_move</code></td>\n<td><code>(event, view)</code></td>\n<td>所有 View. <code>ACTION_MOVE</code></td>\n</tr>\n<tr>\n<td><code>key</code></td>\n<td><code>(keyCode, event, view)</code></td>\n<td>所有 View. 每个按键事件触发</td>\n</tr>\n<tr>\n<td><code>key_down</code></td>\n<td><code>(keyCode, event, view)</code></td>\n<td>所有 View. 按键按下</td>\n</tr>\n<tr>\n<td><code>key_up</code></td>\n<td><code>(keyCode, event, view)</code></td>\n<td>所有 View. 按键抬起</td>\n</tr>\n<tr>\n<td><code>scroll_change</code></td>\n<td><code>(event, view)</code></td>\n<td>所有 View. <code>event</code> 含 <code>scrollX</code>, <code>scrollY</code>, <code>oldScrollX</code>, <code>oldScrollY</code></td>\n</tr>\n<tr>\n<td><code>check</code></td>\n<td><code>(isChecked, buttonView)</code></td>\n<td><code>CompoundButton</code>, 如 checkbox, radio, switch 和 togglebutton</td>\n</tr>\n<tr>\n<td><code>item_click</code></td>\n<td><code>(item, position, itemView, listView)</code></td>\n<td>list 和 grid</td>\n</tr>\n<tr>\n<td><code>item_long_click</code></td>\n<td><code>(event, item, position, itemView, listView)</code></td>\n<td>list 和 grid. <code>event.consumed = true</code> 可消费长按</td>\n</tr>\n<tr>\n<td><code>item_bind</code></td>\n<td><code>(itemView, holder)</code></td>\n<td>list 和 grid. <code>holder.item</code> 和 <code>holder.position</code> 指向当前项目</td>\n</tr>\n</tbody>\n</table>\n<p>为 <code>touch</code>, <code>long_click</code>, <code>key</code> 或 <code>item_long_click</code> 的 <code>event.consumed</code> 赋值为 <code>true</code>, 会使对应 Android 监听器返回已消费.</p>\n",
+              "type": "module",
+              "displayName": "NativeView 事件"
+            }
+          ],
+          "type": "module",
+          "displayName": "NativeView 包装"
+        },
+        {
+          "textRaw": "自定义控件",
+          "name": "自定义控件",
+          "desc": "<p>自定义控件构造函数继承 <code>ui.Widget</code>, <code>render()</code> 返回根布局, 再通过 <code>ui.registerWidget(name, constructor)</code> 注册为 XML 标签.</p>\n<pre><code class=\"lang-js\">&#39;ui&#39;;\n\nlet LabeledInput = (function () {\n    util.extend(LabeledInput, ui.Widget);\n\n    function LabeledInput() {\n        ui.Widget.call(this);\n        this.defineAttr(&#39;label&#39;, function (view, name, value) {\n            view.caption.attr(&#39;text&#39;, value);\n        });\n    }\n\n    LabeledInput.prototype.render = function () {\n        return (\n            &lt;vertical&gt;\n                &lt;text id=&quot;caption&quot;/&gt;\n                &lt;input id=&quot;editor&quot;/&gt;\n            &lt;/vertical&gt;\n        );\n    };\n\n    LabeledInput.prototype.getText = function () {\n        return String(this.view.editor.getText());\n    };\n\n    ui.registerWidget(&#39;labeled-input&#39;, LabeledInput);\n    return LabeledInput;\n})();\n\nui.layout(\n    &lt;vertical&gt;\n        &lt;labeled-input id=&quot;name&quot; label=&quot;姓名&quot;/&gt;\n        &lt;button id=&quot;read&quot; text=&quot;读取&quot;/&gt;\n    &lt;/vertical&gt;,\n);\n\nui.read.on(&#39;click&#39;, function () {\n    toast(ui.name.widget.getText());\n});\n</code></pre>\n<p>自定义标签的普通属性仍会交给 <code>render()</code> 返回的根视图处理. 由 <code>defineAttr</code> 声明的同名属性会优先交给自定义控件.</p>\n<hr>\n<p style=\"font: bold 2em sans-serif; color: #FF7043\">globalThis</p>\n\n<hr>\n",
+          "type": "module",
+          "displayName": "自定义控件"
+        },
+        {
+          "textRaw": "[p] view",
+          "name": "[p]_view",
+          "desc": "<p><strong><code>Getter/Setter</code></strong></p>\n<ul>\n<li>{ <a href=\"https://developer.android.com/reference/android/view/View\">View</a> | <a href=\"dataTypes#null\">null</a> } - 当前内容视图</li>\n</ul>\n<p><a href=\"#m-setcontentview\">ui.setContentView</a> 会同步设置此属性. <code>ui.findById</code> 和 <code>ui.&lt;id&gt;</code> 从此视图开始查找.</p>\n<p>直接给 <code>ui.view</code> 赋值只改变查找起点, 不会调用 Activity 的 <code>setContentView</code>.</p>\n",
+          "type": "module",
+          "displayName": "[p] view"
+        },
+        {
+          "textRaw": "[p] bindingContext",
+          "name": "[p]_bindingcontext",
+          "desc": "<p><strong><code>Getter/Setter</code></strong></p>\n<ul>\n<li>{ <a href=\"dataTypes#object\">Object</a> | <a href=\"dataTypes#null\">null</a> } - 动态属性表达式的求值上下文</li>\n</ul>\n<p>初始值为脚本全局作用域. 列表绑定项目期间, AutoJs6 会临时替换为当前项目对象, 完成后恢复.</p>\n<p>此属性供高级动态布局使用. 修改后只影响之后应用的动态属性, 不会自动刷新现有视图.</p>\n",
+          "type": "module",
+          "displayName": "[p] bindingContext"
+        },
+        {
+          "textRaw": "[p] layoutInflater",
+          "name": "[p]_layoutinflater",
+          "desc": "<p><strong><code>Getter</code></strong></p>\n<ul>\n<li>{ <a href=\"https://github.com/SuperMonster003/AutoJs6\">DynamicLayoutInflater</a> } - 当前运行时的动态布局器</li>\n</ul>\n<p>供需要直接使用 <code>InflateContext</code> 或布局器标志的高级场景使用. 常规布局应使用 <a href=\"#m-inflate\">ui.inflate</a> 或 <a href=\"#m-layout\">ui.layout</a>.</p>\n",
+          "type": "module",
+          "displayName": "[p] layoutInflater"
+        },
+        {
+          "textRaw": "[p+] R",
+          "name": "[p+]_r",
+          "desc": "<p><strong><code>Getter</code></strong></p>\n<ul>\n<li>{ <a href=\"dataTypes#object\">Object</a> } - AutoJs6 应用资源对象</li>\n</ul>\n<p><a href=\"global#p-r\">global.R</a> 的别名. 可通过 <code>ui.R.string</code>, <code>ui.R.drawable</code> 等下级属性访问资源 ID.</p>\n",
+          "type": "module",
+          "displayName": "[p+] R"
+        },
+        {
+          "textRaw": "[p] root",
+          "name": "[p]_root",
+          "desc": "<p><strong><code>6.6.3</code></strong> <strong><code>UI</code></strong> <strong><code>Getter</code></strong></p>\n<ul>\n<li>{ <a href=\"https://developer.android.com/reference/android/view/ViewGroup\">ViewGroup</a> | <a href=\"dataTypes#null\">null</a> } - Activity 中 ID 为 <code>android.R.id.content</code> 的窗口根容器</li>\n</ul>\n<p>当前 Activity 不是脚本 UI Activity 时返回 <code>null</code>. <code>root</code> 与 <a href=\"#p-view\">ui.view</a> 不同, 前者是 Activity 的外层内容容器.</p>\n",
+          "type": "module",
+          "displayName": "[p] root"
+        },
+        {
+          "textRaw": "[p] emitter",
+          "name": "[p]_emitter",
+          "desc": "<p><strong><code>UI</code></strong> <strong><code>Getter</code></strong></p>\n<ul>\n<li>{ <a href=\"events#eventemitter\">EventEmitter</a> | <a href=\"dataTypes#null\">null</a> } - 脚本 UI Activity 的事件发射器</li>\n</ul>\n<p>当前 Activity 不是脚本 UI Activity 时返回 <code>null</code>.</p>\n<p>常用事件:</p>\n<table>\n<thead>\n<tr>\n<th>事件</th>\n<th>参数</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>create</code></td>\n<td><code>(savedInstanceState)</code></td>\n</tr>\n<tr>\n<td><code>pause</code></td>\n<td><code>()</code></td>\n</tr>\n<tr>\n<td><code>resume</code></td>\n<td><code>()</code></td>\n</tr>\n<tr>\n<td><code>save_instance_state</code></td>\n<td><code>(outState)</code></td>\n</tr>\n<tr>\n<td><code>restore_instance_state</code></td>\n<td><code>(savedInstanceState)</code></td>\n</tr>\n<tr>\n<td><code>back_pressed</code></td>\n<td><code>(event)</code></td>\n</tr>\n<tr>\n<td><code>key_down</code></td>\n<td><code>(keyCode, keyEvent, event)</code></td>\n</tr>\n<tr>\n<td><code>generic_motion_event</code></td>\n<td><code>(motionEvent, event)</code></td>\n</tr>\n<tr>\n<td><code>activity_result</code></td>\n<td><code>(requestCode, resultCode, data)</code></td>\n</tr>\n<tr>\n<td><code>create_options_menu</code></td>\n<td><code>(menu)</code></td>\n</tr>\n<tr>\n<td><code>options_item_selected</code></td>\n<td><code>(event, menuItem)</code></td>\n</tr>\n</tbody>\n</table>\n<p><code>back_pressed</code>, <code>key_down</code> 和 <code>options_item_selected</code> 的控制事件支持 <code>event.consumed = true</code>.</p>\n",
+          "type": "module",
+          "displayName": "[p] emitter"
+        },
+        {
+          "textRaw": "[p] statusBarHeight",
+          "name": "[p]_statusbarheight",
+          "desc": "<p><strong><code>6.6.2</code></strong> <strong><code>[6.7.0]</code></strong> <strong><code>Getter</code></strong></p>\n<ul>\n<li>{ <a href=\"dataTypes#number\">number</a> } - 状态栏稳定高度, 单位为 px</li>\n</ul>\n<p>等效于使用默认选项调用 <a href=\"#m-getstatusbarheight\">ui.getStatusBarHeight</a>.</p>\n",
+          "type": "module",
+          "displayName": "[p] statusBarHeight"
+        },
+        {
+          "textRaw": "[p] visibleStatusBarHeight",
+          "name": "[p]_visiblestatusbarheight",
+          "desc": "<p><strong><code>6.7.0</code></strong> <strong><code>Getter</code></strong></p>\n<ul>\n<li>{ <a href=\"dataTypes#number\">number</a> } - 当前可见状态栏高度, 单位为 px</li>\n</ul>\n<p>等效于使用默认选项调用 <a href=\"#m-getvisiblestatusbarheight\">ui.getVisibleStatusBarHeight</a>.</p>\n",
+          "type": "module",
+          "displayName": "[p] visibleStatusBarHeight"
+        },
+        {
+          "textRaw": "[p] navigationBarHeight",
+          "name": "[p]_navigationbarheight",
+          "desc": "<p><strong><code>6.7.0</code></strong> <strong><code>Getter</code></strong></p>\n<ul>\n<li>{ <a href=\"dataTypes#number\">number</a> } - 导航栏稳定厚度, 单位为 px</li>\n</ul>\n<p>等效于使用默认选项调用 <a href=\"#m-getnavigationbarheight\">ui.getNavigationBarHeight</a>.</p>\n",
+          "type": "module",
+          "displayName": "[p] navigationBarHeight"
+        },
+        {
+          "textRaw": "[p] visibleNavigationBarHeight",
+          "name": "[p]_visiblenavigationbarheight",
+          "desc": "<p><strong><code>6.7.0</code></strong> <strong><code>Getter</code></strong></p>\n<ul>\n<li>{ <a href=\"dataTypes#number\">number</a> } - 当前可见导航栏厚度, 单位为 px</li>\n</ul>\n<p>等效于使用默认选项调用 <a href=\"#m-getvisiblenavigationbarheight\">ui.getVisibleNavigationBarHeight</a>.</p>\n",
+          "type": "module",
+          "displayName": "[p] visibleNavigationBarHeight"
+        },
+        {
+          "textRaw": "[m] useAndroidLayout",
+          "name": "[m]_useandroidlayout",
+          "methods": [
+            {
+              "textRaw": "useAndroidLayout(enabled?)",
+              "type": "method",
+              "name": "useAndroidLayout",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "**[ enabled = true ]** { [boolean](dataTypes#boolean) | [null](dataTypes#null) } - 布局转换模式 ",
+                      "name": "**[",
+                      "desc": "enabled = true ]** { [boolean](dataTypes#boolean) | [null](dataTypes#null) } - 布局转换模式"
+                    },
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [void](dataTypes#void) "
+                    }
+                  ]
+                },
+                {
+                  "params": [
+                    {
+                      "name": "enabled?"
+                    }
+                  ]
+                }
+              ],
+              "desc": "<p>控制后续 XML 是否经过 AutoJs6 简写转换:</p>\n<ul>\n<li><code>true</code> - 保留原 XML.</li>\n<li><code>false</code> - 强制执行 AutoJs6 简写转换.</li>\n<li><code>null</code> - 根据命名空间和带前缀属性自动判断.</li>\n</ul>\n<p>该设置不会改用 Android 平台 <code>LayoutInflater</code>. 参阅 <a href=\"#布局转换模式\">布局转换模式</a>.</p>\n"
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] useAndroidLayout"
+        },
+        {
+          "textRaw": "[m] layout",
+          "name": "[m]_layout",
+          "methods": [
+            {
+              "textRaw": "layout(xml)",
+              "type": "method",
+              "name": "layout",
+              "desc": "<p><strong><code>UI</code></strong></p>\n<ul>\n<li><strong>xml</strong> { <a href=\"e4x\">XML</a> | <a href=\"dataTypes#string\">string</a> | <a href=\"https://developer.android.com/reference/org/w3c/dom/Document\">Document</a> } - 布局</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>渲染布局并将根视图设置为当前 UI Activity 的内容视图. 非 UI 模式调用时抛出异常.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "xml"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] layout"
+        },
+        {
+          "textRaw": "[m] layoutFile",
+          "name": "[m]_layoutfile",
+          "methods": [
+            {
+              "textRaw": "layoutFile(path)",
+              "type": "method",
+              "name": "layoutFile",
+              "desc": "<p><strong><code>UI</code></strong></p>\n<ul>\n<li><strong>path</strong> { <a href=\"dataTypes#string\">string</a> } - XML 文件路径</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>读取文件内容并调用 <a href=\"#m-layout\">ui.layout</a>.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "path"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] layoutFile"
+        },
+        {
+          "textRaw": "[m] inflate",
+          "name": "[m]_inflate",
+          "methods": [
+            {
+              "textRaw": "inflate(xml, parent?, isAttachedToParent?)",
+              "type": "method",
+              "name": "inflate",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "**xml** { [XML](e4x) | [string](dataTypes#string) | [Document](https://developer.android.com/reference/org/w3c/dom/Document) } - 布局 ",
+                      "name": "**xml**",
+                      "type": " [XML](e4x) | [string](dataTypes#string) | [Document](https://developer.android.com/reference/org/w3c/dom/Document) ",
+                      "desc": "布局"
+                    },
+                    {
+                      "textRaw": "**[ parent = null ]** { [ViewGroup](https://developer.android.com/reference/android/view/ViewGroup) | [null](dataTypes#null) } - 父视图 ",
+                      "name": "**[",
+                      "desc": "parent = null ]** { [ViewGroup](https://developer.android.com/reference/android/view/ViewGroup) | [null](dataTypes#null) } - 父视图"
+                    },
+                    {
+                      "textRaw": "**[ isAttachedToParent = false ]** { [boolean](dataTypes#boolean) } - 是否立即附加到父视图 ",
+                      "name": "**[",
+                      "desc": "isAttachedToParent = false ]** { [boolean](dataTypes#boolean) } - 是否立即附加到父视图"
+                    },
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [View](https://developer.android.com/reference/android/view/View) } - NativeView 包装后的根视图 ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [View](https://developer.android.com/reference/android/view/View) ",
+                      "desc": "NativeView 包装后的根视图"
+                    }
+                  ]
+                },
+                {
+                  "params": [
+                    {
+                      "name": "xml"
+                    },
+                    {
+                      "name": "parent?"
+                    },
+                    {
+                      "name": "isAttachedToParent?"
+                    }
+                  ]
+                }
+              ],
+              "desc": "<p>动态渲染并返回视图. 在非 UI 模式下, 使用带 <code>ScriptTheme</code> 的应用上下文; 在 UI 模式下使用当前脚本 Activity.</p>\n<p>配套宿主 5320 的 <code>.tsx</code> 入口还接受 XML TSX 表达式, 如 <code>ui.inflate(&lt;button text=&quot;Native&quot; onClick={view =&gt; view.setText(&#39;Clicked&#39;)} /&gt;)</code>. 宿主会创建实际 View 并连接 XML <code>onClick</code> 监听, 监听参数为被点击的 NativeView. 这可用于 <a href=\"composeComponents#composeviewfactory\">ComposeViewFactory</a>. 不能传入 ComposeNode 或包含 Compose 节点的 fragment, 也不把 XML TSX 值直接当作 AndroidView 的 <code>view</code> 属性.</p>\n<p>此 XML TSX 监听沿用原生 View 的事件发射器, 普通 <code>function</code> 的 <code>this</code> 是该 <a href=\"events#eventemitter\">EventEmitter</a>, 不是 View 或 ComposeNode. 应使用回调参数操作被点击的 View. 这不表示 E4X XML 或 XML 字符串能在属性中保存 JavaScript 函数.</p>\n<p>传入 <code>parent</code> 可使依赖父布局参数的属性在渲染时正确应用. <code>isAttachedToParent</code> 为 <code>true</code> 时, 布局器会把结果直接附加到 <code>parent</code>.</p>\n<pre><code class=\"lang-js\">let child = ui.inflate(\n    &lt;text text=&quot;动态视图&quot;/&gt;,\n    ui.container,\n    false,\n);\nui.container.addView(child);\n</code></pre>\n"
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] inflate"
+        },
+        {
+          "textRaw": "[m] setContentView",
+          "name": "[m]_setcontentview",
+          "methods": [
+            {
+              "textRaw": "setContentView(view)",
+              "type": "method",
+              "name": "setContentView",
+              "desc": "<p><strong><code>UI</code></strong></p>\n<ul>\n<li><strong>view</strong> { <a href=\"https://developer.android.com/reference/android/view/View\">View</a> } - 内容视图</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>在 UI 线程调用 Activity 的 <code>setContentView</code>, 并同步更新 <a href=\"#p-view\">ui.view</a>.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "view"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] setContentView"
+        },
+        {
+          "textRaw": "[m] registerWidget",
+          "name": "[m]_registerwidget",
+          "methods": [
+            {
+              "textRaw": "registerWidget(name, widget)",
+              "type": "method",
+              "name": "registerWidget",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "**name** { [string](dataTypes#string) } - 非空 XML 标签名称 ",
+                      "name": "**name**",
+                      "type": " [string](dataTypes#string) ",
+                      "desc": "非空 XML 标签名称"
+                    },
+                    {
+                      "textRaw": "**widget** { [Function](dataTypes#function) } - `ui.Widget` 子类构造函数 ",
+                      "name": "**widget**",
+                      "type": " [Function](dataTypes#function) ",
+                      "desc": "`ui.Widget` 子类构造函数"
+                    },
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [void](dataTypes#void) "
+                    }
+                  ]
+                },
+                {
+                  "params": [
+                    {
+                      "name": "name"
+                    },
+                    {
+                      "name": "widget"
+                    }
+                  ]
+                }
+              ],
+              "desc": "<p>注册自定义控件. 同名注册会替换当前运行时中的旧构造函数.</p>\n"
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] registerWidget"
+        },
+        {
+          "textRaw": "[m] findById",
+          "name": "[m]_findbyid",
+          "methods": [
+            {
+              "textRaw": "findById(id)",
+              "type": "method",
+              "name": "findById",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "**id** { [string](dataTypes#string) | [null](dataTypes#null) } - 视图 ID ",
+                      "name": "**id**",
+                      "type": " [string](dataTypes#string) | [null](dataTypes#null) ",
+                      "desc": "视图 ID"
+                    },
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [View](https://developer.android.com/reference/android/view/View) | [null](dataTypes#null) } - NativeView 包装后的匹配视图 ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [View](https://developer.android.com/reference/android/view/View) | [null](dataTypes#null) ",
+                      "desc": "NativeView 包装后的匹配视图"
+                    }
+                  ]
+                },
+                {
+                  "params": [
+                    {
+                      "name": "id"
+                    }
+                  ]
+                }
+              ],
+              "desc": "<p>从 <a href=\"#p-view\">ui.view</a> 开始递归查找. 尚未设置内容视图或没有匹配项时返回 <code>null</code>.</p>\n<p>ID 可写为普通名称或资源 ID 形式, 如 <code>title</code>, <code>@id/title</code> 或 <code>@+id/title</code>.</p>\n"
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] findById"
+        },
+        {
+          "textRaw": "[m] findView",
+          "name": "[m]_findview",
+          "methods": [
+            {
+              "textRaw": "findView(id)",
+              "type": "method",
+              "name": "findView",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "**id** { [string](dataTypes#string) | [null](dataTypes#null) } - 视图 ID ",
+                      "name": "**id**",
+                      "type": " [string](dataTypes#string) | [null](dataTypes#null) ",
+                      "desc": "视图 ID"
+                    },
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [View](https://developer.android.com/reference/android/view/View) | [null](dataTypes#null) } ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [View](https://developer.android.com/reference/android/view/View) | [null](dataTypes#null) "
+                    }
+                  ]
+                },
+                {
+                  "params": [
+                    {
+                      "name": "id"
+                    }
+                  ]
+                }
+              ],
+              "desc": "<p><a href=\"#m-findbyid\">ui.findById</a> 的等效方法.</p>\n"
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] findView"
+        },
+        {
+          "textRaw": "[m] findByStringId",
+          "name": "[m]_findbystringid",
+          "methods": [
+            {
+              "textRaw": "findByStringId(view, id)",
+              "type": "method",
+              "name": "findByStringId",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "**view** { [View](https://developer.android.com/reference/android/view/View) } - 查找起点 ",
+                      "name": "**view**",
+                      "type": " [View](https://developer.android.com/reference/android/view/View) ",
+                      "desc": "查找起点"
+                    },
+                    {
+                      "textRaw": "**id** { [string](dataTypes#string) | [null](dataTypes#null) } - 视图 ID ",
+                      "name": "**id**",
+                      "type": " [string](dataTypes#string) | [null](dataTypes#null) ",
+                      "desc": "视图 ID"
+                    },
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [View](https://developer.android.com/reference/android/view/View) | [null](dataTypes#null) } ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [View](https://developer.android.com/reference/android/view/View) | [null](dataTypes#null) "
+                    }
+                  ]
+                },
+                {
+                  "params": [
+                    {
+                      "name": "view"
+                    },
+                    {
+                      "name": "id"
+                    }
+                  ]
+                }
+              ],
+              "desc": "<p>从指定视图开始递归查找并返回 NativeView 包装对象.</p>\n"
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] findByStringId"
+        },
+        {
+          "textRaw": "[m] post",
+          "name": "[m]_post",
+          "methods": [
+            {
+              "textRaw": "post(action, delay?)",
+              "type": "method",
+              "name": "post",
+              "desc": "<p><strong><code>Async</code></strong></p>\n<ul>\n<li><strong>action</strong> { <a href=\"dataTypes#function\">Function</a> } - 无参数回调</li>\n<li><strong>[ delay ]</strong> { <a href=\"dataTypes#number\">number</a> } - 延迟时间, 单位为 ms</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - Android Handler 是否成功加入任务</li>\n</ul>\n<p>将回调加入 UI 线程消息队列. 省略或传入 <code>null</code> 时立即加入, 否则使用 <code>postDelayed</code>. 延迟只表示最早调度时间, 不保证精确执行时刻.</p>\n<pre><code class=\"lang-js\">threads.start(function () {\n    let result = performLongTask();\n    ui.post(function () {\n        ui.message.attr(&#39;text&#39;, String(result));\n    });\n});\n</code></pre>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "action"
+                    },
+                    {
+                      "name": "delay?"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] post"
+        },
+        {
+          "textRaw": "[m] run",
+          "name": "[m]_run",
+          "methods": [
+            {
+              "textRaw": "run(action)",
+              "type": "method",
+              "name": "run",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "**action** { [Function](dataTypes#function) } - 无参数回调 ",
+                      "name": "**action**",
+                      "type": " [Function](dataTypes#function) ",
+                      "desc": "无参数回调"
+                    },
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [any](dataTypes#any) } - 回调结果 ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [any](dataTypes#any) ",
+                      "desc": "回调结果"
+                    }
+                  ]
+                },
+                {
+                  "params": [
+                    {
+                      "name": "action"
+                    }
+                  ]
+                }
+              ],
+              "desc": "<p>在 UI 线程执行回调. 当前已在 UI 线程时立即执行; 否则加入 UI 线程并阻塞调用线程直到完成. 回调抛出的异常会在调用线程重新抛出.</p>\n<p>不要从持有 UI 线程所需锁的线程调用此方法, 以免死锁.</p>\n"
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] run"
+        },
+        {
+          "textRaw": "[m] finish",
+          "name": "[m]_finish",
+          "methods": [
+            {
+              "textRaw": "finish()",
+              "type": "method",
+              "name": "finish",
+              "desc": "<p><strong><code>UI</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>结束当前脚本 UI Activity. Activity 已结束或已销毁时不重复操作.</p>\n",
+              "signatures": [
+                {
+                  "params": []
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] finish"
+        },
+        {
+          "textRaw": "[m] keepScreenOn",
+          "name": "[m]_keepscreenon",
+          "methods": [
+            {
+              "textRaw": "keepScreenOn()",
+              "type": "method",
+              "name": "keepScreenOn",
+              "desc": "<p><strong><code>6.6.3</code></strong> <strong><code>UI</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>为窗口添加 <code>FLAG_KEEP_SCREEN_ON</code>. 此标志不会阻止用户主动锁定屏幕.</p>\n",
+              "signatures": [
+                {
+                  "params": []
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] keepScreenOn"
+        },
+        {
+          "textRaw": "[m] backgroundColor",
+          "name": "[m]_backgroundcolor",
+          "methods": [
+            {
+              "textRaw": "backgroundColor(color)",
+              "type": "method",
+              "name": "backgroundColor",
+              "desc": "<p><strong><code>UI</code></strong></p>\n<ul>\n<li><strong>color</strong> { <a href=\"omniTypes#omnicolor\">OmniColor</a> } - 窗口背景颜色</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>将颜色强制转换为完全不透明色, 并设置为当前窗口背景.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "color"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] backgroundColor"
+        },
+        {
+          "textRaw": "[m] statusBarColor",
+          "name": "[m]_statusbarcolor",
+          "methods": [
+            {
+              "textRaw": "statusBarColor(color)",
+              "type": "method",
+              "name": "statusBarColor",
+              "desc": "<p><strong><code>UI</code></strong></p>\n<ul>\n<li><strong>color</strong> { <a href=\"omniTypes#omnicolor\">OmniColor</a> } - 状态栏背景颜色</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>设置当前 UI Activity 的状态栏背景颜色.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "color"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] statusBarColor"
+        },
+        {
+          "textRaw": "[m] statusBarIconLight",
+          "name": "[m]_statusbariconlight",
+          "methods": [
+            {
+              "textRaw": "statusBarIconLight(isLight?)",
+              "type": "method",
+              "name": "statusBarIconLight",
+              "desc": "<p><strong><code>6.6.4</code></strong> <strong><code>UI</code></strong></p>\n<ul>\n<li><strong>[ isLight = true ]</strong> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否使用浅色图标</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>设置状态栏图标明暗.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "isLight?"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] statusBarIconLight"
+        },
+        {
+          "textRaw": "[m] statusBarIconLightBy",
+          "name": "[m]_statusbariconlightby",
+          "methods": [
+            {
+              "textRaw": "statusBarIconLightBy(refColor)",
+              "type": "method",
+              "name": "statusBarIconLightBy",
+              "desc": "<p><strong><code>6.6.4</code></strong> <strong><code>UI</code></strong></p>\n<ul>\n<li><strong>refColor</strong> { <a href=\"omniTypes#omnicolor\">OmniColor</a> } - 参考背景颜色</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>根据参考颜色亮度选择状态栏图标. 深色背景使用浅色图标, 浅色背景使用深色图标.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "refColor"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] statusBarIconLightBy"
+        },
+        {
+          "textRaw": "[m] navigationBarColor",
+          "name": "[m]_navigationbarcolor",
+          "methods": [
+            {
+              "textRaw": "navigationBarColor(color)",
+              "type": "method",
+              "name": "navigationBarColor",
+              "desc": "<p><strong><code>6.6.2</code></strong> <strong><code>UI</code></strong></p>\n<ul>\n<li><strong>color</strong> { <a href=\"omniTypes#omnicolor\">OmniColor</a> } - 导航栏背景颜色</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>设置当前 UI Activity 的导航栏背景颜色.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "color"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] navigationBarColor"
+        },
+        {
+          "textRaw": "[m] navigationBarIconLight",
+          "name": "[m]_navigationbariconlight",
+          "methods": [
+            {
+              "textRaw": "navigationBarIconLight(isLight?)",
+              "type": "method",
+              "name": "navigationBarIconLight",
+              "desc": "<p><strong><code>6.6.4</code></strong> <strong><code>UI</code></strong> <strong><code>API&gt;=26!</code></strong></p>\n<ul>\n<li><strong>[ isLight = true ]</strong> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否使用浅色图标</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>设置导航栏图标明暗. Android API 级别低于 <code>26</code> 时抛出异常.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "isLight?"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] navigationBarIconLight"
+        },
+        {
+          "textRaw": "[m] navigationBarIconLightBy",
+          "name": "[m]_navigationbariconlightby",
+          "methods": [
+            {
+              "textRaw": "navigationBarIconLightBy(refColor)",
+              "type": "method",
+              "name": "navigationBarIconLightBy",
+              "desc": "<p><strong><code>6.6.4</code></strong> <strong><code>UI</code></strong> <strong><code>API&gt;=26!</code></strong></p>\n<ul>\n<li><strong>refColor</strong> { <a href=\"omniTypes#omnicolor\">OmniColor</a> } - 参考背景颜色</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>根据参考颜色亮度选择导航栏图标. Android API 级别低于 <code>26</code> 时抛出异常.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "refColor"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] navigationBarIconLightBy"
+        },
+        {
+          "textRaw": "[m] getStatusBarHeight",
+          "name": "[m]_getstatusbarheight",
+          "methods": [
+            {
+              "textRaw": "getStatusBarHeight(options?)",
+              "type": "method",
+              "name": "getStatusBarHeight",
+              "desc": "<p><strong><code>6.7.0</code></strong></p>\n<ul>\n<li><strong>[ options = {} ]</strong> {{<ul>\n<li>withComputed?: <a href=\"dataTypes#boolean\">boolean</a>;</li>\n<li>withDimen?: <a href=\"dataTypes#boolean\">boolean</a>;</li>\n<li>ignoreVisibility?: <a href=\"dataTypes#boolean\">boolean</a>;</li>\n</ul>\n</li>\n<li>}}</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#number\">number</a> } - 状态栏高度, 单位为 px</li>\n</ul>\n<p>三个选项均默认为 <code>true</code>.</p>\n<ul>\n<li><code>withComputed</code> - 允许使用显示尺寸差值估算.</li>\n<li><code>withDimen</code> - 允许使用 Android 内部尺寸资源回退.</li>\n<li><code>ignoreVisibility</code> - 忽略当前可见性并返回稳定高度. 为 <code>false</code> 时, 不可见或无法确定则返回 <code>0</code>.</li>\n</ul>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "options?"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] getStatusBarHeight"
+        },
+        {
+          "textRaw": "[m] getVisibleStatusBarHeight",
+          "name": "[m]_getvisiblestatusbarheight",
+          "methods": [
+            {
+              "textRaw": "getVisibleStatusBarHeight(options?)",
+              "type": "method",
+              "name": "getVisibleStatusBarHeight",
+              "desc": "<p><strong><code>6.7.0</code></strong></p>\n<ul>\n<li><strong>[ options = {} ]</strong> {{<ul>\n<li>withComputed?: <a href=\"dataTypes#boolean\">boolean</a>;</li>\n<li>withDimen?: <a href=\"dataTypes#boolean\">boolean</a>;</li>\n</ul>\n</li>\n<li>}}</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#number\">number</a> } - 当前可见状态栏高度, 单位为 px</li>\n</ul>\n<p>强制使用可见性模式. 状态栏不可见或无法确定时返回 <code>0</code>. 当前实现不会在可见性模式中使用估算或内部尺寸资源回退.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "options?"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] getVisibleStatusBarHeight"
+        },
+        {
+          "textRaw": "[m] getNavigationBarHeight",
+          "name": "[m]_getnavigationbarheight",
+          "methods": [
+            {
+              "textRaw": "getNavigationBarHeight(options?)",
+              "type": "method",
+              "name": "getNavigationBarHeight",
+              "desc": "<p><strong><code>6.7.0</code></strong></p>\n<ul>\n<li><strong>[ options = {} ]</strong> {{<ul>\n<li>withComputed?: <a href=\"dataTypes#boolean\">boolean</a>;</li>\n<li>withDimen?: <a href=\"dataTypes#boolean\">boolean</a>;</li>\n<li>ignoreVisibility?: <a href=\"dataTypes#boolean\">boolean</a>;</li>\n</ul>\n</li>\n<li>}}</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#number\">number</a> } - 导航栏厚度, 单位为 px</li>\n</ul>\n<p>三个选项均默认为 <code>true</code>. 横屏导航栏位于侧边时, 返回 bottom, left 和 right 三个方向中的最大值.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "options?"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] getNavigationBarHeight"
+        },
+        {
+          "textRaw": "[m] getVisibleNavigationBarHeight",
+          "name": "[m]_getvisiblenavigationbarheight",
+          "methods": [
+            {
+              "textRaw": "getVisibleNavigationBarHeight(options?)",
+              "type": "method",
+              "name": "getVisibleNavigationBarHeight",
+              "desc": "<p><strong><code>6.7.0</code></strong></p>\n<ul>\n<li><strong>[ options = {} ]</strong> {{<ul>\n<li>withComputed?: <a href=\"dataTypes#boolean\">boolean</a>;</li>\n<li>withDimen?: <a href=\"dataTypes#boolean\">boolean</a>;</li>\n</ul>\n</li>\n<li>}}</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#number\">number</a> } - 当前可见导航栏厚度, 单位为 px</li>\n</ul>\n<p>强制使用可见性模式. 导航栏不可见或无法确定时返回 <code>0</code>. 当前实现不会在可见性模式中使用估算或内部尺寸资源回退.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "options?"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] getVisibleNavigationBarHeight"
+        },
+        {
+          "textRaw": "[C] Widget",
+          "name": "[c]_widget",
+          "ctors": [
+            {
+              "textRaw": "new Widget()",
+              "type": "ctor",
+              "name": "Widget",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [Object](dataTypes#object) } - 自定义控件基类实例 ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [Object](dataTypes#object) ",
+                      "desc": "自定义控件基类实例"
+                    }
+                  ]
+                },
+                {
+                  "params": []
+                }
+              ],
+              "desc": "<p>构造实例并为其创建独立的自定义属性表. 通常通过 <code>util.extend(CustomWidget, ui.Widget)</code> 建立继承, 并在子类构造函数中调用 <code>ui.Widget.call(this)</code>.</p>\n"
+            }
+          ],
+          "methods": [
+            {
+              "textRaw": "Widget#render()",
+              "type": "method",
+              "name": "Widget#render",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [XML](e4x) | [string](dataTypes#string) } - 自定义控件根布局 ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [XML](e4x) | [string](dataTypes#string) ",
+                      "desc": "自定义控件根布局"
+                    }
+                  ]
+                },
+                {
+                  "params": []
+                }
+              ],
+              "desc": "<p>由子类实现. 返回值不能为 <code>null</code> 或 <code>undefined</code>. 未实现时, 内部 <code>renderInternal()</code> 返回空 XML.</p>\n"
+            },
+            {
+              "textRaw": "Widget#defineAttr(name)",
+              "type": "method",
+              "name": "Widget#defineAttr",
+              "desc": "<p><strong><code>Overload 1/4</code></strong></p>\n<ul>\n<li><strong>name</strong> { <a href=\"dataTypes#string\">string</a> } - 自定义属性名称</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>使用同名实例属性保存值.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "name"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "textRaw": "Widget#defineAttr(name, alias, applier?)",
+              "type": "method",
+              "name": "Widget#defineAttr",
+              "desc": "<p><strong><code>Overload 2/4</code></strong></p>\n<ul>\n<li><strong>name</strong> { <a href=\"dataTypes#string\">string</a> } - 自定义属性名称</li>\n<li><strong>alias</strong> { <a href=\"dataTypes#string\">string</a> } - 保存值的实例属性名称</li>\n<li><strong>[ applier ]</strong> { <a href=\"dataTypes#function\">Function</a> } - <code>(view, name, value, defaultSetter) =&gt; void</code></li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>应用属性时先把值保存到 <code>this[alias]</code>, 再调用可选的 <code>applier</code>.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "name"
+                    },
+                    {
+                      "name": "alias"
+                    },
+                    {
+                      "name": "applier?"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "textRaw": "Widget#defineAttr(name, applier)",
+              "type": "method",
+              "name": "Widget#defineAttr",
+              "desc": "<p><strong><code>Overload 3/4</code></strong></p>\n<ul>\n<li><strong>name</strong> { <a href=\"dataTypes#string\">string</a> } - 自定义属性名称</li>\n<li><strong>applier</strong> { <a href=\"dataTypes#function\">Function</a> } - <code>(view, name, value, defaultSetter) =&gt; void</code></li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>使用同名实例属性保存值, 再调用 <code>applier</code>.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "name"
+                    },
+                    {
+                      "name": "applier"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "textRaw": "Widget#defineAttr(name, getter, setter)",
+              "type": "method",
+              "name": "Widget#defineAttr",
+              "desc": "<p><strong><code>Overload 4/4</code></strong></p>\n<ul>\n<li><strong>name</strong> { <a href=\"dataTypes#string\">string</a> } - 自定义属性名称</li>\n<li><strong>getter</strong> { <a href=\"dataTypes#function\">Function</a> } - <code>(view, name, defaultGetter) =&gt; any</code></li>\n<li><strong>setter</strong> { <a href=\"dataTypes#function\">Function</a> } - <code>(view, name, value, defaultSetter) =&gt; void</code></li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>完整定义属性读取和写入逻辑.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "name"
+                    },
+                    {
+                      "name": "getter"
+                    },
+                    {
+                      "name": "setter"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "textRaw": "Widget#hasAttr(name)",
+              "type": "method",
+              "name": "Widget#hasAttr",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "**name** { [string](dataTypes#string) } - 属性名称 ",
+                      "name": "**name**",
+                      "type": " [string](dataTypes#string) ",
+                      "desc": "属性名称"
+                    },
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [boolean](dataTypes#boolean) } ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [boolean](dataTypes#boolean) "
+                    }
+                  ]
+                },
+                {
+                  "params": [
+                    {
+                      "name": "name"
+                    }
+                  ]
+                }
+              ],
+              "desc": "<p>检查自定义属性表中是否存在该名称.</p>\n"
+            },
+            {
+              "textRaw": "Widget#setAttr(view, name, value, defaultSetter)",
+              "type": "method",
+              "name": "Widget#setAttr",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "**view** { [View](https://developer.android.com/reference/android/view/View) } - 根视图 ",
+                      "name": "**view**",
+                      "type": " [View](https://developer.android.com/reference/android/view/View) ",
+                      "desc": "根视图"
+                    },
+                    {
+                      "textRaw": "**name** { [string](dataTypes#string) } - 属性名称 ",
+                      "name": "**name**",
+                      "type": " [string](dataTypes#string) ",
+                      "desc": "属性名称"
+                    },
+                    {
+                      "textRaw": "**value** { [string](dataTypes#string) } - 属性值 ",
+                      "name": "**value**",
+                      "type": " [string](dataTypes#string) ",
+                      "desc": "属性值"
+                    },
+                    {
+                      "textRaw": "**defaultSetter** { [Function](dataTypes#function) | [undefined](dataTypes#undefined) } - 根视图的默认属性写入函数 ",
+                      "name": "**defaultSetter**",
+                      "type": " [Function](dataTypes#function) | [undefined](dataTypes#undefined) ",
+                      "desc": "根视图的默认属性写入函数"
+                    },
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [void](dataTypes#void) "
+                    }
+                  ]
+                },
+                {
+                  "params": [
+                    {
+                      "name": "view"
+                    },
+                    {
+                      "name": "name"
+                    },
+                    {
+                      "name": "value"
+                    },
+                    {
+                      "name": "defaultSetter"
+                    }
+                  ]
+                }
+              ],
+              "desc": "<p>调用 <code>defineAttr</code> 保存的 setter. 主要由布局器内部调用.</p>\n"
+            },
+            {
+              "textRaw": "Widget#getAttr(view, name, defaultGetter)",
+              "type": "method",
+              "name": "Widget#getAttr",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "**view** { [View](https://developer.android.com/reference/android/view/View) } - 根视图 ",
+                      "name": "**view**",
+                      "type": " [View](https://developer.android.com/reference/android/view/View) ",
+                      "desc": "根视图"
+                    },
+                    {
+                      "textRaw": "**name** { [string](dataTypes#string) } - 属性名称 ",
+                      "name": "**name**",
+                      "type": " [string](dataTypes#string) ",
+                      "desc": "属性名称"
+                    },
+                    {
+                      "textRaw": "**defaultGetter** { [Function](dataTypes#function) | [undefined](dataTypes#undefined) } - 根视图的默认属性读取函数 ",
+                      "name": "**defaultGetter**",
+                      "type": " [Function](dataTypes#function) | [undefined](dataTypes#undefined) ",
+                      "desc": "根视图的默认属性读取函数"
+                    },
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [any](dataTypes#any) } ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [any](dataTypes#any) "
+                    }
+                  ]
+                },
+                {
+                  "params": [
+                    {
+                      "name": "view"
+                    },
+                    {
+                      "name": "name"
+                    },
+                    {
+                      "name": "defaultGetter"
+                    }
+                  ]
+                }
+              ],
+              "desc": "<p>调用 <code>defineAttr</code> 保存的 getter. 主要由 NativeView <code>attr(name)</code> 内部调用.</p>\n"
+            },
+            {
+              "textRaw": "Widget#onViewCreated(view)",
+              "type": "method",
+              "name": "Widget#onViewCreated",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "**view** { [View](https://developer.android.com/reference/android/view/View) } - 已创建的根视图 ",
+                      "name": "**view**",
+                      "type": " [View](https://developer.android.com/reference/android/view/View) ",
+                      "desc": "已创建的根视图"
+                    },
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [void](dataTypes#void) "
+                    }
+                  ]
+                },
+                {
+                  "params": [
+                    {
+                      "name": "view"
+                    }
+                  ]
+                }
+              ],
+              "desc": "<p>可选生命周期方法. 根视图创建并安装自定义属性委托后调用. 此时后代布局可能尚未全部完成.</p>\n"
+            },
+            {
+              "textRaw": "Widget#onFinishInflation(view)",
+              "type": "method",
+              "name": "Widget#onFinishInflation",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "**view** { [View](https://developer.android.com/reference/android/view/View) } - 已完成渲染的根视图 ",
+                      "name": "**view**",
+                      "type": " [View](https://developer.android.com/reference/android/view/View) ",
+                      "desc": "已完成渲染的根视图"
+                    },
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [void](dataTypes#void) "
+                    }
+                  ]
+                },
+                {
+                  "params": [
+                    {
+                      "name": "view"
+                    }
+                  ]
+                }
+              ],
+              "desc": "<p>可选生命周期方法. 自定义控件作为其他布局的一部分完成渲染后调用.</p>\n<p><code>notifyViewCreated(view)</code> 和 <code>notifyAfterInflation(view)</code> 是分别触发上述生命周期方法的内部入口.</p>\n"
+            }
+          ],
+          "type": "module",
+          "displayName": "[C] Widget"
+        }
+      ],
+      "properties": [
+        {
+          "textRaw": "[m] globalThis.isUiThread",
+          "name": "isUiThread",
+          "methods": [
+            {
+              "textRaw": "globalThis.isUiThread()",
+              "type": "method",
+              "name": "isUiThread",
+              "desc": "<p><strong><code>Global</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 当前线程是否为 Android UI 线程</li>\n</ul>\n<p><code>ui.isUiThread()</code> 与全局 <code>isUiThread()</code> 等效.</p>\n<hr>\n<p style=\"font: bold 2em sans-serif; color: #FF7043\">ui</p>\n\n<hr>\n",
+              "signatures": [
+                {
+                  "params": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "textRaw": "[m] ui.isUiThread",
+          "name": "isUiThread",
+          "methods": [
+            {
+              "textRaw": "ui.isUiThread()",
+              "type": "method",
+              "name": "isUiThread",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "textRaw": "<ins>**returns**</ins> { [boolean](dataTypes#boolean) } - 当前线程是否为 Android UI 线程 ",
+                      "name": "<ins>**returns**</ins>",
+                      "type": " [boolean](dataTypes#boolean) ",
+                      "desc": "当前线程是否为 Android UI 线程"
+                    }
+                  ]
+                },
+                {
+                  "params": []
+                }
+              ],
+              "desc": "<p>全局 <a href=\"#m-isuithread\">isUiThread</a> 的模块形式.</p>\n"
+            }
+          ]
+        }
+      ],
+      "type": "module",
+      "displayName": "用户界面 (UI)"
+    }
+  ]
+}

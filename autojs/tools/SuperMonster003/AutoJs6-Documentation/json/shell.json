@@ -1,0 +1,2529 @@
+{
+  "source": "..\\api\\shell.md",
+  "modules": [
+    {
+      "textRaw": "Shell",
+      "name": "shell",
+      "desc": "<!-- runtime-support:begin shell -->\n<!-- 本段由 generator/runtime-support.js 根据 AutoJs6 运行时覆盖矩阵生成, 不要手动修改; 数据源 ksp -->\n<table>\n<thead>\n<tr>\n<th>运行时支持</th>\n<th>Rhino</th>\n<th>Node.js 主线程</th>\n<th>Node.js Worker</th>\n<th>Bun</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>入口</td>\n<td><code>shell</code>, 全局 19 项</td>\n<td><code>autojs6:shell</code></td>\n<td><code>autojs6:shell</code></td>\n<td><code>host.shell</code></td>\n</tr>\n<tr>\n<td>状态</td>\n<td>已支持 30 项</td>\n<td>已支持 30 项</td>\n<td>已支持 30 项</td>\n<td>需授权 30 项</td>\n</tr>\n<tr>\n<td>授权</td>\n<td>-</td>\n<td>-</td>\n<td>-</td>\n<td><code>shell.root</code> 21 项, <code>shell.control</code> 9 项</td>\n</tr>\n</tbody>\n</table>\n<p>差异项 (9 项): 下表列出入口, 状态或授权与同列多数 API 不同的 API, 未列出的 API 与同列多数一致.</p>\n<table>\n<thead>\n<tr>\n<th>API</th>\n<th>Node.js 主线程</th>\n<th>Node.js Worker</th>\n<th>Bun</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>SetScreenMetrics</code></td>\n<td><span title=\"bridged\">已支持</span></td>\n<td><span title=\"bridged\">已支持</span></td>\n<td><span title=\"capability-gated\">需授权</span> <code>shell.control</code></td>\n</tr>\n<tr>\n<td><code>shell.checkAccess</code></td>\n<td><span title=\"bridged\">已支持</span></td>\n<td><span title=\"bridged\">已支持</span></td>\n<td><span title=\"capability-gated\">需授权</span> <code>shell.control</code></td>\n</tr>\n<tr>\n<td><code>shell.execCommand</code></td>\n<td><span title=\"bridged\">已支持</span></td>\n<td><span title=\"bridged\">已支持</span></td>\n<td><span title=\"capability-gated\">需授权</span> <code>shell.control</code></td>\n</tr>\n<tr>\n<td><code>shell.fromIntent</code></td>\n<td><span title=\"bridged\">已支持</span></td>\n<td><span title=\"bridged\">已支持</span></td>\n<td><span title=\"capability-gated\">需授权</span> <code>shell.control</code></td>\n</tr>\n<tr>\n<td><code>shell.getCommand</code></td>\n<td><span title=\"bridged\">已支持</span></td>\n<td><span title=\"bridged\">已支持</span></td>\n<td><span title=\"capability-gated\">需授权</span> <code>shell.control</code></td>\n</tr>\n<tr>\n<td><code>shell.isRootAvailable</code></td>\n<td><span title=\"bridged\">已支持</span></td>\n<td><span title=\"bridged\">已支持</span></td>\n<td><span title=\"capability-gated\">需授权</span> <code>shell.control</code></td>\n</tr>\n<tr>\n<td><code>shell.kill</code></td>\n<td><span title=\"bridged\">已支持</span></td>\n<td><span title=\"bridged\">已支持</span></td>\n<td><span title=\"capability-gated\">需授权</span> <code>shell.control</code></td>\n</tr>\n<tr>\n<td><code>shell.setDefaultOptions</code></td>\n<td><span title=\"bridged\">已支持</span></td>\n<td><span title=\"bridged\">已支持</span></td>\n<td><span title=\"capability-gated\">需授权</span> <code>shell.control</code></td>\n</tr>\n<tr>\n<td><code>shell.spawn</code></td>\n<td><span title=\"bridged\">已支持</span></td>\n<td><span title=\"bridged\">已支持</span></td>\n<td><span title=\"capability-gated\">需授权</span> <code>shell.control</code></td>\n</tr>\n</tbody>\n</table>\n<p>返回对象 (1 个): 本页说明的对象的成员状态, 每个对象一行.</p>\n<table>\n<thead>\n<tr>\n<th>返回对象</th>\n<th>Rhino</th>\n<th>Node.js 主线程</th>\n<th>Node.js Worker</th>\n<th>Bun</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>ShellResult</code> (5 项)</td>\n<td>已支持 5 项</td>\n<td>不适用 5 项 (需要 Java 对象)</td>\n<td>不适用 5 项 (需要 Java 对象)</td>\n<td>不适用 5 项 (需要 Java 对象)</td>\n</tr>\n</tbody>\n</table>\n<p>Node.js 与 Bun 的导入方式, 异步返回值与授权检查见 <a href=\"runtimeApis#执行方式\">运行时 API</a>.</p>\n<!-- runtime-support:end -->\n<p>交互式终端会话, 可见执行和输出事件由独立的 <a href=\"terminal\">terminal 模块</a> 提供, 需要安装 3-Shell Terminal 插件. 本章的 API 由 AutoJs6 自身提供, 不需要插件; 两者的返回值及进程权限不同.</p>\n<p>shell 模块用于在 Android 设备本地执行 Shell 命令.</p>\n<p>它不会建立 ADB 连接. 命令可以以下列身份运行:</p>\n<ul>\n<li>普通模式使用 AutoJs6 应用进程可用的 <code>sh</code>.</li>\n<li>Root 模式 (<code>root</code>) 使用 <code>su</code>.</li>\n<li>adb 模式 (<code>adb</code>) 在 AutoJs6 的 <a href=\"shizuku\">Shizuku</a> 用户服务中运行, 身份与 Shizuku 服务相同: 经 ADB 启动的 Shizuku 为 shell 用户, 经 Root 启动的 Shizuku 为 root. <code>root</code> 与 <code>adb</code> 同时启用时, 命令在 Shizuku 进程中经 <code>su</code> 运行 (与 Auto.js Pro 相同).</li>\n</ul>\n<p>命令正文通常与 <code>adb shell</code> 后面的部分相同.</p>\n<p><code>shell</code> 与 <code>$shell</code> 指向同一个可调用模块对象.</p>\n<p>执行方式的区别:</p>\n<ul>\n<li><code>shell(...)</code> 和 <code>shell.execCommand(...)</code> 启动独立进程, 同步等待命令结束, 返回 <a href=\"#c-shellresult\">ShellResult</a>, 随后销毁进程.</li>\n<li><a href=\"#m-spawn\">shell.spawn(...)</a> 启动独立进程后立即返回 <a href=\"shellProcessType\">ShellProcess</a>, 可逐行或以事件实时读取输出, 向 stdin 写入, 等待或结束进程.</li>\n<li>全局 Java 类 <a href=\"#c-shell\">Shell</a> 维护一个持久的 Shell 进程, 可连续写入多条命令. <code>new Shell()</code> 与 <code>new Shell(withRoot)</code> 使用终端会话; <code>new Shell(options)</code> 与 <code>new Shell(cmd)</code> 使用管道 (兼容 Auto.js Pro), 提供流方法和按退出码标记分割的 <code>execAndWaitFor</code>.</li>\n</ul>\n<p>命令权限由实际执行身份决定. <code>withRoot = true</code> 只表示尝试使用 <code>su</code>, 不保证设备已取得 Root 权限.</p>\n<hr>\n<p style=\"font: bold 2em sans-serif; color: #FF7043\">shell</p>\n\n<hr>\n",
+      "modules": [
+        {
+          "textRaw": "[@] shell",
+          "name": "[@]_shell",
+          "methods": [
+            {
+              "textRaw": "shell(command, withRoot?)",
+              "type": "method",
+              "name": "shell",
+              "desc": "<p><strong><code>[6.8.0]</code></strong> <strong><code>Overload [1-2]/4</code></strong></p>\n<ul>\n<li><strong>command</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"dataTypes#string\">string</a><a href=\"dataTypes#array\">[]</a> } - 命令或命令数组</li>\n<li><strong>[ withRoot = false ]</strong> { <a href=\"dataTypes#boolean\">boolean</a> | <a href=\"dataTypes#number\">number</a> } - 是否使用 Root</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"#c-shellresult\">ShellResult</a> } - 命令执行结果</li>\n</ul>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "command"
+                    },
+                    {
+                      "name": "withRoot?"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "textRaw": "shell(command, arguments, withRoot?)",
+              "type": "method",
+              "name": "shell",
+              "desc": "<p><strong><code>6.6.0</code></strong> <strong><code>[6.8.0]</code></strong> <strong><code>Overload [3-4]/4</code></strong></p>\n<ul>\n<li><strong>command</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"dataTypes#string\">string</a><a href=\"dataTypes#array\">[]</a> } - 命令或命令数组</li>\n<li><strong>arguments</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"#shellarguments\">ShellArguments</a> } - 待拼接的命令参数</li>\n<li><strong>[ withRoot = false ]</strong> { <a href=\"dataTypes#boolean\">boolean</a> | <a href=\"dataTypes#number\">number</a> } - 是否使用 Root</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"#c-shellresult\">ShellResult</a> } - 命令执行结果</li>\n</ul>\n<p>同步执行命令. 命令数组会先以换行符连接. 命令开头的 <code>adb shell</code> 和相邻空白会被忽略, 因此以下调用等效:</p>\n<pre><code class=\"lang-js\">let resultA = shell(&#39;id&#39;);\nlet resultB = shell(&#39;adb shell id&#39;);\nconsole.log(resultA.code, resultB.code);\n</code></pre>\n<p>Root 模式启动失败, 命令退出码非 <code>0</code> 或标准错误非空时, 通常仍返回 <a href=\"#c-shellresult\">ShellResult</a>, 由调用方检查 <code>code</code> 和 <code>error</code>. 参数类型或数量不合法时会直接抛出异常.</p>\n<p><code>root</code> 与 <code>adb</code> 既未经 <code>withRoot</code> 也未经 <code>arguments</code> 指定时, 采用 <a href=\"#m-setdefaultoptions\">setDefaultOptions</a> 为当前脚本设置的默认值, 再退回 <code>false</code>. <code>adb</code> 启用时命令经 Shizuku 执行, 结果与 <a href=\"shizuku\">shizuku(...)</a> 相同; Shizuku 不可用时抛出异常.</p>\n<pre><code class=\"lang-js\">let result = shell(&#39;pm list packages -3&#39;, { adb: true });\nconsole.log(result.code, result.result.trim().split(&#39;\\n&#39;).length);\n</code></pre>\n<pre><code class=\"lang-js\">let result = shell(&#39;pm list packages&#39;, {\n    3: true,\n    user: 0,\n});\nif (result.code === 0) {\n    console.log(result.result.trim());\n} else {\n    console.error(result.error);\n}\n</code></pre>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "command"
+                    },
+                    {
+                      "name": "arguments"
+                    },
+                    {
+                      "name": "withRoot?"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[@] shell"
+        },
+        {
+          "textRaw": "[m] execCommand",
+          "name": "[m]_execcommand",
+          "methods": [
+            {
+              "textRaw": "execCommand(command, withRoot?)",
+              "type": "method",
+              "name": "execCommand",
+              "desc": "<p><strong><code>6.6.0</code></strong> <strong><code>[6.8.0]</code></strong> <strong><code>Overload [1-2]/4</code></strong></p>\n<ul>\n<li><strong>command</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"dataTypes#string\">string</a><a href=\"dataTypes#array\">[]</a> } - 命令或命令数组</li>\n<li><strong>[ withRoot = false ]</strong> { <a href=\"dataTypes#boolean\">boolean</a> | <a href=\"dataTypes#number\">number</a> } - 是否使用 Root</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"#c-shellresult\">ShellResult</a> } - 命令执行结果</li>\n</ul>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "command"
+                    },
+                    {
+                      "name": "withRoot?"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "textRaw": "execCommand(command, arguments, withRoot?)",
+              "type": "method",
+              "name": "execCommand",
+              "desc": "<p><strong><code>6.6.0</code></strong> <strong><code>[6.8.0]</code></strong> <strong><code>Overload [3-4]/4</code></strong></p>\n<ul>\n<li><strong>command</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"dataTypes#string\">string</a><a href=\"dataTypes#array\">[]</a> } - 命令或命令数组</li>\n<li><strong>arguments</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"#shellarguments\">ShellArguments</a> } - 待拼接的命令参数</li>\n<li><strong>[ withRoot = false ]</strong> { <a href=\"dataTypes#boolean\">boolean</a> | <a href=\"dataTypes#number\">number</a> } - 是否使用 Root</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"#c-shellresult\">ShellResult</a> } - 命令执行结果</li>\n</ul>\n<p>与直接调用 <code>shell(...)</code> 等效.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "command"
+                    },
+                    {
+                      "name": "arguments"
+                    },
+                    {
+                      "name": "withRoot?"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] execCommand"
+        },
+        {
+          "textRaw": "[m] getCommand",
+          "name": "[m]_getcommand",
+          "methods": [
+            {
+              "textRaw": "getCommand(command, withRoot?)",
+              "type": "method",
+              "name": "getCommand",
+              "desc": "<p><strong><code>6.6.0</code></strong> <strong><code>Overload [1-2]/4</code></strong></p>\n<ul>\n<li><strong>command</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"dataTypes#string\">string</a><a href=\"dataTypes#array\">[]</a> } - 命令或命令数组</li>\n<li><strong>[ withRoot = false ]</strong> { <a href=\"dataTypes#boolean\">boolean</a> | <a href=\"dataTypes#number\">number</a> } - 是否在结果前添加 <code>su</code></li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#string\">string</a> } - 构造后的命令</li>\n</ul>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "command"
+                    },
+                    {
+                      "name": "withRoot?"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "textRaw": "getCommand(command, arguments, withRoot?)",
+              "type": "method",
+              "name": "getCommand",
+              "desc": "<p><strong><code>6.6.0</code></strong> <strong><code>Overload [3-4]/4</code></strong></p>\n<ul>\n<li><strong>command</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"dataTypes#string\">string</a><a href=\"dataTypes#array\">[]</a> } - 命令或命令数组</li>\n<li><strong>arguments</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"#shellarguments\">ShellArguments</a> } - 待拼接的命令参数</li>\n<li><strong>[ withRoot = false ]</strong> { <a href=\"dataTypes#boolean\">boolean</a> | <a href=\"dataTypes#number\">number</a> } - 是否在结果前添加 <code>su</code></li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#string\">string</a> } - 构造后的命令</li>\n</ul>\n<p>仅构造命令字符串, 不执行命令. Root 启用时, 返回值以 <code>su</code> 和换行符开头.</p>\n<pre><code class=\"lang-js\">let command = shell.getCommand(&#39;pm list packages&#39;, &#39;3 | user=0 | root&#39;);\nconsole.log(command);\n/* 输出:\nsu\npm list packages -3 --user 0\n*/\n</code></pre>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "command"
+                    },
+                    {
+                      "name": "arguments"
+                    },
+                    {
+                      "name": "withRoot?"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] getCommand"
+        },
+        {
+          "textRaw": "ShellArguments",
+          "name": "shellarguments",
+          "desc": "<p>ShellArguments 是用于构造命令行参数的普通 JavaScript 对象.</p>\n<ul>\n<li><strong>[ root = false ]</strong> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否使用 Root, 不会输出为命令行参数</li>\n<li><strong>[ exit = false ]</strong> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否在命令末尾追加退出和清理命令</li>\n<li><strong>[ adb = false ]</strong> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否经 Shizuku 执行 (兼容 Auto.js Pro), 不会输出为命令行参数</li>\n</ul>\n<p>除 <code>root</code>, <code>exit</code> 和 <code>adb</code> 外, 其他属性会按以下规则转换:</p>\n<ul>\n<li>已以 <code>--</code> 开头的键转换为 kebab-case 长参数.</li>\n<li>已以单个 <code>-</code> 开头的键保持原样.</li>\n<li>长度为 <code>1</code> 或 <code>2</code> 的键添加单个 <code>-</code>.</li>\n<li>其他键转换为 kebab-case 并添加 <code>--</code>.</li>\n<li>值为 <code>true</code> 时只输出参数名.</li>\n<li>其他值输出为参数名和值. 包含空格或以 <code>-</code> 开头的字符串值使用双引号包围.</li>\n</ul>\n<p>例如 <code>{ user: 0, displayId: 2, v: true }</code> 转换为 <code>--user 0 --display-id 2 -v</code>.</p>\n<p>字符串形式的 <code>arguments</code> 使用 <code>|</code> 分隔条目. <code>key=value</code> 表示带值参数, 仅有 <code>key</code> 表示布尔标志:</p>\n<pre><code class=\"lang-js\">shell.getCommand(&#39;cmd package list packages&#39;, &#39;user=0 | 3&#39;);\n// cmd package list packages --user 0 -3\n</code></pre>\n<p>AutoJs6 6.8.0 之前, <code>adb</code> 键会转换为 <code>--adb</code> 参数. 现在需要该参数时应写作 <code>&#39;--adb&#39;</code> 键.</p>\n<p>特殊条目 <code>root</code>, <code>exit</code> 和 <code>adb</code> 与对象同名属性作用相同. 特殊值转换为字符串后, 只有精确的 <code>false</code> 会将对应选项关闭, 其他值均会启用选项. <code>exit</code> 启用时实际追加:</p>\n<pre><code class=\"lang-text\">exit\nkill $$\n</code></pre>\n<p>显式 <code>withRoot</code> 与 <code>arguments.root</code> 按逻辑或组合, 因此任一值为真都会启用 Root. 二者都未给出时, <code>root</code> 与 <code>adb</code> 采用 <a href=\"#m-setdefaultoptions\">setDefaultOptions</a> 的默认值; <a href=\"#m-getcommand\">getCommand</a> 不读取默认值.</p>\n<p>此转换只提供基础的命令行拼接, 不等同于完整的 Shell 转义器. 对来自外部的数据仍应自行验证和转义.</p>\n",
+          "type": "module",
+          "displayName": "ShellArguments"
+        },
+        {
+          "textRaw": "[m] fromIntent",
+          "name": "[m]_fromintent",
+          "methods": [
+            {
+              "textRaw": "fromIntent(intent)",
+              "type": "method",
+              "name": "fromIntent",
+              "desc": "<p><strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><strong>intent</strong> { <a href=\"intentType\">Intent</a> | <a href=\"dataTypes#object\">object</a> } - Android Intent 或 Intent 选项对象</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#string\">string</a> } - <code>am</code> 命令可用的 Intent 参数片段</li>\n</ul>\n<p>将 Intent 转换为 <code>-n</code>, <code>-a</code>, <code>-c</code>, <code>-e</code>, <code>-f</code>, <code>-t</code> 和 <code>-d</code> 等参数组成的字符串. 返回值不包含 <code>am</code>, <code>start</code> 或其他命令前缀.</p>\n<p>此方法与 <a href=\"app#app-intenttoshell-options\">app.intentToShell(options)</a> 使用相同的转换规则. 字符串形式的 Activity 简称不属于此方法的有效输入.</p>\n<p>下例以 Root 执行 <code>am start</code>, 打开 AutoJs6 的设置页. 不带 Root 时, 脚本执行的 <code>am start</code> 在 Android 11 及以上会被系统拒绝 (<code>Permission Denial: package=com.android.shell does not belong to uid=...</code>), 目标页面对外开放也是如此; 不需要 Root 时改用 <a href=\"app#m-startactivity\">app.startActivity</a> 启动. 上例写明了 AutoJs6 的包名, 在打包应用中运行时打开的是设备上已安装的 AutoJs6 的设置页 (打包应用自身没有这个页面, 参阅 <a href=\"qa#打包应用中没有的-autojs6-页面与类\">打包应用中没有的 AutoJs6 页面与类</a>).</p>\n<pre><code class=\"lang-js\">let intentArguments = shell.fromIntent({\n    packageName: &#39;org.autojs.autojs6&#39;,\n    className: &#39;org.autojs.autojs.ui.settings.PreferencesActivity&#39;,\n});\nshell(`am start ${intentArguments}`, true);\n</code></pre>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "intent"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] fromIntent"
+        },
+        {
+          "textRaw": "[m] kill",
+          "name": "[m]_kill",
+          "methods": [
+            {
+              "textRaw": "kill(app)",
+              "type": "method",
+              "name": "kill",
+              "desc": "<p><strong><code>6.6.0</code></strong></p>\n<ul>\n<li><strong>app</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"appType\">App</a> } - 应用显示名, 包名, 预设别名或应用枚举</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否成功停止应用</li>\n</ul>\n<p>解析应用标识并使用 Root 执行 <code>am force-stop</code>. Root 不可用, 应用标识无法解析或命令退出码非 <code>0</code> 时返回 <code>false</code>.</p>\n<p>此方法不使用 Shizuku. 如需按可用权限选择执行方式, 可使用 <a href=\"app#m-kill\">app.kill</a>.</p>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "app"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] kill"
+        },
+        {
+          "textRaw": "[m] currentPackage",
+          "name": "[m]_currentpackage",
+          "methods": [
+            {
+              "textRaw": "currentPackage()",
+              "type": "method",
+              "name": "currentPackage",
+              "desc": "<p><strong><code>6.6.1</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#string\">string</a> } - 当前前台应用包名, 查询失败时为空字符串</li>\n</ul>\n<p>使用 Root 读取 <code>dumpsys activity activities</code> 的当前 resumed activity, 并返回组件中 <code>/</code> 之前的部分.</p>\n",
+              "signatures": [
+                {
+                  "params": []
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] currentPackage"
+        },
+        {
+          "textRaw": "[m] currentActivity",
+          "name": "[m]_currentactivity",
+          "methods": [
+            {
+              "textRaw": "currentActivity()",
+              "type": "method",
+              "name": "currentActivity",
+              "desc": "<p><strong><code>6.6.1</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#string\">string</a> } - 当前前台 Activity 标识, 查询失败时为空字符串</li>\n</ul>\n<p>使用 Root 读取当前 resumed activity. 组件使用完整类名时返回 <code>/</code> 之后的类名. 组件使用以 <code>.</code> 开头的相对类名时, 当前实现返回完整的 <code>package/activity</code> 组件字符串.</p>\n",
+              "signatures": [
+                {
+                  "params": []
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] currentActivity"
+        },
+        {
+          "textRaw": "[m] currentComponent",
+          "name": "[m]_currentcomponent",
+          "methods": [
+            {
+              "textRaw": "currentComponent()",
+              "type": "method",
+              "name": "currentComponent",
+              "desc": "<p><strong><code>6.6.1</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#string\">string</a> } - 当前前台组件, 查询失败时为空字符串</li>\n</ul>\n<p>使用 Root 读取当前 resumed activity. 结果通常采用 <code>package/activity</code> 形式.</p>\n",
+              "signatures": [
+                {
+                  "params": []
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] currentComponent"
+        },
+        {
+          "textRaw": "[m] spawn",
+          "name": "[m]_spawn",
+          "methods": [
+            {
+              "textRaw": "spawn(command)",
+              "type": "method",
+              "name": "spawn",
+              "desc": "<p><strong><code>6.8.0</code></strong> <strong><code>Overload 1/3</code></strong></p>\n<ul>\n<li><strong>command</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"dataTypes#string\">string</a><a href=\"dataTypes#array\">[]</a> } - 命令或命令数组</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"shellProcessType\">ShellProcess</a> } - 正在运行的进程</li>\n</ul>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "command"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "textRaw": "spawn(command, withRoot)",
+              "type": "method",
+              "name": "spawn",
+              "desc": "<p><strong><code>6.8.0</code></strong> <strong><code>Overload 2/3</code></strong></p>\n<ul>\n<li><strong>command</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"dataTypes#string\">string</a><a href=\"dataTypes#array\">[]</a> } - 命令或命令数组</li>\n<li><strong>withRoot</strong> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否使用 Root</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"shellProcessType\">ShellProcess</a> } - 正在运行的进程</li>\n</ul>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "command"
+                    },
+                    {
+                      "name": "withRoot"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "textRaw": "spawn(command, options)",
+              "type": "method",
+              "name": "spawn",
+              "desc": "<p><strong><code>6.8.0</code></strong> <strong><code>Overload 3/3</code></strong></p>\n<ul>\n<li><strong>command</strong> { <a href=\"dataTypes#string\">string</a> | <a href=\"dataTypes#string\">string</a><a href=\"dataTypes#array\">[]</a> } - 命令或命令数组</li>\n<li><strong>options</strong> { <a href=\"#shelloptions\">ShellOptions</a> } - 进程选项, 不支持 <code>cmd</code></li>\n<li><ins><strong>returns</strong></ins> { <a href=\"shellProcessType\">ShellProcess</a> } - 正在运行的进程</li>\n</ul>\n<p>启动进程运行命令后立即返回 <a href=\"shellProcessType\">ShellProcess</a>, 不等待命令结束. TypeScript 将其声明为 <code>Shell.Process</code>, 可以继续补全进程属性, 流方法和事件回调. <code>spawn</code> 的第二个参数接受布尔值或选项对象, 不接受 <code>shell(...)</code> 兼容的数字 Root 标记. 命令数组以换行符连接. 普通模式与 adb 模式经 <code>sh -c</code> 运行, Root 模式经 <code>su -c</code> 运行, 因此命令可以包含管道, 重定向和多条语句. 未指定的 <code>root</code> 与 <code>adb</code> 采用 <a href=\"#m-setdefaultoptions\">setDefaultOptions</a> 的默认值.</p>\n<p>进程随启动它的脚本结束而结束. 读取输出, 事件, 写入 stdin 和结束进程的方法见 <a href=\"shellProcessType\">ShellProcess</a>.</p>\n<pre><code class=\"lang-js\">let proc = shell.spawn(&#39;logcat -v brief&#39;, { adb: true });\nproc.on(&#39;output&#39;, (line) =&gt; {\n    if (line.indexOf(&#39;ActivityManager&#39;) &gt;= 0) console.log(line);\n});\nsetTimeout(() =&gt; proc.kill(), 10000);\n</code></pre>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "command"
+                    },
+                    {
+                      "name": "options"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] spawn"
+        },
+        {
+          "textRaw": "ShellOptions",
+          "name": "shelloptions",
+          "desc": "<p>TypeScript 使用 <code>Shell.SpawnOptions</code> 表示 spawn 的选项, <code>Shell.Options</code> 表示构造器选项, <code>Shell.DefaultOptions</code> 表示仅含 root/adb 的默认选项.</p>\n<p>ShellOptions 是 <a href=\"#m-spawn\">spawn</a>, <a href=\"shizuku#m-spawn\">shizuku.spawn</a> 和管道 <a href=\"#c-shell\">Shell</a> 构造方法使用的普通 JavaScript 对象. 出现其他属性时抛出异常.</p>\n<ul>\n<li><strong>[ root = false ]</strong> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否经 <code>su</code> 以 Root 身份运行</li>\n<li><strong>[ adb = false ]</strong> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否在 Shizuku 用户服务中运行, Shizuku 不可用时抛出异常</li>\n<li><strong>[ pty = false ]</strong> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否在伪终端上运行</li>\n<li><strong>[ env ]</strong> { <a href=\"dataTypes#object\">object</a> } - 追加的环境变量, 键须为合法的变量名</li>\n<li><strong>[ cwd ]</strong> { <a href=\"dataTypes#string\">string</a> } - 工作目录, 相对路径按脚本工作目录解析; 目录无法进入时进程以退出码 <code>1</code> 结束</li>\n<li><strong>[ cmd ]</strong> { <a href=\"dataTypes#string\">string</a> } - 仅用于 <code>new Shell(options)</code>: 持久 Shell 的程序行, 默认为 <code>sh</code>, <code>root</code> 为 <code>true</code> 时经 <code>su</code> 运行 (兼容 Auto.js Pro)</li>\n</ul>\n<p><code>root</code> 与 <code>adb</code> 同时启用时, 命令在 Shizuku 进程中经 <code>su</code> 运行. <code>env</code> 与 <code>cwd</code> 由命令开头的 <code>export</code> 与 <code>cd</code> 应用, 因此对重置环境的 <code>su</code> 实现同样有效.</p>\n<p><code>pty</code> 使命令的 stdin, stdout 与 stderr 连接到伪终端. getevent, awk 等程序的输出接到管道时由 C 标准库按块缓冲, 接到终端时逐行刷新; 需要严格逐行实时读取时可启用此选项. 以 getevent 为例, 一次触摸产生的事件通常已超过一个缓冲块, 因此管道下多数行也能及时送达, 但缓冲中剩余的少量行要等后续事件才会送达. 启用 <code>pty</code> 后:</p>\n<ul>\n<li>stderr 并入 stdout, ShellProcess 的 <code>readErrorLine()</code> 与 <code>errorOutput</code> 事件不再有数据, <code>getErrorStream()</code> 为空流.</li>\n<li>写入的文本不会回显, 行尾与管道相同为 <code>\\n</code>.</li>\n<li>Android 9 及以下使用 Magisk 时, Root 模式下 su 另开的终端仍会回显写入的文本, 行尾为 <code>\\r\\n</code>. 逐行读取方法会去掉行尾的 <code>\\r</code>.</li>\n</ul>\n",
+          "type": "module",
+          "displayName": "ShellOptions"
+        },
+        {
+          "textRaw": "[m] setDefaultOptions",
+          "name": "[m]_setdefaultoptions",
+          "methods": [
+            {
+              "textRaw": "setDefaultOptions(options)",
+              "type": "method",
+              "name": "setDefaultOptions",
+              "desc": "<p><strong><code>6.8.0</code></strong></p>\n<ul>\n<li><strong>options</strong> { <a href=\"dataTypes#object\">object</a> | <a href=\"dataTypes#null\">null</a> | <a href=\"dataTypes#undefined\">undefined</a> } - 默认选项 <code>{ root?, adb? }</code>, 均为 <a href=\"dataTypes#boolean\">boolean</a>; <code>null</code> 或 <code>undefined</code> 表示清除</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>为当前脚本设置 <code>shell(...)</code>, <code>shell.execCommand(...)</code> 和 <a href=\"#m-spawn\">spawn</a> 中未显式指定的 <code>root</code> 与 <code>adb</code> 的默认值 (兼容 Auto.js Pro). 每次调用替换之前的默认值, 省略的属性表示不设置默认值. 只支持 <code>root</code> 与 <code>adb</code>, 其他属性会抛出异常. 设置只影响当前脚本, 不影响 <code>new Shell(...)</code>, <a href=\"#m-getcommand\">getCommand</a> 与 <a href=\"shizuku\">shizuku</a>.</p>\n<p><code>adb</code> 默认值为 <code>true</code> 时, 全局兼容函数 <a href=\"#m-keycode\">KeyCode</a> 及其按键快捷函数, <a href=\"#m-text\">Text</a>, <a href=\"#m-input\">Input</a>, <a href=\"#m-tap\">Tap</a>, <a href=\"#m-swipe\">Swipe</a>, <a href=\"#m-screencap\">Screencap</a> 和 <a href=\"#m-setscreenmetrics\">SetScreenMetrics</a> 改为经 Shizuku 执行, Shizuku 不可用时抛出异常. 两种执行方式的坐标缩放基准分别保存, 应在 setDefaultOptions 之后调用 SetScreenMetrics.</p>\n<pre><code class=\"lang-js\">$shell.setDefaultOptions({ adb: true });\nconsole.log(shell(&#39;id -u&#39;).result.trim()); // Shizuku 的运行身份, 如 2000.\nconsole.log(shell(&#39;id -u&#39;, false).result.trim()); // 仍经 Shizuku: withRoot 只指定 root.\n$shell.setDefaultOptions(null);\n</code></pre>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "options"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] setDefaultOptions"
+        },
+        {
+          "textRaw": "[m] checkAccess",
+          "name": "[m]_checkaccess",
+          "methods": [
+            {
+              "textRaw": "checkAccess(type)",
+              "type": "method",
+              "name": "checkAccess",
+              "desc": "<p><strong><code>6.8.0</code></strong></p>\n<ul>\n<li><strong>type</strong> { <a href=\"dataTypes#string\">string</a> } - 权限类型, <code>root</code> 或 <code>adb</code></li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 当前是否具有该权限</li>\n</ul>\n<p>检查权限 (兼容 Auto.js Pro):</p>\n<ul>\n<li><code>root</code>: 经 <code>su</code> 执行 <code>id</code>, 输出包含 <code>uid=0</code> 时返回 <code>true</code>. 首次检查可能触发 Root 管理器的授权提示, 方法阻塞到命令结束.</li>\n<li><code>adb</code>: Shizuku 正在运行且已授权 AutoJs6 时返回 <code>true</code>, 等同于 <a href=\"shizuku#p-state\">shizuku.state</a> 的 <code>isOperational</code>.</li>\n</ul>\n<p>其他值抛出异常.</p>\n<pre><code class=\"lang-js\">if ($shell.checkAccess(&#39;adb&#39;)) {\n    console.log(shell(&#39;id&#39;, { adb: true }).result.trim());\n}\n</code></pre>\n",
+              "signatures": [
+                {
+                  "params": [
+                    {
+                      "name": "type"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] checkAccess"
+        },
+        {
+          "textRaw": "[m] isRootAvailable",
+          "name": "[m]_isrootavailable",
+          "methods": [
+            {
+              "textRaw": "isRootAvailable()",
+              "type": "method",
+              "name": "isRootAvailable",
+              "desc": "<p><strong><code>6.8.0</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 设备是否具备 Root</li>\n</ul>\n<p>与 <a href=\"autojs#m-isrootavailable\">autojs.isRootAvailable()</a> 相同 (兼容 Auto.js Pro). 返回 <code>true</code> 只表示设备具备 Root, 不表示 AutoJs6 已获授权; 检查授权使用 <a href=\"#m-checkaccess\">checkAccess(&#39;root&#39;)</a>.</p>\n<hr>\n",
+              "signatures": [
+                {
+                  "params": []
+                }
+              ]
+            }
+          ],
+          "type": "module",
+          "displayName": "[m] isRootAvailable"
+        },
+        {
+          "textRaw": "[C] ShellResult",
+          "name": "[c]_shellresult",
+          "desc": "<p>ShellResult 是 <code>shell(...)</code>, <code>shell.execCommand(...)</code> 和 <a href=\"shizuku\">shizuku</a> 返回的 Java 对象, 实际类型为 <code>org.autojs.autojs.runtime.api.AbstractShell.Result</code>.</p>\n<p>ShellResult 不是全局构造函数. 其 3 个字段均为公开可写字段.</p>\n<p style=\"font: bold 2em sans-serif; color: #FF7043\">ShellResult</p>\n\n",
+          "modules": [
+            {
+              "textRaw": "[p#] code",
+              "name": "[p#]_code",
+              "desc": "<ul>\n<li>{ <a href=\"dataTypes#number\">number</a> } - 退出码</li>\n</ul>\n<p>通常 <code>0</code> 表示命令成功. 标准错误非空时, ShellResult 会确保 <code>code</code> 不为 <code>0</code>. 进程创建或执行异常也会转换为非零结果.</p>\n",
+              "type": "module",
+              "displayName": "[p#] code"
+            },
+            {
+              "textRaw": "[p#] result",
+              "name": "[p#]_result",
+              "desc": "<ul>\n<li>{ <a href=\"dataTypes#string\">string</a> } - 标准输出</li>\n</ul>\n<p>输出非空时通常包含末尾换行符. 可使用 <code>result.trim()</code> 去除首尾空白.</p>\n",
+              "type": "module",
+              "displayName": "[p#] result"
+            },
+            {
+              "textRaw": "[p#] error",
+              "name": "[p#] error",
+              "desc": "<ul>\n<li>{ <a href=\"dataTypes#string\">string</a> } - 标准错误或执行异常消息</li>\n</ul>\n",
+              "methods": [
+                {
+                  "textRaw": "ShellResult#toString()",
+                  "type": "method",
+                  "name": "ShellResult#toString",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [string](dataTypes#string) } - 便于诊断的结果摘要 ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [string](dataTypes#string) ",
+                          "desc": "便于诊断的结果摘要"
+                        }
+                      ]
+                    },
+                    {
+                      "params": []
+                    }
+                  ],
+                  "desc": "<p>返回内容包含 <code>code</code>, <code>error</code> 和 <code>result</code>.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] toString"
+            },
+            {
+              "textRaw": "[m#] toString",
+              "name": "[m#]_tostring",
+              "methods": [
+                {
+                  "textRaw": "ShellResult#toString()",
+                  "type": "method",
+                  "name": "ShellResult#toString",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [string](dataTypes#string) } - 便于诊断的结果摘要 ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [string](dataTypes#string) ",
+                          "desc": "便于诊断的结果摘要"
+                        }
+                      ]
+                    },
+                    {
+                      "params": []
+                    }
+                  ],
+                  "desc": "<p>返回内容包含 <code>code</code>, <code>error</code> 和 <code>result</code>.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] toString"
+            },
+            {
+              "textRaw": "[m#] toJson",
+              "name": "[m#]_tojson",
+              "methods": [
+                {
+                  "textRaw": "ShellResult#toJson()",
+                  "type": "method",
+                  "name": "ShellResult#toJson",
+                  "desc": "<p><strong><code>6.4.0</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#string\">string</a> } - JSON 字符串</li>\n</ul>\n<p>返回包含 <code>code</code>, <code>result</code> 和 <code>error</code> 的格式化 JSON.</p>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] toJson"
+            },
+            {
+              "textRaw": "[m#] throwIfError",
+              "name": "[m#]_throwiferror",
+              "methods": [
+                {
+                  "textRaw": "ShellResult#throwIfError()",
+                  "type": "method",
+                  "name": "ShellResult#throwIfError",
+                  "desc": "<p><strong><code>6.6.0</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p><code>code !== 0</code> 时抛出 <code>org.autojs.autojs.runtime.api.AbstractShell.Result.ShellException</code>, 否则直接返回.</p>\n<pre><code class=\"lang-js\">let result = shell(&#39;id&#39;);\nresult.throwIfError();\nconsole.log(result.result.trim());\n</code></pre>\n<p>Java 静态方法 <code>org.autojs.autojs.runtime.api.AbstractShell.Result.fromJson(json)</code> 可从 JSON 恢复结果对象, 但它不是 shell 模块或全局 <code>ShellResult</code> 的成员.</p>\n<hr>\n<p style=\"font: bold 2em sans-serif; color: #FF7043\">global</p>\n\n<hr>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] throwIfError"
+            }
+          ],
+          "type": "module",
+          "displayName": "[C] ShellResult"
+        },
+        {
+          "textRaw": "全局兼容函数",
+          "name": "全局兼容函数",
+          "desc": "<p>以下函数由 shell 模块直接挂载到全局作用域, 不属于 <code>shell</code> 对象的成员.</p>\n",
+          "modules": [
+            {
+              "textRaw": "[m] KeyCode",
+              "name": "[m]_keycode",
+              "methods": [
+                {
+                  "textRaw": "KeyCode(keyCode)",
+                  "type": "method",
+                  "name": "KeyCode",
+                  "desc": "<p><strong><code>Global</code></strong> <strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><strong>keyCode</strong> { <a href=\"dataTypes#number\">number</a> | <a href=\"dataTypes#string\">string</a> } - Android 按键码或按键名称</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>发送 Android 按键事件. 支持以下形式:</p>\n<ul>\n<li>数值或十进制数值字符串, 如 <code>24</code>.</li>\n<li>十六进制字符串, 如 <code>&#39;0x18&#39;</code>.</li>\n<li>完整按键名称, 如 <code>&#39;KEYCODE_VOLUME_UP&#39;</code>.</li>\n<li>省略 <code>KEYCODE_</code> 的名称, 如 <code>&#39;VOLUME_UP&#39;</code>.</li>\n</ul>\n<p>名称匹配不区分大小写. 无法识别的按键码会抛出异常.</p>\n<p>从 AutoJs6 6.7.1 起, Shizuku 可操作时优先使用 Shizuku 执行 <code>input keyevent</code>; 否则使用运行时 Root Shell. Shizuku 命令执行失败时不会再尝试 Root. 从 6.8.0 起, 经 <a href=\"#m-setdefaultoptions\">setDefaultOptions</a> 将 <code>adb</code> 默认值设为 <code>true</code> 后总是经 Shizuku 执行, Shizuku 不可用时抛出异常.</p>\n<pre><code class=\"lang-js\">KeyCode(&#39;BACK&#39;);\nKeyCode(24); // KEYCODE_VOLUME_UP\n</code></pre>\n",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "name": "keyCode"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m] KeyCode"
+            },
+            {
+              "textRaw": "按键快捷函数",
+              "name": "按键快捷函数",
+              "desc": "<p>以下函数使用与 <a href=\"#m-keycode\">KeyCode</a> 相同的 Shizuku 或 Root 选择规则.</p>\n",
+              "type": "module",
+              "displayName": "按键快捷函数"
+            },
+            {
+              "textRaw": "[m] Menu",
+              "name": "[m]_menu",
+              "methods": [
+                {
+                  "textRaw": "Menu()",
+                  "type": "method",
+                  "name": "Menu",
+                  "desc": "<p><strong><code>Global</code></strong> <strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>发送 <code>KEYCODE_MENU</code>.</p>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m] Menu"
+            },
+            {
+              "textRaw": "[m] Home",
+              "name": "[m]_home",
+              "methods": [
+                {
+                  "textRaw": "Home()",
+                  "type": "method",
+                  "name": "Home",
+                  "desc": "<p><strong><code>Global</code></strong> <strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>发送 <code>KEYCODE_HOME</code>.</p>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m] Home"
+            },
+            {
+              "textRaw": "[m] Back",
+              "name": "[m]_back",
+              "methods": [
+                {
+                  "textRaw": "Back()",
+                  "type": "method",
+                  "name": "Back",
+                  "desc": "<p><strong><code>Global</code></strong> <strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>发送 <code>KEYCODE_BACK</code>.</p>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m] Back"
+            },
+            {
+              "textRaw": "[m] Up",
+              "name": "[m]_up",
+              "methods": [
+                {
+                  "textRaw": "Up()",
+                  "type": "method",
+                  "name": "Up",
+                  "desc": "<p><strong><code>Global</code></strong> <strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>发送 <code>KEYCODE_DPAD_UP</code>.</p>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m] Up"
+            },
+            {
+              "textRaw": "[m] Down",
+              "name": "[m]_down",
+              "methods": [
+                {
+                  "textRaw": "Down()",
+                  "type": "method",
+                  "name": "Down",
+                  "desc": "<p><strong><code>Global</code></strong> <strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>发送 <code>KEYCODE_DPAD_DOWN</code>.</p>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m] Down"
+            },
+            {
+              "textRaw": "[m] Left",
+              "name": "[m]_left",
+              "methods": [
+                {
+                  "textRaw": "Left()",
+                  "type": "method",
+                  "name": "Left",
+                  "desc": "<p><strong><code>Global</code></strong> <strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>发送 <code>KEYCODE_DPAD_LEFT</code>.</p>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m] Left"
+            },
+            {
+              "textRaw": "[m] Right",
+              "name": "[m]_right",
+              "methods": [
+                {
+                  "textRaw": "Right()",
+                  "type": "method",
+                  "name": "Right",
+                  "desc": "<p><strong><code>Global</code></strong> <strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>发送 <code>KEYCODE_DPAD_RIGHT</code>.</p>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m] Right"
+            },
+            {
+              "textRaw": "[m] OK",
+              "name": "[m]_ok",
+              "methods": [
+                {
+                  "textRaw": "OK()",
+                  "type": "method",
+                  "name": "OK",
+                  "desc": "<p><strong><code>Global</code></strong> <strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>发送 <code>KEYCODE_DPAD_CENTER</code>.</p>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m] OK"
+            },
+            {
+              "textRaw": "[m] VolumeUp",
+              "name": "[m]_volumeup",
+              "methods": [
+                {
+                  "textRaw": "VolumeUp()",
+                  "type": "method",
+                  "name": "VolumeUp",
+                  "desc": "<p><strong><code>Global</code></strong> <strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>发送 <code>KEYCODE_VOLUME_UP</code>.</p>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m] VolumeUp"
+            },
+            {
+              "textRaw": "[m] VolumeDown",
+              "name": "[m]_volumedown",
+              "methods": [
+                {
+                  "textRaw": "VolumeDown()",
+                  "type": "method",
+                  "name": "VolumeDown",
+                  "desc": "<p><strong><code>Global</code></strong> <strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>发送 <code>KEYCODE_VOLUME_DOWN</code>.</p>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m] VolumeDown"
+            },
+            {
+              "textRaw": "[m] Power",
+              "name": "[m]_power",
+              "methods": [
+                {
+                  "textRaw": "Power()",
+                  "type": "method",
+                  "name": "Power",
+                  "desc": "<p><strong><code>Global</code></strong> <strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>发送 <code>KEYCODE_POWER</code>.</p>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m] Power"
+            },
+            {
+              "textRaw": "[m] Camera",
+              "name": "[m]_camera",
+              "methods": [
+                {
+                  "textRaw": "Camera()",
+                  "type": "method",
+                  "name": "Camera",
+                  "desc": "<p><strong><code>Global</code></strong> <strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>发送 <code>KEYCODE_CAMERA</code>.</p>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m] Camera"
+            },
+            {
+              "textRaw": "[m] Text",
+              "name": "[m]_text",
+              "methods": [
+                {
+                  "textRaw": "Text(text)",
+                  "type": "method",
+                  "name": "Text",
+                  "desc": "<p><strong><code>Global</code></strong> <strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><strong>text</strong> { <a href=\"dataTypes#string\">string</a> } - 待输入文本</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>通过运行时 Root Shell 写入 <code>input text</code> 命令. 方法写入命令后返回, 不等待命令执行完成. 经 <a href=\"#m-setdefaultoptions\">setDefaultOptions</a> 将 <code>adb</code> 默认值设为 <code>true</code> 后改为经 Shizuku 执行, 并等待命令结束.</p>\n",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "name": "text"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m] Text"
+            },
+            {
+              "textRaw": "[m] Input",
+              "name": "[m]_input",
+              "methods": [
+                {
+                  "textRaw": "Input(text)",
+                  "type": "method",
+                  "name": "Input",
+                  "desc": "<p><strong><code>Global</code></strong> <strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><strong>text</strong> { <a href=\"dataTypes#string\">string</a> } - 待输入文本</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p><a href=\"#m-text\">Text(text)</a> 的兼容别名.</p>\n",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "name": "text"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m] Input"
+            },
+            {
+              "textRaw": "[m] Tap",
+              "name": "[m]_tap",
+              "methods": [
+                {
+                  "textRaw": "Tap(x, y)",
+                  "type": "method",
+                  "name": "Tap",
+                  "desc": "<p><strong><code>Global</code></strong> <strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><strong>x</strong> { <a href=\"dataTypes#number\">number</a> } - X 坐标</li>\n<li><strong>y</strong> { <a href=\"dataTypes#number\">number</a> } - Y 坐标</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>通过运行时 Root Shell 写入 <code>input tap</code> 命令. 坐标受 <a href=\"#m-setscreenmetrics\">SetScreenMetrics</a> 设置的缩放规则影响. <code>adb</code> 默认值为 <code>true</code> 时改为经 Shizuku 执行 (参阅 <a href=\"#m-setdefaultoptions\">setDefaultOptions</a>).</p>\n",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "name": "x"
+                        },
+                        {
+                          "name": "y"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m] Tap"
+            },
+            {
+              "textRaw": "[m] Swipe",
+              "name": "[m]_swipe",
+              "methods": [
+                {
+                  "textRaw": "Swipe(x1, y1, x2, y2, duration?)",
+                  "type": "method",
+                  "name": "Swipe",
+                  "desc": "<p><strong><code>Global</code></strong> <strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><strong>x1</strong> { <a href=\"dataTypes#number\">number</a> } - 起点 X 坐标</li>\n<li><strong>y1</strong> { <a href=\"dataTypes#number\">number</a> } - 起点 Y 坐标</li>\n<li><strong>x2</strong> { <a href=\"dataTypes#number\">number</a> } - 终点 X 坐标</li>\n<li><strong>y2</strong> { <a href=\"dataTypes#number\">number</a> } - 终点 Y 坐标</li>\n<li><strong>[ duration ]</strong> { <a href=\"dataTypes#number\">number</a> } - 滑动时长, 单位为毫秒</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>通过运行时 Root Shell 写入 <code>input swipe</code> 命令. 省略 <code>duration</code> 时不向系统命令提供时长参数. <code>adb</code> 默认值为 <code>true</code> 时改为经 Shizuku 执行 (参阅 <a href=\"#m-setdefaultoptions\">setDefaultOptions</a>).</p>\n",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "name": "x1"
+                        },
+                        {
+                          "name": "y1"
+                        },
+                        {
+                          "name": "x2"
+                        },
+                        {
+                          "name": "y2"
+                        },
+                        {
+                          "name": "duration?"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m] Swipe"
+            },
+            {
+              "textRaw": "[m] Screencap",
+              "name": "[m]_screencap",
+              "methods": [
+                {
+                  "textRaw": "Screencap(path)",
+                  "type": "method",
+                  "name": "Screencap",
+                  "desc": "<p><strong><code>Global</code></strong> <strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><strong>path</strong> { <a href=\"dataTypes#string\">string</a> } - Shell 可写入的目标路径</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>通过运行时 Root Shell 写入 <code>screencap -p</code> 命令. 路径不会经过 <a href=\"files\">files</a> 模块解析. 方法不等待截图完成. <code>adb</code> 默认值为 <code>true</code> 时改为经 Shizuku 执行并等待命令结束 (参阅 <a href=\"#m-setdefaultoptions\">setDefaultOptions</a>).</p>\n",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "name": "path"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m] Screencap"
+            },
+            {
+              "textRaw": "[m] SetScreenMetrics",
+              "name": "[m]_setscreenmetrics",
+              "methods": [
+                {
+                  "textRaw": "SetScreenMetrics(width, height)",
+                  "type": "method",
+                  "name": "SetScreenMetrics",
+                  "desc": "<p><strong><code>Global</code></strong> <strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><strong>width</strong> { <a href=\"dataTypes#number\">number</a> } - 脚本设计宽度</li>\n<li><strong>height</strong> { <a href=\"dataTypes#number\">number</a> } - 脚本设计高度</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>设置运行时 Root Shell 的坐标缩放基准, 影响后续 <a href=\"#m-tap\">Tap</a> 和 <a href=\"#m-swipe\">Swipe</a>. 此方法与小写全局方法 <a href=\"global#m-setscreenmetrics\">setScreenMetrics</a> 使用不同的内部对象. <code>adb</code> 默认值为 <code>true</code> 时设置的是经 Shizuku 执行时使用的缩放基准 (参阅 <a href=\"#m-setdefaultoptions\">setDefaultOptions</a>).</p>\n<hr>\n<p style=\"font: bold 2em sans-serif; color: #FF7043\">Shell</p>\n\n",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "name": "width"
+                        },
+                        {
+                          "name": "height"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m] SetScreenMetrics"
+            }
+          ],
+          "type": "module",
+          "displayName": "全局兼容函数"
+        },
+        {
+          "textRaw": "[C] Shell",
+          "name": "[c]_shell",
+          "desc": "<p>大写 <code>Shell</code> 是通过运行时全局类代理提供的 Java 类 <code>org.autojs.autojs.runtime.api.Shell</code>. 实例维护一个持久的 Shell 进程, 按构造方法分为两类:</p>\n<ul>\n<li>终端会话 Shell: <code>new Shell()</code>, <code>new Shell(withRoot)</code> 及带 Context 的构造方法. 普通实例以 <code>sh</code> 初始化, Root 实例以 <code>su</code> 初始化终端会话, 不使用 Shizuku. 输出经回调或 <code>execAndWaitFor</code> 读取, 不提供流方法.</li>\n<li>管道 Shell: <code>new Shell(options)</code> 与 <code>new Shell(cmd)</code> (兼容 Auto.js Pro). 进程的 stdin, stdout 与 stderr 为管道 (<code>pty</code> 时为伪终端), 可经 Shizuku 运行, 提供流方法, <code>execForResult</code> 以及按退出码标记分割输出的 <code>execAndWaitFor</code>. 进程随创建它的脚本结束而结束.</li>\n</ul>\n<p>管道 Shell 的输出只能以一种方式读取, 由首次调用决定: 流方法 (<code>getInputStream</code>, <code>getErrorStream</code>) 或托管方法 (<code>setCallback</code>, <code>execAndWaitFor</code>, <code>execForResult</code>). 两类方法混用时抛出异常. <code>exec()</code> 只写入命令本身, 因此先 <code>exec()</code> 再读取流不会混入额外内容.</p>\n<p>调用 <code>exit()</code> 或 <code>exitAndWaitFor()</code> 后不应继续复用实例. 终端会话 Shell 应在脚本结束前显式退出.</p>\n",
+          "modules": [
+            {
+              "textRaw": "[c] ()",
+              "name": "[c]_()",
+              "desc": "<p><strong><code>6.6.1</code></strong> <strong><code>Global</code></strong> <strong><code>Overload 1/6</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"#c-shell\">Shell</a> } - 普通权限 Shell</li>\n</ul>\n<p>创建普通权限 Shell, 相当于 <code>new Shell(false)</code>.</p>\n",
+              "type": "module",
+              "displayName": "[c] ()"
+            },
+            {
+              "textRaw": "[c] (withRoot)",
+              "name": "[c]_(withroot)",
+              "desc": "<p><strong><code>Global</code></strong> <strong><code>Overload 2/6</code></strong></p>\n<ul>\n<li><strong>withRoot</strong> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否以 <code>su</code> 初始化</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"#c-shell\">Shell</a> } - Shell 实例</li>\n</ul>\n",
+              "type": "module",
+              "displayName": "[c] (withRoot)"
+            },
+            {
+              "textRaw": "[c] (context)",
+              "name": "[c]_(context)",
+              "desc": "<p><strong><code>6.6.1</code></strong> <strong><code>Global</code></strong> <strong><code>Overload 3/6</code></strong></p>\n<ul>\n<li><strong>context</strong> { <a href=\"https://developer.android.com/reference/android/content/Context\">android.content.Context</a> } - Android Context</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"#c-shell\">Shell</a> } - 普通权限 Shell</li>\n</ul>\n<p>使用指定 Context 创建普通权限 Shell.</p>\n",
+              "type": "module",
+              "displayName": "[c] (context)"
+            },
+            {
+              "textRaw": "[c] (context, withRoot)",
+              "name": "[c]_(context,_withroot)",
+              "desc": "<p><strong><code>Global</code></strong> <strong><code>Overload 4/6</code></strong></p>\n<ul>\n<li><strong>context</strong> { <a href=\"https://developer.android.com/reference/android/content/Context\">android.content.Context</a> } - Android Context</li>\n<li><strong>withRoot</strong> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否以 <code>su</code> 初始化</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"#c-shell\">Shell</a> } - Shell 实例</li>\n</ul>\n<p>终端会话 Shell 会在 Android 主线程异步创建终端会话. 首次执行命令时可能等待初始化完成. 初始化 <code>su</code> 失败时会抛出相应异常. 在 Android UI 主线程中创建实例后, 应等待 <code>onInitialized()</code> 再调用命令方法.</p>\n<pre><code class=\"lang-js\">let sh = new Shell(false);\ntry {\n    console.log(sh.execAndWaitFor(&#39;pwd&#39;));\n} finally {\n    sh.exitAndWaitFor();\n}\n</code></pre>\n",
+              "type": "module",
+              "displayName": "[c] (context, withRoot)"
+            },
+            {
+              "textRaw": "[c] (options)",
+              "name": "[c]_(options)",
+              "desc": "<p><strong><code>6.8.0</code></strong> <strong><code>Global</code></strong> <strong><code>Overload 5/6</code></strong></p>\n<ul>\n<li><strong>options</strong> { <a href=\"#shelloptions\">ShellOptions</a> } - Shell 选项</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"#c-shell\">Shell</a> } - 管道 Shell</li>\n</ul>\n<p>创建管道 Shell (兼容 Auto.js Pro). 未指定 <code>cmd</code> 时运行 <code>sh</code>, <code>root</code> 为 <code>true</code> 时经 <code>su</code> 运行. <code>adb</code> 为 <code>true</code> 时进程在 Shizuku 用户服务中运行, Shizuku 不可用时抛出异常. <code>env</code> 与 <code>cwd</code> 在首条命令之前生效. 此构造方法不读取 <a href=\"#m-setdefaultoptions\">setDefaultOptions</a> 的默认值.</p>\n<p><code>pty</code> 为 <code>true</code> 时输出接到伪终端, stderr 并入 stdout; 写入的命令不会回显, Android 9 及以下使用 Magisk 的 Root 模式除外 (参阅 <a href=\"#shelloptions\">ShellOptions</a>).</p>\n<pre><code class=\"lang-js\">let sh = new Shell({ adb: true });\nsh.exec(&#39;getevent -tl | grep -E &quot;ABS_MT_POSITION|UP|DOWN|ffffff&quot;&#39;);\nlet reader = new java.io.BufferedReader(new java.io.InputStreamReader(sh.getInputStream()));\nthreads.start(() =&gt; {\n    let line;\n    while ((line = reader.readLine()) != null) {\n        console.log(line);\n    }\n});\nsetTimeout(() =&gt; sh.exit(), 30000);\n</code></pre>\n",
+              "type": "module",
+              "displayName": "[c] (options)"
+            },
+            {
+              "textRaw": "[c] (cmd)",
+              "name": "[c]_(cmd)",
+              "desc": "<p><strong><code>6.8.0</code></strong> <strong><code>Global</code></strong> <strong><code>Overload 6/6</code></strong></p>\n<ul>\n<li><strong>cmd</strong> { <a href=\"dataTypes#string\">string</a> } - 程序行, 如 <code>&#39;sh&#39;</code> 或 <code>&#39;su&#39;</code></li>\n<li><ins><strong>returns</strong></ins> { <a href=\"#c-shell\">Shell</a> } - 管道 Shell</li>\n</ul>\n<p>相当于 <code>new Shell({ cmd: cmd })</code>. 程序行按空白拆分为程序及其参数.</p>\n",
+              "type": "module",
+              "displayName": "[c] (cmd)"
+            },
+            {
+              "textRaw": "[p] COMMAND_SU",
+              "name": "[p]_command_su",
+              "properties": [
+                {
+                  "textRaw": "Shell.COMMAND_SU",
+                  "name": "COMMAND_SU",
+                  "desc": "<p><strong><code>CONSTANT</code></strong> <strong><code>READONLY</code></strong></p>\n<ul>\n<li>[[ <code>&#39;su&#39;</code> ]] { <a href=\"dataTypes#string\">string</a> }</li>\n</ul>\n<p>Root Shell 的初始命令.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[p] COMMAND_SU"
+            },
+            {
+              "textRaw": "[p] COMMAND_SH",
+              "name": "[p]_command_sh",
+              "properties": [
+                {
+                  "textRaw": "Shell.COMMAND_SH",
+                  "name": "COMMAND_SH",
+                  "desc": "<p><strong><code>CONSTANT</code></strong> <strong><code>READONLY</code></strong></p>\n<ul>\n<li>[[ <code>&#39;sh&#39;</code> ]] { <a href=\"dataTypes#string\">string</a> }</li>\n</ul>\n<p>普通 Shell 的初始命令.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[p] COMMAND_SH"
+            },
+            {
+              "textRaw": "[p] COMMAND_LINE_END",
+              "name": "[p]_command_line_end",
+              "properties": [
+                {
+                  "textRaw": "Shell.COMMAND_LINE_END",
+                  "name": "COMMAND_LINE_END",
+                  "desc": "<p><strong><code>CONSTANT</code></strong> <strong><code>READONLY</code></strong></p>\n<ul>\n<li>[[ <code>&#39;\\n&#39;</code> ]] { <a href=\"dataTypes#string\">string</a> }</li>\n</ul>\n<p>Shell 命令行结束符.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[p] COMMAND_LINE_END"
+            },
+            {
+              "textRaw": "[p] COMMAND_EXIT",
+              "name": "[p]_command_exit",
+              "properties": [
+                {
+                  "textRaw": "Shell.COMMAND_EXIT",
+                  "name": "COMMAND_EXIT",
+                  "desc": "<p><strong><code>CONSTANT</code></strong> <strong><code>READONLY</code></strong></p>\n<ul>\n<li>[[ <code>&#39;exit\\n&#39;</code> ]] { <a href=\"dataTypes#string\">string</a> }</li>\n</ul>\n<p>Shell 退出命令.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[p] COMMAND_EXIT"
+            },
+            {
+              "textRaw": "[m#] exec",
+              "name": "[m#]_exec",
+              "methods": [
+                {
+                  "textRaw": "Shell#exec(command)",
+                  "type": "method",
+                  "name": "Shell#exec",
+                  "desc": "<p><strong><code>Async</code></strong></p>\n<ul>\n<li><strong>command</strong> { <a href=\"dataTypes#string\">string</a> } - 待执行命令</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>终端会话 Shell 等待终端完成初始化, 将命令和换行符写入会话, 随后返回. 管道 Shell 将命令和换行符写入 stdin, 不追加其他内容. 此方法不等待命令执行完成.</p>\n",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "name": "command"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] exec"
+            },
+            {
+              "textRaw": "[m#] execAndWaitFor",
+              "name": "[m#]_execandwaitfor",
+              "methods": [
+                {
+                  "textRaw": "Shell#execAndWaitFor(command)",
+                  "type": "method",
+                  "name": "Shell#execAndWaitFor",
+                  "desc": "<p><strong><code>[6.8.0]</code></strong></p>\n<ul>\n<li><strong>command</strong> { <a href=\"dataTypes#string\">string</a> } - 待执行命令</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#string\">string</a> } - 本次命令的输出</li>\n</ul>\n<p>执行命令并阻塞到命令结束. 不应在 Android UI 主线程调用此阻塞方法.</p>\n<ul>\n<li>终端会话 Shell 阻塞到终端再次出现 Shell 提示符, 返回内容不包含首行的命令回显. 不提供退出码或独立标准错误.</li>\n<li>管道 Shell 在命令后追加带 <code>$?</code> 的标记, 据此分割输出, 返回本次命令的 stdout (每行带换行符), 与 <code>execForResult(command).result</code> 相同. 此前经 <code>exec()</code> 写入但尚未输出完的内容也会计入本次结果.</li>\n</ul>\n",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "name": "command"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] execAndWaitFor"
+            },
+            {
+              "textRaw": "[m#] execForResult",
+              "name": "[m#]_execforresult",
+              "methods": [
+                {
+                  "textRaw": "Shell#execForResult(command)",
+                  "type": "method",
+                  "name": "Shell#execForResult",
+                  "desc": "<p><strong><code>6.8.0</code></strong></p>\n<ul>\n<li><strong>command</strong> { <a href=\"dataTypes#string\">string</a> } - 待执行命令</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"#c-shellresult\">ShellResult</a> } - 本次命令的 stdout, stderr 与退出码</li>\n</ul>\n<p>仅限管道 Shell. 执行命令并阻塞到命令结束, 以命令后的标记分割 stdout 与 stderr, <code>code</code> 为命令的实际退出码 (与 <code>shell(...)</code> 不同, stderr 非空时不会改写 <code>code</code>). <code>pty</code> 时 stderr 并入 <code>result</code>, <code>error</code> 为空字符串. 同一实例的多次调用依次执行. 终端会话 Shell 调用时抛出异常.</p>\n<pre><code class=\"lang-js\">let sh = new Shell({ root: false });\nlet r = sh.execForResult(&quot;sh -c &#39;echo out; echo err &gt;&amp;2; exit 3&#39;&quot;);\nconsole.log(r.code, JSON.stringify(r.result), JSON.stringify(r.error)); // 3 &quot;out\\n&quot; &quot;err\\n&quot;\nsh.exitAndWaitFor();\n</code></pre>\n",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "name": "command"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] execForResult"
+            },
+            {
+              "textRaw": "[m#] setCallback",
+              "name": "[m#]_setcallback",
+              "methods": [
+                {
+                  "textRaw": "Shell#setCallback(callback)",
+                  "type": "method",
+                  "name": "Shell#setCallback",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "**callback** { [Shell.Callback](#i-shellcallback) | [null](dataTypes#null) } - 输出回调, `null` 表示清除回调 ",
+                          "name": "**callback**",
+                          "type": " [Shell.Callback](#i-shellcallback) | [null](dataTypes#null) ",
+                          "desc": "输出回调, `null` 表示清除回调"
+                        },
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": [
+                        {
+                          "name": "callback"
+                        }
+                      ]
+                    }
+                  ],
+                  "desc": "<p>设置输出回调. 管道 Shell 的 stdout 与 stderr 每行都会触发回调, 回调在读取线程上依次调用 (不经过脚本线程的事件循环), <code>onInitialized()</code> 在设置时立即调用. 设置后不能再使用流方法.</p>\n<pre><code class=\"lang-js\">let sh = new Shell(false);\nsh.setCallback({\n    onNewLine(line) {\n        console.log(line);\n    },\n    onInitialized() {\n        sh.exec(&#39;id&#39;);\n    },\n});\n</code></pre>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] setCallback"
+            },
+            {
+              "textRaw": "[m#] isInitialized",
+              "name": "[m#]_isinitialized",
+              "methods": [
+                {
+                  "textRaw": "Shell#isInitialized()",
+                  "type": "method",
+                  "name": "Shell#isInitialized",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [boolean](dataTypes#boolean) } - 终端是否已完成初始化 ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [boolean](dataTypes#boolean) ",
+                          "desc": "终端是否已完成初始化"
+                        }
+                      ]
+                    },
+                    {
+                      "params": []
+                    }
+                  ],
+                  "desc": "<p>管道 Shell 总是返回 <code>true</code>.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] isInitialized"
+            },
+            {
+              "textRaw": "[m#] isExecWithRoot",
+              "name": "[m#]_isexecwithroot",
+              "methods": [
+                {
+                  "textRaw": "Shell#isExecWithRoot()",
+                  "type": "method",
+                  "name": "Shell#isExecWithRoot",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [boolean](dataTypes#boolean) } - 实例是否配置为使用 Root ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [boolean](dataTypes#boolean) ",
+                          "desc": "实例是否配置为使用 Root"
+                        }
+                      ]
+                    },
+                    {
+                      "params": []
+                    }
+                  ],
+                  "desc": "<p>返回构造时的配置, 不表示 <code>su</code> 已成功授权.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] isExecWithRoot"
+            },
+            {
+              "textRaw": "[m#] exit",
+              "name": "[m#]_exit",
+              "methods": [
+                {
+                  "textRaw": "Shell#exit()",
+                  "type": "method",
+                  "name": "Shell#exit",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": []
+                    }
+                  ],
+                  "desc": "<p>立即结束终端会话, 不等待已写入命令完成. 管道 Shell 会同时结束 Shell 启动的进程; Root 模式下这些进程由另一个 Root Shell 结束.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] exit"
+            },
+            {
+              "textRaw": "[m#] exitAndWaitFor",
+              "name": "[m#]_exitandwaitfor",
+              "methods": [
+                {
+                  "textRaw": "Shell#exitAndWaitFor()",
+                  "type": "method",
+                  "name": "Shell#exitAndWaitFor",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": []
+                    }
+                  ],
+                  "desc": "<p>写入 <code>exit</code> 并阻塞等待 Shell 退出. 终端会话的 Root 实例会依次退出 <code>su</code> 和外层 Shell. 管道 Shell 写入 <code>exit</code> 并关闭 stdin, 等待已写入的命令执行完毕; 仍在运行的长期命令 (如 <code>getevent</code>) 会使此方法一直等待, 此时应使用 <code>exit()</code>.</p>\n<p>不应在 Android UI 主线程调用此阻塞方法.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] exitAndWaitFor"
+            },
+            {
+              "textRaw": "[m#] getTermSession",
+              "name": "[m#]_gettermsession",
+              "methods": [
+                {
+                  "textRaw": "Shell#getTermSession()",
+                  "type": "method",
+                  "name": "Shell#getTermSession",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [object](dataTypes#object) | [null](dataTypes#null) } - `jackpal.androidterm.emulatorview.TermSession` 实例 ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [object](dataTypes#object) | [null](dataTypes#null) ",
+                          "desc": "`jackpal.androidterm.emulatorview.TermSession` 实例"
+                        }
+                      ]
+                    },
+                    {
+                      "params": []
+                    }
+                  ],
+                  "desc": "<p>返回底层终端会话. 初始化完成前可能为 <code>null</code>, 管道 Shell 总是返回 <code>null</code>. 此入口主要用于高级 Java 互操作.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] getTermSession"
+            },
+            {
+              "textRaw": "[m#] isAdb",
+              "name": "[m#]_isadb",
+              "methods": [
+                {
+                  "textRaw": "Shell#isAdb()",
+                  "type": "method",
+                  "name": "Shell#isAdb",
+                  "desc": "<p><strong><code>6.8.0</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#boolean\">boolean</a> } - 是否在 Shizuku 用户服务中运行</li>\n</ul>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] isAdb"
+            },
+            {
+              "textRaw": "[m#] getInputStream",
+              "name": "[m#]_getinputstream",
+              "methods": [
+                {
+                  "textRaw": "Shell#getInputStream()",
+                  "type": "method",
+                  "name": "Shell#getInputStream",
+                  "desc": "<p><strong><code>6.8.0</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"https://developer.android.com/reference/java/io/InputStream\">java.io.InputStream</a> } - Shell 进程的 stdout</li>\n</ul>\n<p>仅限管道 Shell. 返回原始 stdout, 之后不能再使用托管方法. 终端会话 Shell 调用时抛出异常.</p>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] getInputStream"
+            },
+            {
+              "textRaw": "[m#] getErrorStream",
+              "name": "[m#]_geterrorstream",
+              "methods": [
+                {
+                  "textRaw": "Shell#getErrorStream()",
+                  "type": "method",
+                  "name": "Shell#getErrorStream",
+                  "desc": "<p><strong><code>6.8.0</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"https://developer.android.com/reference/java/io/InputStream\">java.io.InputStream</a> } - Shell 进程的 stderr</li>\n</ul>\n<p>仅限管道 Shell. <code>pty</code> 时为空流. 之后不能再使用托管方法.</p>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] getErrorStream"
+            },
+            {
+              "textRaw": "[m#] getOutputStream",
+              "name": "[m#]_getoutputstream",
+              "methods": [
+                {
+                  "textRaw": "Shell#getOutputStream()",
+                  "type": "method",
+                  "name": "Shell#getOutputStream",
+                  "desc": "<p><strong><code>6.8.0</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"https://developer.android.com/reference/java/io/OutputStream\">java.io.OutputStream</a> } - Shell 进程的 stdin</li>\n</ul>\n<p>仅限管道 Shell. 写入的内容由 Shell 当作命令读取, 与 <code>exec()</code> 写入同一个流.</p>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] getOutputStream"
+            },
+            {
+              "textRaw": "[m#] waitFor",
+              "name": "[m#]_waitfor",
+              "methods": [
+                {
+                  "textRaw": "Shell#waitFor()",
+                  "type": "method",
+                  "name": "Shell#waitFor",
+                  "desc": "<p><strong><code>6.8.0</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#number\">number</a> } - 退出码</li>\n</ul>\n<p>仅限管道 Shell. 阻塞到 Shell 进程退出. 不应在 Android UI 主线程调用.</p>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] waitFor"
+            },
+            {
+              "textRaw": "[m#] exitCode",
+              "name": "[m#]_exitcode",
+              "methods": [
+                {
+                  "textRaw": "Shell#exitCode()",
+                  "type": "method",
+                  "name": "Shell#exitCode",
+                  "desc": "<p><strong><code>6.8.0</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#number\">number</a> | <a href=\"dataTypes#null\">null</a> } - 退出码, 运行期间为 <code>null</code></li>\n</ul>\n<p>仅限管道 Shell. 返回值是 <code>java.lang.Integer</code>, 与数值比较时使用 <code>==</code>.</p>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] exitCode"
+            },
+            {
+              "textRaw": "[m#] exitAndReadOutput",
+              "name": "[m#]_exitandreadoutput",
+              "methods": [
+                {
+                  "textRaw": "Shell#exitAndReadOutput()",
+                  "type": "method",
+                  "name": "Shell#exitAndReadOutput",
+                  "desc": "<p><strong><code>6.8.0</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#string\">string</a> } - Shell 退出前剩余的 stdout</li>\n</ul>\n<p>仅限管道 Shell (兼容 Auto.js Pro). 关闭 stdin, 等待已写入的命令执行完毕并返回其间的 stdout. 已使用托管方法时, 返回不属于 <code>execAndWaitFor</code> 或 <code>execForResult</code> 的输出.</p>\n<pre><code class=\"lang-js\">let sh = new Shell({});\nsh.exec(&#39;echo r1&#39;);\nsh.exec(&#39;echo r2&#39;);\nconsole.log(JSON.stringify(sh.exitAndReadOutput())); // &quot;r1\\nr2\\n&quot;\n</code></pre>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] exitAndReadOutput"
+            },
+            {
+              "textRaw": "[m#] raw",
+              "name": "[m#]_raw",
+              "methods": [
+                {
+                  "textRaw": "Shell#raw()",
+                  "type": "method",
+                  "name": "Shell#raw",
+                  "desc": "<p><strong><code>6.8.0</code></strong></p>\n<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"https://developer.android.com/reference/java/lang/Process\">java.lang.Process</a> | <a href=\"dataTypes#object\">object</a> } - 底层进程或终端会话</li>\n</ul>\n<p>管道 Shell 返回底层 <code>java.lang.Process</code> (adb 模式下为代理 Shizuku 进程的对象), 终端会话 Shell 返回 <code>TermSession</code>.</p>\n<hr>\n<p style=\"font: bold 2em sans-serif; color: #FF7043\">Shell.Callback</p>\n\n<hr>\n",
+                  "signatures": [
+                    {
+                      "params": []
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] raw"
+            }
+          ],
+          "type": "module",
+          "displayName": "[C] Shell"
+        },
+        {
+          "textRaw": "Shell 兼容实例成员",
+          "name": "shell_兼容实例成员",
+          "desc": "<p>下列公开方法继承自 <code>org.autojs.autojs.runtime.api.AbstractShell</code>. 除设置方法外, 它们通常只是向当前 Shell 会话写入命令, 不等待执行完成.</p>\n",
+          "modules": [
+            {
+              "textRaw": "[m#] SetScreenMetrics",
+              "name": "[m#]_setscreenmetrics",
+              "methods": [
+                {
+                  "textRaw": "Shell#SetScreenMetrics(width, height)",
+                  "type": "method",
+                  "name": "Shell#SetScreenMetrics",
+                  "desc": "<p><strong><code>Overload 1/2</code></strong></p>\n<ul>\n<li><strong>width</strong> { <a href=\"dataTypes#number\">number</a> } - 脚本设计宽度</li>\n<li><strong>height</strong> { <a href=\"dataTypes#number\">number</a> } - 脚本设计高度</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "name": "width"
+                        },
+                        {
+                          "name": "height"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "textRaw": "Shell#SetScreenMetrics(screenMetrics)",
+                  "type": "method",
+                  "name": "Shell#SetScreenMetrics",
+                  "desc": "<p><strong><code>Overload 2/2</code></strong></p>\n<ul>\n<li><strong>screenMetrics</strong> { org.autojs.autojs.runtime.api.ScreenMetrics } - 屏幕度量对象</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>设置本实例的坐标缩放规则, 影响 <code>Tap</code>, <code>Swipe</code>, <code>TouchX</code> 和 <code>TouchY</code>.</p>\n",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "name": "screenMetrics"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] SetScreenMetrics"
+            },
+            {
+              "textRaw": "[m#] SetTouchDevice",
+              "name": "[m#]_settouchdevice",
+              "methods": [
+                {
+                  "textRaw": "Shell#SetTouchDevice(device)",
+                  "type": "method",
+                  "name": "Shell#SetTouchDevice",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "**device** { [number](dataTypes#number) } - `/dev/input/eventN` 中的设备编号 `N` ",
+                          "name": "**device**",
+                          "type": " [number](dataTypes#number) ",
+                          "desc": "`/dev/input/eventN` 中的设备编号 `N`"
+                        },
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": [
+                        {
+                          "name": "device"
+                        }
+                      ]
+                    }
+                  ],
+                  "desc": "<p>仅当实例尚未取得有效触摸设备编号时写入该编号.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] SetTouchDevice"
+            },
+            {
+              "textRaw": "[m#] SendEvent",
+              "name": "[m#]_sendevent",
+              "methods": [
+                {
+                  "textRaw": "Shell#SendEvent(type, code, value)",
+                  "type": "method",
+                  "name": "Shell#SendEvent",
+                  "desc": "<p><strong><code>Overload 1/2</code></strong></p>\n<ul>\n<li><strong>type</strong> { <a href=\"dataTypes#number\">number</a> } - Linux 输入事件类型</li>\n<li><strong>code</strong> { <a href=\"dataTypes#number\">number</a> } - Linux 输入事件码</li>\n<li><strong>value</strong> { <a href=\"dataTypes#number\">number</a> } - 事件值</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "name": "type"
+                        },
+                        {
+                          "name": "code"
+                        },
+                        {
+                          "name": "value"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "textRaw": "Shell#SendEvent(device, type, code, value)",
+                  "type": "method",
+                  "name": "Shell#SendEvent",
+                  "desc": "<p><strong><code>Overload 2/2</code></strong></p>\n<ul>\n<li><strong>device</strong> { <a href=\"dataTypes#number\">number</a> } - 输入设备编号</li>\n<li><strong>type</strong> { <a href=\"dataTypes#number\">number</a> } - Linux 输入事件类型</li>\n<li><strong>code</strong> { <a href=\"dataTypes#number\">number</a> } - Linux 输入事件码</li>\n<li><strong>value</strong> { <a href=\"dataTypes#number\">number</a> } - 事件值</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>写入 <code>sendevent /dev/input/eventN</code> 命令. 通常需要 Root 或等效的设备节点写权限.</p>\n",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "name": "device"
+                        },
+                        {
+                          "name": "type"
+                        },
+                        {
+                          "name": "code"
+                        },
+                        {
+                          "name": "value"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] SendEvent"
+            },
+            {
+              "textRaw": "[m#] Touch",
+              "name": "[m#]_touch",
+              "methods": [
+                {
+                  "textRaw": "Shell#Touch(x, y)",
+                  "type": "method",
+                  "name": "Shell#Touch",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "**x** { [number](dataTypes#number) } - X 坐标 ",
+                          "name": "**x**",
+                          "type": " [number](dataTypes#number) ",
+                          "desc": "X 坐标"
+                        },
+                        {
+                          "textRaw": "**y** { [number](dataTypes#number) } - Y 坐标 ",
+                          "name": "**y**",
+                          "type": " [number](dataTypes#number) ",
+                          "desc": "Y 坐标"
+                        },
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": [
+                        {
+                          "name": "x"
+                        },
+                        {
+                          "name": "y"
+                        }
+                      ]
+                    }
+                  ],
+                  "desc": "<p>依次调用 <a href=\"#m-touchx\"><code>Shell#TouchX()</code></a> 和 <a href=\"#m-touchy\"><code>Shell#TouchY()</code></a> 发送触摸位置事件. 坐标按本实例的 ScreenMetrics 缩放.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] Touch"
+            },
+            {
+              "textRaw": "[m#] TouchX",
+              "name": "[m#]_touchx",
+              "methods": [
+                {
+                  "textRaw": "Shell#TouchX(x)",
+                  "type": "method",
+                  "name": "Shell#TouchX",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "**x** { [number](dataTypes#number) } - X 坐标 ",
+                          "name": "**x**",
+                          "type": " [number](dataTypes#number) ",
+                          "desc": "X 坐标"
+                        },
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": [
+                        {
+                          "name": "x"
+                        }
+                      ]
+                    }
+                  ],
+                  "desc": "<p>写入 Linux 输入事件 <code>type=3, code=53</code>. 坐标按本实例的 ScreenMetrics 缩放.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] TouchX"
+            },
+            {
+              "textRaw": "[m#] TouchY",
+              "name": "[m#]_touchy",
+              "methods": [
+                {
+                  "textRaw": "Shell#TouchY(y)",
+                  "type": "method",
+                  "name": "Shell#TouchY",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "**y** { [number](dataTypes#number) } - Y 坐标 ",
+                          "name": "**y**",
+                          "type": " [number](dataTypes#number) ",
+                          "desc": "Y 坐标"
+                        },
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": [
+                        {
+                          "name": "y"
+                        }
+                      ]
+                    }
+                  ],
+                  "desc": "<p>写入 Linux 输入事件 <code>type=3, code=54</code>. 坐标按本实例的 ScreenMetrics 缩放.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] TouchY"
+            },
+            {
+              "textRaw": "[m#] Tap",
+              "name": "[m#]_tap",
+              "methods": [
+                {
+                  "textRaw": "Shell#Tap(x, y)",
+                  "type": "method",
+                  "name": "Shell#Tap",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "**x** { [number](dataTypes#number) } - X 坐标 ",
+                          "name": "**x**",
+                          "type": " [number](dataTypes#number) ",
+                          "desc": "X 坐标"
+                        },
+                        {
+                          "textRaw": "**y** { [number](dataTypes#number) } - Y 坐标 ",
+                          "name": "**y**",
+                          "type": " [number](dataTypes#number) ",
+                          "desc": "Y 坐标"
+                        },
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": [
+                        {
+                          "name": "x"
+                        },
+                        {
+                          "name": "y"
+                        }
+                      ]
+                    }
+                  ],
+                  "desc": "<p>写入 <code>input tap x y</code>. 坐标按本实例的 ScreenMetrics 缩放.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] Tap"
+            },
+            {
+              "textRaw": "[m#] Swipe",
+              "name": "[m#]_swipe",
+              "methods": [
+                {
+                  "textRaw": "Shell#Swipe(x1, y1, x2, y2)",
+                  "type": "method",
+                  "name": "Shell#Swipe",
+                  "desc": "<p><strong><code>Overload 1/2</code></strong></p>\n<ul>\n<li><strong>x1</strong> { <a href=\"dataTypes#number\">number</a> } - 起点 X 坐标</li>\n<li><strong>y1</strong> { <a href=\"dataTypes#number\">number</a> } - 起点 Y 坐标</li>\n<li><strong>x2</strong> { <a href=\"dataTypes#number\">number</a> } - 终点 X 坐标</li>\n<li><strong>y2</strong> { <a href=\"dataTypes#number\">number</a> } - 终点 Y 坐标</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>写入不含时长的 <code>input swipe</code> 命令. 坐标按本实例的 ScreenMetrics 缩放.</p>\n",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "name": "x1"
+                        },
+                        {
+                          "name": "y1"
+                        },
+                        {
+                          "name": "x2"
+                        },
+                        {
+                          "name": "y2"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "textRaw": "Shell#Swipe(x1, y1, x2, y2, duration)",
+                  "type": "method",
+                  "name": "Shell#Swipe",
+                  "desc": "<p><strong><code>Overload 2/2</code></strong></p>\n<ul>\n<li><strong>x1</strong> { <a href=\"dataTypes#number\">number</a> } - 起点 X 坐标</li>\n<li><strong>y1</strong> { <a href=\"dataTypes#number\">number</a> } - 起点 Y 坐标</li>\n<li><strong>x2</strong> { <a href=\"dataTypes#number\">number</a> } - 终点 X 坐标</li>\n<li><strong>y2</strong> { <a href=\"dataTypes#number\">number</a> } - 终点 Y 坐标</li>\n<li><strong>duration</strong> { <a href=\"dataTypes#number\">number</a> } - 滑动时长, 单位为毫秒</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>写入包含时长的 <code>input swipe</code> 命令. 坐标按本实例的 ScreenMetrics 缩放.</p>\n",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "name": "x1"
+                        },
+                        {
+                          "name": "y1"
+                        },
+                        {
+                          "name": "x2"
+                        },
+                        {
+                          "name": "y2"
+                        },
+                        {
+                          "name": "duration"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] Swipe"
+            },
+            {
+              "textRaw": "[m#] KeyCode",
+              "name": "[m#]_keycode",
+              "methods": [
+                {
+                  "textRaw": "Shell#KeyCode(keyCode)",
+                  "type": "method",
+                  "name": "Shell#KeyCode",
+                  "desc": "<p><strong><code>Overload [1-2]/2</code></strong></p>\n<ul>\n<li><strong>keyCode</strong> { <a href=\"dataTypes#number\">number</a> | <a href=\"dataTypes#string\">string</a> } - Android 按键码或直接传给系统命令的按键文本</li>\n<li><ins><strong>returns</strong></ins> { <a href=\"dataTypes#void\">void</a> }</li>\n</ul>\n<p>直接写入 <code>input keyevent keyCode</code>. 此方法不使用 Shizuku, 也不执行全局 <a href=\"#m-keycode\"><code>KeyCode()</code></a> 的名称解析和有效性检查.</p>\n",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "name": "keyCode"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] KeyCode"
+            },
+            {
+              "textRaw": "[m#] Home",
+              "name": "[m#]_home",
+              "methods": [
+                {
+                  "textRaw": "Shell#Home()",
+                  "type": "method",
+                  "name": "Shell#Home",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": []
+                    }
+                  ],
+                  "desc": "<p>写入按键码 <code>3</code>.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] Home"
+            },
+            {
+              "textRaw": "[m#] Back",
+              "name": "[m#]_back",
+              "methods": [
+                {
+                  "textRaw": "Shell#Back()",
+                  "type": "method",
+                  "name": "Shell#Back",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": []
+                    }
+                  ],
+                  "desc": "<p>写入按键码 <code>4</code>.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] Back"
+            },
+            {
+              "textRaw": "[m#] Power",
+              "name": "[m#]_power",
+              "methods": [
+                {
+                  "textRaw": "Shell#Power()",
+                  "type": "method",
+                  "name": "Shell#Power",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": []
+                    }
+                  ],
+                  "desc": "<p>写入按键码 <code>26</code>.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] Power"
+            },
+            {
+              "textRaw": "[m#] Up",
+              "name": "[m#]_up",
+              "methods": [
+                {
+                  "textRaw": "Shell#Up()",
+                  "type": "method",
+                  "name": "Shell#Up",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": []
+                    }
+                  ],
+                  "desc": "<p>写入按键码 <code>19</code>.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] Up"
+            },
+            {
+              "textRaw": "[m#] Down",
+              "name": "[m#]_down",
+              "methods": [
+                {
+                  "textRaw": "Shell#Down()",
+                  "type": "method",
+                  "name": "Shell#Down",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": []
+                    }
+                  ],
+                  "desc": "<p>写入按键码 <code>20</code>.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] Down"
+            },
+            {
+              "textRaw": "[m#] Left",
+              "name": "[m#]_left",
+              "methods": [
+                {
+                  "textRaw": "Shell#Left()",
+                  "type": "method",
+                  "name": "Shell#Left",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": []
+                    }
+                  ],
+                  "desc": "<p>写入按键码 <code>21</code>.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] Left"
+            },
+            {
+              "textRaw": "[m#] Right",
+              "name": "[m#]_right",
+              "methods": [
+                {
+                  "textRaw": "Shell#Right()",
+                  "type": "method",
+                  "name": "Shell#Right",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": []
+                    }
+                  ],
+                  "desc": "<p>写入按键码 <code>22</code>.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] Right"
+            },
+            {
+              "textRaw": "[m#] OK",
+              "name": "[m#]_ok",
+              "methods": [
+                {
+                  "textRaw": "Shell#OK()",
+                  "type": "method",
+                  "name": "Shell#OK",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": []
+                    }
+                  ],
+                  "desc": "<p>写入按键码 <code>23</code>.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] OK"
+            },
+            {
+              "textRaw": "[m#] VolumeUp",
+              "name": "[m#]_volumeup",
+              "methods": [
+                {
+                  "textRaw": "Shell#VolumeUp()",
+                  "type": "method",
+                  "name": "Shell#VolumeUp",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": []
+                    }
+                  ],
+                  "desc": "<p>写入按键码 <code>24</code>.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] VolumeUp"
+            },
+            {
+              "textRaw": "[m#] VolumeDown",
+              "name": "[m#]_volumedown",
+              "methods": [
+                {
+                  "textRaw": "Shell#VolumeDown()",
+                  "type": "method",
+                  "name": "Shell#VolumeDown",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": []
+                    }
+                  ],
+                  "desc": "<p>写入按键码 <code>25</code>.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] VolumeDown"
+            },
+            {
+              "textRaw": "[m#] Menu",
+              "name": "[m#]_menu",
+              "methods": [
+                {
+                  "textRaw": "Shell#Menu()",
+                  "type": "method",
+                  "name": "Shell#Menu",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": []
+                    }
+                  ],
+                  "desc": "<p>写入按键码 <code>1</code>. 此键码来自当前遗留实现, 与全局 <a href=\"#m-menu\"><code>Menu()</code></a> 使用的 <code>KEYCODE_MENU</code> 不同.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] Menu"
+            },
+            {
+              "textRaw": "[m#] Camera",
+              "name": "[m#]_camera",
+              "methods": [
+                {
+                  "textRaw": "Shell#Camera()",
+                  "type": "method",
+                  "name": "Shell#Camera",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": []
+                    }
+                  ],
+                  "desc": "<p>写入按键码 <code>27</code>.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] Camera"
+            },
+            {
+              "textRaw": "[m#] Input",
+              "name": "[m#]_input",
+              "methods": [
+                {
+                  "textRaw": "Shell#Input(text)",
+                  "type": "method",
+                  "name": "Shell#Input",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "**text** { [string](dataTypes#string) } - 待输入文本 ",
+                          "name": "**text**",
+                          "type": " [string](dataTypes#string) ",
+                          "desc": "待输入文本"
+                        },
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": [
+                        {
+                          "name": "text"
+                        }
+                      ]
+                    }
+                  ],
+                  "desc": "<p>写入 <code>input text text</code>.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] Input"
+            },
+            {
+              "textRaw": "[m#] Text",
+              "name": "[m#]_text",
+              "methods": [
+                {
+                  "textRaw": "Shell#Text(text)",
+                  "type": "method",
+                  "name": "Shell#Text",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "**text** { [string](dataTypes#string) } - 待输入文本 ",
+                          "name": "**text**",
+                          "type": " [string](dataTypes#string) ",
+                          "desc": "待输入文本"
+                        },
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": [
+                        {
+                          "name": "text"
+                        }
+                      ]
+                    }
+                  ],
+                  "desc": "<p><a href=\"#m-input\"><code>Shell#Input()</code></a> 的别名.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] Text"
+            },
+            {
+              "textRaw": "[m#] Screencap",
+              "name": "[m#]_screencap",
+              "methods": [
+                {
+                  "textRaw": "Shell#Screencap(path)",
+                  "type": "method",
+                  "name": "Shell#Screencap",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "**path** { [string](dataTypes#string) } - Shell 可写入的目标路径 ",
+                          "name": "**path**",
+                          "type": " [string](dataTypes#string) ",
+                          "desc": "Shell 可写入的目标路径"
+                        },
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": [
+                        {
+                          "name": "path"
+                        }
+                      ]
+                    }
+                  ],
+                  "desc": "<p>写入 <code>screencap -p path</code>.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] Screencap"
+            },
+            {
+              "textRaw": "[m#] sleep",
+              "name": "[m#]_sleep",
+              "methods": [
+                {
+                  "textRaw": "Shell#sleep(seconds)",
+                  "type": "method",
+                  "name": "Shell#sleep",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "**seconds** { [number](dataTypes#number) } - 延时时长, 单位为秒 ",
+                          "name": "**seconds**",
+                          "type": " [number](dataTypes#number) ",
+                          "desc": "延时时长, 单位为秒"
+                        },
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": [
+                        {
+                          "name": "seconds"
+                        }
+                      ]
+                    }
+                  ],
+                  "desc": "<p>写入 <code>sleep seconds</code>. 此方法执行 Shell 命令, 不会让 JavaScript 调用线程直接休眠.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] sleep"
+            },
+            {
+              "textRaw": "[m#] usleep",
+              "name": "[m#]_usleep",
+              "methods": [
+                {
+                  "textRaw": "Shell#usleep(microseconds)",
+                  "type": "method",
+                  "name": "Shell#usleep",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "**microseconds** { [number](dataTypes#number) } - 延时时长, 单位为微秒 ",
+                          "name": "**microseconds**",
+                          "type": " [number](dataTypes#number) ",
+                          "desc": "延时时长, 单位为微秒"
+                        },
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": [
+                        {
+                          "name": "microseconds"
+                        }
+                      ]
+                    }
+                  ],
+                  "desc": "<p>写入 <code>usleep microseconds</code>. 此方法执行 Shell 命令, 不会让 JavaScript 调用线程直接休眠.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m#] usleep"
+            }
+          ],
+          "type": "module",
+          "displayName": "Shell 兼容实例成员"
+        }
+      ],
+      "properties": [
+        {
+          "textRaw": "[I] Shell.Callback",
+          "name": "Callback",
+          "desc": "<p><code>Shell.Callback</code> 是终端事件回调接口. JavaScript 对象可按需实现其方法并传给 <a href=\"#m-setcallback\"><code>Shell#setCallback()</code></a>.</p>\n",
+          "modules": [
+            {
+              "textRaw": "[m!] onOutput",
+              "name": "[m!]_onoutput",
+              "methods": [
+                {
+                  "textRaw": "Shell.Callback#onOutput(str)",
+                  "type": "method",
+                  "name": "Callback#onOutput",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "**str** { [string](dataTypes#string) } - 移除 `\\r` 后的原始输出块 ",
+                          "name": "**str**",
+                          "type": " [string](dataTypes#string) ",
+                          "desc": "移除 `\\r` 后的原始输出块"
+                        },
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": [
+                        {
+                          "name": "str"
+                        }
+                      ]
+                    }
+                  ],
+                  "desc": "<p>终端收到输出块时调用. 一个输出块可能包含半行, 一行或多行文本. 管道 Shell 每次传入一整行加换行符.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m!] onOutput"
+            },
+            {
+              "textRaw": "[m!] onNewLine",
+              "name": "[m!]_onnewline",
+              "methods": [
+                {
+                  "textRaw": "Shell.Callback#onNewLine(line)",
+                  "type": "method",
+                  "name": "Callback#onNewLine",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "**line** { [string](dataTypes#string) } - 不含换行符且已移除首尾空白的输出行 ",
+                          "name": "**line**",
+                          "type": " [string](dataTypes#string) ",
+                          "desc": "不含换行符且已移除首尾空白的输出行"
+                        },
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": [
+                        {
+                          "name": "line"
+                        }
+                      ]
+                    }
+                  ],
+                  "desc": "<p>终端组成一行完整输出时调用. 管道 Shell 传入的行不移除首尾空白.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m!] onNewLine"
+            },
+            {
+              "textRaw": "[m!] onInitialized",
+              "name": "[m!]_oninitialized",
+              "methods": [
+                {
+                  "textRaw": "Shell.Callback#onInitialized()",
+                  "type": "method",
+                  "name": "Callback#onInitialized",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": []
+                    }
+                  ],
+                  "desc": "<p>终端完成初始化时调用. 管道 Shell 在 <code>setCallback()</code> 中立即调用.</p>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m!] onInitialized"
+            },
+            {
+              "textRaw": "[m!] onInterrupted",
+              "name": "[m!]_oninterrupted",
+              "methods": [
+                {
+                  "textRaw": "Shell.Callback#onInterrupted(error)",
+                  "type": "method",
+                  "name": "Callback#onInterrupted",
+                  "signatures": [
+                    {
+                      "params": [
+                        {
+                          "textRaw": "**error** { [java.lang.InterruptedException](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/InterruptedException.html) } - 中断异常 ",
+                          "name": "**error**",
+                          "type": " [java.lang.InterruptedException](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/InterruptedException.html) ",
+                          "desc": "中断异常"
+                        },
+                        {
+                          "textRaw": "<ins>**returns**</ins> { [void](dataTypes#void) } ",
+                          "name": "<ins>**returns**</ins>",
+                          "type": " [void](dataTypes#void) "
+                        }
+                      ]
+                    },
+                    {
+                      "params": [
+                        {
+                          "name": "error"
+                        }
+                      ]
+                    }
+                  ],
+                  "desc": "<p>等待终端初始化或退出的线程被中断时调用. 注册此回调后, Shell 会把中断交给回调处理, 而不是直接退出并抛出脚本中断异常.</p>\n<hr>\n<p style=\"font: bold 2em sans-serif; color: #FF7043\">Shell.SimpleCallback</p>\n\n<hr>\n"
+                }
+              ],
+              "type": "module",
+              "displayName": "[m!] onInterrupted"
+            }
+          ]
+        },
+        {
+          "textRaw": "`SimpleCallback` <ins>**implements**</ins> { [Shell.Callback](#i-shellcallback) } ",
+          "name": "SimpleCallback",
+          "desc": "<p><code>Shell.SimpleCallback</code> 为 <code>Shell.Callback</code> 的 4 个方法提供空实现, 适用于只需覆盖部分回调的 JavaAdapter 或 Java 互操作代码.</p>\n",
+          "shortDesc": "<ins>**implements**</ins> { [Shell.Callback](#i-shellcallback) }",
+          "modules": [
+            {
+              "textRaw": "[c] ()",
+              "name": "[c]_()",
+              "desc": "<ul>\n<li><ins><strong>returns</strong></ins> { <a href=\"#c-shellsimplecallback\">Shell.SimpleCallback</a> } - 空回调实例</li>\n</ul>\n<p>构造一个所有回调均不执行操作的实例.</p>\n<hr>\n<p style=\"font: bold 2em sans-serif; color: #FF7043\">Shell</p>\n\n<hr>\n",
+              "type": "module",
+              "displayName": "[c] ()"
+            }
+          ]
+        }
+      ],
+      "type": "module",
+      "displayName": "Shell"
+    }
+  ]
+}
