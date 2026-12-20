@@ -1,0 +1,135 @@
+<UserControl
+    x:Class="App.Views.AdbDeviceListView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <Grid RowSpacing="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Style="{StaticResource WorkbenchCardBorderStyle}" Padding="10">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Button x:Name="RefreshButton"
+                        Grid.Column="0"
+                        Click="RefreshButton_Click"
+                        Style="{StaticResource WorkbenchSecondaryButtonStyle}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE72C;" />
+                        <TextBlock Text="刷新" />
+                    </StackPanel>
+                </Button>
+
+                <Button x:Name="WirelessButton"
+                        Grid.Column="1"
+                        HorizontalAlignment="Right"
+                        Click="WirelessButton_Click"
+                        Style="{StaticResource WorkbenchSecondaryButtonStyle}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE701;" />
+                        <TextBlock Text="无线" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1" Style="{StaticResource WorkbenchCardBorderStyle}" Padding="0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Padding="10" Spacing="8">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="设备列表" Style="{StaticResource WorkbenchSectionTitleTextStyle}" />
+                        <TextBlock x:Name="DeviceCountText"
+                                   Text="选择设备后即可截图、拉取 UI 树和执行测试。"
+                                   Style="{StaticResource WorkbenchCaptionTextStyle}" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="DeviceItemsPanel" Spacing="8" />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <ContentDialog x:Name="WirelessConnectionDialog"
+                       Title="无线调试连接"
+                       CloseButtonText="关闭"
+                       DefaultButton="Close">
+            <ScrollViewer MaxHeight="520" VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="16">
+                    <Border Style="{StaticResource WorkbenchCardBorderStyle}">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="首次配对（只需一次）" FontWeight="SemiBold" />
+                            <TextBlock Text="手机操作：设置 → 无线调试 → 使用配对码配对设备。"
+                                       Style="{StaticResource WorkbenchCaptionTextStyle}" />
+                            <Grid ColumnSpacing="8" RowSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="76" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="IP" VerticalAlignment="Center" />
+                                <TextBox x:Name="PairIpTextBox" Grid.Row="0" Grid.Column="1" PlaceholderText="192.168.3.4" />
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="端口" VerticalAlignment="Center" />
+                                <TextBox x:Name="PairPortTextBox" Grid.Row="1" Grid.Column="1" PlaceholderText="39063" />
+
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="配对码" VerticalAlignment="Center" />
+                                <TextBox x:Name="PairingCodeTextBox" Grid.Row="2" Grid.Column="1" PlaceholderText="123456" />
+
+                                <Button Grid.Row="3"
+                                        Grid.Column="1"
+                                        Content="执行配对"
+                                        Click="PairButton_Click"
+                                        Style="{StaticResource WorkbenchSecondaryButtonStyle}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource WorkbenchCardBorderStyle}">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="直接连接" FontWeight="SemiBold" />
+                            <TextBlock Text="手机操作：返回无线调试主界面，查看顶部显示的 IP 和端口。"
+                                       Style="{StaticResource WorkbenchCaptionTextStyle}" />
+                            <Grid ColumnSpacing="8" RowSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="76" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="IP" VerticalAlignment="Center" />
+                                <TextBox x:Name="ConnectIpTextBox" Grid.Row="0" Grid.Column="1" PlaceholderText="192.168.3.4" />
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="端口" VerticalAlignment="Center" />
+                                <TextBox x:Name="ConnectPortTextBox" Grid.Row="1" Grid.Column="1" PlaceholderText="41581" />
+
+                                <Button Grid.Row="2"
+                                        Grid.Column="1"
+                                        Content="连接到设备"
+                                        Click="ConnectButton_Click"
+                                        Style="{StaticResource WorkbenchPrimaryButtonStyle}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </ContentDialog>
+    </Grid>
+</UserControl>
