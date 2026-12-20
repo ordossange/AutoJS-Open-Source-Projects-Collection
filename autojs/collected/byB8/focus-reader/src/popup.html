@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Focus Reader</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="sheet">
+    <header class="head">
+      <span class="mark" aria-hidden="true"></span>
+      <div>
+        <h1>Focus Reader</h1>
+        <a class="by" href="https://by.b8hnam.com/" target="_blank" rel="noopener noreferrer">byB8</a>
+      </div>
+    </header>
+
+    <!-- Source order is the toolbar popup's order. The options tab regroups
+         these sections into two columns in popup.js — see layoutOptions(). -->
+    <div class="cols">
+      <div class="col" id="colA">
+        <section id="secActions">
+          <div class="actions">
+            <button type="button" id="readPage" class="wide" data-i18n="readPage"></button>
+            <button type="button" id="openLibrary" class="wide" data-i18n="openLibrary"></button>
+            <button type="button" id="openSide" class="wide" data-i18n="openSide"></button>
+          </div>
+          <p class="note" id="note" hidden></p>
+          <ul class="rows" id="dimRows">
+            <li id="dimRow">
+              <label for="dimPage">
+                <span class="name" data-i18n="optDim"></span>
+                <span class="hint" data-i18n="optDimHint"></span>
+              </label>
+              <input type="checkbox" id="dimPage" class="switch">
+            </li>
+          </ul>
+        </section>
+
+        <section id="secLook">
+          <h2 data-i18n="settingsLook"></h2>
+
+          <div class="field">
+            <span class="label" data-i18n="theme"></span>
+            <div class="seg" id="theme">
+              <button type="button" data-value="light" data-i18n="themeLight"></button>
+              <button type="button" data-value="dark" data-i18n="themeDark"></button>
+              <button type="button" data-value="system" data-i18n="themeSystem"></button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label" data-i18n="settingsColour"></span>
+            <div class="seg" id="accent">
+              <button type="button" data-value="brand" data-i18n="colourBrand"></button>
+              <button type="button" data-value="moss" data-i18n="colourMoss"></button>
+              <button type="button" data-value="random" data-i18n="colourRandom"></button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label" data-i18n="fontLabel"></span>
+            <div class="seg" id="fontFamily">
+              <button type="button" data-value="vazir" data-i18n="fontVazir"></button>
+              <button type="button" data-value="sans" data-i18n="fontSans"></button>
+              <button type="button" data-value="serif" data-i18n="fontSerif"></button>
+              <button type="button" data-value="mono" data-i18n="fontMono"></button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label" data-i18n="lineHeight"></span>
+            <div class="seg" id="lineHeight">
+              <button type="button" data-value="1.7" data-i18n="lineTight"></button>
+              <button type="button" data-value="2" data-i18n="lineNormal"></button>
+              <button type="button" data-value="2.4" data-i18n="lineLoose"></button>
+            </div>
+          </div>
+        </section>
+
+        <section id="secPanel">
+          <h2 data-i18n="settingsPanel"></h2>
+          <div class="field">
+            <span class="label" data-i18n="trTargetLabel"></span>
+            <select id="trTarget" class="text"></select>
+          </div>
+          <ul class="rows" id="panelRows">
+            <li>
+              <label for="trWeb">
+                <span class="name" data-i18n="trWebLabel"></span>
+                <span class="hint" data-i18n="trWebHint"></span>
+              </label>
+              <input type="checkbox" id="trWeb" class="switch">
+            </li>
+            <li>
+              <label for="ttsWeb">
+                <span class="name" data-i18n="ttsWebLabel"></span>
+                <span class="hint" data-i18n="ttsWebHint"></span>
+              </label>
+              <input type="checkbox" id="ttsWeb" class="switch">
+            </li>
+            <li class="b8-voice-row">
+              <label for="ttsFaLocal">
+                <span class="name" data-i18n="ttsFaLabel"></span>
+                <span class="hint" id="ttsFaHint"></span>
+              </label>
+              <input type="checkbox" id="ttsFaLocal" class="switch">
+              <div class="b8-voice-ask" id="ttsFaAsk" hidden>
+                <button type="button" class="ghost" id="ttsFaYes" data-i18n="ttsFaYes"></button>
+                <button type="button" class="ghost" id="ttsFaNo" data-i18n="ttsFaNo"></button>
+              </div>
+              <button type="button" class="ghost b8-voice-delete" id="ttsFaDelete" data-i18n="ttsFaDelete" hidden></button>
+            </li>
+          </ul>
+        </section>
+
+        <section id="secDir">
+          <h2 data-i18n="dirSection"></h2>
+
+          <div class="field b8-field-stack">
+            <span class="label" data-i18n="dirMode"></span>
+            <div class="seg" id="b8DirMode">
+              <button type="button" data-value="off" data-i18n="dirModeOff"></button>
+              <button type="button" data-value="click" data-i18n="dirModeClick"></button>
+              <button type="button" data-value="auto" data-i18n="dirModeAuto"></button>
+              <button type="button" data-value="selective" data-i18n="dirModeSelective"></button>
+            </div>
+          </div>
+          <p class="note b8-dir-mode-note" id="b8DirModeNote"></p>
+
+          <div class="field b8-field-stack" id="b8DirSiteRow" hidden>
+            <span class="label" data-i18n="dirSite"></span>
+            <div class="seg" id="b8DirSite">
+              <button type="button" data-value="default" data-i18n="dirSiteDefault"></button>
+              <button type="button" data-value="auto" data-i18n="dirSiteAuto"></button>
+              <button type="button" data-value="never" data-i18n="dirSiteNever"></button>
+            </div>
+          </div>
+
+          <ul class="rows">
+            <li>
+              <label for="b8DirButton">
+                <span class="name" data-i18n="dirButton"></span>
+                <span class="hint" data-i18n="dirButtonHint"></span>
+              </label>
+              <input type="checkbox" id="b8DirButton" class="switch">
+            </li>
+            <li>
+              <label for="b8DirFont">
+                <span class="name" data-i18n="dirFont"></span>
+                <span class="hint" data-i18n="dirFontHint"></span>
+              </label>
+              <input type="checkbox" id="b8DirFont" class="switch">
+            </li>
+            <li>
+              <label for="b8DirSuggest">
+                <span class="name" data-i18n="dirSuggest"></span>
+                <span class="hint" data-i18n="dirSuggestHint"></span>
+              </label>
+              <input type="checkbox" id="b8DirSuggest" class="switch">
+            </li>
+          </ul>
+
+          <div class="field b8-dir-sites" id="b8DirSitesRow" hidden>
+            <span class="label" data-i18n="dirSites"></span>
+            <div class="b8-chips" id="b8DirSites">
+              <button type="button" class="b8-chip b8-chip-add" id="b8DirAdd" data-i18n="dirSiteAdd"></button>
+            </div>
+          </div>
+          <div class="b8-dir-add" id="b8DirAddRow" hidden>
+            <input type="text" id="b8DirAddInput" class="text" autocomplete="off" spellcheck="false" dir="ltr" placeholder="example.com">
+            <button type="button" class="ghost" id="b8DirAddSave" data-i18n="dirSiteSave"></button>
+          </div>
+          <p class="note" id="b8DirSitesNote" hidden></p>
+        </section>
+
+        <section id="secType">
+          <h2 data-i18n="typeSection"></h2>
+          <ul class="rows">
+            <li>
+              <label for="b8KbFix">
+                <span class="name" data-i18n="kbFix"></span>
+                <span class="hint" data-i18n="kbFixHint"></span>
+              </label>
+              <input type="checkbox" id="b8KbFix" class="switch">
+            </li>
+            <li>
+              <label for="b8TypeDir">
+                <span class="name" data-i18n="typeDir"></span>
+                <span class="hint" data-i18n="typeDirHint"></span>
+              </label>
+              <input type="checkbox" id="b8TypeDir" class="switch">
+            </li>
+            <li class="b8-type-sub">
+              <label for="b8TypeDirAuto">
+                <span class="name" data-i18n="typeDirAuto"></span>
+                <span class="hint" data-i18n="typeDirAutoHint"></span>
+              </label>
+              <input type="checkbox" id="b8TypeDirAuto" class="switch">
+            </li>
+          </ul>
+        </section>
+
+        <section id="secAI">
+          <h2 data-i18n="settingsAI"></h2>
+
+          <div class="field">
+            <span class="label" data-i18n="aiProvider"></span>
+            <div class="seg" id="aiProvider">
+              <button type="button" data-value="openai" data-i18n="aiProviderOpenAI"></button>
+              <button type="button" data-value="anthropic" data-i18n="aiProviderAnthropic"></button>
+              <button type="button" data-value="gemini" data-i18n="aiProviderGemini"></button>
+              <button type="button" data-value="custom" data-i18n="aiProviderCustom"></button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label" data-i18n="aiKeyLabel"></span>
+            <input type="password" id="aiKey" class="text" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <span class="label" data-i18n="aiModelLabel"></span>
+            <input type="text" id="aiModel" class="text" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <span class="label" data-i18n="aiBaseLabel"></span>
+            <input type="text" id="aiBase" class="text" autocomplete="off" spellcheck="false">
+          </div>
+
+          <button type="button" id="aiTest" class="wide" data-i18n="aiTest"></button>
+          <p class="note" id="aiNote" data-i18n="aiKeyNote"></p>
+        </section>
+
+        <section id="secHow">
+          <h2 data-i18n="settingsHow"></h2>
+          <ul class="rows">
+            <li>
+              <label for="trgButton">
+                <span class="name" data-i18n="trgButton"></span>
+                <span class="hint" data-i18n="trgButtonHint"></span>
+              </label>
+              <input type="checkbox" id="trgButton" class="switch">
+            </li>
+            <li>
+              <label for="trgKey">
+                <span class="name" data-i18n="trgKey"></span>
+                <span class="hint" data-i18n="trgKeyHint"></span>
+              </label>
+              <input type="checkbox" id="trgKey" class="switch">
+            </li>
+            <li>
+              <label for="trgMenu">
+                <span class="name" data-i18n="trgMenu"></span>
+                <span class="hint" data-i18n="trgMenuHint"></span>
+              </label>
+              <input type="checkbox" id="trgMenu" class="switch">
+            </li>
+          </ul>
+        </section>
+
+        <section id="secKeys">
+          <h2 data-i18n="keysTitle"></h2>
+          <ul class="b8-keys" id="b8Keys"></ul>
+          <button type="button" id="shortcut" class="ghost" data-i18n="changeShortcut"></button>
+        </section>
+      </div>
+
+      <div class="col" id="colB"></div>
+    </div>
+
+    <!-- Deliberately the last thing on the page, in muted type: available if
+         someone goes looking, never asking for anything. -->
+    <footer class="foot">
+      <a id="footSource" href="https://github.com/byB8/focus-reader" target="_blank" rel="noopener noreferrer" data-i18n="footSource"></a>
+      <span class="dot">·</span>
+      <a id="footIssue" href="https://github.com/byB8/focus-reader/issues" target="_blank" rel="noopener noreferrer" data-i18n="footIssue"></a>
+      <span class="dot">·</span>
+      <a id="footPrivacy" href="https://github.com/byB8/focus-reader/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" data-i18n="footPrivacy"></a>
+      <span class="grow"></span>
+      <span id="footVersion"></span>
+    </footer>
+  </div>
+
+  <script src="palette.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

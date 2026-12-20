@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1a1a2e">
+  <link rel="icon" href="data:,">
+  <title>Stress Test - Agdelte</title>
+  <link rel="stylesheet" href="generated/examples.css">
+</head>
+<body>
+  <header>
+    <a href="../index.html" class="back">&larr; Back to examples</a>
+    <h1>Stress Test</h1>
+    <p class="subtitle">1M pure updates per frame — no Virtual DOM</p>
+  </header>
+
+  <main>
+  <div id="app" data-agdelte="StressTest">
+    <p class="loading">Loading compiled Agda...</p>
+    <noscript><p>This demo requires JavaScript.</p></noscript>
+  </div>
+
+  <div class="doc">
+    <h2>What this measures</h2>
+    <p>
+      This benchmark measures <strong>how much work the framework can do per frame</strong>
+      while maintaining a smooth 60 FPS display refresh.
+    </p>
+    <p>
+      The test runs at <code>interval 1 Frame</code> (as fast as possible). Each frame executes a <strong>batch of 1,000,000
+      pure update iterations</strong> (incrementing a counter 1M times via a tight loop),
+      then updates all 19 reactive bindings and patches the DOM.
+      There is no frame rate cap &mdash; FPS is determined entirely by how fast the framework completes each cycle.
+      The full cycle per frame:
+    </p>
+    <ol>
+      <li><strong>Dispatch</strong> &mdash; <code>Frame</code> message enters the system</li>
+      <li><strong>Pure update</strong> &mdash; <code>iterate 1000000 counter</code> runs 1M increments in a tight loop (pure Agda, compiled to JS)</li>
+      <li><strong>Derived state</strong> &mdash; 6 modular arithmetic ops: <code>counter % 7</code>, <code>% 13</code>, <code>% 37</code>, <code>% 97</code>, <code>% 53</code>, <code>% 3</code></li>
+      <li><strong>Binding scan</strong> &mdash; runtime checks all 19 <code>bindF</code> bindings by calling <code>f(newModel)</code> and comparing with cached value</li>
+      <li><strong>DOM patch</strong> &mdash; only changed text nodes are written (no tree diff, no VDOM allocation)</li>
+    </ol>
+
+    <h2>What you see</h2>
+    <ul>
+      <li><strong>FPS</strong> &mdash; actual frames rendered per second. Not capped &mdash; determined purely by computation + rendering cost.</li>
+      <li><strong>ops/sec</strong> &mdash; logical updates per second = FPS &times; batch size (1M). At 60 FPS this is <strong>~60M ops/sec</strong>.</li>
+      <li><strong>Peak FPS</strong> &mdash; highest FPS observed during the session.</li>
+      <li><strong>Counter</strong> &mdash; raw value, incremented 1M per frame. Proves the model is actually updating.</li>
+      <li><strong>Live Bindings</strong> &mdash; 4 bars showing <code>counter % N</code>. The <code>&#x2588;</code> blocks are built by pure Agda string concatenation. All 6 bars + 6 numbers + 7 stats = 19 bindings updated every frame.</li>
+    </ul>
+
+    <h2>Why it's fast</h2>
+    <p>
+      Agdelte uses <strong>Svelte-style reactive bindings</strong>, not a Virtual DOM.
+      The template is a <strong>static data structure</strong> defined once at compile time &mdash; not a function called every render.
+      Each <code>bindF f</code> tracks an extraction function <code>f : Model &rarr; String</code>.
+      On model change, the runtime calls each <code>f</code> and compares the result with the cached string.
+      If equal &mdash; skip. If different &mdash; write that one DOM text node.
+    </p>
+    <p>
+      Cost per frame: <strong>O(number of bindings)</strong>, not O(tree size).
+      This page has 19 bindings: 19 string comparisons + a few <code>textContent =</code> writes.
+      No object allocation, no GC pressure from virtual trees.
+    </p>
+
+    <h2>The Agda code (key parts)</h2>
+    <pre><code>-- Batch size: 1000 pure updates per frame
+batchSize : &#8469;
+batchSize = 1000000
+
+-- Tight loop: N increments, no DOM, no IO
+iterate : &#8469; &rarr; &#8469; &rarr; &#8469;
+iterate zero    c = c
+iterate (suc n) c = iterate n (suc c)
+
+-- Each frame: batch update + derived bindings
+updateModel Frame m =
+  let c = iterate batchSize (counter m)
+  in record m
+    { counter = c ; frames = suc (frames m)
+    ; b1 = c % 7  ; b2 = c % 13 ; b3 = c % 37
+    ; b4 = c % 97 ; b5 = c % 53 ; b6 = c % 3 }
+
+-- No FPS cap: interval 1 = as fast as possible
+subs m = if running m
+  then merge (interval 1 Frame) (interval 1000 Measure)
+  else never</code></pre>
+
+    <h2>Expected results</h2>
+    <p>
+      On the developer's machine (Linux, Chromium), this benchmark shows <strong>around 60 FPS</strong>
+      and <strong>~60M ops/sec</strong>.
+      On your machine the result may be higher or lower &mdash;
+      FPS depends entirely on CPU speed and browser engine:
+    </p>
+    <ul>
+      <li><strong>Faster CPU / optimized browser</strong> &mdash; higher FPS</li>
+      <li><strong>Slower CPU / heavy tabs</strong> &mdash; lower FPS</li>
+      <li><strong>Background tab</strong> &mdash; browsers throttle timers, FPS will drop significantly</li>
+    </ul>
+    <p>
+      The key insight: the FPS number is <strong>purely computation-bound</strong> &mdash; there is no
+      artificial cap. The framework overhead (19 binding checks + DOM patch) is negligible
+      compared to the 1M pure iterations per frame.
+    </p>
+
+    <h2>Comparison</h2>
+    <table>
+      <thead>
+        <tr><th></th><th>Virtual DOM (React/Vue)</th><th>Agdelte (this)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Per frame</td><td>Rebuild vdom tree, diff, patch</td><td>19 string comparisons, patch changed</td></tr>
+        <tr><td>Cost</td><td>O(tree size)</td><td>O(changed bindings)</td></tr>
+        <tr><td>GC pressure</td><td>New objects every render</td><td>Zero allocation per frame</td></tr>
+        <tr><td>Template</td><td>Function called each render</td><td>Static data, defined once</td></tr>
+        <tr><td>Headroom</td><td>Limited by diff cost</td><td>1M updates/frame + 19 bindings, uncapped FPS</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="info">
+    <p>Source: <code>examples/StressTest.agda</code></p>
+    <p>Compiled: <code>_build/jAgda.StressTest.mjs</code></p>
+  </div>
+  </main>
+
+  <script type="module" src="../runtime/reactive-auto.js"></script>
+</body>
+</html>
