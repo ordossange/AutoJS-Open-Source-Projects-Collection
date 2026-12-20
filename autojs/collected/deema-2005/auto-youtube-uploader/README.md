@@ -1,0 +1,61 @@
+﻿
+# 🚀 Google Drive to YouTube Auto-Uploader (Google Apps Script)
+
+[English](#english) | [العربية](#العربية)
+
+---
+
+## العربية
+
+أداة ذكية، خفيفة، ومجانية بالكامل مبرمجة بلغة **JavaScript (Google Apps Script)** لرفع الفيديوهات تلقائياً من مجلد محدد في **Google Drive** إلى قناتك على **YouTube** وتوثيق الروابط فوراً في **Google Sheets** دون الحاجة لتشغيل جهاز الكمبيوتر الخاص بك!
+
+### ✨ الميزات:
+* 🤖 **أتمتة كاملة (Cloud Automation):** بمجرد وضع الفيديو في المجلد، يتكفل السكريبت بالباقي في الخلفية.
+* 🛡️ **منع التكرار الذكي:** يفحص الكود جدول البيانات قبل الرفع لضمان عدم تكرار رفع نفس الفيديو مرتين.
+* ☁️ **جدولة مرنة:** يمكنك ضبط السكريبت ليعمل بشكل دوري (كل ساعة أو كل يوم) تلقائياً عبر سيرفرات جوجل.
+* 💵 **مجاني 100%:** لا يتطلب أي استضافة مدفوعة أو أدوات خارجية.
+
+### 🛠️ خطوات التشغيل في 3 دقائق:
+
+1. **تجهيز المعرفات (IDs):** 
+   * أنشئ مجلدًا جديدًا لفيديوهاتك في Google Drive وانسخ الـ ID الخاص به من الرابط.
+   * أنشئ جدول بيانات جديد (Google Sheets) وانسخ الـ ID الخاص به أيضاً.
+2. **لصق الكود:**
+   * افتح موقع [Google Apps Script](https://google.com).
+   * أنشئ مشروعاً جديداً، واستبدل الكود الافتراضي بمحتوى ملف `auto.js` مع وضع المعرفات الخاصة بك في حقول `FOLDER_ID` و `SHEET_ID`.
+3. **تفعيل خدمة يوتيوب:**
+   * من القائمة الجانبية اليسرى للمشروع، اضغط على **الخدمات (+ Services)**.
+   * اختر **YouTube Data API v3** واضغط على **إضافة (Add)**.
+4. **تشغيل الجدولة التلقائية:**
+   * اضغط على أيقونة الساعة (Triggers) في القائمة الجانبية.
+   * اضغط على **إضافة مشغل (Add Trigger)** واجعل الدالة تعمل بناءً على الوقت (Time-driven) كل ساعة أو كل يوم حسب رغبتك.
+
+---
+
+## English
+
+A smart, lightweight, and 100% free automation tool powered by **JavaScript (Google Apps Script)**. It automatically monitors a specific **Google Drive** folder, uploads new videos to your **YouTube** channel, and logs the uploaded video details into **Google Sheets** completely in the cloud.
+
+### ✨ Features:
+* 🤖 **Fully Automated:** Drop your video into Google Drive, and the cloud script takes care of the rest.
+* 🛡️ **Smart Duplicate Prevention:** Automatically reads Google Sheets to prevent uploading the same video twice.
+* ☁️ **Cloud Scheduling:** Runs seamlessly in the background (every hour or day) on Google's native servers.
+* 💵 **100% Free:** No paid servers, hosting, or third-party APIs required.
+
+### 🛠️ Quick Setup in 3 Minutes:
+
+1. **Prepare IDs:**
+   * Create a Google Drive folder for your videos and copy its ID from the browser URL.
+   * Create a new Google Sheet and copy its ID from the URL.
+2. **Deploy the Code:**
+   * Open [Google Apps Script](https://google.com).
+   * Create a new project, paste the content of `auto.js`, and replace `FOLDER_ID` and `SHEET_ID` with your own.
+3. **Enable YouTube Service:**
+   * In the left sidebar, click on **+ Services**.
+   * Look for **YouTube Data API v3** and click **Add**.
+4. **Set Up the Automation Trigger:**
+   * Click the clock icon (**Triggers**) in the left sidebar.
+   * Click **Add Trigger** -> Select `uploadVideosToYouTube` -> Set Event Source to **Time-driven** (e.g., Every hour).
+
+---
+⭐ **If this project saved your time, please consider giving it a Star!**
