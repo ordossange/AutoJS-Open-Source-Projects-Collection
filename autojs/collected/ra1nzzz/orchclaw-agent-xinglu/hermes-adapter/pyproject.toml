@@ -1,0 +1,155 @@
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hermes-adapter"
+dynamic = ["version"]
+description = "Hermes Agent Adapter for OrchClaw Hub — bridge Hermes CLI with OrchClaw task system"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.14"
+authors = [
+    { name = "xinglu", email = "xinglu@example.com" }
+]
+keywords = [
+    "hermes",
+    "orchclaw",
+    "ai-agent",
+    "adapter",
+    "bridge",
+    "task-system",
+    "llm",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "websockets>=12.0",
+    "requests>=2.31.0",
+    "pyyaml>=6.0",
+    "psutil>=5.9.0; platform_system!='Windows' or extra=='dev'",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "pytest-cov>=4.1.0",
+    "black>=24.0.0",
+    "ruff>=0.3.0",
+    "mypy>=1.8.0",
+    "bandit>=1.7.0",
+    "safety>=3.0.0",
+    "build>=1.0.0",
+    "twine>=5.0.0",
+    "pre-commit>=3.6.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/yitao/hermes-adapter"
+Repository = "https://github.com/yitao/hermes-adapter.git"
+Issues = "https://github.com/yitao/hermes-adapter/issues"
+Changelog = "https://github.com/yitao/hermes-adapter/blob/main/CHANGELOG.md"
+
+[project.scripts]
+hermes-adapter = "hermes_adapter.start:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "hermes_adapter.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["hermes_adapter*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["hermes_adapter"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "pass",
+]
+
+[tool.black]
+line-length = 88
+target-version = ["py314"]
+include = '\.pyi?$'
+extend-exclude = '''
+/(
+  # directories
+  \.eggs
+  | \.git
+  | \.venv
+  | venv
+  | build
+  | dist
+)/
+'''
+
+[tool.ruff]
+line-length = 88
+target-version = "py314"
+select = [
+    "E",  # pycodestyle errors
+    "W",  # pycodestyle warnings
+    "F",  # pyflakes
+    "I",  # isort
+    "B",  # flake8-bugbear
+    "C4", # flake8-comprehensions
+    "UP", # pyupgrade
+]
+ignore = [
+    "E501", # line too long (handled by black)
+    "B008", # do not perform function calls in argument defaults
+    "B905", # `zip()` without an explicit `strict=` parameter
+]
+exclude = [
+    ".git",
+    ".venv",
+    "venv",
+    "build",
+    "dist",
+]
+
+[tool.ruff.per-file-ignores]
+"tests/*" = ["E501", "S101"]  # Allow assert and long lines in tests
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_no_return = true
+warn_unreachable = true
+exclude = [
+    ".venv",
+    "venv",
+    "build",
+    "dist",
+]
