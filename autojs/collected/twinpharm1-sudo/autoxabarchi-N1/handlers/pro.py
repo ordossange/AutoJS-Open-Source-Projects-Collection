@@ -1,0 +1,1034 @@
+from datetime import datetime
+import re
+
+from aiogram import Bot, F, Router
+from aiogram.filters import Command
+from aiogram.fsm.context import FSMContext
+from aiogram.types import CallbackQuery, Message
+
+from broadcaster import start_broadcast, stop_broadcast
+from config import (
+    ADMIN_ID,
+    BOT_BRAND,
+    SUBSCRIPTION_DAYS,
+    WELCOME_STICKER_ID,
+)
+from keyboards import (
+    admin_menu_kb,
+    dialog_pick_kb,
+    group_delete_kb,
+    groups_kb,
+    interval_kb,
+    main_menu_kb,
+    manual_interval_kb,
+    payment_admin_kb,
+    payment_settings_kb,
+    pending_payments_kb,
+    phone_kb,
+    profile_kb,
+    settings_kb,
+)
+from repository import (
+    activate_subscription,
+    add_group,
+    create_pending_payment,
+    ensure_user,
+    get_admin_stats,
+    get_payment_config,
+    get_pending_payment,
+    get_settings,
+    get_user_account,
+    has_active_subscription,
+    list_pending_payments,
+    list_groups,
+    list_user_ids,
+    list_user_summaries,
+    remove_group,
+    revoke_subscription,
+    set_bot_config,
+    set_interval,
+    set_message_text,
+    set_payment_status,
+    subscription_until,
+    user_profile_key,
+)
+from states import AdStates
+from telethon_clients import confirm_login_code, confirm_login_password, get_user_dialog_groups, send_login_code
+
+router = Router()
+
+BACK_TEXTS = {"⬅️ Орқага", "Орқага", "⬅️ Orqaga", "Orqaga"}
+ADMIN_PANEL_TEXTS = {"🛠 Админ панел", "Админ панел", "🛠 Admin panel", "Admin panel"}
+PROFILE_TEXTS = {"👤 Профил улаш", "Профил улаш", "👤 Profil ulash", "Profil ulash"}
+SUBSCRIBE_TEXTS = {"💳 Обуна бўлиш", "Обуна бўлиш", "💳 Obuna bo'lish", "Obuna bo'lish"}
+PHONE_LOGIN_TEXTS = {"📱 Телефон орқали улаш", "Телефон орқали улаш", "📱 Telefon orqali ulash", "Telefon orqali ulash"}
+GROUPS_TEXTS = {"👥 Гуруҳлар", "Гуруҳлар", "👥 Guruhlar", "Guruhlar"}
+GROUP_LIST_TEXTS = {"📋 Гуруҳлар рўйхати", "Гуруҳлар рўйхати", "📋 Guruhlar ro'yxati", "Guruhlar ro'yxati"}
+GROUP_ADD_TEXTS = {"➕ Гуруҳ қўшиш", "Гуруҳ қўшиш", "➕ Guruh qo'shish", "Guruh qo'shish"}
+GROUP_ADD_ALL_TEXTS = {"✅ Барча гуруҳларни қўшиш", "Барча гуруҳларни қўшиш", "✅ Barcha guruhlarni qo'shish", "Barcha guruhlarni qo'shish"}
+GROUP_DELETE_TEXTS = {"🗑 Гуруҳ ўчириш", "Гуруҳ ўчириш", "🗑 Guruh o'chirish", "Guruh o'chirish"}
+MESSAGE_TEXTS = {"💬 Хабар ёзиш", "Хабар ёзиш", "💬 Xabar yozish", "Xabar yozish"}
+SETTINGS_TEXTS = {"⚙️ Созламалар", "Созламалар", "⚙️ Sozlamalar", "Sozlamalar"}
+INTERVAL_TEXTS = {"⏱ Вақт", "Вақт", "⏱ Interval", "Interval"}
+START_STOP_TEXTS = {"🚀 Старт / Стоп", "Старт / Стоп", "🚀 Start / Stop", "Start / Stop"}
+MANUAL_INTERVAL_TEXTS = {"⚙️ Қўлда танлаш", "Қўлда танлаш", "⚙️ Qo'lda tanlash", "Qo'lda tanlash"}
+INTERVAL_PRESETS = {
+    "⚡ Тез - 5 дақиқа": 5,
+    "Тез - 5 дақиқа": 5,
+    "⚡ Tez - 5 daqiqa": 5,
+    "Tez - 5 daqiqa": 5,
+    "✅ Ўртача - 15 дақиқа": 15,
+    "Ўртача - 15 дақиқа": 15,
+    "✅ O'rtacha - 15 daqiqa": 15,
+    "O'rtacha - 15 daqiqa": 15,
+    "🐢 Секин - 30 дақиқа": 30,
+    "Секин - 30 дақиқа": 30,
+    "🐢 Sekin - 30 daqiqa": 30,
+    "Sekin - 30 daqiqa": 30,
+}
+
+
+def _key(message: Message | CallbackQuery) -> str:
+    return user_profile_key(message.from_user.id)
+
+
+def _format_until(value: datetime | None) -> str:
+    return value.strftime("%Y-%m-%d %H:%M") if value else "йўқ"
+
+
+def _interval_label(minutes: int) -> str:
+    return f"{minutes} дақиқа" if minutes < 60 else f"{minutes // 60} соат"
+
+
+def _status_label(status: str) -> str:
+    return {
+        "pending": "кутилаётган",
+        "approved": "тасдиқланган",
+        "rejected": "рад этилган",
+    }.get(status, status)
+
+
+def _is_admin(message: Message | CallbackQuery) -> bool:
+    return bool(message.from_user and message.from_user.id == ADMIN_ID)
+
+
+async def _main_kb(message: Message | CallbackQuery):
+    account = await get_user_account(message.from_user.id)
+    linked = bool(account and account.session_string)
+    subscribed = await has_active_subscription(message.from_user.id) if linked else False
+    return main_menu_kb(_is_admin(message), linked, subscribed)
+
+
+def _is_back_text(message: Message) -> bool:
+    return (message.text or "") in BACK_TEXTS | ADMIN_PANEL_TEXTS
+
+
+async def _cancel_admin_state(message: Message, state: FSMContext) -> bool:
+    if _is_admin(message) and _is_back_text(message):
+        await state.clear()
+        await _show_admin_panel(message)
+        return True
+    return False
+
+
+async def _show_home(message: Message):
+    user = message.from_user
+    await ensure_user(user.id, user.first_name)
+    account = await get_user_account(user.id)
+    until = await subscription_until(user.id)
+    subscribed = await has_active_subscription(user.id)
+
+    if account and account.session_string:
+        readiness, _ = await _readiness_text(user.id)
+        if subscribed:
+            text = (
+                f"✅ {user.first_name}, Telegram аккаунтингиз уланган.\n\n"
+                f"💳 Обуна: {_format_until(until)}\n"
+                "Керакли бўлимни танланг.\n\n"
+                f"{readiness}"
+            )
+        else:
+            text = (
+                f"✅ {user.first_name}, Telegram аккаунтингиз уланган.\n\n"
+                "2-қадам: обунани фаоллаштиринг.\n"
+                "Пастдаги «💳 Обуна бўлиш» тугмасини босинг.\n\n"
+                f"{readiness}"
+            )
+    else:
+        text = (
+            f"👋 Хуш келибсиз, {BOT_BRAND}!\n\n"
+            "✅ Гуруҳларга автоматик хабар юбориш\n"
+            "⏱ Белгиланган вақт билан ишлаш\n"
+            "🛡 Дам олиш режими билан хавфсизроқ юбориш\n\n"
+            "Бошлаш учун:\n"
+            "1. 👤 Профил улаш\n"
+            "2. 💳 Обуна бўлиш\n"
+            "3. 👥 Гуруҳ қўшиш\n"
+            "4. 💬 Хабар ёзиш\n"
+            "5. 🚀 Старт / Стоп"
+        )
+    await message.answer(text, reply_markup=await _main_kb(message))
+
+
+async def _show_payment_request(message: Message, state: FSMContext):
+    payment_config = await get_payment_config()
+    await state.set_state(AdStates.waiting_payment_receipt)
+    await message.answer(
+        "🔒 Қолган бўлимлар обуна билан очилади.\n\n"
+        f"💳 Обуна: {SUBSCRIPTION_DAYS} кун\n"
+        f"📌 Нархи: {payment_config['price']}\n"
+        f"💳 Карта: {payment_config['card']}\n"
+        f"👤 Эгаси: {payment_config['owner']}\n\n"
+        "✅ Тўлов қилгач, чекни расм ёки файл қилиб шу чатга юборинг."
+    )
+
+
+async def _readiness_text(user_id: int) -> tuple[str, bool]:
+    profile = user_profile_key(user_id)
+    account = await get_user_account(user_id)
+    groups = await list_groups(profile)
+    settings_row = await get_settings(profile)
+    subscribed = await has_active_subscription(user_id)
+
+    ok_profile = bool(account and account.session_string)
+    ok_groups = bool(groups)
+    ok_message = bool(settings_row.message_text)
+    ok_subscription = subscribed
+    ready = ok_profile and ok_groups and ok_message and ok_subscription
+
+    def mark(value: bool) -> str:
+        return "✅" if value else "❌"
+
+    text = (
+        "📋 Тайёрлик текшируви\n\n"
+        f"{mark(ok_profile)} Профил уланган\n"
+        f"{mark(ok_subscription)} Обуна актив\n"
+        f"{mark(ok_groups)} Гуруҳлар: {len(groups)} та\n"
+        f"{mark(ok_message)} Хабар ёзилган\n"
+        f"⏱ Вақт: ҳар {_interval_label(settings_row.interval_minutes)}\n\n"
+    )
+    if ready:
+        text += "Ҳаммаси тайёр. «🚀 Старт / Стоп» босилса хабар юбориш бошланади."
+    elif not ok_profile:
+        text += "1-қадам: «👤 Профил улаш» тугмасини босинг."
+    elif not ok_subscription:
+        text += "2-қадам: «💳 Обуна бўлиш» тугмасини босинг."
+    elif not ok_groups:
+        text += "3-қадам: «👥 Гуруҳлар» бўлимидан гуруҳ қўшинг."
+    elif not ok_message:
+        text += "4-қадам: «💬 Хабар ёзиш» бўлимидан хабар матнини киритинг."
+    else:
+        text += "«🚀 Старт / Стоп» тугмасини босинг."
+    return text, ready
+
+
+async def _send_next_step(message: Message):
+    text, ready = await _readiness_text(message.from_user.id)
+    await message.answer(text, reply_markup=await _main_kb(message))
+
+
+async def _ensure_user_access(message: Message, state: FSMContext | None = None) -> bool:
+    account = await get_user_account(message.from_user.id)
+    if not account or not account.session_string:
+        await message.answer(
+            "Аввал 1-қадамни қилинг: «👤 Профил улаш» тугмасини босинг.",
+            reply_markup=await _main_kb(message),
+        )
+        return False
+    if not await has_active_subscription(message.from_user.id):
+        text, _ = await _readiness_text(message.from_user.id)
+        await message.answer(text, reply_markup=await _main_kb(message))
+        if state is not None:
+            await _show_payment_request(message, state)
+        return False
+    return True
+
+
+@router.message(Command("start"))
+async def cmd_start(message: Message):
+    await message.answer("⏳ Юкланмоқда...")
+    if WELCOME_STICKER_ID:
+        await message.answer_sticker(WELCOME_STICKER_ID)
+    await _show_home(message)
+
+
+async def _show_admin_panel(message: Message):
+    if not _is_admin(message):
+        await message.answer("Рухсат йўқ.")
+        return
+    await message.answer("🛠 Админ панел\n\nКеракли бўлимни танланг.", reply_markup=admin_menu_kb())
+
+
+@router.message(Command("admin"))
+async def admin_command(message: Message):
+    await _show_admin_panel(message)
+
+
+@router.message(F.text.in_(ADMIN_PANEL_TEXTS))
+async def admin_button(message: Message):
+    await _show_admin_panel(message)
+
+
+@router.message(F.text.in_({"📊 Статистика", "Статистика", "📊 Statistika", "Statistika"}))
+async def admin_stats(message: Message):
+    if not _is_admin(message):
+        await message.answer("Рухсат йўқ.")
+        return
+    stats = await get_admin_stats()
+    await message.answer(
+        "📊 Статистика\n\n"
+        f"👤 Фойдаланувчилар: {stats['users']}\n"
+        f"🔗 Профил уланган: {stats['linked']}\n"
+        f"👥 Сақланган гуруҳлар: {stats['groups']}\n"
+        f"🎟 Актив обуналар: {stats['active_subs']}\n"
+        f"💳 Кутилаётган тўловлар: {stats['pending_payments']}\n"
+        f"✅ Тасдиқланган тўловлар: {stats['approved_payments']}",
+        reply_markup=admin_menu_kb(),
+    )
+
+
+@router.message(F.text.in_({"💳 Тўловлар", "Тўловлар", "💳 To'lovlar", "To'lovlar"}))
+async def admin_payments(message: Message):
+    if not _is_admin(message):
+        await message.answer("Рухсат йўқ.")
+        return
+    payments = await list_pending_payments()
+    if not payments:
+        await message.answer("✅ Кутилаётган тўлов йўқ.", reply_markup=admin_menu_kb())
+        return
+    await message.answer("💳 Кутилаётган тўловлар:", reply_markup=pending_payments_kb(payments))
+
+
+@router.callback_query(F.data.startswith("payview:"))
+async def view_payment(callback: CallbackQuery):
+    if callback.from_user.id != ADMIN_ID:
+        await callback.answer("Рухсат йўқ.", show_alert=True)
+        return
+    payment_id = int(callback.data.split(":")[1])
+    payment = await get_pending_payment(payment_id)
+    if not payment:
+        await callback.answer("Тўлов топилмади.", show_alert=True)
+        return
+    caption = (
+        "💳 Тўлов чеки\n\n"
+        f"Тўлов айди: {payment.id}\n"
+        f"Фойдаланувчи айди: {payment.user_id}\n"
+        f"Ҳолат: {_status_label(payment.status)}"
+    )
+    if payment.file_type == "photo":
+        await callback.bot.send_photo(ADMIN_ID, payment.file_id, caption=caption, reply_markup=payment_admin_kb(payment.id))
+    else:
+        await callback.bot.send_document(ADMIN_ID, payment.file_id, caption=caption, reply_markup=payment_admin_kb(payment.id))
+    await callback.answer("Юборилди")
+
+
+@router.message(F.text.in_({"📢 Эълон юбориш", "Эълон юбориш", "📢 E'lon yuborish", "E'lon yuborish"}))
+async def ask_admin_broadcast(message: Message, state: FSMContext):
+    if not _is_admin(message):
+        await message.answer("Рухсат йўқ.")
+        return
+    await state.set_state(AdStates.waiting_admin_broadcast)
+    await message.answer("📢 Ҳамма фойдаланувчиларга юбориладиган хабар матнини юборинг.")
+
+
+@router.message(AdStates.waiting_admin_broadcast)
+async def send_admin_broadcast(message: Message, state: FSMContext, bot: Bot):
+    if await _cancel_admin_state(message, state):
+        return
+    if not _is_admin(message):
+        await state.clear()
+        return
+    text = message.html_text or message.text
+    if not text:
+        await message.answer("Матн юборинг.")
+        return
+    sent = 0
+    failed = 0
+    for user_id in await list_user_ids():
+        try:
+            await bot.send_message(user_id, text)
+            sent += 1
+        except Exception:
+            failed += 1
+    await state.clear()
+    await message.answer(f"✅ Эълон юборилди.\n\nЮборилди: {sent}\nЕтиб бормади: {failed}", reply_markup=admin_menu_kb())
+
+
+@router.message(F.text.in_({"👥 Фойдаланувчилар", "Фойдаланувчилар", "👥 Userlar", "Userlar"}))
+async def admin_users(message: Message):
+    if not _is_admin(message):
+        await message.answer("Рухсат йўқ.")
+        return
+    users = await list_user_summaries(limit=20)
+    if not users:
+        await message.answer("Ҳозирча фойдаланувчи йўқ.", reply_markup=admin_menu_kb())
+        return
+    lines = ["👥 Охирги фойдаланувчилар\n"]
+    for item in users:
+        linked = "уланган" if item["linked"] else "уланмаган"
+        sub = _format_until(item["active_until"]) if item["active_until"] else "йўқ"
+        active = "актив" if item["active"] else "актив эмас"
+        lines.append(
+            f"{item['user_id']} | {item['first_name']}\n"
+            f"Профил: {linked} | Обуна: {active}\n"
+            f"Гача: {sub}"
+        )
+    await message.answer("\n\n".join(lines), reply_markup=admin_menu_kb())
+
+
+@router.message(F.text.in_({"🎟 Обуна бериш", "Обуна бериш", "🎟 Obuna berish", "Obuna berish"}))
+async def ask_sub_user(message: Message, state: FSMContext):
+    if not _is_admin(message):
+        await message.answer("Рухсат йўқ.")
+        return
+    await state.set_state(AdStates.waiting_admin_sub_user)
+    await message.answer("🎟 Обуна бериладиган фойдаланувчи айди рақамини юборинг.")
+
+
+@router.message(AdStates.waiting_admin_sub_user)
+async def receive_sub_user(message: Message, state: FSMContext):
+    if await _cancel_admin_state(message, state):
+        return
+    if not _is_admin(message):
+        await state.clear()
+        return
+    user_id_text = re.sub(r"\D", "", message.text or "")
+    if not user_id_text:
+        await message.answer("Фойдаланувчи айди фақат рақам бўлиши керак.")
+        return
+    await state.update_data(sub_user_id=int(user_id_text))
+    await state.set_state(AdStates.waiting_admin_sub_days)
+    await message.answer("Неча кун обуна берамиз? Масалан: 30")
+
+
+@router.message(AdStates.waiting_admin_sub_days)
+async def receive_sub_days(message: Message, state: FSMContext, bot: Bot):
+    if await _cancel_admin_state(message, state):
+        return
+    if not _is_admin(message):
+        await state.clear()
+        return
+    days_text = re.sub(r"\D", "", message.text or "")
+    if not days_text or int(days_text) <= 0:
+        await message.answer("Кун сонини рақам билан юборинг.")
+        return
+    data = await state.get_data()
+    user_id = int(data["sub_user_id"])
+    until = await activate_subscription(user_id, int(days_text))
+    await state.clear()
+    try:
+        await bot.send_message(
+            user_id,
+            f"✅ Админ обуна берди.\n📅 Гача: {_format_until(until)}",
+            reply_markup=main_menu_kb(False, True, True),
+        )
+    except Exception:
+        pass
+    await message.answer(f"✅ Обуна берилди.\n\nФойдаланувчи айди: {user_id}\nГача: {_format_until(until)}", reply_markup=admin_menu_kb())
+
+
+@router.message(F.text.in_({"🚫 Обунани ўчириш", "Обунани ўчириш", "🚫 Obunani o'chirish", "Obunani o'chirish"}))
+async def ask_revoke_sub_user(message: Message, state: FSMContext):
+    if not _is_admin(message):
+        await message.answer("Рухсат йўқ.")
+        return
+    await state.set_state(AdStates.waiting_admin_revoke_sub_user)
+    await message.answer("🚫 Обунаси ўчириладиган фойдаланувчи айди рақамини юборинг.")
+
+
+@router.message(AdStates.waiting_admin_revoke_sub_user)
+async def receive_revoke_sub_user(message: Message, state: FSMContext, bot: Bot):
+    if await _cancel_admin_state(message, state):
+        return
+    if not _is_admin(message):
+        await state.clear()
+        return
+    user_id_text = re.sub(r"\D", "", message.text or "")
+    if not user_id_text:
+        await message.answer("Фойдаланувчи айди фақат рақам бўлиши керак.")
+        return
+    user_id = int(user_id_text)
+    previous_until = await revoke_subscription(user_id)
+    await stop_broadcast(str(user_id))
+    await state.clear()
+
+    account = await get_user_account(user_id)
+    try:
+        await bot.send_message(
+            user_id,
+            "🚫 Обунангиз админ томонидан ўчирилди.\n\n"
+            "Қайта ишлатиш учун «💳 Обуна бўлиш» тугмасини босинг.",
+            reply_markup=main_menu_kb(False, bool(account and account.session_string), False),
+        )
+    except Exception:
+        pass
+
+    old_text = _format_until(previous_until) if previous_until else "топилмади ёки актив эмас"
+    await message.answer(
+        f"✅ Обуна ўчирилди.\n\n"
+        f"Фойдаланувчи айди: {user_id}\n"
+        f"Олдинги муддат: {old_text}",
+        reply_markup=admin_menu_kb(),
+    )
+
+
+@router.message(F.text.in_({"⚙️ Тўлов созламалари", "Тўлов созламалари", "⚙️ To'lov sozlamalari", "To'lov sozlamalari"}))
+async def admin_payment_settings(message: Message):
+    if not _is_admin(message):
+        await message.answer("Рухсат йўқ.")
+        return
+    payment_config = await get_payment_config()
+    await message.answer(
+        "⚙️ Тўлов созламалари\n\n"
+        f"📌 Нарх: {payment_config['price']}\n"
+        f"💳 Карта: {payment_config['card']}\n"
+        f"👤 Эгаси: {payment_config['owner']}",
+        reply_markup=payment_settings_kb(),
+    )
+
+
+@router.message(F.text.in_({"📌 Нарх", "Нарх", "📌 Narx", "Narx"}))
+async def ask_admin_price(message: Message, state: FSMContext):
+    if not _is_admin(message):
+        await message.answer("Рухсат йўқ.")
+        return
+    await state.set_state(AdStates.waiting_admin_price)
+    await message.answer("Янги нархни юборинг. Масалан: 30 000 сўм")
+
+
+@router.message(AdStates.waiting_admin_price)
+async def save_admin_price(message: Message, state: FSMContext):
+    if await _cancel_admin_state(message, state):
+        return
+    if not _is_admin(message):
+        await state.clear()
+        return
+    await set_bot_config("price", (message.text or "").strip())
+    await state.clear()
+    await message.answer("✅ Нарх янгиланди.", reply_markup=payment_settings_kb())
+
+
+@router.message(F.text.in_({"💳 Карта", "Карта", "💳 Karta", "Karta"}))
+async def ask_admin_card(message: Message, state: FSMContext):
+    if not _is_admin(message):
+        await message.answer("Рухсат йўқ.")
+        return
+    await state.set_state(AdStates.waiting_admin_card)
+    await message.answer("Янги карта рақамини юборинг.")
+
+
+@router.message(AdStates.waiting_admin_card)
+async def save_admin_card(message: Message, state: FSMContext):
+    if await _cancel_admin_state(message, state):
+        return
+    if not _is_admin(message):
+        await state.clear()
+        return
+    await set_bot_config("card", (message.text or "").strip())
+    await state.clear()
+    await message.answer("✅ Карта янгиланди.", reply_markup=payment_settings_kb())
+
+
+@router.message(F.text.in_({"👤 Карта эгаси", "Карта эгаси", "👤 Karta egasi", "Karta egasi"}))
+async def ask_admin_owner(message: Message, state: FSMContext):
+    if not _is_admin(message):
+        await message.answer("Рухсат йўқ.")
+        return
+    await state.set_state(AdStates.waiting_admin_owner)
+    await message.answer("Янги карта эгаси номини юборинг.")
+
+
+@router.message(AdStates.waiting_admin_owner)
+async def save_admin_owner(message: Message, state: FSMContext):
+    if await _cancel_admin_state(message, state):
+        return
+    if not _is_admin(message):
+        await state.clear()
+        return
+    await set_bot_config("owner", (message.text or "").strip())
+    await state.clear()
+    await message.answer("✅ Карта эгаси янгиланди.", reply_markup=payment_settings_kb())
+
+
+@router.message(F.sticker)
+async def sticker_id(message: Message):
+    if message.from_user.id == ADMIN_ID:
+        await message.answer(f"Стикер файл айди:\n{message.sticker.file_id}")
+        return
+    await message.answer("Мен бу хабарни тушунмадим. /start босинг.")
+
+
+@router.message(F.text.in_(BACK_TEXTS))
+async def back_home(message: Message, state: FSMContext):
+    await state.clear()
+    await _show_home(message)
+
+
+@router.message(F.text.in_(PROFILE_TEXTS))
+async def profile(message: Message):
+    account = await get_user_account(message.from_user.id)
+    if account and account.session_string:
+        await message.answer(
+            "✅ Telegram аккаунтингиз аллақачон уланган.\n\n"
+            "Энди 2-қадам: «💳 Обуна бўлиш» тугмасини босинг.",
+            reply_markup=await _main_kb(message),
+        )
+    else:
+        await message.answer("👤 Профил улаш усулини танланг:", reply_markup=profile_kb())
+
+
+@router.message(F.text.in_(SUBSCRIBE_TEXTS))
+async def subscribe_button(message: Message, state: FSMContext):
+    account = await get_user_account(message.from_user.id)
+    if not account or not account.session_string:
+        await message.answer(
+            "Аввал 1-қадамни қилинг: «👤 Профил улаш» тугмасини босинг.",
+            reply_markup=await _main_kb(message),
+        )
+        return
+    if await has_active_subscription(message.from_user.id):
+        await message.answer("✅ Обунангиз актив. Энди қолган бўлимлар очиқ.", reply_markup=await _main_kb(message))
+        return
+    await _show_payment_request(message, state)
+
+
+@router.message(F.text.in_(PHONE_LOGIN_TEXTS))
+async def sms_login(message: Message, state: FSMContext):
+    await state.set_state(AdStates.waiting_phone)
+    await message.answer(
+        "📱 Telegram аккаунтингизни улаш учун телефон рақамингиз керак.\n\n"
+        "📲 «Рақамни юбориш» тугмасини босинг ёки +998... форматда ёзинг.",
+        reply_markup=phone_kb(),
+    )
+
+
+@router.message(AdStates.waiting_phone)
+async def receive_phone(message: Message, state: FSMContext):
+    if _is_back_text(message):
+        await state.clear()
+        await _show_home(message)
+        return
+    phone = message.contact.phone_number if message.contact else (message.text or "").strip()
+    if not phone.startswith("+"):
+        phone = "+" + re.sub(r"\D", "", phone)
+    if len(re.sub(r"\D", "", phone)) < 10:
+        await message.answer("Телефон рақамни +998... форматда юборинг.")
+        return
+
+    await message.answer("📩 Код юборилмоқда...")
+    try:
+        await send_login_code(message.from_user.id, phone)
+    except Exception as exc:
+        await message.answer(f"❌ Код юборилмади: {exc}", reply_markup=profile_kb())
+        await state.clear()
+        return
+
+    await state.set_state(AdStates.waiting_login_code)
+    await message.answer(
+        "✅ Код юборилди.\n\n"
+        "📩 Telegram'дан келган кодни юборинг.\n"
+        "Кодни нуқта билан ёзсангиз ҳам бўлади. Масалан: 54.568"
+    )
+
+
+@router.message(AdStates.waiting_login_code)
+async def receive_code(message: Message, state: FSMContext):
+    if _is_back_text(message):
+        await state.clear()
+        await _show_home(message)
+        return
+    code = re.sub(r"\D", "", message.text or "")
+    if not code:
+        await message.answer("Кодни юборинг. Масалан: 54.568")
+        return
+
+    try:
+        finished = await confirm_login_code(message.from_user.id, code)
+    except Exception as exc:
+        await message.answer(f"❌ Хато: {exc}")
+        return
+
+    if not finished:
+        await state.set_state(AdStates.waiting_login_password)
+        await message.answer("🔐 Аккаунтингизда 2FA парол бор. Паролни юборинг.")
+        return
+
+    await state.clear()
+    await message.answer(
+        "✅ Профил уланди.\n\n"
+        "2-қадам: «💳 Обуна бўлиш» тугмасини босинг.",
+        reply_markup=await _main_kb(message),
+    )
+
+
+@router.message(AdStates.waiting_login_password)
+async def receive_password(message: Message, state: FSMContext):
+    if _is_back_text(message):
+        await state.clear()
+        await _show_home(message)
+        return
+    try:
+        await confirm_login_password(message.from_user.id, message.text or "")
+    except Exception as exc:
+        await message.answer(f"❌ Парол қабул қилинмади: {exc}")
+        return
+    await state.clear()
+    await message.answer(
+        "✅ Профил уланди.\n\n"
+        "2-қадам: «💳 Обуна бўлиш» тугмасини босинг.",
+        reply_markup=await _main_kb(message),
+    )
+
+
+@router.message(F.text.in_(GROUPS_TEXTS))
+async def groups_menu(message: Message):
+    if not await _ensure_user_access(message):
+        return
+    await message.answer("👥 Гуруҳлар бўлими:", reply_markup=groups_kb())
+
+
+@router.message(F.text.in_(GROUP_LIST_TEXTS))
+async def groups_list(message: Message):
+    if not await _ensure_user_access(message):
+        return
+    groups = await list_groups(_key(message))
+    if not groups:
+        await message.answer("Ҳозирча гуруҳ қўшилмаган.")
+        return
+    await message.answer("📋 Сақланган гуруҳлар:\n\n" + "\n".join(f"- {group.title}" for group in groups))
+
+
+@router.message(F.text.in_(GROUP_ADD_TEXTS))
+async def groups_add(message: Message):
+    if not await _ensure_user_access(message):
+        return
+    await message.answer("⏳ Гуруҳлар олинмоқда...")
+    try:
+        dialogs = await get_user_dialog_groups(message.from_user.id)
+    except RuntimeError as exc:
+        await message.answer(f"❌ Хато: {exc}")
+        return
+
+    existing = {group.chat_id for group in await list_groups(_key(message))}
+    new_dialogs = [dialog for dialog in dialogs if dialog["chat_id"] not in existing]
+    if not new_dialogs:
+        await message.answer("Қўшиладиган янги гуруҳ топилмади.")
+        return
+    await message.answer("➕ Қайси гуруҳни қўшамиз?", reply_markup=dialog_pick_kb(new_dialogs[:30]))
+
+
+@router.message(F.text.in_(GROUP_ADD_ALL_TEXTS))
+async def groups_add_all(message: Message):
+    if not await _ensure_user_access(message):
+        return
+    await message.answer("⏳ Гуруҳлар олинмоқда...")
+    try:
+        dialogs = await get_user_dialog_groups(message.from_user.id)
+    except RuntimeError as exc:
+        await message.answer(f"❌ Хато: {exc}")
+        return
+    added_count = 0
+    for dialog in dialogs:
+        if await add_group(_key(message), dialog["chat_id"], dialog["title"]):
+            added_count += 1
+    groups = await list_groups(_key(message))
+    await message.answer(
+        f"✅ {added_count} та янги гуруҳ қўшилди. Жами: {len(groups)} та.\n\n"
+        "4-қадам: энди «💬 Хабар ёзиш» тугмасини босинг.",
+        reply_markup=await _main_kb(message),
+    )
+
+
+@router.callback_query(F.data.startswith("addgroup:"))
+async def add_group_cb(callback: CallbackQuery):
+    chat_id = int(callback.data.split(":")[1])
+    dialogs = await get_user_dialog_groups(callback.from_user.id)
+    title = next((dialog["title"] for dialog in dialogs if dialog["chat_id"] == chat_id), "Номаълум гуруҳ")
+    added = await add_group(user_profile_key(callback.from_user.id), chat_id, title)
+    await callback.answer("Қўшилди" if added else "Аллақачон бор")
+    groups = await list_groups(user_profile_key(callback.from_user.id))
+    await callback.message.answer(
+        f"✅ {len(groups)} та гуруҳ сақланди.\n\n"
+        "4-қадам: энди «💬 Хабар ёзиш» тугмасини босинг.",
+        reply_markup=main_menu_kb(callback.from_user.id == ADMIN_ID, True, True),
+    )
+
+
+@router.callback_query(F.data == "addallgroups")
+async def add_all_groups_cb(callback: CallbackQuery):
+    try:
+        dialogs = await get_user_dialog_groups(callback.from_user.id)
+    except RuntimeError as exc:
+        await callback.message.answer(f"❌ Хато: {exc}")
+        await callback.answer()
+        return
+    added_count = 0
+    for dialog in dialogs:
+        if await add_group(user_profile_key(callback.from_user.id), dialog["chat_id"], dialog["title"]):
+            added_count += 1
+    groups = await list_groups(user_profile_key(callback.from_user.id))
+    await callback.message.answer(
+        f"✅ {added_count} та янги гуруҳ қўшилди. Жами: {len(groups)} та.\n\n"
+        "4-қадам: энди «💬 Хабар ёзиш» тугмасини босинг.",
+        reply_markup=main_menu_kb(callback.from_user.id == ADMIN_ID, True, True),
+    )
+    await callback.answer("Қўшилди")
+
+
+@router.message(F.text.in_(GROUP_DELETE_TEXTS))
+async def groups_delete(message: Message):
+    if not await _ensure_user_access(message):
+        return
+    groups = await list_groups(_key(message))
+    if not groups:
+        await message.answer("Ўчириладиган гуруҳ йўқ.")
+        return
+    await message.answer("🗑 Қайси гуруҳни ўчирамиз?", reply_markup=group_delete_kb(groups))
+
+
+@router.callback_query(F.data.startswith("delgroup:"))
+async def del_group_cb(callback: CallbackQuery):
+    chat_id = int(callback.data.split(":")[1])
+    await remove_group(user_profile_key(callback.from_user.id), chat_id)
+    await callback.answer("Ўчирилди")
+    await callback.message.answer("✅ Гуруҳ ўчирилди.")
+
+
+@router.message(F.text.in_(MESSAGE_TEXTS))
+async def ask_message(message: Message, state: FSMContext):
+    if not await _ensure_user_access(message, state):
+        return
+    await state.set_state(AdStates.waiting_message_text)
+    await message.answer("💬 Гуруҳларга юбориладиган хабар матнини юборинг.")
+
+
+@router.message(AdStates.waiting_message_text)
+async def save_message(message: Message, state: FSMContext):
+    if _is_back_text(message):
+        await state.clear()
+        await _show_home(message)
+        return
+    text = message.html_text or message.text
+    if not text:
+        await message.answer("Матнли хабар юборинг.")
+        return
+    await set_message_text(_key(message), text)
+    await state.clear()
+    preview = text
+    if len(preview) > 700:
+        preview = preview[:700] + "..."
+    await message.answer(
+        "✅ Хабар сақланди.\n\n"
+        "Кўриниши:\n"
+        "----------------\n"
+        f"{preview}\n"
+        "----------------",
+        reply_markup=await _main_kb(message),
+    )
+    await _send_next_step(message)
+
+
+@router.message(F.text.in_(SETTINGS_TEXTS))
+async def settings(message: Message):
+    if not await _ensure_user_access(message):
+        return
+    current = await get_settings(_key(message))
+    await message.answer(
+        f"⚙️ Созламалар\n\n⏱ Хабар юбориш вақти: {_interval_label(current.interval_minutes)}",
+        reply_markup=settings_kb(),
+    )
+
+
+@router.message(F.text.in_(INTERVAL_TEXTS))
+async def show_interval(message: Message):
+    if not await _ensure_user_access(message):
+        return
+    settings_row = await get_settings(_key(message))
+    await message.answer(
+        "⏱ Хабар юбориш вақтини танланг:\n\n"
+        f"Ҳозирги: {_interval_label(settings_row.interval_minutes)}\n\n"
+        "⚡ Тез - ҳар 5 дақиқа\n"
+        "✅ Ўртача - ҳар 15 дақиқа\n"
+        "🐢 Секин - ҳар 30 дақиқа\n\n"
+        "Бот хавфсизлик учун ҳар 6 соатда 20 дақиқа дам олади ва 12 соатдан кейин ўзи тўхтайди.",
+        reply_markup=interval_kb(),
+    )
+
+
+@router.message(F.text.in_(set(INTERVAL_PRESETS)))
+async def set_interval_preset(message: Message):
+    if not await _ensure_user_access(message):
+        return
+    minutes = INTERVAL_PRESETS[message.text]
+    await set_interval(_key(message), minutes)
+    await message.answer(
+        f"✅ Вақт танланди: {_interval_label(minutes)}\n\n"
+        "Энди «🚀 Старт / Стоп» босиб ишга туширишингиз мумкин.",
+        reply_markup=settings_kb(),
+    )
+
+
+@router.message(F.text.in_(MANUAL_INTERVAL_TEXTS))
+async def show_manual_interval(message: Message):
+    if not await _ensure_user_access(message):
+        return
+    await message.answer("⚙️ Қўлда вақт танланг:", reply_markup=manual_interval_kb())
+
+
+@router.message(F.text.regexp(r"^(⏱ )?\d+ (дақиқа|соат|daqiqa|soat)$"))
+async def set_interval_message(message: Message):
+    if not await _ensure_user_access(message):
+        return
+    number = int(re.search(r"\d+", message.text or "").group())
+    minutes = number * 60 if ("soat" in message.text or "соат" in message.text) else number
+    await set_interval(_key(message), minutes)
+    await message.answer(f"✅ Вақт янгиланди: {_interval_label(minutes)}", reply_markup=settings_kb())
+
+
+@router.message(F.text.in_(START_STOP_TEXTS))
+async def start_or_stop(message: Message, state: FSMContext):
+    profile = _key(message)
+    settings_row = await get_settings(profile)
+    if settings_row.is_running:
+        await stop_broadcast(profile)
+        await message.answer("⏹ Тўхтатилди.", reply_markup=await _main_kb(message))
+        return
+
+    account = await get_user_account(message.from_user.id)
+    if not account or not account.session_string:
+        text, _ = await _readiness_text(message.from_user.id)
+        await message.answer(text, reply_markup=await _main_kb(message))
+        return
+    if not await has_active_subscription(message.from_user.id):
+        text, _ = await _readiness_text(message.from_user.id)
+        await message.answer(text, reply_markup=await _main_kb(message))
+        await _show_payment_request(message, state)
+        return
+
+    groups = await list_groups(profile)
+    if not settings_row.message_text:
+        text, _ = await _readiness_text(message.from_user.id)
+        await message.answer(text, reply_markup=await _main_kb(message))
+        return
+    if not groups:
+        text, _ = await _readiness_text(message.from_user.id)
+        await message.answer(text, reply_markup=groups_kb())
+        return
+
+    text, _ = await _readiness_text(message.from_user.id)
+    await message.answer(text, reply_markup=await _main_kb(message))
+    await start_broadcast(profile)
+    await message.answer(
+        "🚀 Ишга туширилди.\n\n"
+        f"⏱ Вақт: ҳар {_interval_label(settings_row.interval_minutes)}\n"
+        "⏸ Ҳар 6 соатда 20 дақиқа дам олади.\n"
+        "⏹ 12 соатдан кейин автоматик тўхтайди. Қайта бошлаш учун «🚀 Старт / Стоп» ни босинг.",
+        reply_markup=await _main_kb(message),
+    )
+
+
+@router.message(AdStates.waiting_payment_receipt)
+async def receive_payment(message: Message, state: FSMContext, bot: Bot):
+    if _is_back_text(message):
+        await state.clear()
+        await _show_home(message)
+        return
+    file_id = None
+    file_type = None
+    if message.photo:
+        file_id = message.photo[-1].file_id
+        file_type = "photo"
+    elif message.document:
+        file_id = message.document.file_id
+        file_type = "document"
+
+    if not file_id:
+        await message.answer("❌ Чекни расм ёки файл қилиб юборинг.")
+        return
+
+    payment = await create_pending_payment(message.from_user.id, file_id, file_type)
+    caption = (
+        "💳 Янги тўлов чеки\n\n"
+        f"Фойдаланувчи: {message.from_user.full_name}\n"
+        f"Айди: {message.from_user.id}\n"
+        f"Тўлов айди: {payment.id}"
+    )
+    if file_type == "photo":
+        await bot.send_photo(ADMIN_ID, file_id, caption=caption, reply_markup=payment_admin_kb(payment.id))
+    else:
+        await bot.send_document(ADMIN_ID, file_id, caption=caption, reply_markup=payment_admin_kb(payment.id))
+
+    await state.clear()
+    await message.answer("✅ Чек админга юборилди. Тасдиқланишини кутинг.", reply_markup=await _main_kb(message))
+
+
+@router.callback_query(F.data.startswith("payok:"))
+async def approve_payment(callback: CallbackQuery):
+    if callback.from_user.id != ADMIN_ID:
+        await callback.answer("Рухсат йўқ.", show_alert=True)
+        return
+    payment_id = int(callback.data.split(":")[1])
+    payment = await get_pending_payment(payment_id)
+    if not payment or payment.status != "pending":
+        await callback.answer("Бу чек аллақачон кўрилган.", show_alert=True)
+        return
+    until = await activate_subscription(payment.user_id, SUBSCRIPTION_DAYS)
+    await set_payment_status(payment_id, "approved")
+    await callback.bot.send_message(
+        payment.user_id,
+        f"✅ Тўлов тасдиқланди!\n🎉 Обуна ёқилди.\n📅 Гача: {_format_until(until)}\n\n"
+        "Энди «👥 Гуруҳлар», «💬 Хабар ёзиш» ва «🚀 Старт / Стоп» бўлимлари очиқ.",
+        reply_markup=main_menu_kb(False, True, True),
+    )
+    await callback.answer("Тасдиқланди")
+
+
+@router.callback_query(F.data.startswith("payno:"))
+async def reject_payment(callback: CallbackQuery, state: FSMContext):
+    if callback.from_user.id != ADMIN_ID:
+        await callback.answer("Рухсат йўқ.", show_alert=True)
+        return
+    payment_id = int(callback.data.split(":")[1])
+    payment = await get_pending_payment(payment_id)
+    if not payment or payment.status != "pending":
+        await callback.answer("Бу чек аллақачон кўрилган.", show_alert=True)
+        return
+    await state.update_data(reject_payment_id=payment_id)
+    await state.set_state(AdStates.waiting_payment_reject_reason)
+    await callback.message.answer("❌ Рад этиш сабабини ёзинг. Масалан: чек нотўғри ёки сумма мос эмас.")
+    await callback.answer()
+
+
+@router.message(AdStates.waiting_payment_reject_reason)
+async def receive_reject_reason(message: Message, state: FSMContext, bot: Bot):
+    if await _cancel_admin_state(message, state):
+        return
+    if not _is_admin(message):
+        await state.clear()
+        return
+    reason = (message.text or "").strip()
+    if not reason:
+        await message.answer("Сабаб ёзинг.")
+        return
+    data = await state.get_data()
+    payment_id = int(data["reject_payment_id"])
+    payment = await get_pending_payment(payment_id)
+    if not payment or payment.status != "pending":
+        await state.clear()
+        await message.answer("Бу чек аллақачон кўрилган.", reply_markup=admin_menu_kb())
+        return
+    await set_payment_status(payment_id, "rejected")
+    await bot.send_message(
+        payment.user_id,
+        "❌ Тўлов тасдиқланмади.\n\n"
+        f"Сабаб: {reason}\n\n"
+        "Қайта чек юборишингиз ёки админ билан боғланишингиз мумкин.",
+        reply_markup=main_menu_kb(False, True, False),
+    )
+    await state.clear()
+    await message.answer("✅ Тўлов рад этилди ва сабаб фойдаланувчига юборилди.", reply_markup=admin_menu_kb())
+
+
+@router.message()
+async def unknown(message: Message):
+    await message.answer("❓ Мен бу хабарни тушунмадим. /start босинг.")
