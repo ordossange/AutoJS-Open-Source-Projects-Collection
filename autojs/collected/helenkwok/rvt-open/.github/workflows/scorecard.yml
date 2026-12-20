@@ -1,0 +1,47 @@
+name: OpenSSF Scorecard
+# Scores the repository against the OpenSSF Scorecard checks and publishes the result (shown by the
+# badge in the README, and in the Security tab).
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 4 * * 1"
+  branch_protection_rule:
+  workflow_dispatch:
+permissions: read-all
+
+jobs:
+  analysis:
+    name: Scorecard analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          publish_results: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: scorecard-results, path: results.sarif, retention-days: 5 }
+      # A failed upload (the code scanning service refusing it for a moment) is
+      # tried once more, so that it does not turn the run red on its own.
+      - id: sarif
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: results.sarif
+          category: scorecard
+      - if: steps.sarif.outcome == 'failure'
+        run: sleep 30
+      - if: steps.sarif.outcome == 'failure'
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: results.sarif
+          category: scorecard

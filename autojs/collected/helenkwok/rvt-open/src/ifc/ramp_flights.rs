@@ -1,0 +1,272 @@
+//! A ramp Revit's export writes as a container: an `IfcRamp` with no body of
+//! its own, whose parts are one `IfcRampFlight` that carries the body and the
+//! railings the ramp generated.
+//!
+//! Revit's IFC exporter (read for what it writes, never copied; see
+//! CLEANROOM.md) writes a ramp as a container first: one `IfcRampFlight` per
+//! run it gets geometry for, each with the GlobalId of the hash key
+//! `<ramp's GlobalId>Sub-element:Flight:0Run:<run>` (`GUIDUtil`). Which ramps
+//! are containers is read from their records
+//! ([`crate::native_stairs::RailingRecords::container_ramps`]). Revit's Snowdon
+//! Towers export gives both of its flights the ramp's Tag, its name with `:1`,
+//! `NOTDEFINED`, the ramp's `ObjectType`, the ramp's material and the body;
+//! the container keeps its storey and its property sets and has no body.
+//!
+//! [`attach`] runs in [`crate::convert`], so the CLI, Python, the MCP server and
+//! WebAssembly all write the flight, into IFC (STEP), IFCX and glTF alike.
+//!
+//! The flight also gets what Revit's export gives it of its own, measured on
+//! the 22 flights of the twelve BIM4LCA models and Snowdon Towers
+//! Architectural:
+//!
+//! - the `Reference` sets every element of its entity gets
+//!   ([`super::export_content::reference_set_kinds`]),
+//!   `Pset_RampFlightCommon` and `Pset_EnvironmentalImpactIndicators`, each
+//!   holding the ramp type's name, read from the ramp's own
+//!   `Pset_RampCommon.Reference` (a ramp with none gives its flight none);
+//! - `Qto_RampFlightBaseQuantities.Width`, the ramp's width
+//!   ([`crate::native_stairs::RAMP_WIDTH_PARAMETER`],
+//!   [`IfcModel::ramp_flight_widths`]), equal on the 20 BIM4LCA flights
+//!   (Snowdon's export writes no quantities); the quantities pass adds the
+//!   body's `NetVolume` to the same set;
+//! - the material the ramp's type names
+//!   ([`crate::native_stairs::RAMP_MATERIAL_PARAMETER`]), or `<Unnamed>` where
+//!   the type sets none, as the flight's own material ([`take_type_material`]).
+
+use super::IfcModel;
+use super::entities::{IfcEntity, Property, PropertySet, PropertyValue};
+
+/// The quantity set Revit's export writes on a ramp flight.
+const RAMP_FLIGHT_QUANTITIES: &str = "Qto_RampFlightBaseQuantities";
+
+/// What [`attach`] did.
+#[derive(Debug, Default)]
+pub(crate) struct Report {
+    /// Flights written.
+    pub written: usize,
+    /// Container ramps given none: no body, no Revit GlobalId, or pieces,
+    /// a layer usage or opening cuts that would stay with the ramp.
+    pub left_out: usize,
+}
+
+/// The properties of the ramp's own record set that describe its body, which
+/// moves to the flight.
+const BODY_PROPERTIES: [&str; 2] = ["BodySource", "ProfileResolved"];
+
+/// The hash key of a ramp's first flight, as Revit's exporter makes it.
+const FLIGHT_KEY: &str = "Sub-element:Flight:0Run:0";
+
+/// Give each of `model.container_ramps` that has a body and a Revit GlobalId
+/// one `IfcRampFlight` that takes its body and materials, placed where the ramp
+/// is, and make it the ramp's first part.
+pub(crate) fn attach(model: &mut IfcModel) -> Report {
+    let ramps: Vec<usize> = model.container_ramps.iter().copied().collect();
+    let mut report = Report::default();
+    for ramp in ramps {
+        let Some(ramp_global_id) = model.global_ids.elements.get(&ramp).cloned() else {
+            report.left_out += 1;
+            continue;
+        };
+        // These are keyed by the ramp's index and would not follow its body to
+        // the flight; no ramp measured has any.
+        if model.body_pieces.contains_key(&ramp)
+            || model.material_layer_usages.contains_key(&ramp)
+            || model.opening_cuts.contains_key(&ramp)
+        {
+            report.left_out += 1;
+            continue;
+        }
+        let type_name = ramp_reference(model, ramp);
+        let width = model.ramp_flight_widths.get(&ramp).copied();
+        let Some(IfcEntity::BuildingElement {
+            ifc_type,
+            name,
+            type_guid,
+            material_index,
+            property_set,
+            location_feet,
+            rotation_radians,
+            extrusion,
+            material_layer_set_index,
+            material_profile_set_index,
+            solid_shape,
+            representation_map_index,
+            ..
+        }) = model.entities.get_mut(ramp)
+        else {
+            report.left_out += 1;
+            continue;
+        };
+        let has_body =
+            extrusion.is_some() || solid_shape.is_some() || representation_map_index.is_some();
+        if ifc_type != "IFCRAMP" || !has_body {
+            report.left_out += 1;
+            continue;
+        }
+        let flight = IfcEntity::BuildingElement {
+            ifc_type: "IFCRAMPFLIGHT".into(),
+            name: format!("{name}:1"),
+            type_guid: type_guid.clone(),
+            predefined_type: Some("NOTDEFINED".into()),
+            storey_index: None,
+            material_index: material_index.take(),
+            property_set: property_set.clone(),
+            location_feet: *location_feet,
+            rotation_radians: *rotation_radians,
+            extrusion: extrusion.take(),
+            host_element_index: None,
+            material_layer_set_index: material_layer_set_index.take(),
+            material_profile_set_index: material_profile_set_index.take(),
+            solid_shape: solid_shape.take(),
+            representation_map_index: representation_map_index.take(),
+        };
+        // The flight carries the ramp's own record set (its family and type,
+        // which `ObjectType` is written from, as Revit's export gives the flight
+        // its ramp's; and where its body came from), and the bodiless ramp no
+        // longer says where a body came from.
+        if let Some(set) = property_set.as_mut() {
+            set.properties
+                .retain(|p| !BODY_PROPERTIES.contains(&p.name.as_str()));
+        }
+        let flight_index = model.entities.len();
+        model.entities.push(flight);
+        // What draws the body in this model is keyed by entity, beside the
+        // entity itself: the shared meshes and their frames, and the opened
+        // body the mesh formats draw. It follows the body to the flight.
+        if let Some(target) = model.instancing.targets.remove(&ramp) {
+            model.instancing.targets.insert(flight_index, target);
+        }
+        if let Some(parts) = model.instancing.instances.remove(&ramp) {
+            model.instancing.instances.insert(flight_index, parts);
+        }
+        if let Some(display) = model.display_bodies.remove(&ramp) {
+            model.display_bodies.insert(flight_index, display);
+        }
+        take_type_material(model, ramp, flight_index);
+        model.global_ids.elements.insert(
+            flight_index,
+            crate::revit_global_ids::hashed_global_id(&format!("{ramp_global_id}{FLIGHT_KEY}")),
+        );
+        let aggregate = model.entities.iter_mut().find_map(|entity| match entity {
+            IfcEntity::Aggregate { whole, parts } if *whole == ramp => Some(parts),
+            _ => None,
+        });
+        match aggregate {
+            Some(parts) => parts.insert(0, flight_index),
+            None => model.entities.push(IfcEntity::Aggregate {
+                whole: ramp,
+                parts: vec![flight_index],
+            }),
+        }
+        if let Some(type_name) = type_name {
+            let kinds = super::export_content::reference_set_kinds("IFCRAMPFLIGHT", None);
+            for set in super::export_content::reference_property_sets(&kinds, &type_name) {
+                model.entities.push(IfcEntity::ElementPropertySet {
+                    element: flight_index,
+                    set,
+                });
+            }
+        }
+        if let Some(width) = width {
+            model.entities.push(IfcEntity::ElementPropertySet {
+                element: flight_index,
+                set: PropertySet {
+                    name: RAMP_FLIGHT_QUANTITIES.into(),
+                    properties: vec![Property {
+                        name: "Width".into(),
+                        value: PropertyValue::PositiveLengthFeet(width),
+                    }],
+                },
+            });
+        }
+        report.written += 1;
+    }
+    report
+}
+
+/// The type name the ramp's `Pset_RampCommon.Reference` holds.
+fn ramp_reference(model: &IfcModel, ramp: usize) -> Option<String> {
+    model.entities.iter().find_map(|entity| match entity {
+        IfcEntity::ElementPropertySet { element, set }
+            if *element == ramp && set.name == "Pset_RampCommon" =>
+        {
+            set.properties
+                .iter()
+                .find(|property| property.name == "Reference")
+                .and_then(|property| match &property.value {
+                    PropertyValue::Identifier(name)
+                    | PropertyValue::Label(name)
+                    | PropertyValue::Text(name) => Some(name.clone()),
+                    _ => None,
+                })
+        }
+        _ => None,
+    })
+}
+
+/// Give `flight` the ramp's place in the material constituent set its type's
+/// materials put it in: the set names its elements by entity, so it would
+/// otherwise stay with the bodiless ramp, which Revit's export gives no
+/// material. A set of one material becomes the flight's own material instead,
+/// the form Revit's export gives Snowdon Towers' flights, and in place of the
+/// material the flight took from the ramp: an element in a type's set took a
+/// material of its own only from its saved graphics, which every writer would
+/// draw in place of the type's, and Revit's export gives each flight its
+/// type's.
+fn take_type_material(model: &mut IfcModel, ramp: usize, flight: usize) {
+    let Some(set) = model
+        .material_constituent_sets
+        .iter()
+        .position(|set| set.elements.contains(&ramp))
+    else {
+        return;
+    };
+    let only = match model.material_constituent_sets[set]
+        .material_indices
+        .as_slice()
+    {
+        [only] => Some(*only),
+        _ => None,
+    };
+    let own = match (only, model.entities.get_mut(flight)) {
+        (Some(only), Some(IfcEntity::BuildingElement { material_index, .. })) => {
+            *material_index = Some(only);
+            true
+        }
+        _ => false,
+    };
+    let elements = &mut model.material_constituent_sets[set].elements;
+    elements.retain(|&element| element != ramp);
+    if !own {
+        elements.push(flight);
+    }
+    if elements.is_empty() {
+        model.material_constituent_sets.remove(set);
+    }
+}
+
+/// Each container ramp's flight, by the flight's index, with its ramp's: the
+/// flight carries the ramp's ElementId, record set and body, so a table of
+/// elements lists it as its ramp, as it lists a roof's slabs as the roof.
+pub(crate) fn flight_wholes(model: &IfcModel) -> std::collections::HashMap<usize, usize> {
+    let is = |index: usize, class: &str| {
+        matches!(
+            model.entities.get(index),
+            Some(IfcEntity::BuildingElement { ifc_type, .. }) if ifc_type == class
+        )
+    };
+    let mut out = std::collections::HashMap::new();
+    for entity in &model.entities {
+        if let IfcEntity::Aggregate { whole, parts } = entity
+            && is(*whole, "IFCRAMP")
+        {
+            out.extend(
+                parts
+                    .iter()
+                    .filter(|&&part| is(part, "IFCRAMPFLIGHT"))
+                    .map(|&part| (part, *whole)),
+            );
+        }
+    }
+    out
+}

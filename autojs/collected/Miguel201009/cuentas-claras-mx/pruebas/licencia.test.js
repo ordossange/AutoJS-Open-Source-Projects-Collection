@@ -1,0 +1,217 @@
+// Pruebas de la licencia de manejo por estado (assets/licencia.js y tramites/licencia/): node pruebas/licencia.test.js
+const assert = require("assert");
+const fs = require("fs");
+const path = require("path");
+const L = require("../assets/licencia.js");
+const T = require("../assets/tramites.js");
+
+let pruebas = 0;
+function prueba(nombre, fn) {
+  try { fn(); pruebas++; } catch (e) { console.error("Falló: " + nombre); throw e; }
+}
+const raiz = path.join(__dirname, "..");
+const leer = rel => fs.readFileSync(path.join(raiz, rel), "utf8");
+// Ningún número del resultado es NaN ni infinito.
+function finito(r, etiqueta) {
+  const revisar = (v, ruta) => {
+    if (typeof v === "number") assert.ok(Number.isFinite(v), `${etiqueta}: ${ruta} = ${v}`);
+    else if (v && typeof v === "object") Object.entries(v).forEach(([k, x]) => revisar(x, ruta + "." + k));
+  };
+  revisar(r, "r");
+}
+
+prueba("los nombres salen de Tramites.ESTADOS", () => {
+  const lista = L.estadosLicencia();
+  assert.strictEqual(lista.length, 32);
+  assert.deepStrictEqual(lista.map(e => e.clave), T.estadosOrdenados().map(e => e.clave), "mismo orden que el selector de licencias");
+  assert.deepStrictEqual(lista.map(e => e.nombre), T.estadosOrdenados().map(e => e.nombre));
+  assert.strictEqual(new Set(lista.map(e => e.slug)).size, 32, "direcciones únicas");
+  assert.strictEqual(L.slugEstado("Estado de México"), "estado-de-mexico");
+  assert.strictEqual(L.slugEstado("Michoacán"), "michoacan");
+  for (const c of Object.keys(L.LICENCIAS)) assert.ok(T.ESTADOS.some(e => e.clave === c), c + " es una clave de Tramites.ESTADOS");
+  assert.deepStrictEqual(lista.filter(e => e.lista).map(e => e.clave).sort(), Object.keys(L.LICENCIAS).sort());
+  assert.strictEqual(L.paginaLicencia("pue"), null, "Puebla todavía no tiene página");
+  for (const x of ["xx", "", undefined, null, 5, "__proto__", "constructor", "hasOwnProperty"]) assert.strictEqual(L.paginaLicencia(x), null, String(x));
+  assert.strictEqual(L.costoLicencia("pue", { tipo: "A", vigencia: 3 }), null);
+});
+
+prueba("cifras 2026 del Estado de México", () => {
+  const p = L.paginaLicencia("mex");
+  assert.strictEqual(p.nombre, "Estado de México");
+  assert.strictEqual(p.slug, "estado-de-mexico");
+  assert.ok(new URL(p.url).hostname.endsWith(".gob.mx") && new URL(p.citas).hostname.endsWith(".gob.mx"));
+  assert.deepStrictEqual(p.tipos.A.costos, { 1: 777, 2: 1040, 3: 1390, 4: 1848 });
+  assert.deepStrictEqual(p.tipos.C.costos, p.tipos.A.costos, "motociclista cuesta lo mismo que automovilista");
+  assert.deepStrictEqual(p.tipos.E.costos, { 1: 1017, 2: 1357, 3: 1809, 4: 2410 });
+  assert.deepStrictEqual(p.tipos.permisoMenor.costos, { 1: 777, 2: 1040 }); assert.strictEqual(p.tipos.permisoMenor.estimado, true);
+  assert.deepStrictEqual(p.tipos.permiso15.costos, { 1: 3694 });
+  assert.strictEqual(p.permanente, false); assert.strictEqual(p.duplicado, 525); assert.strictEqual(p.constancia, 118);
+  // De 2025 a 2026 subió cerca de 8% en cada vigencia.
+  for (const t of ["A", "E"]) for (const v of [1, 2, 3, 4]) {
+    const sube = p.tipos[t].costos[v] / p.costos2025[t][v] - 1;
+    assert.ok(sube > 0.07 && sube < 0.09, `${t} ${v}: ${sube}`);
+  }
+  // Más años, más caro, pero más barato por año.
+  for (const t of ["A", "E"]) {
+    const c = p.tipos[t].costos;
+    for (const v of [2, 3, 4]) { assert.ok(c[v] > c[v - 1]); assert.ok(c[v] / v < c[v - 1] / (v - 1)); }
+  }
+});
+
+prueba("calculadora del costo", () => {
+  let r = L.costoLicencia("mex", { tipo: "A", vigencia: 4 });
+  assert.strictEqual(r.costo, 1848); assert.strictEqual(r.total, 1848); assert.strictEqual(r.porAnio, 462);
+  assert.strictEqual(r.ahorro, 777 * 4 - 1848); assert.strictEqual(r.ahorro, 1260);
+  assert.strictEqual(r.costo2025, 1712); assert.strictEqual(r.aumento, 136); assert.strictEqual(r.ajustada, false);
+  r = L.costoLicencia("mex", { tipo: "E", vigencia: "3", duplicado: true });
+  assert.strictEqual(r.costo, 1809); assert.strictEqual(r.duplicado, 525); assert.strictEqual(r.total, 2334); assert.strictEqual(r.ajustada, false);
+  r = L.costoLicencia("mex", { tipo: "C", vigencia: 1 });
+  assert.strictEqual(r.total, 777); assert.strictEqual(r.ahorro, 0); assert.strictEqual(r.nombreTipo, "Tipo C: motociclista");
+  // Vigencia que el tipo no da: la más larga que no pase de lo pedido.
+  r = L.costoLicencia("mex", { tipo: "permiso15", vigencia: 3 });
+  assert.strictEqual(r.vigencia, 1); assert.strictEqual(r.total, 3694); assert.strictEqual(r.ajustada, true);
+  r = L.costoLicencia("mex", { tipo: "permisoMenor", vigencia: 4 });
+  assert.strictEqual(r.vigencia, 2); assert.strictEqual(r.total, 1040); assert.strictEqual(r.estimado, true); assert.strictEqual(r.costo2025, null);
+  assert.strictEqual(L.costoLicencia("mex", { tipo: "A", vigencia: 10 }).vigencia, 4);
+  assert.strictEqual(L.costoLicencia("mex", { tipo: "A", vigencia: "permanente" }).vigencia, 4, "el Edomex no da permanente");
+  // Sin datos o con datos raros: el primer tipo y la vigencia más larga, sin NaN.
+  r = L.costoLicencia("mex");
+  assert.strictEqual(r.tipo, "A"); assert.strictEqual(r.vigencia, 4);
+  for (const e of [{ tipo: "zzz", vigencia: "abc" }, { tipo: "__proto__", vigencia: -3 }, { tipo: "constructor", vigencia: 1e30 }, { tipo: "hasOwnProperty", vigencia: NaN }, { vigencia: 0.5 }, { tipo: null, vigencia: null, duplicado: "si" }]) {
+    const x = L.costoLicencia("mex", e);
+    finito(x, JSON.stringify(e));
+    assert.ok(x.total > 0, JSON.stringify(e));
+  }
+  const tabla = L.tablaLicencia("mex");
+  assert.deepStrictEqual(tabla.vigencias, [1, 2, 3, 4]);
+  assert.deepStrictEqual(tabla.filas.find(f => f.tipo === "permiso15").costos, [3694, null, null, null]);
+  assert.strictEqual(L.tablaLicencia("gto"), null);
+});
+
+prueba("páginas", () => {
+  const hub = leer("tramites/licencia/index.html");
+  for (const e of L.estadosLicencia()) {
+    if (e.lista) assert.ok(hub.includes('<li><a href="' + e.slug + '/">' + e.nombre + "</a></li>"), "enlace a " + e.slug);
+    else assert.ok(hub.includes("<li>" + e.nombre + ' <span class="nota">(próximamente)</span></li>'), e.nombre + " próximamente");
+  }
+  assert.strictEqual((hub.match(/\(próximamente\)/g) || []).length, 32 - Object.keys(L.LICENCIAS).length);
+  // Cada página por estado usa su clave, enlaza al portal oficial y muestra todas sus cifras.
+  for (const [clave, p] of Object.entries(L.LICENCIAS)) {
+    const html = leer("tramites/licencia/" + p.slug + "/index.html");
+    assert.ok(html.includes('const CLAVE = "' + clave + '"'), p.slug);
+    assert.ok(html.includes('src="../../../assets/tramites.js"') && html.includes('src="../../../assets/licencia.js"'), p.slug + ": scripts");
+    assert.ok(html.indexOf("assets/tramites.js") < html.indexOf("assets/licencia.js"), p.slug + ": tramites.js antes que licencia.js");
+    assert.ok(html.includes('href="' + p.url + '"') && html.includes('href="' + p.citas + '"'), p.slug + ": portal y citas");
+    for (const t of Object.values(p.tipos)) for (const c of Object.values(t.costos)) assert.ok(html.includes("$" + c.toLocaleString("en-US")), `${p.slug}: ${t.nombre} $${c}`);
+    if (p.duplicado) assert.ok(html.includes("$" + p.duplicado.toLocaleString("en-US")), p.slug + ": duplicado");
+  }
+  const mex = leer("tramites/licencia/estado-de-mexico/index.html");
+  for (const m of ["permanente", "$1,500", "EC1631", "RNOA", "citas por internet", "unidades móviles", "Correos de México", "estimado", "una sola fuente", "$719", "$942"]) assert.ok(mex.includes(m), "Edomex: " + m);
+  // El índice de trámites y la guía general enlazan a la lista.
+  assert.ok(leer("tramites/index.html").includes('href="licencia/"'), "índice de trámites");
+  assert.ok(leer("tramites/licencia-de-manejo/index.html").includes('href="../licencia/"'), "guía general");
+});
+
+prueba("vigencias especiales y etiquetas", () => {
+  assert.deepStrictEqual(L.vigencias({ costos: { permanente: 1, 3: 1, unica: 1, canje: 1, nueva: 1, "6m": 1, 1: 1, rara: 1 } }), ["6m", 1, 3, "nueva", "canje", "unica", "permanente"], "orden y sin claves desconocidas");
+  assert.strictEqual(L.etiquetaVigencia(1), "1 año"); assert.strictEqual(L.etiquetaVigencia("3"), "3 años");
+  assert.strictEqual(L.etiquetaVigencia("6m"), "6 meses"); assert.strictEqual(L.etiquetaVigencia("canje"), "Renovación (canje)");
+  assert.strictEqual(L.etiquetaVigencia("canje", "jal"), "Refrendo (renovación)", "etiqueta propia del estado");
+  assert.strictEqual(L.etiquetaVigencia("permanente", "ver"), "Permanente (50 años o más)");
+  assert.strictEqual(L.etiquetaVigencia("canje", "__proto__"), "Renovación (canje)");
+  // Los estados con página: todas sus cifras son números positivos y sus vigencias son conocidas.
+  for (const [c, p] of Object.entries(L.LICENCIAS)) for (const [k, t] of Object.entries(p.tipos)) {
+    assert.strictEqual(L.vigencias(t).length, Object.keys(t.costos).length, `${c} ${k}: vigencias conocidas`);
+    for (const v of Object.values(t.costos)) assert.ok(Number.isInteger(v) && v > 0, `${c} ${k}: ${v}`);
+  }
+});
+
+prueba("cifras 2026 de la Ciudad de México", () => {
+  const p = L.paginaLicencia("cdmx");
+  assert.strictEqual(p.nombre, "Ciudad de México"); assert.strictEqual(p.slug, "ciudad-de-mexico");
+  for (const u of [p.url, p.citas, p.enLinea, p.permanenteUrl]) assert.ok(new URL(u).hostname.endsWith(".cdmx.gob.mx"), u);
+  assert.deepStrictEqual(p.tipos.A.costos, { 3: 1142, permanente: 1500 });
+  assert.deepStrictEqual(p.tipos.A1.costos, { 3: 572 }); assert.deepStrictEqual(p.tipos.A2.costos, { 3: 1142 });
+  assert.deepStrictEqual(p.tipos.permisoMenor.costos, { unica: 587 });
+  assert.strictEqual(p.permanente, true); assert.strictEqual(p.permanenteHasta, "2026-12-31"); assert.strictEqual(p.duplicado, 1142);
+  let r = L.costoLicencia("cdmx", { tipo: "A", vigencia: "permanente" });
+  assert.strictEqual(r.costo, 1500); assert.strictEqual(r.porAnio, null); assert.strictEqual(r.ahorro, 0); assert.strictEqual(r.etiqueta, "Permanente");
+  r = L.costoLicencia("cdmx", { tipo: "A", vigencia: "3", duplicado: true });
+  assert.strictEqual(r.costo, 1142); assert.strictEqual(r.porAnio, 381); assert.strictEqual(r.total, 2284); assert.strictEqual(r.ajustada, false);
+  r = L.costoLicencia("cdmx", { tipo: "A1", vigencia: "permanente" });
+  assert.strictEqual(r.vigencia, 3); assert.strictEqual(r.ajustada, true, "la moto no tiene permanente");
+  r = L.costoLicencia("cdmx", { tipo: "permisoMenor", vigencia: 3 });
+  assert.strictEqual(r.vigencia, "unica"); assert.strictEqual(r.total, 587); assert.strictEqual(r.etiqueta, "Hasta cumplir 18 años");
+  assert.strictEqual(L.costoLicencia("cdmx").tipo, "A");
+  assert.deepStrictEqual(L.tablaLicencia("cdmx").vigencias, [3, "unica", "permanente"]);
+});
+
+prueba("cifras 2026 de Jalisco", () => {
+  const p = L.paginaLicencia("jal");
+  assert.ok(new URL(p.url).hostname.endsWith(".jalisco.gob.mx") && new URL(p.citas).hostname.endsWith(".jalisco.gob.mx"));
+  assert.deepStrictEqual(p.tipos.auto.costos, { nueva: 913, canje: 766 });
+  assert.deepStrictEqual(p.tipos.moto.costos, { nueva: 600, canje: 500 });
+  assert.deepStrictEqual(p.tipos.chofer.costos, { nueva: 1030, canje: 913 });
+  assert.deepStrictEqual(p.tipos.publico.costos, { nueva: 1251 });
+  assert.deepStrictEqual(p.tipos.permisoMenor.costos, { "6m": 557, 1: 1143 });
+  assert.strictEqual(p.permanente, false); assert.strictEqual(p.duplicado, null);
+  assert.strictEqual(p.vigenciaAnios, 4); assert.strictEqual(p.vigenciaEstimada, true, "4 años es de una sola fuente");
+  let r = L.costoLicencia("jal", { tipo: "auto", vigencia: "canje", duplicado: true });
+  assert.strictEqual(r.total, 766, "sin monto de reposición"); assert.strictEqual(r.etiqueta, "Refrendo (renovación)");
+  r = L.costoLicencia("jal", { tipo: "auto" });
+  assert.strictEqual(r.vigencia, "nueva", "sin años: la primera vez"); assert.strictEqual(r.total, 913);
+  r = L.costoLicencia("jal", { tipo: "permisoMenor", vigencia: "6m" });
+  assert.strictEqual(r.total, 557); assert.strictEqual(r.porAnio, null);
+  r = L.costoLicencia("jal", { tipo: "permisoMenor" });
+  assert.strictEqual(r.vigencia, 1); assert.strictEqual(r.total, 1143);
+  r = L.costoLicencia("jal", { tipo: "publico", vigencia: "canje" });
+  assert.strictEqual(r.vigencia, "nueva"); assert.strictEqual(r.ajustada, true);
+});
+
+prueba("cifras 2026 de Veracruz", () => {
+  const p = L.paginaLicencia("ver");
+  assert.ok(new URL(p.url).hostname.endsWith("veracruz.gob.mx"));
+  assert.deepStrictEqual(p.tipos.C.costos, { nueva: 1942, canje: 976, permanente: 1655 });
+  assert.deepStrictEqual(p.tipos.D.costos, { nueva: 1390, canje: 838, permanente: 1380 });
+  assert.deepStrictEqual(p.tipos.B.costos, { nueva: 2289, canje: 1144, permanente: 2003 });
+  assert.deepStrictEqual(p.tipos.A.costos, { nueva: 2432, canje: 1287, permanente: 2146 });
+  assert.deepStrictEqual(p.tipos.permisoMenor.costos, { unica: 1144 });
+  assert.strictEqual(p.curso, 286); assert.strictEqual(p.permanente, true);
+  // El canje cuesta cerca de la mitad de la nueva y la permanente, menos que la nueva.
+  for (const t of ["A", "B", "C", "D"]) { const c = p.tipos[t].costos; assert.ok(c.canje / c.nueva > 0.45 && c.canje / c.nueva < 0.65, t); }
+  for (const t of ["A", "B", "C", "D"]) assert.ok(p.tipos[t].costos.permanente < p.tipos[t].costos.nueva, t);
+  let r = L.costoLicencia("ver", { tipo: "C", vigencia: "canje", duplicado: true });
+  assert.strictEqual(r.costo, 976); assert.strictEqual(r.duplicado, 552); assert.strictEqual(r.total, 1528);
+  assert.strictEqual(r.costo2025, 966); assert.strictEqual(r.aumento, 10); assert.strictEqual(r.estimado, false);
+  r = L.costoLicencia("ver", { tipo: "D", vigencia: "canje" });
+  assert.strictEqual(r.estimado, true, "canje de moto de una sola fuente");
+  assert.strictEqual(L.costoLicencia("ver", { tipo: "D", vigencia: "nueva" }).estimado, false);
+  r = L.costoLicencia("ver", { tipo: "A", vigencia: "permanente", duplicado: true });
+  assert.strictEqual(r.total, 2146 + 572); assert.strictEqual(r.costo2025, null);
+  r = L.costoLicencia("ver", { tipo: "permisoMenor", duplicado: true });
+  assert.strictEqual(r.total, 1144, "el permiso no tiene duplicado"); assert.strictEqual(r.etiqueta, "Vigencia limitada");
+  const tabla = L.tablaLicencia("ver");
+  assert.deepStrictEqual(tabla.vigencias, ["nueva", "canje", "unica", "permanente"]);
+  assert.deepStrictEqual(tabla.filas.find(f => f.tipo === "D").estimadas, ["canje"]);
+  // Datos raros en los tres estados nuevos: sin NaN y con un total positivo.
+  for (const c of ["cdmx", "jal", "ver"]) for (const e of [{}, { tipo: "zzz", vigencia: "abc" }, { tipo: "__proto__", vigencia: -3 }, { tipo: "constructor", vigencia: 1e30 }, { vigencia: "toString" }, { vigencia: 0.5 }, { tipo: null, vigencia: null, duplicado: "si" }, { vigencia: "x".repeat(500) }]) {
+    const x = L.costoLicencia(c, e);
+    finito(x, c + " " + JSON.stringify(e));
+    assert.ok(x.total > 0 && Number.isFinite(x.total), c + " " + JSON.stringify(e));
+  }
+});
+
+prueba("páginas de los estados nuevos", () => {
+  const cdmx = leer("tramites/licencia/ciudad-de-mexico/index.html");
+  for (const m of ["31 de diciembre de 2026", "30 de abril de 2027", "licenciapermanente.cdmx.gob.mx", "licencias.cdmx.gob.mx", "Llave CDMX", "$1,049", "$508", "etiquetaVigencia"]) assert.ok(cdmx.includes(m), "CDMX: " + m);
+  const jal = leer("tramites/licencia/jalisco/index.html");
+  for (const m of ["4 años", "estimado", "$456.50", "$383", "50%", "75 años", "$766", "una sola fuente"]) assert.ok(jal.includes(m), "Jalisco: " + m);
+  const ver = leer("tramites/licencia/veracruz/index.html");
+  for (const m of ["50 años", "$286", "$552", "$572", "$2,003", "N+", "estimado", "RNOA", "$1,931"]) assert.ok(ver.includes(m), "Veracruz: " + m);
+  for (const s of ["ciudad-de-mexico", "jalisco", "veracruz"]) {
+    assert.ok(leer("tramites/index.html").includes('href="licencia/' + s + '/"'), "índice de trámites: " + s);
+    assert.ok(leer("index.html").includes('href="tramites/licencia/' + s + '/"'), "portada: " + s);
+  }
+});
+
+console.log(`licencia.test.js: ${pruebas} pruebas pasaron`);

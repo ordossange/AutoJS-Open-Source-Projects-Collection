@@ -1,0 +1,102 @@
+# DZMRedEnvelopeHelper
+
+🧧 **钉钉红包助手** - 基于 AutoJS Pro 的自动化抢红包工具
+
+## 📢 重要说明
+
+> ⚠️ **当前版本（3.0.2）仅支持钉钉平台**，已移除微信支持。钉钉红包功能稳定可用。
+>
+> ⚠️ **兼容钉钉 v9.0.18**，请使用指定版本，其他版本可能无法正常识别。
+>
+> ⚠️ **仅供学习交流使用，不可用于商业用途。**
+
+## ✨ 项目简介
+
+安卓版钉钉抢红包助手，采用 `AutoJS Pro 9.3.11` 自动化方式实现，非反编译，代码开源透明。自动识别群聊红包并快速抢夺，解放双手，提升效率。
+
+**核心特性：**
+- ✅ 支持钉钉群聊拼手气红包
+- ✅ 支持钉钉定时红包
+- ✅ 自动识别并点击红包
+- ✅ 智能返回聊天界面
+- ✅ 界面美观，操作简单
+
+## 📦 使用方式
+
+前往 [GitHub Releases](https://github.com/dengzemiao/DZMRedEnvelopeHelper/releases) 下载最新版本的 APK 安装包，直接安装使用。
+
+**系统要求：**
+- Android 7.0 及以上版本
+- 支持 CPU 架构：`armeabi-v7a` 或 `arm64-v8a`
+- **钉钉 v9.0.18**（必须，当前兼容开发基准版本）
+
+**钉钉安装：**
+- [钉钉 v9.0.18 下载](https://www.wandoujia.com/apps/6565746/history_v1288)
+- [钉钉历史版本列表](https://www.wandoujia.com/apps/6565746/history)
+
+## 💻 使用模拟器
+
+没有安卓设备时，推荐使用以下模拟器：
+
+- [雷电模拟器](https://www.ldmnq.com/)
+- [MuMu模拟器](https://mumu.163.com/)
+- [Genymotion 模拟器](https://www.genymotion.com/)
+
+**模拟器要求：**
+- Android 7.0 及以上版本
+- CPU 类型为 `armeabi-v7a` 或 `arm64-v8a`
+
+**相关资源：**
+- [查看设备 CPU 类型的方法](https://blog.csdn.net/zz00008888/article/details/133696691)
+- [钉钉 APK 下载（Google Play）](https://blog.csdn.net/zz00008888/article/details/122740312)
+
+## 📚 版本说明
+
+| 版本 | 技术栈 | 特性说明 |
+|------|--------|----------|
+| **1.0.0** | AutoJS 4.1.1 | 初始版本，仅支持 `armeabi-v7a` 打包 |
+| **1.0.1** | AutoJS Pro 9.3.11 | 支持双架构打包（`armeabi-v7a` + `arm64-v8a`） |
+| **2.0.0** | AutoJS Pro 9.3.11（第1代API） | UI 全面升级，细节优化，bug 修复 |
+| **2.0.1** | AutoJS Pro 9.3.11（第1代API） | 移除微信支持，专注钉钉平台；流程优化，性能提升约 6.6 倍。基于 **钉钉 v9.0.18** 兼容开发 |
+| **3.0.2** | AutoJS Pro 9.3.11（第1代API） | 抢红包主循环由递归改为 `while(isRun)`，避免长时间挂机栈溢出；保留每轮弹层/详情/失效清理（卡住或手动打开的弹层仍可自恢复）；停止服务时先置 `isRun=false` 再中断线程。功能与抢速不变。当前基于 **钉钉 v9.0.18** 兼容开发 |
+
+## 📸 效果展示
+
+**演示视频：** [查看钉钉测试视频](https://github.com/dengzemiao/DZMRedEnvelopeHelper/blob/1.0.0/hb_dd.mp4)
+
+**界面预览：**
+
+<table>
+  <tr>
+    <td><img src="demo1.png" alt="界面效果1" /></td>
+    <td><img src="demo2.png" alt="界面效果2" /></td>
+  </tr>
+</table>
+
+## 🔧 使用指南
+
+**使用步骤：**
+1. 安装 [钉钉 v9.0.18](https://www.wandoujia.com/apps/6565746/history_v1288)（必须）
+2. 启动本应用，开启必要权限（无障碍服务、悬浮窗权限）
+3. 点击「启动服务」
+4. 打开钉钉，进入需要抢红包的群聊
+5. 等待红包出现，脚本会自动识别并抢夺
+6. 使用期间不要打开日志面板，以免遮挡识别区域
+
+**注意事项：**
+- 请务必使用钉钉 v9.0.18，其他版本可能无法正常工作
+- 失效红包建议删除或滑出屏幕，避免重复触发
+- 会抢自己发出的红包
+
+## 📝 免责声明
+
+本项目仅供技术学习和交流使用，请勿用于任何商业用途。使用本工具产生的任何后果由使用者自行承担，与开发者无关。
+
+## 👨‍💻 作者信息
+
+- **GitHub：** [dengzemiao/DZMRedEnvelopeHelper](https://github.com/dengzemiao/DZMRedEnvelopeHelper)
+- **博客主页：** [blog.csdn.net/zz00008888](https://blog.csdn.net/zz00008888)
+
+---
+
+⭐ 如果这个项目对你有帮助，欢迎 Star 支持一下！
