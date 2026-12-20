@@ -1,0 +1,38 @@
+# Copy this repository to its GitHub mirrors after every push to main.
+# Canonical: github.com/frdminc/START-HERE-djbclark-frdminc. Edit only there.
+# Forgejo (forgejo.mit.edu/djbclark) is a native pull mirror and needs nothing here.
+name: mirror
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mirror
+  cancel-in-progress: false
+jobs:
+  push:
+    # Mirrors carry this file too; only the canonical repository runs it.
+    if: github.repository == 'frdminc/START-HERE-djbclark-frdminc'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        owner: [djbclark, djbcsipb, Maynard-Daycare]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Push to ${{ matrix.owner }}
+        env:
+          # Classic PAT, scopes public_repo + workflow (the mirror carries this file).
+          TOKEN: ${{ secrets.MIRROR_TOKEN }}
+          OWNER: ${{ matrix.owner }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::secret MIRROR_TOKEN is not set"
+            exit 1
+          fi
+          git push --force "https://x-access-token:${TOKEN}@github.com/${OWNER}/START-HERE-djbclark-frdminc.git" HEAD:refs/heads/main

@@ -1,0 +1,38 @@
+name: Daily Audio Source Health Check
+
+on:
+  schedule:
+    # 23:37 UTC = 08:37 Asia/Seoul (UTC+9)
+    - cron: '37 23 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run audio source health check and auto-heal
+        run: node scripts/health-check.mjs
+
+      - name: Commit updated routes and purge jsDelivr CDN if changed
+        run: |
+          if ! git diff --quiet routes.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add routes.json
+            git commit -m "chore(routes): auto-update verified audio routes"
+            git push
+            curl -fsS "https://purge.jsdelivr.net/gh/${{ github.repository }}@main/routes.json" || true
+          else
+            echo "routes.json unchanged; no commit needed."
+          fi
