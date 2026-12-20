@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>MoneyMe popup harness</title>
+  <style>
+    body { font: 13px system-ui, sans-serif; margin: 12px; background: #888; }
+    .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+    .row { display: flex; gap: 12px; align-items: flex-start; }
+    iframe { border: 0; border-radius: 10px; background: #fff; }
+    #popup { width: 340px; height: 520px; }
+    #page { flex: 1; height: 620px; }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    Page:
+    <select id="pg">
+      <option value="/test/demo.html">Demo shop</option>
+      <option value="/test/empty.html">Page without prices</option>
+      <option value="restricted">Browser page (restricted)</option>
+    </select>
+    <button id="reopen">Reopen popup</button>
+    <button id="reset">Forget settings</button>
+    Toolbar badge: <b id="badge">(none)</b>
+  </div>
+  <div class="row">
+    <iframe id="popup"></iframe>
+    <iframe id="page"></iframe>
+  </div>
+<script>
+  const page = document.getElementById('page');
+  // ?target=XXX seeds a remembered target currency (for screenshots)
+  const seed = new URLSearchParams(location.search).get('target');
+  if (seed) sessionStorage.setItem('stubStore', JSON.stringify({ settings: { target: seed, markup: 0, dollar: 'auto' } }));
+  const pgParam = new URLSearchParams(location.search).get('page');
+  if (pgParam) document.getElementById('pg').value = pgParam;
+  async function openPopup() {
+    let html = await (await fetch('/popup.html', { cache: 'no-store' })).text();
+    html = html.replace('<head>', '<head><base href="/"><script src="/test/chrome-stub.js"><\/script>');
+    document.getElementById('popup').srcdoc = html;
+  }
+  window.granted = new Set();   // site permissions the user "allowed"
+  window.registered = null;     // the auto-convert content script registration
+
+  // Simulates Chrome running the registered content scripts on a newly loaded page.
+  async function runRegisteredScripts() {
+    const w = page.contentWindow;
+    const here = `${w.location.protocol}//${w.location.hostname}/*`;
+    if (!registered || !registered.matches.includes(here)) return false;
+    const mem = () => JSON.parse(sessionStorage.getItem('stubStore') || '{}');
+    w.chrome = {
+      runtime: {
+        async sendMessage(msg) {
+          if (msg.type === 'moneyme:auto-data') return { rates: mem().moneyme_rates, settings: mem().settings };
+          if (msg.type === 'moneyme:count') document.getElementById('badge').textContent = String(msg.count);
+        },
+      },
+      storage: { onChanged: { addListener() {} } },
+    };
+    for (const f of registered.js) {
+      await new Promise((res) => { const s = w.document.createElement('script'); s.src = '/' + f; s.onload = res; w.document.head.appendChild(s); });
+    }
+    return true;
+  }
+
+  async function loadPage() {
+    const v = document.getElementById('pg').value;
+    window.restricted = v === 'restricted';
+    document.getElementById('badge').textContent = '(none)';
+    await new Promise((r) => { page.onload = r; page.src = window.restricted ? 'about:blank' : v; });
+    if (!window.restricted) await runRegisteredScripts();
+    await openPopup();
+  }
+  window.loadPage = loadPage;
+  document.getElementById('pg').onchange = loadPage;
+  document.getElementById('reopen').onclick = openPopup;
+  document.getElementById('reset').onclick = () => { sessionStorage.removeItem('stubStore'); openPopup(); };
+  loadPage();
+</script>
+</body>
+</html>

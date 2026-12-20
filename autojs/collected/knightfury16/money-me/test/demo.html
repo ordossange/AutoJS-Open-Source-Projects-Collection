@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>MoneyMe demo shop</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 16px; }
+    .item { border: 1px solid #ddd; border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
+    .a-offscreen { position: absolute; left: -9999px; }
+    .whole { font-size: 22px; font-weight: 700; } sup { font-size: 12px; }
+    small { color: #777; }
+  </style>
+</head>
+<body>
+<h1>MoneyMe demo shop</h1>
+<p>Load the extension, open this page, click the MoneyMe icon, then Convert. Every row marked ✔ should get a badge;
+  rows marked ✘ should not.</p>
+
+<div class="item">✔ Plain: <span>$19.99</span></div>
+<div class="item">✔ Explicit: Price: US$1,299.00</div>
+<div class="item">✔ Code first: USD 120</div>
+<div class="item">✔ Euro, German style: €49,99 and 1.234,56 €</div>
+<div class="item">✔ Pound: £5 &nbsp; Rupee: ₹2,499 &nbsp; Yen: ¥1,500</div>
+<div class="item">✔ Two in one sentence: Was $30, now $20</div>
+<div class="item">✔ Quantity before price: Qty 2 $19.99</div>
+<div class="item">✔ Amazon-style split price:
+  <span class="a-price"><span class="a-offscreen">$45.99</span><span aria-hidden="true"><span class="a-price-symbol">$</span><span class="a-price-whole">45<span class="a-price-decimal">.</span></span><span class="a-price-fraction">99</span></span></span>
+</div>
+<div class="item">✔ Superscript cents: <span class="price"><span>$</span><span class="whole">129</span><sup>99</sup></span></div>
+<div class="item">✘ Already taka: ৳500 and BDT 900</div>
+<div class="item">✘ Not prices: call 1-800-555-0199, model X200, year 2024, 50% off</div>
+<div id="later"></div>
+<button id="add">Add a product later (tests auto-update)</button>
+
+<script>
+  document.getElementById('add').onclick = () => {
+    const d = document.createElement('div');
+    d.className = 'item';
+    d.textContent = '✔ Loaded later: $9.50';
+    document.getElementById('later').appendChild(d);
+  };
+
+  // Self-test without installing: open demo.html?selftest
+  if (location.search.includes('selftest')) {
+    const s = document.createElement('script');
+    s.src = '../content.js';
+    s.onload = () => {
+      const rates = { USD: 1, BDT: 124.45, EUR: 0.89, GBP: 0.76, INR: 88.5, JPY: 150, CAD: 1.39 };
+      window.__count = window.__moneyMe.start({ rates }, { target: 'BDT', markup: 0, dollar: 'auto' });
+    };
+    document.head.appendChild(s);
+  }
+</script>
+</body>
+</html>
