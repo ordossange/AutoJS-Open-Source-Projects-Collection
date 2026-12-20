@@ -1,0 +1,102 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function clubPath() { return /databases/$(database)/documents/clubs/main; }
+    function club() { return get(clubPath()).data; }
+    function member() { return signed() && exists(clubPath()) && request.auth.uid in club().members; }
+    function admin() { return member() && club().members[request.auth.uid].role == 'admin'; }
+    function gamePath(id) { return /databases/$(database)/documents/clubs/main/games/$(id); }
+    function ownsGame(id) {
+      return (exists(gamePath(id)) && get(gamePath(id)).data.owner == request.auth.uid)
+          || (existsAfter(gamePath(id)) && getAfter(gamePath(id)).data.owner == request.auth.uid);
+    }
+    // Viewers may read the public showcase only through the current link and while public access is open
+    function publicOpen(space) {
+      return exists(clubPath()) && club().get('publicEnabled', true) != false && club().get('space', '') == space;
+    }
+
+    // Club: members, viewer space and public access switch. Created by the first admin, changed only by admins.
+    match /clubs/main {
+      allow read: if signed();
+      allow create: if signed() && request.auth.uid == 'IHmWxBxYKgWMwC5WP836kTccmJk1';
+      allow update: if admin();
+
+      // Access request: written by the signed-in user, read and removed by admins
+      match /requests/{uid} {
+        allow create, update: if signed() && request.auth.uid == uid;
+        allow read, delete: if admin();
+      }
+      // Players, evenings, club settings and photo originals are shared by all members
+      match /players/{id} { allow read, write: if member(); }
+      match /evenings/{id} { allow read, write: if member(); }
+      match /meta/{id} { allow read, write: if member(); }
+      match /photos/{id} { allow read, write: if member(); }
+      // Games: readable by all members, written by the owner host or an admin; the owner may hand a game over
+      match /games/{id} {
+        allow read: if member();
+        allow create: if admin() || (member() && request.resource.data.owner == request.auth.uid);
+        allow update: if admin() || (member() && resource.data.owner == request.auth.uid);
+        allow delete: if admin() || (member() && resource.data.owner == request.auth.uid);
+        // Version history of a game
+        match /history/{h} {
+          allow read: if member();
+          allow create, delete: if admin() || (member() && ownsGame(id));
+        }
+      }
+      // Shared trash of deleted games
+      match /trash/{id} {
+        allow read: if member();
+        allow create: if admin() || (member() && request.resource.data.owner == request.auth.uid);
+        allow update, delete: if admin() || (member() && resource.data.owner == request.auth.uid);
+      }
+    }
+
+    // Viewer showcase
+    match /public/{space} {
+      allow read: if member() || publicOpen(space);
+      allow write: if member();
+      match /{rest=**} {
+        allow read: if member() || publicOpen(space);
+        allow write: if member();
+      }
+    }
+    // Personal player keys for self-editing cards
+    match /keys/{id} {
+      allow read, write: if member();
+    }
+    // Player card edits: only with a valid key and only allowed fields
+    match /inbox/{id} {
+      allow read: if member();
+      allow create, update: if request.resource.data.keys().hasOnly(['key', 'nick', 'favRole', 'photo', 'at'])
+        && exists(/databases/$(database)/documents/keys/$(id))
+        && get(/databases/$(database)/documents/keys/$(id)).data.key == request.resource.data.key;
+    }
+    // Hostless game rooms. The room id is a long random string known only from the invite link.
+    // The table phone (a club member) owns the room: it publishes the shared screen and one private card per player.
+    match /rooms/{rid} {
+      function roomOwner() { return signed() && get(/databases/$(database)/documents/rooms/$(rid)).data.owner == request.auth.uid; }
+      allow get: if true;
+      allow list: if false;
+      allow create: if member() && request.resource.data.owner == request.auth.uid;
+      allow update, delete: if signed() && resource.data.owner == request.auth.uid;
+      // A player takes a free seat by writing a random secret; only the owner can read or free seats
+      match /claims/{pid} {
+        allow create: if request.resource.data.keys().hasOnly(['s', 'at']) && request.resource.data.s is string && request.resource.data.s.size() >= 24;
+        allow read, update, delete: if roomOwner();
+      }
+      // Player moves: the document id is the seat secret
+      match /inbox/{sid} {
+        allow create, update: if request.resource.data.keys().hasOnly(['pid', 'at', 'role', 'intent', 'vote', 'chat'])
+          && get(/databases/$(database)/documents/rooms/$(rid)/claims/$(request.resource.data.pid)).data.s == sid;
+        allow read, delete: if roomOwner();
+      }
+      // Private cards: readable by whoever knows the secret, never listable
+      match /out/{sid} {
+        allow get: if true;
+        allow list: if false;
+        allow write: if roomOwner();
+      }
+    }
+  }
+}
