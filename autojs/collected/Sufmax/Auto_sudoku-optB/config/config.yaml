@@ -1,0 +1,307 @@
+# =============================================================================
+#  SUDOKU AUTOMATE — configuration unique
+#  ---------------------------------------------------------------------------
+#  Toutes les valeurs sont réglables à la main.
+#  Rechargement à chaud : sections marquées [HOT] (relues à chaque tour de boucle
+#  dès que ce fichier ou data/config.override.yaml change).
+#  Sections marquées [RESTART] : nécessitent `./run.sh stop && ./run.sh`.
+#  Le dashboard n'écrit JAMAIS ce fichier : il écrit data/config.override.yaml,
+#  fusionné par-dessus (ce fichier garde ses commentaires).
+# =============================================================================
+
+# [RESTART] Identité de la machine (multi-machines côté dashboard)
+machine:
+  id: "csb-01"
+  data_dir: "data"                 # relatif à la racine du projet (persistant)
+
+# [HOT pour level] Journalisation
+logging:
+  level: "INFO"                    # DEBUG | INFO | WARNING | ERROR
+  json_file: "data/logs/bot.jsonl"
+  max_file_mb: 20
+  backups: 5
+  save_failure_screens: true       # capture PNG + analyse JSON en cas d'échec
+  failure_screens_dir: "data/failures"
+  failure_screens_max: 200         # rotation : les plus anciennes sont supprimées
+
+# [RESTART] Émulateur / backend Android
+emulator:
+  backend: "auto"                  # auto | emulator | redroid | remote
+  avd_name: "sudoku_play"
+  system_image: "system-images;android-33;google_apis_playstore;x86_64"
+  device_profile: "pixel_5"
+  ram_mb: 2560
+  data_partition_mb: 6144
+  width: 1080
+  height: 2340
+  dpi: 420
+  cores: 2
+  gpu: "swiftshader_indirect"
+  snapshot_name: "botstate"        # snapshot Quick Boot nommé
+  snapshot_every_min: 30           # 0 = jamais ; sauvegarde entre deux parties seulement
+  boot_timeout_s: 600
+  serial: ""                       # vide = auto ; ex. "emulator-5554" ou "100.64.0.2:5555"
+  remote_screen: "dashboard"       # dashboard | novnc (Xvfb + x11vnc + websockify)
+  novnc_port: 6080
+  redroid_image: "redroid/redroid:13.0.0-latest"
+  redroid_port: 5555
+
+# [RESTART] ADB
+adb:
+  path: ""                         # vide = .persist/android-sdk/platform-tools/adb puis PATH
+  command_timeout_s: 15
+  screencap_timeout_s: 10
+  reconnect_attempts: 5
+  reconnect_delay_s: 3
+  restart_emulator_after_failures: 4
+
+# [HOT] Application cible
+game:
+  package: "easy.sudoku.puzzle.solver.free"
+  # Indice NON visuel utilisé UNIQUEMENT en récupération (écran inconnu persistant) :
+  # si l'application au premier plan n'est pas le jeu, il est relancé.
+  relaunch_if_foreground_differs: true
+  launch_wait_s: 4
+
+# [HOT] OCR
+ocr:
+  engine: "rapidocr"               # rapidocr | tesseract
+  tesseract_lang: "fra+eng"
+  min_text_confidence: 0.55        # jetons OCR en dessous : ignorés
+  label_match_threshold: 0.80      # similarité minimale libellé ↔ texte lu (0..1)
+  max_side: 1400                   # la capture est réduite à cette taille max pour l'OCR plein écran
+
+# [HOT] Détection de la grille
+grid:
+  ignore_top_frac: 0.03            # barre d'état ignorée
+  min_width_frac: 0.55             # la grille fait au moins 55 % de la largeur
+  square_tolerance: 0.12           # |largeur/hauteur - 1| max
+  rectangularity_min: 0.85         # aire contour / aire boîte englobante
+  allowed_sizes: [4, 6, 8, 9, 10, 12, 16]
+  adaptive_block: 31               # taille de voisinage du seuillage adaptatif (impair)
+  adaptive_c: 7                    # constante soustraite (sensibilité aux lignes claires)
+  line_kernel_frac: 0.45           # longueur du noyau morphologique / taille de la grille
+  line_min_coverage: 0.45          # une ligne doit couvrir 45 % de la grille
+  spacing_cv_max: 0.12             # irrégularité max de l'espacement des lignes
+  lattice_tolerance: 0.18          # tolérance (fraction de case) d'alignement sur le réseau
+  thick_ratio_min: 1.25            # contraste mini lignes épaisses / fines pour déduire R×C
+  min_confidence: 0.70             # en dessous : pas de grille => re-capture
+
+# [HOT] Lecture des chiffres
+digits:
+  cell_margin: 0.14                # marge intérieure ignorée (bords, surlignage)
+  ink_delta: 55                    # écart au fond (niveaux de gris) pour compter un pixel d'encre
+  ink_ratio_empty: 0.015           # sous ce ratio d'encre la case est vide
+  min_digit_confidence: 0.80       # en dessous : relecture
+  upscale_cell_px: 64              # hauteur cible du recadrage pour la reconnaissance par case
+  alphabet: []                     # vide = "1".."N" ; ex. 16×16 hexadécimal : ["1",...,"9","A",...,"G"]
+  given_max_saturation: 70         # chiffres initiaux : peu saturés (noir/gris)
+  colored_min_saturation: 80       # au-dessus : chiffre coloré (saisi ou erreur)
+  error_hue_ranges: [[0, 10], [165, 180]]   # rouge (OpenCV H ∈ 0..180)
+  user_hue_range: [90, 135]        # bleu
+
+# [HOT] Pavé numérique
+keypad:
+  min_found_ratio: 0.6             # part des chiffres effectivement lus
+  max_fit_residual_frac: 0.08      # écart max à la régression linéaire (fraction du pas)
+  min_height_ratio: 0.6            # écarte les petits compteurs sous les touches
+  key_height_factor: 2.2           # hauteur de zone de tap = hauteur du chiffre × facteur
+  min_confidence: 0.70
+
+# [HOT] Boutons
+buttons:
+  refine_with_color: true          # cherche la vraie zone cliquable autour du texte
+  color_tolerance: 18
+  max_expand_frac: 0.30            # expansion max autour du texte (fraction de largeur d'écran)
+  pad_frac: 0.35                   # repli : boîte du texte élargie de 35 %
+  blacklist: ["Installer", "Install", "Télécharger", "Download", "Sponsorisé", "Annonce",
+              "Acheter", "Buy", "S'abonner", "Subscribe", "Regarder", "Watch"]
+
+# [HOT] Politique de relecture
+reading:
+  max_rereads: 4
+  reread_delay_ms: 350
+  min_screen_confidence: 0.60
+
+# [HOT] Libellés (tolérance accents/casse/OCR via similarité)
+labels:
+  new_game: ["Nouvelle partie", "New game"]
+  beginner: ["Débutant", "Beginner"]
+  levels: ["Débutant", "Facile", "Moyen", "Difficile", "Expert", "Extrême",
+           "Beginner", "Easy", "Medium", "Hard", "Extreme"]
+  close: ["Fermer", "Close", "Passer", "Skip", "Ignorer", "Non merci", "No thanks", "Plus tard", "Not now", "×", "X"]
+  erase: ["Effacer", "Clear", "Eraser"]
+  toggles_must_be_off: ["Placement rapide", "Quick placement"]
+
+# [HOT] Catalogue des écrans, testé dans l'ordre (priorité décroissante).
+#  match_any   : libellés recherchés ; min_matches : nb de libellés DISTINCTS requis
+#  exclude_any : si l'un est présent, l'entrée ne s'applique pas
+#  requires_grid : true / false / null (indifférent)
+#  action.type : tap (libellés ou @clé de labels) | wait | back
+#  action.fallback : wait | back (si aucun bouton fiable n'est trouvé)
+screens:
+  - id: "ad"
+    kind: "ad"
+    match_any: ["Publicité", "Annonce", "Sponsorisé", "Advertisement", "Ad choices", "AdChoices"]
+    min_matches: 1
+    action: { type: "tap", labels: "@close", fallback: "wait" }
+  - id: "rate"
+    kind: "popup"
+    match_any: ["Aimez-vous", "Évaluez-nous", "Évaluez", "Rate us", "Enjoying", "Noter"]
+    min_matches: 1
+    action: { type: "tap", labels: ["Non merci", "Plus tard", "No thanks", "Not now", "Fermer", "Close"], fallback: "back" }
+  - id: "tutorial"
+    kind: "popup"
+    match_any: ["Dernier chiffre possible", "Last possible", "cette case"]
+    min_matches: 1
+    action: { type: "tap", labels: ["Terminer", "Suivant", "Valider", "Continuer", "Finish", "Done", "Next", "Continue"], fallback: "wait" }
+  - id: "tip"
+    kind: "popup"
+    match_any: ["Smart tip", "révèle des techniques", "dans les paramètres"]
+    min_matches: 1
+    action: { type: "tap", labels: ["OK", "Compris", "Got it"], fallback: "back" }
+  - id: "hint"
+    kind: "popup"
+    match_any: ["Indices gratuits", "Indice gratuit", "Free hint"]
+    min_matches: 1
+    action: { type: "tap", labels: ["Passer", "Non merci", "No thanks", "Plus tard", "Not now", "Fermer", "Close"], fallback: "back" }
+  - id: "friends"
+    kind: "popup"
+    match_any: ["Jouer avec des amis", "Play with friends", "partager ce puzzle"]
+    min_matches: 1
+    action: { type: "tap", labels: ["Fermer", "Close"], fallback: "back" }
+  - id: "streak"
+    kind: "popup"
+    match_any: ["Touchez la flamme", "enflammez", "votre série", "Série quotidienne", "constance"]
+    min_matches: 1
+    action: { type: "tap", labels: ["Continuer", "Continue", "Retour", "Touchez la flamme"], fallback: "wait" }
+  # NB (captures réelles) : les modales laissent « Nouvelle partie » visible en grisé derrière elles :
+  # ne JAMAIS utiliser « Nouvelle partie » comme exclusion d'une modale.
+  - id: "bonus"
+    kind: "popup"
+    match_any: ["Défi terminé", "récompense", "Bonus"]
+    min_matches: 1
+    action: { type: "tap", labels: ["Fermer", "Close", "Récupérer", "Claim", "Collect"], fallback: "back" }
+  - id: "win_popup"
+    kind: "popup"
+    match_any: ["parties consécutives", "consécutives", "Bien joué", "Well done", "Good job", "gagné"]
+    min_matches: 1
+    action: { type: "tap", labels: ["OK", "Continuer", "Continue", "Fermer", "Close"], fallback: "wait" }
+  - id: "pause"
+    kind: "popup"
+    match_any: ["En pause", "Pause", "Reprendre", "Resume"]
+    min_matches: 2
+    action: { type: "tap", labels: ["Reprendre", "Resume", "Continuer", "Continue"], fallback: "wait" }
+  - id: "intro"
+    kind: "transition"
+    # Texte affiché sur la grille au début de partie : on attend qu'il disparaisse
+    match_any: ["joueurs sont restés bloqués", "restés bloqués", "players got stuck", "Bonne chance", "Good luck"]
+    min_matches: 1
+    action: { type: "wait" }
+  # « difficulty » AVANT les écrans de fin : la feuille de niveaux peut recouvrir l'écran de fin
+  # (capture raw_08) et l'écran de fin seul ne contient qu'UN libellé de niveau.
+  - id: "difficulty"
+    kind: "menu"
+    match_any: "@levels"
+    min_matches: 3                  # au moins 3 niveaux distincts visibles simultanément
+    action: { type: "tap", labels: "@beginner", fallback: "wait" }
+  - id: "loss"
+    kind: "end"
+    match_any: ["Perdu", "Game over", "Partie perdue", "perdu cette partie", "Vous avez commis"]
+    min_matches: 1
+    action: { type: "tap", labels: "@new_game", fallback: "wait" }
+  - id: "game_end"
+    kind: "end"
+    # NB : l'écran de fin contient « Débutant » (statistiques) : il est testé AVANT « difficulty ».
+    match_any: ["Coup de génie", "Résolution", "Meilleur temps", "Classement du tournoi", "Statistiques",
+                "Bien joué", "Bravo", "Well done", "Félicitations", "Score"]
+    min_matches: 2
+    action: { type: "tap", labels: "@new_game", fallback: "wait" }
+  - id: "home"
+    kind: "menu"
+    match_any: "@new_game"
+    min_matches: 1
+    requires_grid: false
+    action: { type: "tap", labels: "@new_game", fallback: "wait" }
+  - id: "loading"
+    kind: "transition"
+    match_any: ["Chargement", "Loading", "Préparation", "Prêt", "Ready", "Go"]
+    min_matches: 1
+    requires_grid: false
+    action: { type: "wait" }
+
+# [HOT] Délais (secondes ; [min, max] = tirage aléatoire)
+timing:
+  after_menu_tap_s: [0.9, 1.5]
+  screen_change_timeout_s: 6.0
+  screen_change_poll_s: 0.45
+  same_action_max: 3               # même action sans changement d'écran => récupération
+  transition_poll_s: 0.4
+  transition_timeout_s: 15.0
+  game_end_wait_s: 1.0
+  unknown_wait_s: 1.2
+  unknown_max: 6
+  back_cooldown_s: 20.0
+  ready_poll_s: 1.0
+  error_backoff_s: [1.0, 30.0]
+
+# [HOT] Humanisation des appuis
+humanize:
+  point_sigma_frac: 0.17           # écart-type du point de contact / taille de la cible
+  point_max_frac: 0.36             # jamais au-delà de 36 % de la demi-taille... depuis le centre
+  press_ms: { mean: 85, sd: 25, min: 40, max: 180 }
+  micro_swipe_prob: 0.25           # appui long avec glissement imperceptible
+  micro_swipe_max_px: 3
+  pause_prob: 0.03                 # pause occasionnelle
+  pause_s: [0.8, 2.5]
+  hesitation_prob: 0.08
+  hesitation_s: [0.15, 0.45]
+
+# [HOT] Paliers de vitesse
+speed:
+  default: "adaptive"              # adaptive | very_slow | slow | medium | fast | very_fast
+  start_tier: "medium"
+  order: ["very_slow", "slow", "medium", "fast", "very_fast"]
+  tiers:
+    very_slow: { label: "Très lent",   wave_size: 1,  cell_to_key_ms: [380, 700], between_moves_ms: [800, 1500], jitter: 0.25, settle_ms: 700, verify_every: 1, humanize_scale: 1.3 }
+    slow:      { label: "Lent",        wave_size: 3,  cell_to_key_ms: [250, 480], between_moves_ms: [450, 900],  jitter: 0.22, settle_ms: 550, verify_every: 1, humanize_scale: 1.15 }
+    medium:    { label: "Moyen",       wave_size: 6,  cell_to_key_ms: [160, 320], between_moves_ms: [260, 560],  jitter: 0.20, settle_ms: 450, verify_every: 1, humanize_scale: 1.0 }
+    fast:      { label: "Rapide",      wave_size: 12, cell_to_key_ms: [100, 210], between_moves_ms: [150, 330],  jitter: 0.18, settle_ms: 380, verify_every: 1, humanize_scale: 0.9 }
+    very_fast: { label: "Très rapide", wave_size: 24, cell_to_key_ms: [60, 140],  between_moves_ms: [80, 200],   jitter: 0.15, settle_ms: 320, verify_every: 2, humanize_scale: 0.8 }
+  adaptive:
+    window: 6                      # vagues observées
+    cooldown_waves: 4              # vagues mini entre deux changements
+    promote_latency_ms: 220        # p90 de latence ADB
+    promote_settle_ms: 900         # temps capture+analyse
+    promote_cpu_max: 85            # % CPU hôte
+    demote_failure_rate: 0.15
+    min_tier: "slow"
+    max_tier: "very_fast"
+
+# [HOT] Vagues
+waves:
+  shrink_failure_rate: 0.20
+  shrink_factor: 0.5
+  grow_step: 1
+  min_size: 1
+  max_attempts_per_cell: 3
+  order: "candidates"              # candidates | row | random
+  shuffle_strength: 0.3
+
+# [HOT] Saisie
+input:
+  erase_before_overwrite: false    # true : appui « Effacer » avant de corriger une case
+  cell_target_frac: 0.72           # zone utile de la case pour le tap (évite les bords)
+
+# [HOT sauf transports] Dashboard
+dashboard:
+  transports: ["http"]             # http (Next.js local) et/ou ws (Cloudflare Worker)
+  http_url: "http://127.0.0.1:3000"
+  ws_url: ""                       # ex. wss://sudoku-dashboard.<compte>.workers.dev/ws/bot
+  token_env: "BOT_TOKEN"
+  sync_interval_s: 1.0
+  screenshot_interval_s: 2.0       # 0 = flux coupé
+  screenshot_max_width: 540
+  screenshot_jpeg_quality: 60
+  log_level: "INFO"
+  queue_max: 500

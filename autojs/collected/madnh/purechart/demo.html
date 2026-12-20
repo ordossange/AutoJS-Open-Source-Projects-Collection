@@ -1,0 +1,1199 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>purechart — demo</title>
+        <!--
+    Self-contained demo for purechart. Import src/auto.js → CSS comes along (no-build build).
+    Each card shows the chart AND the exact source that produced it: the <demo-card> web
+    component (defined at the bottom of this file) reads an inert <script type="text/plain">
+    or <template> child, prints it as code, and runs that very same text — so the code you read
+    is always the code that ran.
+
+    The page leads with the simplest, no-JS path (declarative static content), then shows how
+    to drive the same charts dynamically from JavaScript (incl. interactive controls).
+
+    View the demo (serve over HTTP, do not open file:// because ES modules are blocked):
+      python3 -m http.server 8099      (run from the repo root)
+      → http://127.0.0.1:8099/demo.html
+  -->
+        <style>
+            :root {
+                /* app tokens (mock) — the chart library maps the --purechart-* vars onto these */
+                --bg: #0a0e16;
+                --surface: #111a27;
+                --surface-2: #0c1320;
+                --border: #1e2c3e;
+                --text: #c9d6e5;
+                --text-strong: #f1f6fc;
+                --muted: #6a7d95;
+                --accent: #4fe3a1;
+                --danger: #ff6e6e;
+                --amber: #f3bb45;
+                --radius: 10px;
+                --radius-sm: 6px;
+                font-family:
+                    system-ui,
+                    -apple-system,
+                    Segoe UI,
+                    Roboto,
+                    sans-serif;
+            }
+            /* Light mode: ONLY swap app tokens — the chart follows along (no chart code changes). */
+            :root[data-theme="light"] {
+                --bg: #f6f8fb;
+                --surface: #ffffff;
+                --surface-2: #f3f6fb;
+                --border: #d7dee8;
+                --text: #1f2a37;
+                --text-strong: #0b1220;
+                --muted: #5b6b80;
+                --accent: #1f9d63;
+                --danger: #e23d3d;
+                --amber: #c98a12;
+            }
+            body {
+                margin: 0;
+                padding: 24px;
+                background: var(--bg);
+                color: var(--text);
+            }
+            h1 {
+                color: var(--text-strong);
+                font-size: 20px;
+            }
+            h2 {
+                color: var(--text-strong);
+                font-size: 15px;
+                margin: 0 0 6px;
+            }
+            section {
+                margin-bottom: 34px;
+            }
+            .section-intro {
+                margin: 0 0 14px;
+                max-width: 70ch;
+            }
+            .pagehead {
+                position: sticky;
+                top: 0;
+                z-index: 50;
+                /* bleed past the body padding so the bar spans the full width and sits flush on top */
+                margin: -24px -24px 18px;
+                padding: 12px 24px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                flex-wrap: wrap;
+                background: color-mix(in oklab, var(--bg), transparent 8%);
+                backdrop-filter: blur(8px);
+                border-bottom: 1px solid var(--border);
+            }
+            .pagehead h1 {
+                margin: 0;
+            }
+            .muted {
+                color: var(--muted);
+                font-size: 12px;
+            }
+            code.inline {
+                background: var(--surface-2);
+                border: 1px solid var(--border);
+                border-radius: 4px;
+                padding: 0 4px;
+                font-size: 0.92em;
+            }
+            .toggle {
+                cursor: pointer;
+                font: inherit;
+                font-size: 13px;
+                padding: 6px 12px;
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                background: var(--surface);
+                color: var(--text);
+            }
+            .toggle:hover {
+                border-color: var(--accent);
+                color: var(--text-strong);
+            }
+
+            /* ---------- demo-card ---------- */
+            .cards {
+                display: flex;
+                flex-direction: column;
+                gap: 18px;
+            }
+            demo-card {
+                display: block;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: var(--radius);
+                padding: 16px;
+            }
+            .demo-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                margin-bottom: 10px;
+            }
+            .demo-head h3 {
+                margin: 0;
+                font-size: 14px;
+                color: var(--text-strong);
+            }
+            .demo-feed {
+                font-size: 11px;
+                color: var(--muted);
+                border: 1px solid var(--border);
+                border-radius: 999px;
+                padding: 1px 8px;
+                margin-left: 8px;
+                white-space: nowrap;
+            }
+            .demo-copy,
+            .demo-btn {
+                cursor: pointer;
+                font: inherit;
+                font-size: 12px;
+                padding: 4px 10px;
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                background: var(--surface);
+                color: var(--text);
+            }
+            .demo-copy:hover,
+            .demo-btn:hover {
+                border-color: var(--accent);
+                color: var(--text-strong);
+            }
+            /* Split: chart left, code right; stacks on narrow cards. */
+            .demo-split {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                gap: 14px;
+                align-items: start;
+            }
+            .demo-split.is-static {
+                grid-template-columns: 1fr;
+            }
+            .demo-stage {
+                min-width: 0;
+            }
+            .demo-controls {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                align-items: center;
+                margin-top: 12px;
+                font-size: 12px;
+                color: var(--muted);
+            }
+            .demo-controls:empty {
+                display: none;
+            }
+            .demo-range {
+                accent-color: var(--accent);
+                vertical-align: middle;
+            }
+
+            /* ---------- source code pane ---------- */
+            .demo-code {
+                /* token colors (theme-aware) */
+                --t-key: #c792ea; /* keyword */
+                --t-str: #c3e88d; /* string / attribute value */
+                --t-num: #f78c6c; /* number */
+                --t-atom: #ffcb6b; /* true / false / null */
+                --t-fn: #82aaff; /* function / method call */
+                --t-prop: #89ddff; /* object key / property */
+                --t-punc: color-mix(in oklab, var(--text), transparent 35%); /* punctuation */
+                --t-tag: #f07178; /* HTML tag name */
+                --t-attr: #ffcb6b; /* HTML attribute name */
+                --t-gutter: color-mix(in oklab, var(--muted), transparent 45%);
+                margin: 0;
+                padding: 12px 0;
+                overflow: auto;
+                max-height: 420px;
+                background: var(--surface-2);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                font:
+                    12.5px/1.65 ui-monospace,
+                    SFMono-Regular,
+                    "SF Mono",
+                    Menlo,
+                    Consolas,
+                    "Liberation Mono",
+                    monospace;
+                color: var(--text);
+                tab-size: 2;
+                counter-reset: ln;
+                scrollbar-width: thin;
+                scrollbar-color: var(--border) transparent;
+            }
+            :root[data-theme="light"] .demo-code {
+                --t-key: #7c3aed;
+                --t-str: #2f7d32;
+                --t-num: #b3541e;
+                --t-atom: #9a6700;
+                --t-fn: #1f6feb;
+                --t-prop: #0b7285;
+                --t-tag: #c0341d;
+                --t-attr: #8a6d00;
+            }
+            .demo-code code {
+                display: block;
+                min-width: max-content;
+            }
+            .demo-code .cl {
+                display: block;
+                padding: 0 14px 0 0;
+            }
+            .demo-code .cl::before {
+                counter-increment: ln;
+                content: counter(ln);
+                display: inline-block;
+                position: sticky;
+                left: 0;
+                width: 2.4ch;
+                margin-right: 14px;
+                padding: 0 8px 0 12px;
+                text-align: right;
+                color: var(--t-gutter);
+                background: var(--surface-2);
+                user-select: none;
+            }
+            .demo-code .cl:hover {
+                background: color-mix(in oklab, var(--text), transparent 94%);
+            }
+            .demo-code .cl:hover::before {
+                background: color-mix(in oklab, var(--text), transparent 94%);
+                color: var(--text-strong);
+            }
+            .demo-code .tok-k {
+                color: var(--t-key);
+            }
+            .demo-code .tok-s {
+                color: var(--t-str);
+            }
+            .demo-code .tok-n {
+                color: var(--t-num);
+            }
+            .demo-code .tok-b {
+                color: var(--t-atom);
+            }
+            .demo-code .tok-fn {
+                color: var(--t-fn);
+            }
+            .demo-code .tok-p {
+                color: var(--t-prop);
+            }
+            .demo-code .tok-o {
+                color: var(--t-punc);
+            }
+            .demo-code .tok-tag {
+                color: var(--t-tag);
+            }
+            .demo-code .tok-attr {
+                color: var(--t-attr);
+            }
+            .demo-code .tok-c {
+                color: var(--muted);
+                font-style: italic;
+            }
+            .demo-code::-webkit-scrollbar {
+                height: 9px;
+                width: 9px;
+            }
+            .demo-code::-webkit-scrollbar-thumb {
+                background: var(--border);
+                border-radius: 6px;
+            }
+            .demo-error {
+                margin: 0;
+                padding: 0 14px;
+                color: var(--danger);
+                font-size: 12px;
+                white-space: pre-wrap;
+            }
+            @media (max-width: 760px) {
+                .demo-split {
+                    grid-template-columns: 1fr;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="pagehead">
+            <h1>purechart — demo &amp; source playground</h1>
+            <div
+                style="
+                    display: flex;
+                    gap: 8px;
+                    align-items: center;
+                    flex-wrap: wrap;
+                "
+            >
+                <label class="muted" for="palette">Palette</label>
+                <select id="palette" class="toggle">
+                    <option value="">Default (mint)</option>
+                    <option value="ocean">Ocean</option>
+                    <option value="sunset">Sunset</option>
+                    <option value="forest">Forest</option>
+                    <option value="grape">Grape</option>
+                </select>
+                <button id="theme-toggle" class="toggle" type="button">
+                    ◐ Theme
+                </button>
+            </div>
+        </div>
+        <p class="muted section-intro">
+            A generic retail / e-commerce dashboard. Every card shows the chart
+            on the left and the exact code that builds it on the right — change
+            Theme or Palette to recolour them all (CSS tokens only).
+        </p>
+
+        <!-- ============ Setup (display-only) ============ -->
+        <section>
+            <h2>0. Setup &amp; shared helpers</h2>
+            <p class="muted section-intro">
+                Import once; the JavaScript snippets further down run in a scope
+                with <code class="inline">mount</code> (the target element),
+                <code class="inline">controls</code> (a box for buttons),
+                <code class="inline">button()</code>,
+                <code class="inline">interval()</code>, and the helpers below.
+            </p>
+            <div class="cards">
+                <demo-card
+                    id="setup"
+                    label="Imports + ambient helpers used by the JS snippets"
+                    feed="static"
+                ></demo-card>
+            </div>
+        </section>
+
+        <!-- ============ 1. STATIC CONTENT (no JS) ============ -->
+        <section>
+            <h2>1. Static content — no JavaScript</h2>
+            <p class="muted section-intro">
+                The simplest, most portable way: drop a
+                <code class="inline">&lt;purechart-chart&gt;</code> in your HTML
+                and hand it a child
+                <code class="inline">&lt;script type="application/json"&gt;</code>
+                (or a <code class="inline">payload</code> attribute). The
+                component reads it and renders itself once defined — no glue code
+                to write. The code panel below is literally the markup that
+                produced each chart.
+            </p>
+            <div class="cards">
+                <demo-card label="Stacked bar" feed="content">
+                    <template>
+                        <purechart-chart type="bar">
+                            <script type="application/json">
+                                {
+                                    "series": [
+                                        { "key": "online", "label": "Online", "color": "var(--purechart-cat-1)" },
+                                        { "key": "store", "label": "In-store", "color": "var(--purechart-cat-2)" }
+                                    ],
+                                    "config": { "stepSecs": 3600 },
+                                    "data": [
+                                        { "t": 1735689600, "online": 40, "store": 22 },
+                                        { "t": 1735693200, "online": 52, "store": 28 },
+                                        { "t": 1735696800, "online": 33, "store": 19 },
+                                        { "t": 1735700400, "online": 61, "store": 35 },
+                                        { "t": 1735704000, "online": 48, "store": 26 },
+                                        { "t": 1735707600, "online": 57, "store": 31 }
+                                    ]
+                                }
+                            </script>
+                        </purechart-chart>
+                    </template>
+                </demo-card>
+
+                <demo-card label="Area line" feed="content">
+                    <template>
+                        <purechart-chart type="line">
+                            <script type="application/json">
+                                {
+                                    "series": [
+                                        { "key": "online", "label": "Online", "color": "var(--purechart-cat-1)" },
+                                        { "key": "store", "label": "In-store", "color": "var(--purechart-cat-2)" }
+                                    ],
+                                    "config": { "area": true, "stepSecs": 3600 },
+                                    "data": [
+                                        { "t": 1735689600, "online": 40, "store": 22 },
+                                        { "t": 1735693200, "online": 52, "store": 28 },
+                                        { "t": 1735696800, "online": 33, "store": 19 },
+                                        { "t": 1735700400, "online": 61, "store": 35 },
+                                        { "t": 1735704000, "online": 48, "store": 26 },
+                                        { "t": 1735707600, "online": 57, "store": 31 }
+                                    ]
+                                }
+                            </script>
+                        </purechart-chart>
+                    </template>
+                </demo-card>
+
+                <demo-card label="Combo — bars + line, dual axis" feed="content">
+                    <template>
+                        <purechart-chart type="combo">
+                            <script type="application/json">
+                                {
+                                    "config": {
+                                        "bars": [
+                                            { "key": "online", "color": "var(--purechart-cat-1)" },
+                                            { "key": "store", "color": "var(--purechart-cat-2)" }
+                                        ],
+                                        "lines": [
+                                            { "key": "rate", "label": "conversion %", "color": "var(--purechart-cat-3)" }
+                                        ],
+                                        "dualAxis": true,
+                                        "rightMax": 100,
+                                        "height": 160,
+                                        "stepSecs": 3600
+                                    },
+                                    "data": [
+                                        { "t": 1735689600, "online": 40, "store": 22, "rate": 48 },
+                                        { "t": 1735693200, "online": 52, "store": 28, "rate": 55 },
+                                        { "t": 1735696800, "online": 33, "store": 19, "rate": 44 },
+                                        { "t": 1735700400, "online": 61, "store": 35, "rate": 67 },
+                                        { "t": 1735704000, "online": 48, "store": 26, "rate": 52 },
+                                        { "t": 1735707600, "online": 57, "store": 31, "rate": 61 }
+                                    ]
+                                }
+                            </script>
+                        </purechart-chart>
+                    </template>
+                </demo-card>
+
+                <demo-card label="Pie — revenue by region" feed="content">
+                    <template>
+                        <purechart-chart type="pie">
+                            <script type="application/json">
+                                {
+                                    "config": { "unit": "k$" },
+                                    "data": [
+                                        { "label": "North", "value": 812 },
+                                        { "label": "South", "value": 506 },
+                                        { "label": "East", "value": 274 },
+                                        { "label": "West", "value": 188 }
+                                    ]
+                                }
+                            </script>
+                        </purechart-chart>
+                    </template>
+                </demo-card>
+
+                <demo-card label="Donut — with total in the center" feed="content">
+                    <template>
+                        <purechart-chart type="pie">
+                            <script type="application/json">
+                                {
+                                    "config": { "donut": 0.62, "unit": "k$", "center": "1780\nk$" },
+                                    "data": [
+                                        { "label": "North", "value": 812 },
+                                        { "label": "South", "value": 506 },
+                                        { "label": "East", "value": 274 },
+                                        { "label": "West", "value": 188 }
+                                    ]
+                                }
+                            </script>
+                        </purechart-chart>
+                    </template>
+                </demo-card>
+
+                <demo-card label="Horizontal bar — top products (ranking)" feed="content">
+                    <template>
+                        <purechart-chart type="hbar">
+                            <script type="application/json">
+                                {
+                                    "config": { "unit": "sold" },
+                                    "data": [
+                                        { "label": "Wireless Earbuds", "value": 1280 },
+                                        { "label": "Smart Watch", "value": 940 },
+                                        { "label": "Laptop Stand", "value": 530 },
+                                        { "label": "USB-C Charger", "value": 210 }
+                                    ]
+                                }
+                            </script>
+                        </purechart-chart>
+                    </template>
+                </demo-card>
+
+                <demo-card label="Sparkline" feed="content">
+                    <template>
+                        <purechart-chart type="sparkline">
+                            <script type="application/json">
+                                {
+                                    "config": { "area": true, "width": 180, "height": 44, "color": "var(--purechart-cat-1)" },
+                                    "data": [3, 6, 4, 9, 7, 12, 8, 14, 11, 16]
+                                }
+                            </script>
+                        </purechart-chart>
+                    </template>
+                </demo-card>
+
+                <demo-card label="Gauge — via payload attribute" feed="content">
+                    <template>
+                        <purechart-chart
+                            type="gauge"
+                            payload='{"data":58,"config":{"max":100,"unit":"%","center":"58%","height":150,"color":"var(--purechart-cat-1)"}}'
+                        ></purechart-chart>
+                    </template>
+                </demo-card>
+
+                <demo-card label="Scatter — ad spend vs revenue" feed="content">
+                    <template>
+                        <purechart-chart type="scatter">
+                            <script type="application/json">
+                                {
+                                    "config": { "xLabel": "ad spend ($)", "yLabel": "revenue ($)" },
+                                    "data": [
+                                        { "x": 20, "y": 38, "color": "var(--purechart-cat-2)" },
+                                        { "x": 90, "y": 46, "color": "var(--purechart-cat-2)" },
+                                        { "x": 160, "y": 84, "color": "var(--purechart-cat-1)" },
+                                        { "x": 230, "y": 58, "color": "var(--purechart-cat-2)" },
+                                        { "x": 300, "y": 92, "color": "var(--purechart-cat-1)" },
+                                        { "x": 380, "y": 64, "color": "var(--purechart-cat-2)" },
+                                        { "x": 450, "y": 101, "color": "var(--purechart-cat-1)" },
+                                        { "x": 560, "y": 73, "color": "var(--purechart-cat-2)" },
+                                        { "x": 660, "y": 118, "color": "var(--purechart-cat-1)" },
+                                        { "x": 780, "y": 96, "color": "var(--purechart-cat-1)" }
+                                    ]
+                                }
+                            </script>
+                        </purechart-chart>
+                    </template>
+                </demo-card>
+            </div>
+        </section>
+
+        <!-- ============ 2. DRIVING DATA WITH JAVASCRIPT ============ -->
+        <section>
+            <h2>2. Driving data with JavaScript (interactive)</h2>
+            <p class="muted section-intro">
+                When data is dynamic — computed, fetched, edited live, or
+                streaming — call the renderers yourself, set properties on
+                <code class="inline">&lt;purechart-chart&gt;</code>, or use
+                function options (<code class="inline">valueLabel</code>,
+                <code class="inline">tip</code>) that JSON can't express. The
+                buttons and sliders below mutate the data and re-render — every
+                bit of that wiring is in the code panel.
+            </p>
+            <div class="cards">
+                <demo-card label="Pure function — barChart() + legend">
+                    <script type="text/plain">
+                        mount.innerHTML =
+                            chartLegend(SERIES) +
+                            barChart(series(24, 3600, 40), SERIES, { stepSecs: 3600 });
+                    </script>
+                </demo-card>
+
+                <demo-card label="Function options — grouped bars with a custom value label">
+                    <script type="text/plain">
+                        mount.innerHTML = barChart(series(12, 3600, 50), SERIES, {
+                            grouped: true,
+                            // a function — can't live in JSON content, so this needs JS
+                            valueLabel: (b) => `${b.online}/${b.store}`,
+                        });
+                    </script>
+                </demo-card>
+
+                <demo-card label="&lt;purechart-chart&gt; via JS properties (imperative feed)">
+                    <script type="text/plain">
+                        mount.innerHTML = '<purechart-chart type="bar"></purechart-chart>';
+                        const el = mount.firstElementChild;
+                        el.series = SERIES;
+                        el.config = { height: 120, valueLabel: (b) => `${b.online}/${b.store}` };
+                        el.data = series(12, 3600, 60); // set .data last → renders
+                    </script>
+                </demo-card>
+
+                <demo-card label="Bar — add / remove points, stacked ⇄ grouped">
+                    <script type="text/plain">
+                        let n = 8;
+                        let grouped = false;
+                        const render = () =>
+                            (mount.innerHTML = barChart(series(n, 3600, 50), SERIES, {
+                                stepSecs: 3600,
+                                grouped,
+                            }));
+                        render();
+
+                        button("+ add point", () => { n++; render(); });
+                        button("− remove point", () => { if (n > 2) { n--; render(); } });
+                        button("toggle stacked / grouped", () => {
+                            grouped = !grouped;
+                            render();
+                        });
+                    </script>
+                </demo-card>
+
+                <demo-card label="Line — drag the slider to edit one point">
+                    <script type="text/plain">
+                        const data = series(12, 3600, 40);
+                        const render = () => (mount.innerHTML = lineChart(data, SERIES));
+                        render();
+
+                        const slider = document.createElement("input");
+                        slider.type = "range";
+                        slider.min = 0;
+                        slider.max = 200;
+                        slider.value = data[5].online;
+                        slider.className = "demo-range";
+                        slider.addEventListener("input", () => {
+                            data[5].online = +slider.value;
+                            render();
+                        });
+                        controls.append("point #5 Online: ", slider);
+                    </script>
+                </demo-card>
+
+                <demo-card label="Line — realtime streaming (start / pause)">
+                    <script type="text/plain">
+                        let k = 20;
+                        let data = series(k, 1000, 40);
+                        const render = () =>
+                            (mount.innerHTML = lineChart(data, SERIES, { axis: false }));
+                        render();
+
+                        const step = () => {
+                            k++;
+                            const next = series(k + 1, 1000, 40).at(-1);
+                            // drop the oldest, push a fresh point → the window scrolls
+                            data = [...data.slice(1), { ...next, t: data.at(-1).t + 1000 }];
+                            render();
+                        };
+
+                        let timer = null;
+                        const btn = button("▶ start", () => {
+                            if (timer) {
+                                clearInterval(timer);
+                                timer = null;
+                                btn.textContent = "▶ start";
+                            } else {
+                                timer = interval(step, 700);
+                                btn.textContent = "⏸ pause";
+                            }
+                        });
+                    </script>
+                </demo-card>
+
+                <demo-card label="Combo — regenerate data, toggle dual axis">
+                    <script type="text/plain">
+                        let dualAxis = true;
+                        let seed = 0;
+                        const build = () =>
+                            series(24, 3600, 40).map((b, i) => ({
+                                ...b,
+                                rate: Math.round(45 + Math.abs(Math.sin((i + seed) / 5)) * 25),
+                            }));
+                        let data = build();
+                        const render = () =>
+                            (mount.innerHTML = comboChart(data, {
+                                bars: SERIES,
+                                lines: [
+                                    { key: "rate", label: "conversion %", color: "var(--purechart-cat-3)" },
+                                ],
+                                dualAxis,
+                                rightMax: 100,
+                                height: 160,
+                            }));
+                        render();
+
+                        button("regenerate", () => { seed += 3; data = build(); render(); });
+                        button("toggle dual axis", () => { dualAxis = !dualAxis; render(); });
+                    </script>
+                </demo-card>
+
+                <demo-card label="Heatmap — regenerate, toggle business hours">
+                    <script type="text/plain">
+                        let businessOnly = true;
+                        let seed = 1;
+                        const render = () => {
+                            const matrix = DAYS.map((_, d) =>
+                                HOURS.map((_, h) => {
+                                    const open =
+                                        !businessOnly || (d < 5 && h >= 8 && h <= 18) ? 1 : 0.15;
+                                    const v = Math.abs(Math.sin((d + 1) * (h + 1) * seed)) * 30 + 5;
+                                    return Math.round(v * open);
+                                }),
+                            );
+                            mount.innerHTML = heatmapChart(matrixToCells(matrix), {
+                                rowLabels: DAYS,
+                                colLabels: HOURS,
+                                height: 200,
+                                colLabelEvery: 6,
+                                tip: (c) =>
+                                    `${DAYS[c.y]} ${String(c.x).padStart(2, "0")}:00 — ${c.value} orders`,
+                            });
+                        };
+                        render();
+
+                        button("regenerate", () => { seed += 1; render(); });
+                        button("toggle business hours", () => {
+                            businessOnly = !businessOnly;
+                            render();
+                        });
+                    </script>
+                </demo-card>
+
+                <demo-card label="Pie / Donut — add / remove a region, toggle donut">
+                    <script type="text/plain">
+                        const NAMES = ["North", "South", "East", "West", "Central", "Coastal", "Inland"];
+                        let count = 4;
+                        let donut = 0;
+                        const render = () => {
+                            const slices = NAMES.slice(0, count).map((label, i) => ({
+                                label,
+                                value: 800 - i * 110,
+                            }));
+                            const total = slices.reduce((s, x) => s + x.value, 0);
+                            mount.innerHTML = pieChart(slices, {
+                                unit: "k$",
+                                donut,
+                                center: donut ? `${total}\nk$` : undefined,
+                            });
+                        };
+                        render();
+
+                        button("+ region", () => { if (count < NAMES.length) { count++; render(); } });
+                        button("− region", () => { if (count > 1) { count--; render(); } });
+                        button("toggle donut", () => { donut = donut ? 0 : 0.62; render(); });
+                    </script>
+                </demo-card>
+
+                <demo-card label="Horizontal bar — add / remove, change sort order">
+                    <script type="text/plain">
+                        const POOL = [
+                            { label: "Wireless Earbuds", value: 1280 },
+                            { label: "Smart Watch", value: 940 },
+                            { label: "Laptop Stand", value: 530 },
+                            { label: "USB-C Charger", value: 210 },
+                            { label: "Phone Case", value: 160 },
+                            { label: "HDMI Cable", value: 95 },
+                        ];
+                        let count = 4;
+                        let desc = true;
+                        const render = () => {
+                            const rows = POOL.slice(0, count)
+                                .slice()
+                                .sort((a, b) => (desc ? b.value - a.value : a.value - b.value));
+                            mount.innerHTML = hbarChart(rows, { unit: "sold" });
+                        };
+                        render();
+
+                        button("+ product", () => { if (count < POOL.length) { count++; render(); } });
+                        button("− product", () => { if (count > 1) { count--; render(); } });
+                        button("sort ▲ / ▼", () => { desc = !desc; render(); });
+                    </script>
+                </demo-card>
+
+                <demo-card label="Gauge — drag to set the value (thresholds recolour)">
+                    <script type="text/plain">
+                        let value = 58;
+                        const render = () =>
+                            (mount.innerHTML = gaugeChart(value, {
+                                max: 100,
+                                unit: "%",
+                                center: `${value}%`,
+                                thresholds: [
+                                    { upTo: 95, color: "var(--purechart-cat-4)" },
+                                    { upTo: 100, color: "var(--purechart-cat-1)" },
+                                ],
+                            }));
+                        render();
+
+                        const slider = document.createElement("input");
+                        slider.type = "range";
+                        slider.min = 0;
+                        slider.max = 100;
+                        slider.value = value;
+                        slider.className = "demo-range";
+                        slider.addEventListener("input", () => {
+                            value = +slider.value;
+                            render();
+                        });
+                        controls.append("target ", slider);
+                    </script>
+                </demo-card>
+
+                <demo-card label="Scatter — add points / reset">
+                    <script type="text/plain">
+                        let pts = [];
+                        const add = (count) => {
+                            for (let i = 0; i < count; i++) {
+                                const idx = pts.length;
+                                const x = 20 + ((idx * 53) % 880);
+                                const y = Math.round(20 + x * 0.06 + (idx % 7) * 18);
+                                pts.push({
+                                    x,
+                                    y,
+                                    color: y > 80 ? "var(--purechart-cat-1)" : "var(--purechart-cat-2)",
+                                });
+                            }
+                        };
+                        const render = () =>
+                            (mount.innerHTML = scatterChart(pts, {
+                                xLabel: "ad spend ($)",
+                                yLabel: "revenue ($)",
+                            }));
+                        add(12);
+                        render();
+
+                        button("+ 5 points", () => { add(5); render(); });
+                        button("reset", () => { pts = []; add(12); render(); });
+                    </script>
+                </demo-card>
+
+                <demo-card label="Sparkline — append / drop a value">
+                    <script type="text/plain">
+                        mount.style.fontSize = "14px";
+                        let vals = [3, 6, 4, 9, 7, 12, 8];
+                        const render = () =>
+                            (mount.innerHTML = `Orders/day ${sparkline(vals, { area: true, width: 180, height: 44, color: "var(--purechart-cat-1)" })} now ${vals.at(-1)}`);
+                        render();
+
+                        button("+ point", () => {
+                            vals.push(Math.round(2 + Math.abs(Math.sin(vals.length)) * 16));
+                            render();
+                        });
+                        button("− point", () => { if (vals.length > 2) { vals.pop(); render(); } });
+                    </script>
+                </demo-card>
+            </div>
+        </section>
+
+        <!-- ============ page logic + <demo-card> definition ============ -->
+        <script type="module">
+            import {
+                barChart,
+                lineChart,
+                comboChart,
+                heatmapChart,
+                pieChart,
+                matrixToCells,
+                hbarChart,
+                sparkline,
+                gaugeChart,
+                scatterChart,
+                chartLegend,
+            } from "./src/auto.js";
+
+            /* ---------- shared demo helpers (ambient in every JS snippet) ---------- */
+            const now = Math.floor(Date.now() / 1000);
+
+            // Two sales channels drawn from the categorical palette so charts follow the palette switch.
+            const SERIES = [
+                { key: "online", label: "Online", color: "var(--purechart-cat-1)" },
+                { key: "store", label: "In-store", color: "var(--purechart-cat-2)" },
+            ];
+            const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+            const HOURS = Array.from({ length: 24 }, (_, h) => String(h));
+
+            // Deterministic-ish sample data: n buckets of orders, split by channel.
+            function series(n, stepSecs, base) {
+                return Array.from({ length: n }, (_, i) => {
+                    const wave = Math.abs(Math.sin(i / 3)) * base;
+                    const online = Math.round(wave + base * 0.5);
+                    const store = Math.round(base * 0.4 + Math.abs(Math.cos(i / 4)) * base * 0.6);
+                    return { t: now - (n - 1 - i) * stepSecs, online, store };
+                });
+            }
+
+            const CHART_API = {
+                barChart, lineChart, comboChart, heatmapChart, pieChart,
+                matrixToCells, hbarChart, sparkline, gaugeChart, scatterChart, chartLegend,
+            };
+            const HELPERS = { series, SERIES, DAYS, HOURS };
+
+            /* ---------- tiny dependency-free helpers ---------- */
+            const escapeHtml = (s) =>
+                s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+
+            // Decode HTML entities (e.g. template.innerHTML re-encodes attribute quotes as &quot;)
+            // so the displayed markup reads as you'd actually author it.
+            const decodeEntities = (s) => {
+                const t = document.createElement("textarea");
+                t.innerHTML = s;
+                return t.value;
+            };
+
+            // Strip the shared leading indentation and blank edge lines from an embedded snippet.
+            function dedent(src) {
+                const lines = src.replace(/\t/g, "    ").replace(/\r/g, "").split("\n");
+                while (lines.length && !lines[0].trim()) lines.shift();
+                while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+                const widths = lines.filter((l) => l.trim()).map((l) => l.match(/^ */)[0].length);
+                const indent = widths.length ? Math.min(...widths) : 0;
+                return lines.map((l) => l.slice(indent)).join("\n");
+            }
+
+            // Two-mode highlighter (JS/JSON + HTML), tokenised PER LINE so every line can carry a
+            // gutter number (and a stray unterminated quote can't bleed into the next line). The HTML
+            // mode also switches to JS/JSON highlighting inside <script type="application/json">.
+            const KEYWORDS = new Set([
+                "const", "let", "var", "function", "return", "new", "if", "else",
+                "for", "of", "in", "this", "await", "async", "class", "import",
+                "from", "export", "typeof", "instanceof", "void", "delete", "do", "while",
+            ]);
+            const ATOMS = new Set(["true", "false", "null", "undefined", "NaN", "Infinity"]);
+            const span = (cls, txt) => `<span class="${cls}">${escapeHtml(txt)}</span>`;
+            const nextNonSpace = (s, i) => {
+                while (i < s.length && (s[i] === " " || s[i] === "\t")) i++;
+                return s[i] || "";
+            };
+
+            // ---- JavaScript / JSON ----
+            const JS_RE =
+                /(\/\/.*)|(`(?:\\.|[^`\\])*`|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")|(\b0[xX][\da-fA-F]+\b|\b\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?\b)|([A-Za-z_$][\w$]*)|(=>|\.{3}|[{}()[\].,;:?]|[-+*/%<>=!&|~^]+)|(\s+)/g;
+            function highlightJsLine(line) {
+                let out = "";
+                let last = 0;
+                let prev = "";
+                let m;
+                JS_RE.lastIndex = 0;
+                while ((m = JS_RE.exec(line))) {
+                    if (m.index > last) out += escapeHtml(line.slice(last, m.index));
+                    last = JS_RE.lastIndex;
+                    if (m[1]) out += span("tok-c", m[1]);
+                    else if (m[2])
+                        // a string immediately before ':' is an object / JSON key
+                        out += span(nextNonSpace(line, last) === ":" ? "tok-p" : "tok-s", m[2]);
+                    else if (m[3]) out += span("tok-n", m[3]);
+                    else if (m[4]) {
+                        const next = nextNonSpace(line, last);
+                        if (KEYWORDS.has(m[4])) out += span("tok-k", m[4]);
+                        else if (ATOMS.has(m[4])) out += span("tok-b", m[4]);
+                        else if (next === "(") out += span("tok-fn", m[4]);
+                        else if (prev === "." || next === ":") out += span("tok-p", m[4]);
+                        else out += escapeHtml(m[4]);
+                    } else if (m[5]) out += span("tok-o", m[5]);
+                    else out += escapeHtml(m[6]); // whitespace
+                    if (!m[6]) prev = m[0][m[0].length - 1];
+                }
+                if (last < line.length) out += escapeHtml(line.slice(last));
+                return out;
+            }
+
+            // ---- HTML (tag names / attribute names / attribute values), JSON-aware inside <script> ----
+            const HTML_RE =
+                /(<!--[\s\S]*?-->)|(<\/?)([a-zA-Z][\w-]*)|(\/?>)|([a-zA-Z_:][\w:.-]*)|(=)|("(?:[^"]*)"|'(?:[^']*)')|(\s+)/g;
+            function highlightTags(line, state) {
+                let out = "";
+                let last = 0;
+                let m;
+                HTML_RE.lastIndex = 0;
+                while ((m = HTML_RE.exec(line))) {
+                    if (m.index > last) out += escapeHtml(line.slice(last, m.index));
+                    last = HTML_RE.lastIndex;
+                    if (m[1]) out += span("tok-c", m[1]);
+                    else if (m[2]) {
+                        out += span("tok-o", m[2]) + span("tok-tag", m[3]);
+                        state.inTag = true;
+                    } else if (m[4]) {
+                        out += span("tok-o", m[4]);
+                        state.inTag = false;
+                    } else if (m[5]) out += state.inTag ? span("tok-attr", m[5]) : escapeHtml(m[5]);
+                    else if (m[6]) out += span("tok-o", m[6]);
+                    else if (m[7]) out += span("tok-s", m[7]);
+                    else out += escapeHtml(m[8]); // whitespace
+                }
+                if (last < line.length) out += escapeHtml(line.slice(last));
+                return out;
+            }
+            function highlightHtmlLine(line, state) {
+                if (state.inJson) {
+                    // split the literal so this inline <script> isn't closed prematurely
+                    const i = line.indexOf("</" + "script>");
+                    if (i < 0) return highlightJsLine(line);
+                    state.inJson = false;
+                    const json = line.slice(0, i);
+                    return (json ? highlightJsLine(json) : "") + highlightTags(line.slice(i), state);
+                }
+                const html = highlightTags(line, state);
+                if (/<script\b[^>]*application\/json/.test(line) && !/<\/script>/.test(line))
+                    state.inJson = true;
+                return html;
+            }
+
+            function highlight(src, lang) {
+                const state = { inJson: false, inTag: false };
+                const fn = lang === "html" ? (l) => highlightHtmlLine(l, state) : highlightJsLine;
+                return src
+                    .split("\n")
+                    .map((l) => `<span class="cl">${fn(l) || " "}</span>`)
+                    .join("");
+            }
+
+            /* ---------- <demo-card> ----------
+             * Shows a chart + its source side by side. Source is read from an inert
+             * <script type="text/plain"> (feed="js", default) or a <template> (feed="content"),
+             * then BOTH displayed and executed/rendered — so the code shown is the code that ran.
+             * feed="static" only displays a string set via the .source property.
+             */
+            class DemoCard extends HTMLElement {
+                connectedCallback() {
+                    if (this._init) return;
+                    this._init = true;
+                    this._timers = [];
+                    const feed = this.getAttribute("feed") || "js";
+                    this._lang = feed === "content" ? "html" : "js";
+
+                    // Capture the source BEFORE we replace the light DOM.
+                    let src = "";
+                    let frag = null;
+                    if (feed === "js") {
+                        const s = this.querySelector('script[type="text/plain"]');
+                        src = dedent(s ? s.textContent : "");
+                    } else if (feed === "content") {
+                        const t = this.querySelector("template");
+                        frag = t ? t.content.cloneNode(true) : null;
+                        src = dedent(decodeEntities(t ? t.innerHTML : ""));
+                    }
+
+                    this._build(this.getAttribute("label") || "", feed);
+                    if (feed !== "static") {
+                        this.source = src;
+                        this._run(feed, frag);
+                    }
+                }
+
+                disconnectedCallback() {
+                    this._timers.forEach(clearInterval);
+                }
+
+                _build(label, feed) {
+                    const badge =
+                        feed === "content"
+                            ? '<span class="demo-feed">content · no JS</span>'
+                            : feed === "js"
+                              ? '<span class="demo-feed">JavaScript</span>'
+                              : "";
+                    this.innerHTML =
+                        `<div class="demo-head"><h3>${escapeHtml(label)}${badge}</h3>` +
+                        `<button class="demo-copy" type="button">Copy</button></div>` +
+                        `<div class="demo-split${feed === "static" ? " is-static" : ""}">` +
+                        (feed === "static"
+                            ? ""
+                            : `<div class="demo-stage"><div class="demo-mount"></div>` +
+                              `<div class="demo-controls"></div></div>`) +
+                        `<pre class="demo-code"><code></code></pre></div>`;
+                    this._mount = this.querySelector(".demo-mount");
+                    this._controls = this.querySelector(".demo-controls");
+                    this._code = this.querySelector(".demo-code code");
+                    const copy = this.querySelector(".demo-copy");
+                    copy.addEventListener("click", async () => {
+                        try {
+                            await navigator.clipboard.writeText(this._src);
+                            copy.textContent = "Copied ✓";
+                            setTimeout(() => (copy.textContent = "Copy"), 1200);
+                        } catch {
+                            copy.textContent = "Copy failed";
+                        }
+                    });
+                }
+
+                set source(src) {
+                    this._src = src;
+                    if (this._code) this._code.innerHTML = highlight(src, this._lang);
+                }
+                get source() {
+                    return this._src;
+                }
+
+                _run(feed, frag) {
+                    if (feed === "content") {
+                        if (frag) this._mount.appendChild(frag);
+                        return;
+                    }
+                    // feed === "js": run the displayed text with a small ambient scope.
+                    const button = (label, onClick) => {
+                        const b = document.createElement("button");
+                        b.type = "button";
+                        b.className = "demo-btn";
+                        b.textContent = label;
+                        b.addEventListener("click", onClick);
+                        this._controls.appendChild(b);
+                        return b;
+                    };
+                    const interval = (fn, ms) => {
+                        const id = setInterval(fn, ms);
+                        this._timers.push(id);
+                        return id;
+                    };
+                    const scope = {
+                        mount: this._mount,
+                        controls: this._controls,
+                        button,
+                        interval,
+                        ...HELPERS,
+                        ...CHART_API,
+                    };
+                    try {
+                        // eslint-disable-next-line no-new-func
+                        new Function(...Object.keys(scope), this._src)(...Object.values(scope));
+                    } catch (err) {
+                        this._mount.innerHTML = `<pre class="demo-error">${escapeHtml(String(err))}</pre>`;
+                    }
+                }
+            }
+            customElements.define("demo-card", DemoCard);
+
+            /* ---------- setup card (display-only) ---------- */
+            const setup = document.getElementById("setup");
+            if (setup) {
+                setup.source =
+                    `import {\n` +
+                    `  barChart, lineChart, comboChart, heatmapChart, pieChart,\n` +
+                    `  matrixToCells, hbarChart, sparkline, gaugeChart, scatterChart, chartLegend,\n` +
+                    `} from "purechart/auto"; // or "./src/auto.js" with no build step\n\n` +
+                    `// Ambient in every JS snippet on this page:\n` +
+                    `//   mount       – the element the chart renders into\n` +
+                    `//   controls    – a box to drop buttons / inputs for interactivity\n` +
+                    `//   button(label, onClick) -> HTMLButtonElement\n` +
+                    `//   interval(fn, ms)       -> id (auto-cleared when the card unmounts)\n\n` +
+                    `const SERIES = ${JSON.stringify(SERIES, null, 2)};\n` +
+                    `const DAYS = ${JSON.stringify(DAYS)};\n` +
+                    `const HOURS = Array.from({ length: 24 }, (_, h) => String(h));\n\n` +
+                    series.toString();
+            }
+
+            /* ---------- page chrome: theme + palette (CSS tokens only) ---------- */
+            (function () {
+                const root = document.documentElement;
+                const T = "purechart-demo-theme";
+                const P = "purechart-demo-palette";
+                if (localStorage.getItem(T) === "light")
+                    root.setAttribute("data-theme", "light");
+                const savedP = localStorage.getItem(P);
+                if (savedP) root.setAttribute("data-palette", savedP);
+
+                const paintTheme = () => {
+                    const btn = document.getElementById("theme-toggle");
+                    if (btn)
+                        btn.textContent =
+                            root.getAttribute("data-theme") === "light" ? "☀ Light" : "🌙 Dark";
+                };
+                document.getElementById("theme-toggle").addEventListener("click", () => {
+                    const light = root.getAttribute("data-theme") !== "light";
+                    if (light) root.setAttribute("data-theme", "light");
+                    else root.removeAttribute("data-theme");
+                    localStorage.setItem(T, light ? "light" : "dark");
+                    paintTheme();
+                });
+                const sel = document.getElementById("palette");
+                sel.value = savedP || "";
+                sel.addEventListener("change", () => {
+                    if (sel.value) root.setAttribute("data-palette", sel.value);
+                    else root.removeAttribute("data-palette");
+                    localStorage.setItem(P, sel.value);
+                });
+                paintTheme();
+            })();
+        </script>
+    </body>
+</html>
