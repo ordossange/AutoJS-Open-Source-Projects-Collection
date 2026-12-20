@@ -1,0 +1,47 @@
+#!/bin/bash
+
+XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-${HOME}/.config}"
+
+## more or less copied from [autorandr](https://github.com/wertarbyte/autorandr)
+detect_display()
+{
+	## iterate for X11 sockets
+	for X in /tmp/.X11-unix/X*; do
+		## get user owning the socket
+		D="${X##/tmp/.X11-unix/X}"
+		user=$(who | awk -vD="$D" '$5 ~ "\\(:"D"\\)$" {print $1}')
+		## run autoxbkmap for that user (if the file is executable)
+		if [ x"${user}" != x"" ] && [ -x "/home/${user}/.config/autoxkbmap" ]; then
+			export DISPLAY=":$D"
+			echo "running autoxkbmap for ${user} on display ${DISPLAY}"
+			/bin/su -c "/usr/bin/autoxkbmap --change" "${user}"
+		fi
+	done
+}
+
+change_config()
+{
+	local USER_XKBMAP=${XDG_CONFIG_HOME}/autoxkbmap
+	if [ -x "${USER_XKBMAP}" ]; then
+		echo "loading autoxkbmap config (${USER_XKBMAP}) on display ${DISPLAY}"
+		"${USER_XKBMAP}"
+	fi
+}
+
+case "$1" in
+	(--batch)
+		## lets wait for the system to settel
+		sleep 3
+		## and then run autoxkbmap for every user with an X11 session
+		detect_display
+		;;
+	(--change)
+		change_config
+		;;
+	(*)
+		echo "usage: $0 [options]"
+		echo
+		echo "	--batch		run autoxkbmap for the users of all active X11 session"
+		echo "	--change	apply the user's xkbmap config"
+		;;
+esac
