@@ -1,0 +1,81 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: autoxpor-server
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:5432/autoxpor}
+    username: ${DATABASE_USERNAME:postgres}
+    password: ${DATABASE_PASSWORD:change_me}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-init-sql: SET TIME ZONE 'UTC'
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      timeout: 2000ms
+  jackson:
+    time-zone: UTC
+    default-property-inclusion: non_null
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 60MB
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+    db-config:
+      id-type: assign_id
+      logic-delete-field: deleted
+      logic-delete-value: true
+      logic-not-delete-value: false
+
+autoxpor:
+  jwt:
+    secret: ${JWT_SECRET:replace-with-at-least-32-random-bytes}
+    access-ttl-minutes: 120
+    refresh-ttl-days: 7
+    issuer: autoxpor
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174}
+  stripe:
+    secret-key: ${STRIPE_SECRET_KEY:STRIPE_REDACTED_PUBLIC_ARCHIVE}
+    webhook-secret: ${STRIPE_WEBHOOK_SECRET:replace_me}
+  minio:
+    endpoint: ${MINIO_ENDPOINT:http://127.0.0.1:9000}
+    access-key: ${MINIO_ACCESS_KEY:replace_me}
+    secret-key: ${MINIO_SECRET_KEY:replace_me}
+    bucket-vehicle: ${MINIO_BUCKET_VEHICLE:vehicle}
+    bucket-private: ${MINIO_BUCKET_PRIVATE:private}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+  health:
+    redis:
+      enabled: false
+
+logging:
+  file:
+    name: logs/autoxpor-server.log
+  level:
+    com.autoxpor: info
+    org.springframework.security: warn
