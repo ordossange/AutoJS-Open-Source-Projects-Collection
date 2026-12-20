@@ -1,0 +1,29 @@
+{
+  "name": "@groundwater/mentor",
+  "version": "1.0.0",
+  "dependencies": {
+    "@groundwater/freshtype": "file:lib/client",
+    "client": "./lib/client",
+    "forever": "^1.0.0",
+    "github-scan": "file:lib/github-scan",
+    "model": "./lib/model",
+    "pm": "./lib/pm",
+    "run": "",
+    "server": "./lib/server",
+    "tokenize-js": "file:lib/tokenize-js",
+    "typescript": "^3.4.5"
+  },
+  "scripts": {
+    "pmake": "tokenize.daemon --pipe var/tmp/server.pipe -C var/data/github -- make",
+    "make": "make",
+    "container": "nvidia-docker run --privileged -e TF_ENABLE_AUTO_MIXED_PRECISION=1 -e LD_LIBRARY_PATH=/usr/local/cuda/extras/CUPTI/lib64 --shm-size=1g --ulimit memlock=-1 --ulimit stack=67108864 -it --rm -v $PWD:/c --workdir /c tf:1.13-gpu",
+    "tensorflow": "nvidia-docker run --privileged --shm-size=1g --ulimit memlock=-1 --ulimit stack=67108864 -it --rm -v $PWD:/c --workdir /c -u $(id -u):$(id -g) tensorflow/tensorflow:latest-gpu-py3",
+    "client": "freshtype",
+    "server": "model.server --model var/models/latest.jsmodel/model.json --encoding var/data/latest-encoding.json",
+    "deploy": "rsync -avz var/export/ groundwater@35.212.100.25:/home/groundwater/export/",
+    "kill": "docker kill $(docker ps -q)",
+    "bench": "npm run container -- ./lib/model/train.py --gpu --train ./var/data/latest.tfrec --epoch-size 1000000 --batch-size 1024 --slices-size 128 --no-checkpoint",
+    "bench256": "npm run container -- ./lib/model/train.py --gpu --train ./var/data/latest.tfrec --epoch-size 50000000 --batch-size 4096 --slices-size 256 --no-checkpoint",
+    "build-docker-image": "docker build -t tf:1.13-gpu image"
+  }
+}

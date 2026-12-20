@@ -1,0 +1,10 @@
+#!/bin/bash
+
+LIMIT=${1:-65536}
+
+psql <<EOF
+WITH ins AS (
+    SELECT value, count(*) FROM point JOIN token ON point.token = token.id GROUP BY (value) ORDER BY count DESC LIMIT ${LIMIT}
+)
+SELECT value, ROW_NUMBER() OVER(ORDER BY count DESC) FROM ins;
+EOF

@@ -1,0 +1,14 @@
+services:
+  phoneflow:
+    build: .
+    image: phoneflow:latest
+    container_name: phoneflow
+    restart: unless-stopped
+    ports:
+      - "5000:5000"   # Web（Flask + AntD 前端）
+      - "8889:8889"   # 设备网关 WS
+    volumes:
+      - ./data:/app/phone-flow/data    # 运行时数据库（含 secret_key）
+      - ./logs:/app/phone-flow/logs    # 服务日志
+      - ./env:/app/phone-flow/env      # 环境配置（env/.env.dev）
+    # 默认 mode=dev → 加载 env/.env.dev（用户从 env/.env.example 复制）
