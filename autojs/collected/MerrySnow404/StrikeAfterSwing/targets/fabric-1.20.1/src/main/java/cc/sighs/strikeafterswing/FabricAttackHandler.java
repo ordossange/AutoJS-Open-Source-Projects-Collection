@@ -1,0 +1,59 @@
+package cc.sighs.strikeafterswing;
+
+import cc.sighs.strikeafterswing.common.AttackBridge;
+import cc.sighs.strikeafterswing.common.AttackReach;
+import cc.sighs.strikeafterswing.common.PendingAttackManager;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+
+public final class FabricAttackHandler {
+    private static final PendingAttackManager<Mob, Entity> PENDING_ATTACKS = new PendingAttackManager<>(
+            new AttackBridge<Mob, Entity>() {
+                @Override
+                public boolean isAttackerUsable(Mob attacker) {
+                    return attacker.isAlive() && !attacker.isRemoved();
+                }
+
+                @Override
+                public boolean isTargetUsable(Entity target) {
+                    return !target.isRemoved();
+                }
+
+                @Override
+                public double horizontalDistanceSq(Mob attacker, Entity target) {
+                    return AttackReach.horizontalDistanceSq(attacker.getX(), attacker.getZ(), target.getX(), target.getZ());
+                }
+
+                @Override
+                public boolean isTargetInReach(Mob attacker, Entity target, double committedDistanceSq) {
+                    // 先按原版 MeleeAttackGoal#getAttackReachSqr 的固定范围放行。
+                    // 只比水平距离：distanceToSqr 含 Y 分量，挥击期间被击飞、被抬起或跳起来的目标会被
+                    // 误判成"跑出范围"而整次命中作废，横向真的跑掉的目标依旧打空。
+                    double currentDistanceSq = horizontalDistanceSq(attacker, target);
+                    double vanillaReachSq = attacker.getBbWidth() * 2.0D * attacker.getBbWidth() * 2.0D
+                            + target.getBbWidth();
+                    if (currentDistanceSq <= vanillaReachSq) {
+                        return true;
+                    }
+                    // 模组武器（Better Combat、百年战争等）会把 AI 的攻击距离扩到 2.5–4.5 格，
+                    // 士兵也停在那里攻击；原版公式只覆盖固定范围，不能把 AI 已经确认过的命中丢掉。
+                    return AttackReach.withinCommittedReach(currentDistanceSq, committedDistanceSq);
+                }
+
+                @Override
+                public void performAttack(Mob attacker, Entity target) {
+                    attacker.doHurtTarget(target);
+                }
+            });
+
+    private FabricAttackHandler() {
+    }
+
+    public static boolean delayAttack(Mob attacker, Entity target, int delayTicks) {
+        return PENDING_ATTACKS.delayAttack(attacker, target, delayTicks);
+    }
+
+    public static void tick() {
+        PENDING_ATTACKS.tick();
+    }
+}
