@@ -1,0 +1,1995 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f1f3f5" />
+    <meta
+      name="description"
+      content="竞赛交流平台：发现赛事情报、寻找靠谱队友，和同路人一起备赛。"
+    />
+    <title>湖北大学竞赛交流平台</title>
+    <link rel="icon" type="image/png" href="assets/icons/home.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+
+    <!-- ================= 登录封面（账号密码 · 手绘纸面风 · 逻辑自包含，不依赖主脚本） ================= -->
+    <div id="authOverlay" role="dialog" aria-modal="true" aria-label="登录湖北大学竞赛交流平台">
+      <div class="auth-card">
+        <span class="auth-seal" aria-hidden="true">HUBU</span>
+        <p class="auth-eyebrow">HUBU COMPETITION CLUB</p>
+        <h2 class="auth-title">湖北大学竞赛交流平台</h2>
+        <p class="auth-lead">注册账号 · 学号实名，赛事组队更安心</p>
+        <div class="auth-mode" role="tablist" aria-label="登录或注册">
+          <button type="button" class="auth-mode__btn is-active" id="authModeLogin" role="tab" aria-selected="true">登录</button>
+          <button type="button" class="auth-mode__btn" id="authModeRegister" role="tab" aria-selected="false">注册</button>
+        </div>
+        <form id="authForm" class="auth-form" novalidate>
+          <label class="auth-field">
+            <span>用户名</span>
+            <input type="text" id="authUsername" placeholder="2–16 位，昵称或拼音" maxlength="16" autocomplete="username" />
+          </label>
+          <label class="auth-field">
+            <span>密码</span>
+            <input type="password" id="authPassword" placeholder="至少 6 位" maxlength="32" autocomplete="current-password" />
+          </label>
+          <label class="auth-field" id="authStudentRow" hidden>
+            <span>15 位学号（实名）</span>
+            <input type="text" id="authStudentId" placeholder="15 位学号" maxlength="15" inputmode="numeric" autocomplete="off"
+              oninput="this.value=this.value.replace(/[^0-9]/g,'')" />
+          </label>
+          <p id="authError" class="auth-error" hidden></p>
+          <button type="submit" class="auth-btn" id="authSubmit">登录</button>
+        </form>
+        <p class="auth-foot">演示版 · 账号数据仅保存在本机浏览器</p>
+      </div>
+    </div>
+
+    <script>
+      // 登录封面逻辑：完全自包含（不依赖 app.js），主脚本挂了也能正常进门
+      (function () {
+        var AUTH_KEY = "competition-club:auth";
+        var SESSION_KEY = "competition-club:session";
+        function readJson(key) {
+          try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (err) { return null; }
+        }
+        function saveJson(key, value) {
+          try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) {}
+        }
+        function hashPass(text) {
+          var h = 5381;
+          for (var i = 0; i < text.length; i++) { h = ((h << 5) + h + text.charCodeAt(i)) >>> 0; }
+          return "djb2-" + h.toString(16) + "-" + text.length;
+        }
+        var overlay = document.getElementById("authOverlay");
+        var form = document.getElementById("authForm");
+        var errorEl = document.getElementById("authError");
+        var modeLoginBtn = document.getElementById("authModeLogin");
+        var modeRegisterBtn = document.getElementById("authModeRegister");
+        var usernameInput = document.getElementById("authUsername");
+        var passwordInput = document.getElementById("authPassword");
+        var studentInput = document.getElementById("authStudentId");
+        var studentRow = document.getElementById("authStudentRow");
+        var submitBtn = document.getElementById("authSubmit");
+        var mode = "login";
+        function showError(message) { errorEl.textContent = message; errorEl.hidden = false; }
+        function clearError() { errorEl.hidden = true; }
+        function setMode(next) {
+          mode = next;
+          var isLogin = mode === "login";
+          modeLoginBtn.classList.toggle("is-active", isLogin);
+          modeLoginBtn.setAttribute("aria-selected", isLogin ? "true" : "false");
+          modeRegisterBtn.classList.toggle("is-active", !isLogin);
+          modeRegisterBtn.setAttribute("aria-selected", isLogin ? "false" : "true");
+          studentRow.hidden = isLogin;
+          submitBtn.textContent = isLogin ? "登录" : "注册并进入";
+          clearError();
+        }
+        modeLoginBtn.addEventListener("click", function () { setMode("login"); });
+        modeRegisterBtn.addEventListener("click", function () { setMode("register"); });
+        function enterPlatform(account) {
+          saveJson(SESSION_KEY, { username: account.username, studentId: account.studentId, loginAt: Date.now() });
+          overlay.classList.add("is-hidden");
+          try { document.dispatchEvent(new CustomEvent("auth:login", { detail: { username: account.username } })); } catch (err) {}
+        }
+        form.addEventListener("submit", function (event) {
+          event.preventDefault();
+          var username = usernameInput.value.trim();
+          var password = passwordInput.value;
+          var studentId = studentInput.value.trim();
+          if (username.length < 2 || username.length > 16) { showError("用户名需 2–16 个字符"); return; }
+          if (password.length < 6) { showError("密码至少 6 位"); return; }
+          var store = readJson(AUTH_KEY) || { accounts: [] };
+          if (!Array.isArray(store.accounts)) store.accounts = [];
+          if (mode === "register") {
+            if (!/^\d{15}$/.test(studentId)) { showError("学号需为 15 位数字（用于实名）"); return; }
+            for (var i = 0; i < store.accounts.length; i++) {
+              if (store.accounts[i].username === username) { showError("这个用户名已经被注册啦，换一个试试"); return; }
+            }
+            var account = { username: username, passHash: hashPass(password), studentId: studentId, createdAt: Date.now() };
+            store.accounts.push(account);
+            saveJson(AUTH_KEY, store);
+            enterPlatform(account);
+            return;
+          }
+          var found = null;
+          for (var j = 0; j < store.accounts.length; j++) {
+            if (store.accounts[j].username === username) { found = store.accounts[j]; break; }
+          }
+          if (!found) { showError("账号不存在，切换到「注册」先建一个账号"); return; }
+          if (found.passHash !== hashPass(password)) { showError("密码不对，再想想？"); return; }
+          enterPlatform(found);
+        });
+        // 已登录自愈：半秒后自动掀开封面（同样不依赖主脚本）
+        window.setTimeout(function () {
+          var session = readJson(SESSION_KEY);
+          if (session && session.username) {
+            var accounts = readJson(AUTH_KEY);
+            var list = accounts && Array.isArray(accounts.accounts) ? accounts.accounts : [];
+            for (var k = 0; k < list.length; k++) {
+              if (list[k].username === session.username) { overlay.classList.add("is-hidden"); break; }
+            }
+          }
+        }, 500);
+      })();
+    </script>
+    <!-- ================= 登录封面结束 ================= -->
+    <svg class="svg-sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-arrow-right" viewBox="0 0 24 24">
+        <path d="M4 12h15M13 6l6 6-6 6" />
+      </symbol>
+      <symbol id="i-arrow-left" viewBox="0 0 24 24">
+        <path d="M20 12H5M11 6l-6 6 6 6" />
+      </symbol>
+      <symbol id="i-arrow-up-right" viewBox="0 0 24 24">
+        <path d="M7 17 17 7M8 7h9v9" />
+      </symbol>
+      <symbol id="i-chevron-left" viewBox="0 0 24 24">
+        <path d="m15 18-6-6 6-6" />
+      </symbol>
+      <symbol id="i-chevron-right" viewBox="0 0 24 24">
+        <path d="m9 18 6-6-6-6" />
+      </symbol>
+      <symbol id="i-chevron-down" viewBox="0 0 24 24">
+        <path d="m6 9 6 6 6-6" />
+      </symbol>
+      <symbol id="i-x" viewBox="0 0 24 24">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14" />
+      </symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24">
+        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z" />
+      </symbol>
+      <symbol id="i-comment" viewBox="0 0 24 24">
+        <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.8 9.8 0 0 1-3.2-.7L3 21l1.3-4.1a8.4 8.4 0 1 1 16.7-5.4Z" />
+      </symbol>
+      <symbol id="i-bookmark" viewBox="0 0 24 24">
+        <path d="M6 3h12v18l-6-4-6 4V3Z" />
+      </symbol>
+      <symbol id="i-share" viewBox="0 0 24 24">
+        <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13" />
+      </symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24">
+        <path d="M9 5v14M15 5v14" />
+      </symbol>
+      <symbol id="i-play" viewBox="0 0 24 24">
+        <path d="m9 5 10 7-10 7V5Z" />
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m16.5 16.5 4 4" />
+      </symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24">
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+      </symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z" />
+      </symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M8 3v4M16 3v4M3 10h18" />
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </symbol>
+      <symbol id="i-users" viewBox="0 0 24 24">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path d="m5 12 4 4L19 6" />
+      </symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24">
+        <path d="m12 3 1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5L12 3ZM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" />
+      </symbol>
+      <symbol id="i-send" viewBox="0 0 24 24">
+        <path d="m22 2-7 20-4-9-9-4 20-7ZM11 13l5-5" />
+      </symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24">
+        <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5Z" />
+      </symbol>
+      <symbol id="i-trophy" viewBox="0 0 24 24">
+        <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4" />
+      </symbol>
+      <symbol id="i-compass" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="m16 8-2.4 5.6L8 16l2.4-5.6L16 8Z" />
+      </symbol>
+      <symbol id="i-book" viewBox="0 0 24 24">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14ZM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" />
+      </symbol>
+      <symbol id="i-user" viewBox="0 0 24 24">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21a8 8 0 0 1 16 0" />
+      </symbol>
+    </svg>
+
+    <div class="app-shell">
+      <!-- 模块1：情报滚动条（顶部红色高亮 · 倒计时赛事，数据见 data/competitions.js） -->
+      <aside class="intel-bar" id="intelBar" aria-label="赛事情报滚动条">
+        <div class="intel-bar__clock">
+          <span class="intel-bar__signal" aria-hidden="true"></span>
+          <span class="intel-bar__clock-label">情报</span>
+          <span class="intel-bar__clock-time" id="intelBarClock" title="距离最近的报名/开考节点">—</span>
+        </div>
+        <div class="intel-bar__window">
+          <div class="intel-bar__track" id="intelBarTrack">
+            <div class="intel-bar__group" id="intelBarGroupA"></div>
+            <div class="intel-bar__group" id="intelBarGroupB" aria-hidden="true"></div>
+          </div>
+        </div>
+        <button class="intel-bar__toggle" id="intelBarToggle" type="button" aria-label="暂停情报滚动" aria-pressed="false">
+          <svg class="icon pause-glyph" aria-hidden="true"><use href="#i-pause"></use></svg>
+          <svg class="icon play-glyph" aria-hidden="true"><use href="#i-play"></use></svg>
+        </button>
+      </aside>
+      <main class="views" id="views">
+        <!-- ───────────────────────── 首页 ───────────────────────── -->
+        <section
+          class="view view--home is-active"
+          id="panel-home"
+          data-view-panel="home"
+          aria-label="首页"
+        >
+          <header class="hero">
+            <img class="hero-doodle" src="assets/icons/discover.png" alt="" aria-hidden="true" />
+            <div class="hero-inner container">
+              <div class="hero-top">
+                <div class="brand">
+                  <span class="brand-mark" aria-hidden="true">
+                    <img class="brand-mark__icon" src="assets/icons/home.png" alt="" />
+                  </span>
+                  <div class="brand-copy">
+                    <p class="eyebrow">HUBU COMPETITION CLUB · 湖北大学</p>
+                    <h1>湖北大学竞赛交流平台</h1>
+                  </div>
+                </div>
+                <p class="hero-note">
+                  <span class="live-dot" aria-hidden="true"></span>
+                  今日 128 条新讨论
+                </p>
+              </div>
+
+              <div class="hero-headline">
+                <p class="hero-kicker">AI 备赛工作台</p>
+                <h2 class="hero-title">把竞赛目标，做成获奖经历。</h2>
+                <p class="hero-sub">
+                  不用先摸清所有赛事。从你此刻的年级和目标开始，
+                  路线、队友和情报会在需要的时候接上。
+                </p>
+                <p class="hero-flow" aria-label="三步路径">
+                  <span>年级</span>
+                  <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+                  <span>路线</span>
+                  <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+                  <span>获奖</span>
+                </p>
+              </div>
+
+              <p class="entry-eyebrow">从一个入口开始</p>
+              <form class="preference-form" id="preferenceForm" novalidate>
+                <div class="field-grid">
+                  <div class="field">
+                    <div class="field-label-row">
+                      <label for="gradeInput">年级</label>
+                      <span class="field-caption">GRADE</span>
+                    </div>
+                    <div class="input-wrap">
+                      <input
+                        id="gradeInput"
+                        name="grade"
+                        type="text"
+                        list="gradeOptions"
+                        placeholder="例如：大一"
+                        autocomplete="off"
+                        maxlength="20"
+                      />
+                      <button class="clear-input" type="button" data-clear="gradeInput" aria-label="清空年级" hidden>
+                        <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+                      </button>
+                    </div>
+                    <datalist id="gradeOptions">
+                      <option value="大一"></option>
+                      <option value="大二"></option>
+                      <option value="大三"></option>
+                      <option value="大四"></option>
+                      <option value="研究生"></option>
+                    </datalist>
+                  </div>
+
+                  <div class="field">
+                    <div class="field-label-row">
+                      <label for="targetInput">目标</label>
+                      <span class="field-caption">GOAL</span>
+                    </div>
+                    <div class="input-wrap">
+                      <input
+                        id="targetInput"
+                        name="target"
+                        type="text"
+                        placeholder="例如：数学竞赛获奖、寻找备赛队友"
+                        autocomplete="off"
+                        maxlength="60"
+                      />
+                      <button class="clear-input" type="button" data-clear="targetInput" aria-label="清空目标" hidden>
+                        <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-foot">
+                  <p class="form-hint">填写年级与竞赛目标，一键生成 AI 备赛时间轴。</p>
+                  <div class="form-actions">
+                    <button class="ghost-button timeline-open-btn" id="timelineBtn" type="button">
+                      <svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg>
+                      生成备赛时间轴
+                    </button>
+                    <button class="start-button" type="submit">
+                      进入交流广场
+                      <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg>
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </header>
+
+          <div class="home-body container">
+            <section class="entry-section" aria-labelledby="entryTitle">
+              <div class="section-head">
+                <div class="title-block">
+                  <p class="eyebrow">START HERE</p>
+                  <div class="section-title-line">
+                    <h2 id="entryTitle">你现在想做什么？</h2>
+                  </div>
+                  <p class="section-sub">四种入口对应四种状态，随时切换，不需要重新找路。</p>
+                </div>
+              </div>
+              <div class="entry-grid">
+                <article class="entry-card" data-entry="catalog">
+                  <p class="entry-no">01</p>
+                  <h3>还没想好</h3>
+                  <p class="entry-action"><strong>先翻竞赛目录</strong></p>
+                  <p class="entry-desc">浏览 150 项认定赛事与官网入口，按级别和承办学院筛选，找一个值得投入的方向。</p>
+                  <p class="entry-stat">150 项认定赛事</p>
+                  <button class="entry-link" type="button">
+                    按级别与学院浏览
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+                  </button>
+                </article>
+                <article class="entry-card" data-entry="timeline">
+                  <p class="entry-no">02</p>
+                  <h3>想定备赛路线</h3>
+                  <p class="entry-action"><strong>生成 AI 时间轴</strong></p>
+                  <p class="entry-desc">填年级和目标，按保研竞赛政策倒排大一到大四的节奏，每一格都能打卡。</p>
+                  <p class="entry-stat">4 个年级 · 12 项任务</p>
+                  <button class="entry-link" type="button">
+                    生成我的时间轴
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+                  </button>
+                </article>
+                <article class="entry-card" data-entry="market">
+                  <p class="entry-no">03</p>
+                  <h3>想找队友</h3>
+                  <p class="entry-action"><strong>进双向撮合市场</strong></p>
+                  <p class="entry-desc">发个人简历卡片或队伍 Offer，达成意向解锁微信，线下自行考核后组队。</p>
+                  <p class="entry-stat">简历卡 · 队伍卡 · 赛博契约</p>
+                  <button class="entry-link" type="button">
+                    去撮合市场逛逛
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+                  </button>
+                </article>
+                <article class="entry-card" data-entry="risk">
+                  <p class="entry-no">04</p>
+                  <h3>担心队友不靠谱</h3>
+                  <p class="entry-action"><strong>看风控与契约</strong></p>
+                  <p class="entry-desc">验真通过签赛博契约；发现造假可举报，AI 初筛证据，扣信用分并全网红标。</p>
+                  <p class="entry-stat">初始信用分 100</p>
+                  <button class="entry-link" type="button">
+                    了解组队规则
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+                  </button>
+                </article>
+              </div>
+            </section>
+
+            <section class="path-section" aria-labelledby="pathTitle">
+              <div class="section-head">
+                <div class="title-block">
+                  <p class="eyebrow">ROADMAP</p>
+                  <div class="section-title-line">
+                    <h2 id="pathTitle">推荐路径</h2>
+                    <p class="section-sub">从大一到大四，按这条顺序推进</p>
+                  </div>
+                </div>
+                <button class="ghost-button" id="pathTimelineBtn" type="button">
+                  <svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg>
+                  生成我的完整时间轴
+                </button>
+              </div>
+              <ol class="path-list">
+                <li>
+                  <p class="path-no">01</p>
+                  <div class="path-copy">
+                    <h3>大一 · 打地基</h3>
+                    <p>绩点与英语是保研资格线，参加 1–2 项校赛感受流程，不必急着拿大奖。</p>
+                  </div>
+                </li>
+                <li>
+                  <p class="path-no">02</p>
+                  <div class="path-copy">
+                    <h3>大二 · 进团队</h3>
+                    <p>组队冲 A1/A2 类赛事争取核心角色，申报大创，拿下第一个省级奖。</p>
+                  </div>
+                </li>
+                <li>
+                  <p class="path-no">03</p>
+                  <div class="path-copy">
+                    <h3>大三 · 冲成果</h3>
+                    <p>主攻 1 项 A1 团队赛加 1 项专业竞赛，同步准备论文专利，稳住前 50% 排名。</p>
+                  </div>
+                </li>
+                <li>
+                  <p class="path-no">04</p>
+                  <div class="path-copy">
+                    <h3>大四上 · 交材料</h3>
+                    <p>9 月初按学院通知提交推免材料，关注公示递补，同步准备接收单位复试。</p>
+                  </div>
+                </li>
+              </ol>
+            </section>
+
+            <section class="terms-section" aria-labelledby="termsTitle">
+              <div class="section-head">
+                <div class="title-block">
+                  <p class="eyebrow">GLOSSARY</p>
+                  <div class="section-title-line">
+                    <h2 id="termsTitle">高频术语</h2>
+                    <p class="section-sub">先从这些保研竞赛词开始</p>
+                  </div>
+                </div>
+              </div>
+              <div class="terms-grid">
+                <article class="term-card">
+                  <p class="term-no">01</p>
+                  <h3>推免（保研）</h3>
+                  <p class="term-quote">“综合成绩 = 学业 80% + 素质 20%，资格线为前三学年专业成绩前 50%。”</p>
+                </article>
+                <article class="term-card">
+                  <p class="term-no">02</p>
+                  <h3>竞赛分级</h3>
+                  <p class="term-quote">“目录把赛事分为 A1 / A2 / B1 / B2，多数学院只取最高一项计分。”</p>
+                </article>
+                <article class="term-card">
+                  <p class="term-no">03</p>
+                  <h3>素质成绩</h3>
+                  <p class="term-quote">“竞赛是素质成绩五项指标之一，上限 20–40 分，对综合成绩贡献约 4–8 分。”</p>
+                </article>
+                <article class="term-card">
+                  <p class="term-no">04</p>
+                  <h3>大创</h3>
+                  <p class="term-quote">“大学生创新创业训练计划：大二申报争取国家级省级立项，大三结题。”</p>
+                </article>
+                <article class="term-card">
+                  <p class="term-no">05</p>
+                  <h3>团队折算</h3>
+                  <p class="term-quote">“团队赛事按人数与排名折算计分，记得保留分工日志与指导老师证明。”</p>
+                </article>
+                <article class="term-card">
+                  <p class="term-no">06</p>
+                  <h3>组队信用分</h3>
+                  <p class="term-quote">“每位成员初始 100 分，举报造假查实扣 30 分并全网红标，申诉进人工复核。”</p>
+                </article>
+              </div>
+            </section>
+            <section class="intel-section" aria-labelledby="intelTitle">
+              <div class="section-head">
+                <div class="title-block">
+                  <p class="eyebrow">OPPORTUNITIES</p>
+<div class="section-title-line">
+                    <h2 id="intelTitle">赛事情报</h2>
+                    <p class="section-sub">整页上下滚动 · 拖动或 Shift+滚轮翻卡片</p>
+                  </div>
+                  <a class="intel-sync-badge" id="intelSyncBadge" href="https://jwc.hubu.edu.cn/sjjx/xkjs.htm" target="_blank" rel="noopener" hidden>湖大本科生院 · 已同步 <span id="intelSyncTime"></span></a>
+                </div>
+                <div class="carousel-actions" aria-label="赛事情报翻页">
+                  <button class="carousel-btn" id="intelPrev" type="button" aria-label="上一组赛事">
+                    <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"></use></svg>
+                  </button>
+                  <button class="carousel-btn" id="intelNext" type="button" aria-label="下一组赛事">
+                    <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="intel-shell">
+                <div class="intel-track" id="intelTrack" tabindex="0" aria-label="可横向滚动的赛事卡片"><!-- 赛事卡片由 app.js 根据 data/competitions.js 动态渲染 --></div>
+              </div>
+              <div class="intel-progress" aria-hidden="true"><span id="intelProgress"></span></div>
+            </section>
+
+            <section class="parse-section" aria-labelledby="parseTitle">
+              <div class="section-head">
+                <div class="title-block">
+                  <p class="eyebrow">AI PARSER</p>
+                  <div class="section-title-line">
+                    <h2 id="parseTitle">AI 情报解析</h2>
+                    <p class="section-sub">粘贴乱码群通知，AI 提取结构化赛事信息</p>
+                  </div>
+                </div>
+                <span class="parse-ai-badge">
+                  <svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg>
+                  本地规则引擎 · 无需联网
+                </span>
+              </div>
+
+              <div class="parse-card">
+                <textarea
+                  id="parseInput"
+                  rows="5"
+                  maxlength="1200"
+                  aria-label="粘贴群通知原文"
+                  placeholder="把 QQ / 微信群里收到的赛事通知直接粘贴到这里——可以带表情、【】、多个赛事混在一起，AI 会提取报名截止时间、参赛形式等结构化信息（Ctrl + Enter 快捷解析）…"
+                ></textarea>
+
+                <div class="parse-actions">
+                  <button class="ghost-button" id="parseExampleBtn" type="button">填入示例</button>
+                  <button class="ghost-button" id="parseClearBtn" type="button">清空</button>
+                  <button class="primary-button" id="parseBtn" type="button">
+                    <svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg>
+                    开始解析
+                  </button>
+                </div>
+
+                <p class="parse-empty" id="parseEmpty">还没有解析结果。粘贴一段群通知，或点击「填入示例」试试。</p>
+                <div class="parse-results" id="parseResults" hidden></div>
+              </div>
+            </section>
+
+            <div class="official-notices" id="officialNotices" hidden>
+              <div class="section-head">
+                <div class="title-block">
+                  <p class="eyebrow">OFFICIAL FEED</p>
+                  <div class="section-title-line">
+                    <h2>官方竞赛通知</h2>
+                    <p class="section-sub">本科生院 · 学科竞赛栏目自动同步</p>
+                  </div>
+                </div>
+                <a class="official-more" href="https://jwc.hubu.edu.cn/sjjx/xkjs.htm" target="_blank" rel="noopener">查看全部 ↗</a>
+              </div>
+              <div class="official-list" id="officialNoticeList"></div>
+            </div>
+
+            <section class="ticker" id="ticker" aria-label="赛事播报">
+              <div class="ticker-label">
+                <span class="ticker-signal" aria-hidden="true"></span>
+                播报
+              </div>
+              <div class="ticker-window">
+                <div class="ticker-track" id="tickerTrack">
+                  <div class="ticker-group">
+                    <span class="ticker-item">播报：近期有曼城联合学院的赛事开始！</span>
+                    <span class="ticker-item">“华中杯”数学建模校内选拔报名 11 月 3 日截止</span>
+                    <span class="ticker-item">本周六 19:00 · 蓝桥杯经验分享会</span>
+                    <span class="ticker-item">新增 12 条组队招募，等你来碰头</span>
+                  </div>
+                  <div class="ticker-group" aria-hidden="true">
+                    <span class="ticker-item">播报：近期有曼城联合学院的赛事开始！</span>
+                    <span class="ticker-item">“华中杯”数学建模校内选拔报名 11 月 3 日截止</span>
+                    <span class="ticker-item">本周六 19:00 · 蓝桥杯经验分享会</span>
+                    <span class="ticker-item">新增 12 条组队招募，等你来碰头</span>
+                  </div>
+                </div>
+              </div>
+              <button class="ticker-toggle" id="tickerToggle" type="button" aria-label="暂停播报" aria-pressed="false">
+                <svg class="icon pause-glyph" aria-hidden="true"><use href="#i-pause"></use></svg>
+                <svg class="icon play-glyph" aria-hidden="true"><use href="#i-play"></use></svg>
+              </button>
+            </section>
+
+            <section class="feed-section" aria-labelledby="feedTitle">
+              <div class="feed-head">
+                <div class="feed-title-row">
+                  <h2 id="feedTitle">交流广场</h2>
+                  <span class="feed-count" id="feedCount">5 条新鲜讨论</span>
+                </div>
+                <div class="feed-tools">
+                  <div class="pill-tabs" role="tablist" aria-label="帖子筛选">
+                    <button class="pill-tab is-active" type="button" data-filter="recommend" role="tab" aria-selected="true">推荐</button>
+                    <button class="pill-tab" type="button" data-filter="latest" role="tab" aria-selected="false">最新</button>
+                    <button class="pill-tab" type="button" data-filter="team" role="tab" aria-selected="false">找队友</button>
+                  </div>
+                  <button class="compose-button" id="composeBtn" type="button">
+                    <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+                    发帖
+                  </button>
+                </div>
+              </div>
+
+              <div class="feed-scroll" id="feedScroll">
+                <div class="personalization" id="feedPersonalization" hidden>
+                  <span class="personalization-icon" aria-hidden="true">
+                    <svg class="icon"><use href="#i-spark"></use></svg>
+                  </span>
+                  <p>
+                    已根据 <strong id="prefGradeLabel">你的年级</strong> 与
+                    <strong id="prefTargetLabel">你的目标</strong> 更新推荐
+                  </p>
+                  <button id="clearPreferences" type="button">清除</button>
+                </div>
+
+                <div class="feed-list" id="feedList">
+                  <article class="post-card" data-category="team" data-order="5">
+                    <header class="post-head">
+                      <div class="post-avatar avatar--rose" aria-hidden="true">
+                        <img class="avatar-icon" src="assets/icons/home.png" alt="" />
+                      </div>
+                      <div class="post-author">
+                        <div class="author-line">
+                          <strong>周予安</strong>
+                          <span class="author-badge">招募中</span>
+                        </div>
+                        <p>大二 · 计算机科学与技术 <span>·</span> 12 分钟前</p>
+                      </div>
+                      <span class="post-category">找队友</span>
+                    </header>
+                    <p class="post-text">
+                      数模校赛还差一位会画图、能一起肝论文排版的同学。我们目前两人，一个负责建模，一个负责编程，希望你靠谱、愿意沟通，最好有 LaTeX 基础。
+                    </p>
+                    <div class="post-tags"><span>#数学建模</span><span>#校赛</span><span>#组队</span></div>
+                    <div class="team-strip">
+                      <div class="team-copy">
+                        <strong>美赛校队 · 3 人小队</strong>
+                        <span>论文排版位 · 已组 2/3</span>
+                      </div>
+                      <div class="team-progress" aria-hidden="true"><span style="width: 66%"></span></div>
+                      <span class="team-count">2/3</span>
+                    </div>
+                    <div class="post-actions">
+                      <button class="post-action like-btn" type="button" aria-pressed="false" aria-label="点赞">
+                        <svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg>
+                        <span class="like-count">18</span>
+                      </button>
+                      <button class="post-action comment-toggle" type="button" aria-expanded="false" aria-label="查看评论">
+                        <svg class="icon" aria-hidden="true"><use href="#i-comment"></use></svg>
+                        <span class="comment-count">6</span>
+                      </button>
+                      <button class="post-action bookmark-btn" type="button" aria-pressed="false" aria-label="收藏帖子">
+                        <svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg>
+                      </button>
+                      <button class="post-action share-btn" type="button" aria-label="分享帖子">
+                        <svg class="icon" aria-hidden="true"><use href="#i-share"></use></svg>
+                      </button>
+                    </div>
+                    <div class="post-comments" hidden>
+                      <div class="comment-item">
+                        <span class="comment-avatar">苏</span>
+                        <p><strong>苏禾</strong><span>我可以，已经私信你啦。</span></p>
+                      </div>
+                      <form class="comment-form">
+                        <input type="text" name="comment" maxlength="120" placeholder="友善交流，写下你的想法…" aria-label="写评论" />
+                        <button type="submit">发送</button>
+                      </form>
+                    </div>
+                  </article>
+
+                  <article class="post-card" data-category="experience" data-order="4">
+                    <header class="post-head">
+                      <div class="post-avatar avatar--mint" aria-hidden="true">
+                        <img class="avatar-icon" src="assets/icons/message.png" alt="" />
+                      </div>
+                      <div class="post-author">
+                        <div class="author-line">
+                          <strong>苏禾</strong>
+                          <span class="author-badge author-badge--soft">经验帖</span>
+                        </div>
+                        <p>大三 · 英语 · 38 分钟前</p>
+                      </div>
+                      <span class="post-category">经验分享</span>
+                    </header>
+                    <p class="post-text">
+                      刚结束外研社杯省赛，把三个备赛阶段整理成了一份清单：先练即兴结构，再打磨发音节奏，最后一定要找真人模拟评委提问。需要清单的同学评论区见。
+                    </p>
+                    <div class="post-tags"><span>#英语演讲</span><span>#备赛清单</span></div>
+                    <div class="post-actions">
+                      <button class="post-action like-btn" type="button" aria-pressed="false" aria-label="点赞">
+                        <svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg>
+                        <span class="like-count">42</span>
+                      </button>
+                      <button class="post-action comment-toggle" type="button" aria-expanded="false" aria-label="查看评论">
+                        <svg class="icon" aria-hidden="true"><use href="#i-comment"></use></svg>
+                        <span class="comment-count">12</span>
+                      </button>
+                      <button class="post-action bookmark-btn" type="button" aria-pressed="false" aria-label="收藏帖子">
+                        <svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg>
+                      </button>
+                      <button class="post-action share-btn" type="button" aria-label="分享帖子">
+                        <svg class="icon" aria-hidden="true"><use href="#i-share"></use></svg>
+                      </button>
+                    </div>
+                    <div class="post-comments" hidden>
+                      <p class="comment-empty">还没有评论，来聊聊你的看法。</p>
+                      <form class="comment-form">
+                        <input type="text" name="comment" maxlength="120" placeholder="友善交流，写下你的想法…" aria-label="写评论" />
+                        <button type="submit">发送</button>
+                      </form>
+                    </div>
+                  </article>
+
+                  <article class="post-card" data-category="question" data-order="3">
+                    <header class="post-head">
+                      <div class="post-avatar avatar--blue" aria-hidden="true">
+                        <img class="avatar-icon" src="assets/icons/profile.png" alt="" />
+                      </div>
+                      <div class="post-author">
+                        <div class="author-line">
+                          <strong>陈一</strong>
+                        </div>
+                        <p>大一 · 软件工程 · 1 小时前</p>
+                      </div>
+                      <span class="post-category">新人提问</span>
+                    </header>
+                    <p class="post-text">
+                      第一次打蓝桥杯，Python 组应该先刷哪些题？现在每天能挤出两小时，有点不知道从语法、算法还是历年真题开始，求一个适合新手的路线。
+                    </p>
+                    <div class="post-tags"><span>#蓝桥杯</span><span>#新手求助</span></div>
+                    <div class="post-actions">
+                      <button class="post-action like-btn" type="button" aria-pressed="false" aria-label="点赞">
+                        <svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg>
+                        <span class="like-count">9</span>
+                      </button>
+                      <button class="post-action comment-toggle" type="button" aria-expanded="false" aria-label="查看评论">
+                        <svg class="icon" aria-hidden="true"><use href="#i-comment"></use></svg>
+                        <span class="comment-count">14</span>
+                      </button>
+                      <button class="post-action bookmark-btn" type="button" aria-pressed="false" aria-label="收藏帖子">
+                        <svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg>
+                      </button>
+                      <button class="post-action share-btn" type="button" aria-label="分享帖子">
+                        <svg class="icon" aria-hidden="true"><use href="#i-share"></use></svg>
+                      </button>
+                    </div>
+                    <div class="post-comments" hidden>
+                      <p class="comment-empty">还没有评论，来聊聊你的看法。</p>
+                      <form class="comment-form">
+                        <input type="text" name="comment" maxlength="120" placeholder="友善交流，写下你的想法…" aria-label="写评论" />
+                        <button type="submit">发送</button>
+                      </form>
+                    </div>
+                  </article>
+
+                  <article class="post-card" data-category="team" data-order="2">
+                    <header class="post-head">
+                      <div class="post-avatar avatar--lemon" aria-hidden="true">
+                        <img class="avatar-icon" src="assets/icons/discover.png" alt="" />
+                      </div>
+                      <div class="post-author">
+                        <div class="author-line">
+                          <strong>林知远</strong>
+                          <span class="author-badge">招募中</span>
+                        </div>
+                        <p>大四 · 自动化 · 2 小时前</p>
+                      </div>
+                      <span class="post-category">找队友</span>
+                    </header>
+                    <p class="post-text">
+                      中国大学生计算机设计大赛校赛群已经建好了，准备做「AI + 校园生活」方向，还缺一位视觉设计和一位前端。作品方向可以一起碰，不卷，但希望能稳定推进。
+                    </p>
+                    <div class="post-tags"><span>#计算机设计</span><span>#AI应用</span><span>#跨专业</span></div>
+                    <div class="post-actions">
+                      <button class="post-action like-btn" type="button" aria-pressed="false" aria-label="点赞">
+                        <svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg>
+                        <span class="like-count">27</span>
+                      </button>
+                      <button class="post-action comment-toggle" type="button" aria-expanded="false" aria-label="查看评论">
+                        <svg class="icon" aria-hidden="true"><use href="#i-comment"></use></svg>
+                        <span class="comment-count">3</span>
+                      </button>
+                      <button class="post-action bookmark-btn" type="button" aria-pressed="false" aria-label="收藏帖子">
+                        <svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg>
+                      </button>
+                      <button class="post-action share-btn" type="button" aria-label="分享帖子">
+                        <svg class="icon" aria-hidden="true"><use href="#i-share"></use></svg>
+                      </button>
+                    </div>
+                    <div class="post-comments" hidden>
+                      <p class="comment-empty">还没有评论，来聊聊你的看法。</p>
+                      <form class="comment-form">
+                        <input type="text" name="comment" maxlength="120" placeholder="友善交流，写下你的想法…" aria-label="写评论" />
+                        <button type="submit">发送</button>
+                      </form>
+                    </div>
+                  </article>
+
+                  <article class="post-card" data-category="experience" data-order="1">
+                    <header class="post-head">
+                      <div class="post-avatar avatar--lilac" aria-hidden="true">
+                        <img class="avatar-icon" src="assets/icons/discover.png" alt="" />
+                      </div>
+                      <div class="post-author">
+                        <div class="author-line">
+                          <strong>阿岚</strong>
+                          <span class="author-badge author-badge--soft">作品分享</span>
+                        </div>
+                        <p>研一 · 设计学 · 昨天</p>
+                      </div>
+                      <span class="post-category">作品分享</span>
+                    </header>
+                    <p class="post-text">
+                      把去年“互联网 +”的 BP 重新做了一版，删掉了三分之一的功能堆砌，反而把用户故事讲清楚了。整理了几页前后对比，给正在改本子的朋友一点参考。
+                    </p>
+                    <div class="post-tags"><span>#互联网+</span><span>#商业计划书</span></div>
+                    <div class="post-actions">
+                      <button class="post-action like-btn" type="button" aria-pressed="false" aria-label="点赞">
+                        <svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg>
+                        <span class="like-count">33</span>
+                      </button>
+                      <button class="post-action comment-toggle" type="button" aria-expanded="false" aria-label="查看评论">
+                        <svg class="icon" aria-hidden="true"><use href="#i-comment"></use></svg>
+                        <span class="comment-count">8</span>
+                      </button>
+                      <button class="post-action bookmark-btn" type="button" aria-pressed="false" aria-label="收藏帖子">
+                        <svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg>
+                      </button>
+                      <button class="post-action share-btn" type="button" aria-label="分享帖子">
+                        <svg class="icon" aria-hidden="true"><use href="#i-share"></use></svg>
+                      </button>
+                    </div>
+                    <div class="post-comments" hidden>
+                      <p class="comment-empty">还没有评论，来聊聊你的看法。</p>
+                      <form class="comment-form">
+                        <input type="text" name="comment" maxlength="120" placeholder="友善交流，写下你的想法…" aria-label="写评论" />
+                        <button type="submit">发送</button>
+                      </form>
+                    </div>
+                  </article>
+                </div>
+
+                <div class="feed-end">
+                  <span aria-hidden="true"></span>
+                  已经看到今天的全部讨论
+                  <span aria-hidden="true"></span>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- ───────────────────────── 消息 ───────────────────────── -->
+        <section class="view view--subpage" id="panel-messages" data-view-panel="messages" aria-label="消息" hidden>
+          <header class="subpage-hero">
+            <div class="subpage-hero__inner container">
+              <div>
+                <p class="eyebrow">INBOX</p>
+                <h1>消息</h1>
+                <p class="subpage-lead">赛程提醒、组队邀请和队友私信，都在这里。</p>
+              </div>
+              <div class="subpage-stamp" aria-label="未读消息数">
+                <strong id="unreadCount">3</strong>
+                <span>未读</span>
+              </div>
+            </div>
+          </header>
+
+          <div class="subpage-body container">
+            <aside class="reminder-card">
+              <span class="reminder-icon" aria-hidden="true">
+                <svg class="icon"><use href="#i-bell"></use></svg>
+              </span>
+              <div class="reminder-copy">
+                <p>赛事提醒</p>
+                <strong>蓝桥杯报名 12 月 15 日截止，别错过校内模拟赛。</strong>
+              </div>
+              <button class="reminder-action" type="button" id="reminderGo">去看看</button>
+            </aside>
+
+            <div class="message-toolbar">
+              <div class="pill-tabs" role="tablist" aria-label="消息筛选">
+                <button class="pill-tab is-active" type="button" data-message-filter="all" role="tab" aria-selected="true">全部</button>
+                <button class="pill-tab" type="button" data-message-filter="unread" role="tab" aria-selected="false">未读</button>
+              </div>
+              <button class="text-button" id="readAllBtn" type="button">全部标记已读</button>
+            </div>
+
+            <div class="message-list" id="messageList">
+              <button class="message-item is-unread" type="button">
+                <span class="message-avatar avatar--rose" aria-hidden="true">
+                  <img class="avatar-icon" src="assets/icons/message.png" alt="" />
+                  <i class="unread-dot"></i>
+                </span>
+                <span class="message-copy">
+                  <span class="message-top"><strong>赛事小助手</strong><time>10:24</time></span>
+                  <span class="message-snippet">你关注的蓝桥杯报名将于 12 月 15 日截止，校赛模拟群已开放。</span>
+                </span>
+                <svg class="icon message-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+              </button>
+
+              <button class="message-item is-unread" type="button">
+                <span class="message-avatar avatar--blue" aria-hidden="true">
+                  <img class="avatar-icon" src="assets/icons/home.png" alt="" />
+                  <i class="unread-dot"></i>
+                </span>
+                <span class="message-copy">
+                  <span class="message-top"><strong>林知远</strong><time>09:42</time></span>
+                  <span class="message-snippet">数模校赛还缺人吗？我可以负责论文排版，也有美赛经验。</span>
+                </span>
+                <svg class="icon message-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+              </button>
+
+              <button class="message-item is-unread" type="button">
+                <span class="message-avatar avatar--lemon" aria-hidden="true">
+                  <img class="avatar-icon" src="assets/icons/discover.png" alt="" />
+                  <i class="unread-dot"></i>
+                </span>
+                <span class="message-copy">
+                  <span class="message-top"><strong>参赛群 · 2026 美赛</strong><time>昨天</time></span>
+                  <span class="message-snippet">周予安：我把 LaTeX 模板和历年优秀论文传到群文件了。</span>
+                </span>
+                <svg class="icon message-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+              </button>
+
+              <button class="message-item" type="button">
+                <span class="message-avatar avatar--mint" aria-hidden="true">
+                  <img class="avatar-icon" src="assets/icons/profile.png" alt="" />
+                </span>
+                <span class="message-copy">
+                  <span class="message-top"><strong>系统通知</strong><time>10.28</time></span>
+                  <span class="message-snippet">你的个人资料完整度已提升，去看看还有哪些信息可以补充。</span>
+                </span>
+                <svg class="icon message-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ───────────────────────── 发现 ───────────────────────── -->
+        <section class="view view--subpage" id="panel-discover" data-view-panel="discover" aria-label="发现" hidden>
+          <header class="subpage-hero">
+            <div class="subpage-hero__inner container">
+              <div>
+                <p class="eyebrow">EXPLORE</p>
+                <h1>发现</h1>
+                <p class="subpage-lead">从感兴趣的方向出发，遇见下一场比赛和同路人。</p>
+              </div>
+              <div class="subpage-stamp subpage-stamp--wide">
+                <strong>24</strong>
+                <span>个热门方向</span>
+              </div>
+            </div>
+          </header>
+
+          <div class="subpage-body container">
+            <label class="discover-search" for="discoverSearch">
+              <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+              <input id="discoverSearch" type="search" placeholder="搜索赛事、方向或话题" autocomplete="off" />
+              <span>试试“建模”</span>
+            </label>
+
+            <div class="topic-grid" id="topicGrid">
+              <button class="topic-card topic-card--rose" type="button" data-topic="数学建模">
+                <span class="topic-kicker">01 / 建模</span>
+                <strong>数学建模</strong>
+                <span>算法、建模与论文写作，一起把想法算出来。</span>
+                <span class="topic-meta">128 位同好 <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></span>
+              </button>
+              <button class="topic-card topic-card--blue" type="button" data-topic="编程算法">
+                <span class="topic-kicker">02 / 编程</span>
+                <strong>编程算法</strong>
+                <span>从刷题到实战，寻找一起打比赛的队友。</span>
+                <span class="topic-meta">96 位同好 <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></span>
+              </button>
+              <button class="topic-card topic-card--mint" type="button" data-topic="英语演讲">
+                <span class="topic-kicker">03 / 表达</span>
+                <strong>英语演讲</strong>
+                <span>练表达，也练临场反应，把故事讲给世界听。</span>
+                <span class="topic-meta">64 位同好 <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></span>
+              </button>
+              <button class="topic-card topic-card--lemon" type="button" data-topic="创新创业">
+                <span class="topic-kicker">04 / 创新</span>
+                <strong>创新创业</strong>
+                <span>跨学院组队，把一个念头打磨成好项目。</span>
+                <span class="topic-meta">72 位同好 <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></span>
+              </button>
+            </div>
+
+            <p class="discover-empty" id="discoverEmpty" hidden>没有找到相关方向，换个关键词试试。</p>
+            <section class="market-section" id="marketSection" aria-labelledby="marketTitle">
+              <div class="section-head-sm">
+                <div>
+                  <p class="eyebrow">MATCH MARKET</p>
+                  <h2 id="marketTitle">双向撮合市场</h2>
+                </div>
+                <div class="market-actions">
+                  <button class="ghost-button" id="publishPersonBtn" type="button">＋ 发布求职卡片</button>
+                  <button class="primary-button" id="publishTeamBtn" type="button">＋ 发布招人启事</button>
+                </div>
+              </div>
+              <p class="market-note">个人找队 · 队伍招人 · 达成意向即解锁微信，线下自行考核，签约组队。</p>
+              <p class="market-note market-note--perks">★ 信用权益：信用 ≥90 的同学优先展示在推荐位，并解锁「免验真」签约通道。</p>
+              <div class="market-grid">
+                <div class="market-col">
+                  <h3 class="market-col-title">🧑‍🎓 找队的同学</h3>
+                  <div class="card-list" id="personCardList"></div>
+                </div>
+                <div class="market-col">
+                  <h3 class="market-col-title">🚩 招人的队伍</h3>
+                  <div class="card-list" id="teamCardList"></div>
+                </div>
+              </div>
+              <div class="market-sub" id="applicationBlock" hidden>
+                <h3 class="market-col-title">🤝 意向洽谈（待处理）</h3>
+                <div class="card-list" id="applicationList"></div>
+              </div>
+              <div class="market-sub" id="matchBlock" hidden>
+                <h3 class="market-col-title">📜 组队与契约</h3>
+                <div class="card-list" id="matchList"></div>
+              </div>
+            </section>
+
+            <section class="risk-section" id="riskSection" aria-labelledby="riskTitle">
+              <div class="section-head-sm">
+                <div>
+                  <p class="eyebrow">RULE OF LAW</p>
+                  <h2 id="riskTitle">风控与契约</h2>
+                </div>
+                <span class="section-caption">核心法治区</span>
+              </div>
+              <div class="risk-grid">
+                <section class="risk-panel" aria-label="信用公示">
+                  <h4>信用公示</h4>
+                  <p class="risk-hint">★ 权益：信用 ≥90 → 优先推荐位 + 免验真签约；被扣分 / 红标者展示置底。</p>
+                  <ul class="credit-list" id="creditList"></ul>
+                </section>
+                <section class="risk-panel risk-panel--queue" aria-label="人工审核队列">
+                  <h4>人工审核队列 <span class="queue-count" id="queueCount">0</span></h4>
+                  <p class="risk-hint">AI 初筛查存疑、或被举报人提起申诉的 case，在这里等待人工复核。</p>
+                  <div class="card-list" id="reviewQueue"></div>
+                </section>
+                <section class="risk-panel risk-panel--rules" aria-label="信用规则">
+                  <h4>信用规则</h4>
+                  <ul class="rule-list">
+                    <li>每位成员初始信用分 <strong>100</strong>；</li>
+                    <li>举报经 AI 初筛 / 人工审核通过后，扣除被举报人 <strong>30 分</strong> 并<strong>全站打红标</strong>；</li>
+                    <li>证据存疑或被举报人申诉 → 转入 <strong>Pending 人工审核队列</strong>；</li>
+                    <li>红标成员可申诉，人工复核可维持或撤销。</li>
+                  </ul>
+                </section>
+              </div>
+            </section>
+
+            <section class="ranking-section" aria-labelledby="rankingTitle">
+              <div class="section-head-sm">
+                <div>
+                  <p class="eyebrow">TRENDING</p>
+                  <h2 id="rankingTitle">本周热榜</h2>
+                </div>
+                <span class="section-caption">每周一更新</span>
+              </div>
+              <ol class="hot-list" id="hotList">
+                <li class="hot-item">
+                  <span class="hot-rank">01</span>
+                  <div><strong>数学建模国赛，新手第一次参赛怎么组队？</strong><p>数学建模 · 1.2k 热度</p></div>
+                  <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg>
+                </li>
+                <li class="hot-item">
+                  <span class="hot-rank">02</span>
+                  <div><strong>蓝桥杯 Python 组 30 天备赛路线</strong><p>编程算法 · 986 热度</p></div>
+                  <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg>
+                </li>
+                <li class="hot-item">
+                  <span class="hot-rank">03</span>
+                  <div><strong>如何把课程项目改造成“互联网 +”参赛作品</strong><p>创新创业 · 842 热度</p></div>
+                  <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg>
+                </li>
+                <li class="hot-item">
+                  <span class="hot-rank">04</span>
+                  <div><strong>英语演讲即兴环节，我整理了 12 个万能结构</strong><p>英语演讲 · 675 热度</p></div>
+                  <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg>
+                </li>
+              </ol>
+            </section>
+          </div>
+        </section>
+
+        <!-- ───────────────────────── 我的 ───────────────────────── -->
+        <section class="view view--subpage" id="panel-catalog" data-view-panel="catalog" aria-label="竞赛目录" hidden>
+          <header class="subpage-hero">
+            <div class="subpage-hero__inner container">
+              <div>
+                <p class="eyebrow">CATALOG</p>
+                <h1>竞赛目录</h1>
+                <p class="subpage-lead">湖北大学本科生赛道认定的学科竞赛全目录，按级别与承办学院筛选，点击任意一项查看赛事档案。</p>
+              </div>
+              <div class="subpage-stamp subpage-stamp--wide">
+                <strong>150</strong>
+                <span>认定赛事</span>
+              </div>
+            </div>
+          </header>
+
+          <div class="subpage-body container">
+            <div class="catalog-toolbar">
+              <label class="catalog-search" for="catalogSearch">
+                <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input type="search" id="catalogSearch" placeholder="搜索竞赛名称 / 主办单位 / 承办学院…" autocomplete="off" />
+              </label>
+              <div class="catalog-filters" id="catalogLevelFilters" role="group" aria-label="按竞赛级别筛选"></div>
+              <label class="catalog-school" for="catalogSchool">
+                <span>承办学院</span>
+                <select id="catalogSchool"></select>
+              </label>
+            </div>
+            <p class="catalog-count" id="catalogCount">共 150 项认定赛事</p>
+            <div class="catalog-list" id="catalogList"></div>
+          </div>
+        </section>
+        <section class="view view--subpage" id="panel-profile" data-view-panel="profile" aria-label="我的" hidden>
+          <header class="subpage-hero">
+            <div class="subpage-hero__inner container">
+              <div>
+                <p class="eyebrow">PROFILE</p>
+                <h1>我的</h1>
+                <p class="subpage-lead">把每一次备赛，都收进自己的成长档案。</p>
+              </div>
+              <div class="subpage-stamp subpage-stamp--wide">
+                <strong>2026</strong>
+                <span>赛季进行中</span>
+              </div>
+            </div>
+          </header>
+
+          <div class="subpage-body container">
+            <section class="profile-card" aria-labelledby="profileName">
+              <div class="profile-avatar avatar--rose" id="profileAvatar" aria-hidden="true">
+                <img class="avatar-icon" src="assets/icons/profile.png" alt="" />
+                <span class="avatar-emoji" id="profileAvatarEmoji" hidden>🌸</span>
+              </div>
+              <div class="profile-identity">
+                <p class="eyebrow">MEMBER · CAMPUS CLUB</p>
+                <h2 id="profileName">竞赛探索者</h2>
+                <p><span data-profile-major>学院·专业待补充</span><span class="dot-separator">·</span><span data-profile-grade>未填写年级</span></p>
+                <p class="profile-bio" id="profileBioText">还没有个性签名，点「编辑资料」写一句吧。</p>
+              </div>
+              <button class="profile-edit" id="editProfileBtn" type="button">
+                <svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg>
+                编辑资料
+              </button>
+            </section>
+
+            <div class="profile-stats">
+              <div><strong id="profileFollowCount">0</strong><span>关注赛事</span></div>
+              <div><strong data-profile-posts>4</strong><span>发布帖子</span></div>
+              <div><strong>86</strong><span>收到点赞</span></div>
+            </div>
+
+            <div class="profile-grid">
+              <section class="completion-card" aria-labelledby="completionTitle">
+                <div class="section-head-sm">
+                  <div>
+                    <p class="eyebrow">NEXT STEP</p>
+                    <h2 id="completionTitle">资料完整度</h2>
+                  </div>
+                  <strong class="completion-value" id="profileCompletionText">20%</strong>
+                </div>
+                <div class="completion-bar" aria-hidden="true"><span id="profileCompletionBar" style="width: 20%"></span></div>
+                <p>补上学院、专业和个性签名，让队友更快认识你；年级与目标在首页设置。</p>
+                <button class="inline-link" id="completeProfileBtn" type="button">
+                  编辑基础资料
+                  <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+                </button>
+              </section>
+
+              <section class="profile-note" aria-labelledby="noteTitle">
+                <div class="section-head-sm">
+                  <div>
+                    <p class="eyebrow">A REMINDER</p>
+                    <h2 id="noteTitle">今日一句</h2>
+                  </div>
+                  <span class="quote-mark" aria-hidden="true">“</span>
+                </div>
+                <p>比赛会结束，但一起熬夜改方案的人、第一次把想法跑通的瞬间，会留很久。</p>
+                <span class="note-signature">—— 竞赛交流平台</span>
+              </section>
+            </div>
+
+            <section class="my-follows" aria-labelledby="myFollowsTitle">
+              <div class="section-head-sm">
+                <div>
+                  <p class="eyebrow">FOLLOWING</p>
+                  <h2 id="myFollowsTitle">我的关注</h2>
+                </div>
+                <span class="section-caption"><strong id="myFollowsCount">0</strong> 项赛事</span>
+              </div>
+              <div class="follow-list" id="myFollowsList"></div>
+              <div class="my-follows-empty" id="myFollowsEmpty">
+                <p>还没有关注的赛事。在首页情报卡片、竞赛目录或赛事档案里点「关注赛事」，快截止的会排在这里提醒你。</p>
+                <button class="inline-link" id="myFollowsGoCatalog" type="button">
+                  去竞赛目录逛逛
+                  <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+                </button>
+              </div>
+            </section>
+            <section class="my-abilities" aria-labelledby="myAbilitiesTitle">
+              <div class="section-head-sm">
+                <div>
+                  <p class="eyebrow">MY TRACK RECORD</p>
+                  <h2 id="myAbilitiesTitle">我的能力档案</h2>
+                </div>
+                <span class="section-caption">能力靠作品与记录说话</span>
+              </div>
+              <div class="event-list">
+                <div class="event-card event-card--link" id="myPostsBtn" role="button" tabindex="0" aria-label="查看我的帖子">
+                  <div class="event-icon avatar--rose" aria-hidden="true">
+                    <svg class="icon"><use href="#i-edit"></use></svg>
+                  </div>
+                  <div class="event-copy">
+                    <p>我的帖子</p>
+                    <span>发在交流广场的经验、提问与找队友帖</span>
+                  </div>
+                  <span class="event-status"><strong id="myPostsCount">0</strong> 篇</span>
+                </div>
+                <div class="event-card event-card--link" id="myResumeBtn" role="button" tabindex="0" aria-label="查看我的简历卡片">
+                  <div class="event-icon avatar--blue" aria-hidden="true">
+                    <svg class="icon"><use href="#i-users"></use></svg>
+                  </div>
+                  <div class="event-copy">
+                    <p>我的简历卡片</p>
+                    <span>发布到双向撮合市场，等队伍来捞</span>
+                  </div>
+                  <span class="event-status"><strong id="myResumeCount">0</strong> 张</span>
+                </div>
+                <div class="event-card event-card--link" id="myTeamsBtn" role="button" tabindex="0" aria-label="查看我的队伍">
+                  <div class="event-icon avatar--mint" aria-hidden="true">
+                    <svg class="icon"><use href="#i-trophy"></use></svg>
+                  </div>
+                  <div class="event-copy">
+                    <p>我的队伍</p>
+                    <span>我发布的招人启事与队伍进展</span>
+                  </div>
+                  <span class="event-status"><strong id="myTeamsCount">0</strong> 支</span>
+                </div>
+                <div class="event-card event-card--link" id="skillTestBtn" role="button" tabindex="0" aria-label="开始能力自测">
+                  <div class="event-icon avatar--lemon" aria-hidden="true">
+                    <svg class="icon"><use href="#i-compass"></use></svg>
+                  </div>
+                  <div class="event-copy">
+                    <p>能力自测</p>
+                    <span>五维画像：建模 / 编程 / 论文 / 演讲 / 协调，解锁互补组队推荐</span>
+                  </div>
+                  <span class="event-status" id="skillTestState">未测评</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="settings-section" aria-labelledby="settingsTitle">
+              <div class="section-head-sm">
+                <div>
+                  <p class="eyebrow">SETTINGS</p>
+                  <h2 id="settingsTitle">账号与设置</h2>
+                </div>
+              </div>
+              <div class="settings-card">
+                <div class="settings-row" id="bindWechatRow" role="button" tabindex="0" aria-label="微信绑定">
+                  <div class="event-icon avatar--lemon" aria-hidden="true">
+                    <svg class="icon"><use href="#i-comment"></use></svg>
+                  </div>
+                  <div class="settings-copy">
+                    <strong>微信绑定</strong>
+                    <span id="bindWechatValue">未绑定 · 撮合成功后用于互加好友</span>
+                  </div>
+                  <span class="settings-arrow" aria-hidden="true">›</span>
+                </div>
+                <label class="settings-row settings-row--toggle">
+                  <div class="event-icon avatar--mint" aria-hidden="true">
+                    <svg class="icon"><use href="#i-bell"></use></svg>
+                  </div>
+                  <div class="settings-copy">
+                    <strong>赛事情报提醒</strong>
+                    <span>报名截止前在消息页提醒我</span>
+                  </div>
+                  <input type="checkbox" class="switch-input" id="notifyToggle" checked />
+                  <span class="switch" aria-hidden="true"></span>
+                </label>
+                <label class="settings-row settings-row--toggle">
+                  <div class="event-icon avatar--lilac" aria-hidden="true">
+                    <svg class="icon"><use href="#i-user"></use></svg>
+                  </div>
+                  <div class="settings-copy">
+                    <strong>隐私保护</strong>
+                    <span>微信号仅双向匹配成功后对队友可见</span>
+                  </div>
+                  <input type="checkbox" class="switch-input" id="privacyToggle" checked />
+                  <span class="switch" aria-hidden="true"></span>
+                </label>
+                <div class="settings-row" id="authAccountRow">
+                  <div class="event-icon avatar--mint" aria-hidden="true">
+                    <svg class="icon"><use href="#i-user"></use></svg>
+                  </div>
+                  <div class="settings-copy">
+                    <strong>当前账号</strong>
+                    <span id="authAccountName">游客 · 未登录</span>
+                  </div>
+                </div>
+                <div class="settings-row" id="authLogoutRow" role="button" tabindex="0" aria-label="退出登录" hidden>
+                  <div class="event-icon avatar--rose" aria-hidden="true">
+                    <svg class="icon"><use href="#i-arrow-right"></use></svg>
+                  </div>
+                  <div class="settings-copy">
+                    <strong>退出登录</strong>
+                    <span>清除本机登录状态，回到登录封面</span>
+                  </div>
+                  <span class="settings-arrow" aria-hidden="true">›</span>
+                </div>                <div class="settings-row" id="passwordRow" role="button" tabindex="0" aria-label="修改密码">
+                  <div class="event-icon avatar--rose" aria-hidden="true">
+                    <svg class="icon"><use href="#i-settings"></use></svg>
+                  </div>
+                  <div class="settings-copy">
+                    <strong>修改密码</strong>
+                    <span>演示版暂不支持，正式版开放</span>
+                  </div>
+                  <span class="settings-arrow" aria-hidden="true">›</span>
+                </div>
+                <div class="settings-row" id="aboutRow" role="button" tabindex="0" aria-label="关于平台">
+                  <div class="event-icon avatar--mint" aria-hidden="true">
+                    <svg class="icon"><use href="#i-book"></use></svg>
+                  </div>
+                  <div class="settings-copy">
+                    <strong>关于平台</strong>
+                    <span>缘起 · 板块 · 数据与连接</span>
+                  </div>
+                  <span class="settings-arrow" aria-hidden="true">›</span>
+                </div>              </div>
+            </section>
+
+            <section class="my-events" aria-labelledby="myEventsTitle">
+              <div class="section-head-sm">
+                <div>
+                  <p class="eyebrow">MY EVENTS</p>
+                  <h2 id="myEventsTitle">我的赛事</h2>
+                </div>
+                <span class="section-caption">2 个进行中</span>
+              </div>
+              <div class="event-list">
+                <article class="event-card">
+                  <div class="event-icon avatar--rose" aria-hidden="true">
+                    <svg class="icon"><use href="#i-trophy"></use></svg>
+                  </div>
+                  <div class="event-copy">
+                    <p>全国大学生数学建模竞赛</p>
+                    <span>组队中 · 还差 1 位论文排版</span>
+                    <div class="event-progress"><span style="width: 66%"></span></div>
+                  </div>
+                  <span class="event-status">2 / 3</span>
+                </article>
+                <article class="event-card">
+                  <div class="event-icon avatar--blue" aria-hidden="true">
+                    <svg class="icon"><use href="#i-book"></use></svg>
+                  </div>
+                  <div class="event-copy">
+                    <p>蓝桥杯全国软件大赛</p>
+                    <span>已报名 · 校内模拟赛待开启</span>
+                    <div class="event-progress"><span class="event-progress--done" style="width: 100%"></span></div>
+                  </div>
+                  <span class="event-status event-status--done">已报名</span>
+                </article>
+              </div>
+            </section>
+          </div>
+        </section>
+        <section class="view view--subpage" id="panel-about" data-view-panel="about" aria-label="关于平台" hidden>
+          <header class="subpage-hero">
+            <div class="subpage-hero__inner container">
+              <div>
+                <p class="eyebrow">ABOUT</p>
+                <h1>关于平台</h1>
+                <p class="subpage-lead">先有目标，再找工具。让每个湖大人都能把竞赛目标，变成获奖经历。</p>
+              </div>
+              <div class="subpage-stamp subpage-stamp--wide">
+                <strong>HUBU</strong>
+                <span>竞赛交流平台</span>
+              </div>
+            </div>
+          </header>
+
+          <div class="subpage-body container">
+            <button class="ghost-button about-back" id="aboutBackBtn" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+              返回「我的」
+            </button>
+
+            <section class="about-section" aria-labelledby="aboutOriginTitle">
+              <div class="section-head-sm">
+                <div>
+                  <p class="eyebrow">ORIGIN</p>
+                  <h2 id="aboutOriginTitle">为什么会有这个平台</h2>
+                </div>
+              </div>
+              <ol class="about-timeline">
+                <li>
+                  <p class="about-when">缘起 · 黑客松</p>
+                  <h3>五模块蓝图</h3>
+                  <p>平台始于一次黑客松：情报滚动条、AI 时间轴、双向撮合市场、风控与契约、意见反馈箱——五个模块对应竞赛路上的五种真实状态。</p>
+                </li>
+                <li>
+                  <p class="about-when">研究 · 政策汇编</p>
+                  <h3>吃透保研规则</h3>
+                  <p>整理湖北大学（武昌校区）保研竞赛政策：综合成绩构成、竞赛分级计分、材料截止节点，把「怎么规划」变成可执行的时间轴。</p>
+                </li>
+                <li>
+                  <p class="about-when">落地 · 纯静态站点</p>
+                  <h3>零依赖可用</h3>
+                  <p>整个平台是纯静态网页：双击 index.html 就能打开，账号与数据只存本机浏览器；配合抓取脚本同步湖大通知与五大竞赛官网。</p>
+                </li>
+              </ol>
+            </section>
+
+            <section class="about-section" aria-labelledby="aboutWhatTitle">
+              <div class="section-head-sm">
+                <div>
+                  <p class="eyebrow">WHAT</p>
+                  <h2 id="aboutWhatTitle">这个平台是什么</h2>
+                </div>
+                <span class="section-caption">四个板块，随时进出</span>
+              </div>
+              <div class="about-grid">
+                <article class="about-card">
+                  <p class="about-no">01</p>
+                  <h3>情报中心</h3>
+                  <p>150 项认定赛事目录、湖大通知自动同步、五大竞赛官网赛程，「加入日历」一键导出截止提醒。</p>
+                  <button class="about-link" type="button" data-about-goto="catalog">去竞赛目录<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+                </article>
+                <article class="about-card">
+                  <p class="about-no">02</p>
+                  <h3>AI 备赛时间轴</h3>
+                  <p>填年级和目标，按保研政策倒排大一到大四的节奏，任务可打卡、进度可回看。</p>
+                  <button class="about-link" type="button" data-about-goto="timeline">生成时间轴<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+                </article>
+                <article class="about-card">
+                  <p class="about-no">03</p>
+                  <h3>双向撮合市场</h3>
+                  <p>发简历卡片或队伍 Offer，达成意向解锁微信线下考核，让组队从「靠谱的自我介绍」开始。</p>
+                  <button class="about-link" type="button" data-about-goto="market">去撮合市场<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+                </article>
+                <article class="about-card">
+                  <p class="about-no">04</p>
+                  <h3>风控与契约</h3>
+                  <p>验真通过签《赛博契约》；举报造假走 AI 证据初筛，查实扣信用分并全网红标，申诉进人工复核。</p>
+                  <button class="about-link" type="button" data-about-goto="risk">看组队规则<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+                </article>
+              </div>
+            </section>
+
+            <section class="about-stats" aria-label="平台数据一览">
+              <div class="about-stat">
+                <strong>150</strong>
+                <span>认定赛事收录</span>
+              </div>
+              <div class="about-stat">
+                <strong>5</strong>
+                <span>竞赛官网同步</span>
+              </div>
+              <div class="about-stat">
+                <strong>8</strong>
+                <span>官网导航兜底</span>
+              </div>
+              <div class="about-stat">
+                <strong>2</strong>
+                <span>日历提醒节点</span>
+              </div>
+            </section>
+
+            <section class="about-section about-cta" aria-labelledby="aboutCtaTitle">
+              <h2 id="aboutCtaTitle">想了解这个平台，从开始页进入就够。</h2>
+              <p>开始页能生成时间轴、翻竞赛目录、进撮合市场，按自己的节奏推进；账号是本机演示，不注册也能逛全部公开内容。</p>
+              <button class="primary-button" id="aboutStartBtn" type="button">
+                回到开始页
+                <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg>
+              </button>
+            </section>
+
+            <section class="about-section" aria-labelledby="aboutConnectTitle">
+              <div class="section-head-sm">
+                <div>
+                  <p class="eyebrow">CONNECT</p>
+                  <h2 id="aboutConnectTitle">与平台连接</h2>
+                </div>
+              </div>
+              <div class="about-connect">
+                <div class="about-connect__item">
+                  <p class="about-connect__no">01</p>
+                  <div>
+                    <strong>竞赛交流群</strong>
+                    <span>QQ 群 318204652 · 组队与答疑</span>
+                  </div>
+                </div>
+                <a class="about-connect__item" href="https://jwc.hubu.edu.cn/sjjx/xkjs.htm" target="_blank" rel="noopener">
+                  <p class="about-connect__no">02</p>
+                  <div>
+                    <strong>湖大本科生院 · 学科竞赛栏目</strong>
+                    <span>jwc.hubu.edu.cn/sjjx/xkjs.htm ↗</span>
+                  </div>
+                </a>
+                <button class="about-connect__item" type="button" id="aboutFeedbackBtn">
+                  <p class="about-connect__no">03</p>
+                  <div>
+                    <strong>意见反馈箱</strong>
+                    <span>Bug 与建议直达开发同学</span>
+                  </div>
+                </button>
+              </div>
+            </section>
+
+            <p class="about-foot">
+              演示版说明：所有账号、帖子与市场数据仅保存在本机浏览器（localStorage），清除浏览器数据即重置；
+              赛事时间以官方通知为准。
+            </p>
+          </div>
+        </section>
+      </main>
+
+      <button class="feedback-fab" id="feedbackFab" type="button" aria-label="打开意见反馈箱">
+        <svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg>
+        <span>意见反馈</span>
+      </button>
+      <nav class="tabbar" aria-label="主导航">
+        <div class="tabbar-inner">
+          <button class="tab-btn is-active" type="button" data-tab="home" aria-current="page">
+            <img class="tab-icon tab-icon--rest" src="assets/icons/home.png" alt="" aria-hidden="true" />
+            <img class="tab-icon tab-icon--active" src="assets/icons/home-red.png" alt="" aria-hidden="true" />
+            <span class="tab-label">首页</span>
+          </button>
+          <button class="tab-btn" type="button" data-tab="messages">
+            <img class="tab-icon tab-icon--rest" src="assets/icons/message.png" alt="" aria-hidden="true" />
+            <img class="tab-icon tab-icon--active" src="assets/icons/message-red.png" alt="" aria-hidden="true" />
+            <span class="tab-label">消息</span>
+          </button>
+          <button class="tab-btn" type="button" data-tab="discover">
+            <img class="tab-icon tab-icon--rest" src="assets/icons/discover.png" alt="" aria-hidden="true" />
+            <img class="tab-icon tab-icon--active" src="assets/icons/discover-red.png" alt="" aria-hidden="true" />
+            <span class="tab-label">发现</span>
+          </button>
+          <button class="tab-btn" type="button" data-tab="catalog">
+            <svg class="tab-icon tab-icon--svg icon" aria-hidden="true"><use href="#i-book"></use></svg>
+            <span class="tab-label">目录</span>
+          </button>
+          <button class="tab-btn" type="button" data-tab="profile">
+            <img class="tab-icon tab-icon--rest" src="assets/icons/profile.png" alt="" aria-hidden="true" />
+            <img class="tab-icon tab-icon--active" src="assets/icons/profile-red.png" alt="" aria-hidden="true" />
+            <span class="tab-label">我的</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+
+    <!-- 赛事详情 -->
+    <dialog class="modal" id="intelDialog" aria-labelledby="intelDialogTitle">
+      <div class="modal-card">
+        <button class="modal-close" type="button" data-close-dialog aria-label="关闭赛事详情">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+        <p class="eyebrow">EVENT FILE · <span id="intelDialogStatus">报名中</span></p>
+        <h2 id="intelDialogTitle">赛事名称</h2>
+        <p class="modal-lead" id="intelDialogDesc"></p>
+        <dl class="detail-grid">
+          <div>
+            <dt><svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>报名时间</dt>
+            <dd id="intelDialogDate">待更新</dd>
+          </div>
+          <div>
+            <dt><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg>参赛形式</dt>
+            <dd id="intelDialogForm">待更新</dd>
+          </div>
+          <div>
+            <dt><svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg>适合年级</dt>
+            <dd id="intelDialogGrade">待更新</dd>
+          </div>
+          <div>
+            <dt><svg class="icon" aria-hidden="true"><use href="#i-trophy"></use></svg>竞赛级别</dt>
+            <dd id="intelDialogLevel">—</dd>
+          </div>
+          <div>
+            <dt><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg>主办单位</dt>
+            <dd id="intelDialogOrganizer">—</dd>
+          </div>
+          <div>
+            <dt><svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg>承办学院</dt>
+            <dd id="intelDialogSchool">—</dd>
+          </div>
+          <div>
+            <dt><svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg>收录编号</dt>
+            <dd id="intelDialogNo">—</dd>
+          </div>
+        </dl>
+        <p class="modal-source" id="intelDialogSource" hidden><a id="intelDialogLink" href="#" target="_blank" rel="noopener">查看官方通知原文 ↗</a><a id="intelDialogOfficial" class="modal-source--official" href="#" target="_blank" rel="noopener" hidden>赛事官网 ↗</a></p>
+        <p class="modal-nav-hint" id="intelDialogNavHint" hidden>暂未收录该赛事的日程与截止时间，可通过 <a id="intelDialogNavOfficial" href="#" target="_blank" rel="noopener" hidden>赛事官网</a><span id="intelDialogNavSep" hidden> 或 </span><a id="intelDialogNavSchool" href="https://jwc.hubu.edu.cn/sjjx/xkjs.htm" target="_blank" rel="noopener">湖大竞赛通知栏目</a> 查询最新文件。</p>
+        <div class="modal-countdown" id="intelDialogCountdown" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
+          <span id="intelDialogCountdownText">—</span>
+        </div>
+        <div class="modal-actions">
+          <button class="primary-button" id="followEventBtn" type="button">关注赛事</button>
+          <button class="ghost-button" id="intelDialogCalendarBtn" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>
+            加入日历
+          </button>
+          <button class="ghost-button" type="button" data-close-dialog>稍后再看</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- 发布帖子 -->
+    <dialog class="modal modal--compose" id="composeDialog" aria-labelledby="composeTitle">
+      <form class="modal-card compose-card" id="composeForm">
+        <button class="modal-close" type="button" data-close-dialog aria-label="关闭发帖窗口">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+        <p class="eyebrow">NEW POST</p>
+        <h2 id="composeTitle">分享一点新鲜事</h2>
+        <p class="modal-lead">招募队友、分享经验，或者只是抛出一个小问题。</p>
+
+        <fieldset class="compose-categories">
+          <legend>选择类型</legend>
+          <label class="choice-chip">
+            <input type="radio" name="postCategory" value="team" checked />
+            <span>找队友</span>
+          </label>
+          <label class="choice-chip">
+            <input type="radio" name="postCategory" value="experience" />
+            <span>经验分享</span>
+          </label>
+          <label class="choice-chip">
+            <input type="radio" name="postCategory" value="question" />
+            <span>提问</span>
+          </label>
+        </fieldset>
+
+        <label class="compose-field" for="postContent">
+          <span>内容</span>
+          <textarea id="postContent" name="content" rows="5" maxlength="280" placeholder="说说你正在准备的比赛、想找的队友，或者一个卡住你的问题…" required></textarea>
+          <small><span id="postCharCount">0</span> / 280</small>
+        </label>
+
+        <div class="modal-actions">
+          <button class="primary-button" type="submit">发布到交流广场</button>
+          <button class="ghost-button" type="button" data-close-dialog>取消</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- 模块2：AI 备赛时间轴 -->
+    <dialog class="modal modal--timeline" id="timelineDialog" aria-labelledby="timelineDialogTitle">
+      <div class="modal-card timeline-card">
+        <button class="modal-close" type="button" data-close-dialog aria-label="关闭时间轴">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+        <p class="eyebrow">AI TIMELINE · 备赛路线图</p>
+        <h2 id="timelineDialogTitle">我的备赛时间轴</h2>
+        <p class="modal-lead" id="timelineDialogLead">根据年级与目标生成，示例内容以学院文件为准。</p>
+        <div class="timeline-progress" id="timelineProgress" hidden>
+          <div class="timeline-progress__head">
+            <span id="timelineProgressLabel">备赛进度 · 点任务即可打卡</span>
+            <span class="timeline-progress__count" id="timelineProgressCount">0 / 0</span>
+          </div>
+          <div
+            class="timeline-progress__bar"
+            role="progressbar"
+            aria-labelledby="timelineProgressLabel"
+            aria-valuemin="0"
+            aria-valuemax="0"
+            aria-valuenow="0"
+          >
+            <span id="timelineProgressFill"></span>
+          </div>
+        </div>
+
+        <div class="rec-block" id="recBlock" hidden>
+          <p class="rec-title">
+            <svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg>
+            根据你的目标推荐（点击查看档案）
+          </p>
+          <div class="rec-chips" id="recChips"></div>
+        </div>
+
+        <div class="timeline-stepper" id="timelineStepper" hidden aria-label="阶段导航"></div>
+        <ol class="roadmap" id="roadmap"></ol>
+
+        <p class="timeline-foot-note">时间轴依据《湖北大学（武昌校区）保研竞赛政策信息汇编》的分年级任务清单生成；关键日期与计分细则以各学院当年正式文件为准。</p>
+      </div>
+    </dialog>
+
+    <!-- ── 模块3：发布求职卡片 ── -->
+    <!-- 我的：编辑基础资料 -->
+    <dialog class="modal modal--publish" id="profileEditDialog" aria-labelledby="profileEditTitle">
+      <div class="modal-card">
+        <button class="modal-close" type="button" data-close-dialog aria-label="关闭资料编辑">×</button>
+        <p class="eyebrow">BASIC PROFILE</p>
+        <h2 id="profileEditTitle">编辑基础资料</h2>
+        <p class="modal-lead">学院、专业这类长期信息填一次就好；能力靠发帖与简历表达，年级与目标在首页设置。</p>
+        <form id="profileForm" class="stack-form">
+          <div class="field-grid">
+            <label>昵称<input id="profileNickname" type="text" maxlength="12" placeholder="竞赛探索者" /></label>
+            <label>头像
+              <select id="profileAvatarSelect">
+                <option value="🌸">🌸 樱花</option>
+                <option value="🚀">🚀 火箭</option>
+                <option value="📚">📚 书本</option>
+                <option value="🏆">🏆 奖杯</option>
+                <option value="🧩">🧩 拼图</option>
+                <option value="⚡">⚡ 闪电</option>
+                <option value="🌱">🌱 幼苗</option>
+                <option value="🦊">🦊 狐狸</option>
+              </select>
+            </label>
+          </div>
+          <label>学院<input id="profileCollege" type="text" maxlength="20" list="collegeSuggestions" placeholder="如：计算机学院" /></label>
+          <label>专业<input id="profileMajor" type="text" maxlength="24" placeholder="如：软件工程" /></label>
+          <label>个性签名<textarea id="profileBio" rows="2" maxlength="60" placeholder="一句话介绍你的备赛状态或擅长方向…"></textarea></label>
+          <label>微信号（撮合成功后才会展示给队友）<input id="profileContact" type="text" maxlength="30" placeholder="如：wechat-abc123" /></label>
+          <p class="field-label">组队偏好（用于撮合时的偏好吻合度）</p>
+          <div class="field-chips" id="profilePrefsGroup">
+            <button class="chip-btn" type="button" data-pref="线上协作">线上协作</button>
+            <button class="chip-btn" type="button" data-pref="线下组队">线下组队</button>
+            <button class="chip-btn" type="button" data-pref="能熬夜冲奖">能熬夜冲奖</button>
+            <button class="chip-btn" type="button" data-pref="愿写论文">愿写论文</button>
+            <button class="chip-btn" type="button" data-pref="求稳完赛">求稳完赛</button>
+            <button class="chip-btn" type="button" data-pref="冲国奖">冲国奖</button>
+          </div>
+          <div class="form-foot">
+            <span class="form-hint">保存在本机浏览器，随时回来修改</span>
+            <button class="primary-button" type="submit">保存资料</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+    <dialog class="modal modal--publish" id="skillTestDialog" aria-labelledby="skillTestTitle">
+      <div class="modal-card">
+        <button class="modal-close" type="button" data-close-dialog aria-label="关闭能力自测">×</button>
+        <p class="modal-eyebrow">SKILL PROFILE</p>
+        <h3 id="skillTestTitle">五维能力自测</h3>
+        <p class="modal-lead">凭真实水平作答，5 题交卷后生成能力画像；市场会用它帮你标记「互补队友」。</p>
+        <form id="skillTestForm" novalidate>
+          <fieldset class="skill-q">
+            <legend>① 建模：用层次分析法（AHP）确定指标权重，第一步应该做什么？</legend>
+            <label><input type="radio" name="skq1" value="1" /> 构造判断矩阵，两两比较指标重要性</label>
+            <label><input type="radio" name="skq1" value="0" /> 直接查文献抄一个权重向量</label>
+            <label><input type="radio" name="skq1" value="0" /> 先写论文摘要再定权重</label>
+          </fieldset>
+          <fieldset class="skill-q">
+            <legend>② 编程：非负权图上求单源最短路，选哪个算法？</legend>
+            <label><input type="radio" name="skq2" value="0" /> 深度优先搜索（DFS）</label>
+            <label><input type="radio" name="skq2" value="1" /> Dijkstra 算法</label>
+            <label><input type="radio" name="skq2" value="0" /> 二分答案</label>
+          </fieldset>
+          <fieldset class="skill-q">
+            <legend>③ 论文：竞赛论文摘要里最该写清的是？</legend>
+            <label><input type="radio" name="skq3" value="0" /> 队员的分工与感悟</label>
+            <label><input type="radio" name="skq3" value="0" /> 参考文献的完整列表</label>
+            <label><input type="radio" name="skq3" value="1" /> 问题、方法、模型与主要结果</label>
+          </fieldset>
+          <fieldset class="skill-q">
+            <legend>④ 演讲：即兴回答没把握时，更稳的结构是？</legend>
+            <label><input type="radio" name="skq4" value="1" /> 观点—例子—收束</label>
+            <label><input type="radio" name="skq4" value="0" /> 从小学经历开始讲起</label>
+            <label><input type="radio" name="skq4" value="0" /> 报一串专业术语镇场</label>
+          </fieldset>
+          <fieldset class="skill-q">
+            <legend>⑤ 协调：队友延期交付影响整体进度，第一件事是？</legend>
+            <label><input type="radio" name="skq5" value="0" /> 直接在群里公开批评</label>
+            <label><input type="radio" name="skq5" value="1" /> 评估影响并同步调整分工与时间表</label>
+            <label><input type="radio" name="skq5" value="0" /> 默默替他做完</label>
+          </fieldset>
+          <div class="form-foot">
+            <span class="form-hint">结果只存本机，作为互补推荐的依据</span>
+            <button class="primary-button" type="submit">交卷生成画像</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+    <dialog class="modal modal--publish" id="peerReviewDialog" aria-labelledby="peerReviewTitle">
+      <div class="modal-card">
+        <button class="modal-close" type="button" data-close-dialog aria-label="关闭赛后互评">×</button>
+        <p class="modal-eyebrow">PEER REVIEW</p>
+        <h3 id="peerReviewTitle">赛后匿名互评</h3>
+        <p class="peer-review-target" id="peerReviewTarget">评价对象</p>
+        <form id="peerReviewForm" novalidate>
+          <p class="peer-note-label">给队友的总体靠谱度打分</p>
+          <div class="star-row" id="peerReviewStars">
+            <button class="star-btn" type="button" data-star="1" aria-label="1 星">☆</button>
+            <button class="star-btn" type="button" data-star="2" aria-label="2 星">☆</button>
+            <button class="star-btn" type="button" data-star="3" aria-label="3 星">☆</button>
+            <button class="star-btn" type="button" data-star="4" aria-label="4 星">☆</button>
+            <button class="star-btn" type="button" data-star="5" aria-label="5 星">☆</button>
+          </div>
+          <p class="peer-note-label">贴几个标签（可多选）</p>
+          <div class="field-chips" id="peerReviewTags">
+            <button class="chip-btn" type="button" data-tag="靠谱">靠谱</button>
+            <button class="chip-btn" type="button" data-tag="沟通顺畅">沟通顺畅</button>
+            <button class="chip-btn" type="button" data-tag="执行力强">执行力强</button>
+            <button class="chip-btn" type="button" data-tag="技术硬核">技术硬核</button>
+            <button class="chip-btn" type="button" data-tag="拖延">拖延</button>
+            <button class="chip-btn" type="button" data-tag="失联">失联</button>
+          </div>
+          <p class="peer-note-label">补充说明（匿名，可选）</p>
+          <textarea id="peerReviewNote" rows="3" maxlength="200" placeholder="想对下一届想找 TA 组队的同学说点什么……"></textarea>
+          <div class="form-foot">
+            <span class="form-hint">互评匿名计入对方主页；好评可回血信用分</span>
+            <button class="primary-button" type="submit">提交互评</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+    <dialog class="modal modal--publish" id="publishPersonDialog" aria-labelledby="publishPersonTitle">
+      <div class="modal-card">
+        <button class="modal-close" type="button" data-close-dialog aria-label="关闭弹窗">×</button>
+        <p class="eyebrow">MATCH MARKET</p>
+        <h2 id="publishPersonTitle">发布求职卡片</h2>
+        <form id="personForm" class="stack-form" novalidate>
+          <div class="field-grid">
+            <label>昵称 / 署名<input id="personNickname" type="text" maxlength="12" placeholder="如：小沈" required /></label>
+            <label>年级
+              <select id="personGrade">
+                <option value="大一">大一</option>
+                <option value="大二">大二</option>
+                <option value="大三">大三</option>
+                <option value="大四">大四</option>
+                <option value="研究生">研究生</option>
+              </select>
+            </label>
+          </div>
+          <label>学院<input id="personCollege" type="text" maxlength="20" placeholder="如：数学与统计学学院" /></label>
+          <label>技能标签（必填）<input id="personSkills" type="text" maxlength="40" placeholder="如：Python · SPSS · 论文排版" required /></label>
+          <label>目标赛事<input id="personTarget" type="text" maxlength="40" list="compOptions" placeholder="可从学校竞赛目录中选择" /></label>
+          <label>一句话介绍<input id="personIntro" type="text" maxlength="60" placeholder="让队伍快速认识你" /></label>
+          <label>微信号（必填，达成意向后才向对方展示）<input id="personContact" type="text" maxlength="30" placeholder="如：wechat-abc123" required /></label>
+          <div class="form-foot">
+            <span class="form-hint">发布后展示在「双向撮合市场」</span>
+            <button class="primary-button" type="submit">发布卡片</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- ── 模块3：发布招人启事 ── -->
+    <dialog class="modal modal--publish" id="publishTeamDialog" aria-labelledby="publishTeamTitle">
+      <div class="modal-card">
+        <button class="modal-close" type="button" data-close-dialog aria-label="关闭弹窗">×</button>
+        <p class="eyebrow">MATCH MARKET</p>
+        <h2 id="publishTeamTitle">发布招人启事</h2>
+        <form id="teamForm" class="stack-form" novalidate>
+          <div class="field-grid">
+            <label>队伍名称<input id="teamName" type="text" maxlength="16" placeholder="如：π 队" required /></label>
+            <label>目前规模
+              <select id="teamSize">
+                <option value="1 / 3">1 / 3</option>
+                <option value="2 / 3" selected>2 / 3</option>
+              </select>
+            </label>
+          </div>
+          <label>目标赛事<input id="teamComp" type="text" maxlength="40" list="compOptions" placeholder="可从学校竞赛目录中选择" /></label>
+          <div class="field-grid">
+            <label>队长署名<input id="teamLeader" type="text" maxlength="12" placeholder="如：林知远" required /></label>
+            <label>还缺的角色<input id="teamRole" type="text" maxlength="24" placeholder="如：建模手 / 论文排版" /></label>
+          </div>
+          <label>一句话介绍<input id="teamIntro" type="text" maxlength="60" placeholder="你们是什么风格的队伍" /></label>
+          <label>队长微信号（必填，达成意向后才向对方展示）<input id="teamContact" type="text" maxlength="30" placeholder="如：wechat-linzy" required /></label>
+          <div class="form-foot">
+            <span class="form-hint">发布后可向求职同学发 Offer</span>
+            <button class="primary-button" type="submit">发布启事</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- ── 模块4：能力验真 ── -->
+    <dialog class="modal modal--verify" id="verifyDialog" aria-labelledby="verifyTitle">
+      <div class="modal-card">
+        <button class="modal-close" type="button" data-close-dialog aria-label="关闭弹窗">×</button>
+        <p class="eyebrow">VERIFY · 能力验真</p>
+        <h2 id="verifyTitle">队内验真测试</h2>
+        <p class="modal-lead" id="verifyLead"></p>
+        <form id="verifyForm" class="stack-form" novalidate>
+          <div id="verifyQuestions"></div>
+          <div class="form-foot">
+            <span class="form-hint">AI 判卷：3 题中命中关键词 ≥2 题即通过</span>
+            <button class="primary-button" id="verifySubmitBtn" type="submit">交卷</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- ── 模块4：赛博契约 ── -->
+    <dialog class="modal modal--contract" id="contractDialog" aria-labelledby="contractTitle">
+      <div class="modal-card">
+        <button class="modal-close" type="button" data-close-dialog aria-label="关闭弹窗">×</button>
+        <p class="eyebrow">CYBER CONTRACT</p>
+        <h2 id="contractTitle">赛博契约</h2>
+        <div class="contract-paper" id="contractBody"></div>
+        <div class="form-foot">
+          <span class="form-hint">签署后组队正式生效</span>
+          <button class="primary-button" id="signContractBtn" type="button">签署契约 · 组队成功</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- ── 模块17：契约验证页 ── -->
+    <dialog class="modal modal--contract-verify" id="contractVerifyDialog" aria-labelledby="contractVerifyTitle">
+      <div class="modal-card">
+        <button class="modal-close" type="button" data-close-dialog aria-label="关闭弹窗">×</button>
+        <p class="eyebrow">CONTRACT VERIFY</p>
+        <h2 id="contractVerifyTitle">契约验证</h2>
+        <div id="contractVerifyBody"></div>
+      </div>
+    </dialog>
+
+    <!-- ── 模块4：举报造假 ── -->
+    <dialog class="modal modal--report" id="reportDialog" aria-labelledby="reportTitle">
+      <div class="modal-card">
+        <button class="modal-close" type="button" data-close-dialog aria-label="关闭弹窗">×</button>
+        <p class="eyebrow">REPORT · 举报造假</p>
+        <h2 id="reportTitle">举报造假</h2>
+        <p class="modal-lead" id="reportLead"></p>
+        <label class="stack-label" for="reportEvidence">证据文本（必填：粘贴测试聊天记录 / 截图内容 / 能力测试细节）</label>
+        <textarea id="reportEvidence" rows="6" maxlength="600" placeholder="例如：10月30日 21:00 我在微信里出了 3 道建模测试题，他说不会，聊天记录显示他发的「自己写的」代码和 GitHub 上某仓库完全雷同……"></textarea>
+        <p class="form-hint report-hint">AI 初筛规则：证据不足 → 不受理；证据存疑 → 人工审核队列（Pending）；证据充分 → 直接生效（扣 30 分信用分 + 全网红标）。被举报人可申诉，申诉同样进入人工复核。</p>
+        <div class="form-foot">
+          <span class="form-hint">恶意举报经查实同样扣分</span>
+          <button class="primary-button danger-solid" id="reportSubmitBtn" type="button">提交举报</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- ── 模块5：意见反馈箱 ── -->
+    <dialog class="modal modal--feedback" id="feedbackDialog" aria-labelledby="feedbackTitle">
+      <div class="modal-card">
+        <button class="modal-close" type="button" data-close-dialog aria-label="关闭弹窗">×</button>
+        <p class="eyebrow">FEEDBACK</p>
+        <h2 id="feedbackTitle">意见反馈箱</h2>
+        <div class="pill-tabs feedback-types" role="tablist" aria-label="反馈类型">
+          <button class="pill-tab is-active" type="button" data-fb-type="Bug 报告">Bug 报告</button>
+          <button class="pill-tab" type="button" data-fb-type="功能建议">功能建议</button>
+          <button class="pill-tab" type="button" data-fb-type="体验问题">体验问题</button>
+          <button class="pill-tab" type="button" data-fb-type="其他">其他</button>
+        </div>
+        <textarea id="feedbackText" rows="5" maxlength="500" placeholder="遇到 Bug、想吐槽或想要的功能，尽管写……"></textarea>
+        <label class="stack-label" for="feedbackContact">联系方式（选填）</label>
+        <input id="feedbackContact" type="text" maxlength="30" placeholder="QQ / 微信 / 邮箱" />
+        <div class="form-foot">
+          <span class="form-hint" id="feedbackCount">已收录 0 条反馈（本地 Mock 数据）</span>
+          <button class="primary-button" id="feedbackSubmitBtn" type="button">提交反馈</button>
+        </div>
+        <div class="feedback-recent" id="feedbackRecent"></div>
+      </div>
+    </dialog>
+
+    <datalist id="compOptions"></datalist>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="data/competitions.js"></script>
+    <script src="data/intel-auto.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
