@@ -1,0 +1,133 @@
+{
+  "$name": "Français",
+  "text_current_lowercase": "actuel",
+  "text_title": "AutoJs6 Plugin: YOLO NCNN",
+  "text_plugin_synopsis": "Détection d'objets YOLO pour AutoJs6, isolée en processus et entièrement hors ligne (backend NCNN {{ ncnn_version }})",
+  "h3_languages": "Langues",
+  "p_languages": "Le README.md actuel prend en charge les langues suivantes",
+  "h3_introduction": "Introduction",
+  "p_introduction": "Le plugin AutoJs6 YOLO NCNN permet aux scripts AutoJs6 d'exécuter la détection d'objets YOLO entièrement sur l'appareil : passez une image et recevez un tableau de détections avec étiquettes, scores de confiance et boîtes englobantes en coordonnées pixel. L'inférence est réalisée par Tencent NCNN {{ ncnn_version }} dans le processus séparé `{{ runtime_process }}`, sans accès réseau ni envoi de données ; les fichiers de modèle sont fournis par l'utilisateur et l'APK du plugin n'embarque aucun modèle.",
+  "p_identity_note": "L'identité ci-dessus est celle que l'hôte utilise pour découvrir et lier ce plugin. Les modèles sont transmis par l'hôte via des descripteurs de fichiers en lecture seule et restent toujours des ressources externes.",
+  "h3_features": "Fonctionnalités",
+  "features": [
+    "Détection d'objets YOLO11 hors ligne : fournissez un objet image du module `images` d'AutoJs6, recevez étiquettes + confiances + boîtes englobantes, le tout calculé sur l'appareil.",
+    "Isolation de processus : l'inférence s'exécute dans le processus séparé `{{ runtime_process }}`, si bien qu'une défaillance de la couche native n'affecte jamais le processus principal d'AutoJs6 ; les services sont protégés par la permission `org.autojs.permission.PLUGIN` et par des contrôles de signature.",
+    "Backend d'inférence CPU NCNN {{ ncnn_version }} : nombre de threads réglable (par défaut {{ default_cpu_threads }}, jusqu'à {{ max_cpu_threads }}), pour les appareils `{{ supported_abi }}`.",
+    "Compatibilité de modèle pilotée par manifeste : `{{ model_manifest_file }}` déclare entrées, sorties et étiquettes, avec 1 à {{ max_labels }} classes personnalisées ; les modèles YOLO11 officiels et auto-entraînés fonctionnent de la même façon.",
+    "Validation de sécurité des modèles : à l'ouverture de session, la longueur déclarée et le SHA-256 des trois fichiers sont vérifiés, puis la forme réelle de la sortie du graphe NCNN est contrôlée à l'exécution ; toute divergence est rejetée, jamais devinée.",
+    "Catégories d'erreur stables : composant manquant, provider indisponible, modèle rejeté, capacité non prise en charge, etc. produisent des codes d'erreur décidables que les scripts peuvent traiter précisément.",
+    "Délais de requête et nettoyage via `detector.close()`; le travail natif utilise une annulation coopérative et peut terminer l'appel en cours avant de libérer les ressources.",
+    "Outil de plugin `yolo_detect` : à partir d'AutoJs6 6.8.0, MCP, Agent et l'API de script `plugins.tools` appellent directement la détection avec une image (ou l'écran) et un répertoire de modèle pour obtenir des résultats structurés, sans code de session.",
+    "README et CHANGELOG disponibles en dix langues : chinois simplifié, chinois traditionnel (HK/TW), anglais, français, espagnol, japonais, coréen, russe et arabe."
+  ],
+  "h3_quick_start": "Démarrage rapide",
+  "quick_start_install_title": "Installer",
+  "quick_start_install": "Ce dépôt est public, mais aucune Release publique n'a encore été publiée et le plugin ne figure pas encore dans l'index officiel des plugins (voir la section État du projet ci-dessous) : le téléchargement public et l'entrée dans l'index arriveront une fois l'APK signé pour la production et la validation finale sur appareil terminés, et la publication officielle de l'hôte AutoJs6 {{ required_host_version }} (build {{ required_host_build }}) n'est plus un prérequis strict. D'ici là, vous pouvez construire vous-même un candidat TEST-SIGNED comme décrit dans la section Compilation et l'associer à un APK de test AutoJs6 utilisant le même certificat de débogage ; hôte et plugin doivent être signés avec le même certificat, et le code de version de l'hôte doit être au moins {{ required_host_build }}.",
+  "quick_start_enable_title": "Activer",
+  "quick_start_enable": "L'activation, la confiance et la sélection appartiennent toujours à l'hôte AutoJs6 : lorsqu'un paquet signé avec le certificat officiel AutoJs6 est installé via le centre des plugins de l'hôte, le centre des plugins écrit l'enregistrement d'activation et exécute le sondage d'activation automatiquement après l'installation ; les candidats TEST-SIGNED, les installations via adb, les mises à jour et les autres signataires nécessitent toujours une autorisation et une activation manuelles dans le centre des plugins. L'exécution de l'hôte ne lit que l'enregistrement d'activation sauvegardé et considère son absence comme désactivé (la route YOLO est désactivée par défaut). Côté script, `yolo.load` exige aussi la chaîne de composant explicite dans `options.component` ; il n'existe aucun repli implicite.",
+  "quick_start_run_title": "Exécuter",
+  "quick_start_run": "Préparez un répertoire de modèle contenant les trois fichiers `{{ model_manifest_file }}`, `{{ model_param_file }}` et `{{ model_bin_file }}` (voir la section Préparation du modèle ci-dessous), ouvrez un détecteur avec `yolo.load(modelDir, options)`, obtenez le tableau de détections avec `detector.detect(image, options)` puis libérez-le avec `detector.close()`.",
+  "quick_start_debug_title": "Dépanner",
+  "quick_start_debug": "Les exceptions levées par `yolo.load` et `detector.detect` portent des catégories d'erreur stables : `COMPONENT_REQUIRED` (composant absent), `PROVIDER_UNAVAILABLE` (l'hôte ne trouve pas le provider ou ne lui fait pas confiance), `MODEL_REJECTED` (modèle ou manifeste refusé à la validation ; les détails portent des préfixes comme `MANIFEST_*`), `UNSUPPORTED_CAPABILITY` (capacité demandée hors CPU/detect), `SESSION_CLOSED`, `DETECT_FAILED`, etc. Consultez la section Limites ci-dessous et la [spécification du manifeste de modèle]({{ model_manifest_doc_url }}) pour le débogage.",
+  "h3_usage": "Exemple d'utilisation",
+  "p_usage_intro": "Un exemple minimal prêt à l'emploi (voir aussi `sample/yolo/detect.js` dans le dépôt de l'hôte)",
+  "p_usage_note": "Chaque détection porte `classId`, `label`, `confidence` et `bounds` (un `RectF` Android avec les champs `left` / `top` / `right` / `bottom` et les méthodes `centerX()` / `centerY()`) ; les coordonnées sont en pixels de l'image d'entrée. Un détecteur est une session sérielle à requête unique : la file d'inférence a une longueur de 0, donc un second `detect` concurrent sur le même détecteur échoue immédiatement au lieu d'être mis en attente.",
+  "h3_models": "Préparation du modèle",
+  "p_models_intro": "Un répertoire de modèle contient toujours exactement trois fichiers, dont les noms définissent les rôles",
+  "p_models_export": "Les modèles Ultralytics YOLO11 detect, officiels ou auto-entraînés, s'exportent avec `yolo export format=ncnn imgsz={{ input_size }}`, ce qui produit `{{ model_param_file }}` et `{{ model_bin_file }}` (voir le [guide d'export NCNN d'Ultralytics]({{ ultralytics_ncnn_url }})). `{{ model_manifest_file }}` est un document Model Manifest v1 : il déclare l'entrée (`in0`, RGB NCHW, letterbox {{ input_size }}x{{ input_size }}), la sortie (`out0`, décodeur `{{ decoder_id }}`, forme `[1, 4 + N, 8400]` où N est le nombre de classes) et la liste d'étiquettes ; un exemple complet est [fixtures/yolo11n/model-manifest-v1.json]({{ manifest_example_url }}).",
+  "p_models_note": "Le manifeste est un contrat de compatibilité, pas un outil de ré-étiquetage : l'ouverture de session vérifie les longueurs déclarées et le SHA-256 des trois fichiers, et la forme réelle de la sortie du graphe NCNN est contrôlée à l'exécution ; toute divergence est rejetée avec `MODEL_REJECTED` (préfixes de détail comme `MANIFEST_SHAPE_INVALID`, `MODEL_GRAPH_REJECTED`). Les modèles conservent la licence et les conditions d'usage de leur source ; la conversion en NCNN ne les change pas, et le plugin n'accorde aucun droit de redistribution. Voir la [spécification du manifeste]({{ model_manifest_doc_url }}) et la [politique de licence des modèles]({{ model_license_doc_url }}).",
+  "p_models_generate": "Exécutez `python tools/generate_yolo_ncnn_manifest.py <répertoire-export>` pour produire `{{ model_manifest_file }}` directement depuis le `metadata.yaml` d'Ultralytics. Cet outil hors ligne limité à la bibliothèque standard valide le profil fixe YOLO11/detect/{{ input_size }}/batch/labels et la structure NCNN `in0`/`out0` avant d'écrire ; `--check` rejette toute dérive sans modification. Le [guide de conversion du modèle]({{ model_conversion_doc_url }}) détaille la commande d'export, la limite de validation et le dépannage.",
+  "h3_script_api": "API de script",
+  "p_api_load": "`yolo.load(modelDir, options)` ouvre une session de détection et renvoie un `YoloDetector`. `options.component` est obligatoire (chaîne de composant paquet/classe ; pour ce plugin : `{{ provider_component }}`). Optionnels : `device` (seul `\"cpu\"` est accepté actuellement), `threads` (défaut {{ default_cpu_threads }}, max {{ max_cpu_threads }}), `decoderId` (défaut `{{ decoder_id }}`) et `timeoutMillis` (délai total d'ouverture du modèle, défaut {{ default_open_timeout_millis }} ms, max {{ max_timeout_millis }} ms).",
+  "p_api_detect": "`detector.detect(image, options)` exécute la détection de façon synchrone sur une image et renvoie le tableau de détections. `image` est un objet image du module `images` d'AutoJs6 (issu de `images.read`, d'une capture d'écran, etc.). Optionnels : `confidence` (seuil de confiance, défaut {{ default_confidence }}), `iouThreshold` (seuil IoU du NMS, défaut {{ default_iou }}), `maxDetections` (défaut {{ default_max_detections }}, max {{ max_detections }}) et `timeoutMillis` (défaut {{ default_detect_timeout_millis }} ms).",
+  "p_api_close": "`detector.close()` libère la session et les ressources natives et peut être appelé plusieurs fois ; AutoJs6 ferme aussi les détecteurs à la fin du script, mais une libération explicite via `try...finally` est recommandée. Appeler `detect` après la fermeture renvoie `SESSION_CLOSED`.",
+  "p_api_tool": "L'outil de plugin `yolo_detect` (AutoJs6 6.8.0+) sert MCP, Agent et `plugins.tools.call(\"yolo_detect\", args)` sans session : `image` est un chemin d'image ou `\"screen\"` (l'écran actuel), et `model` le répertoire du modèle (AutoJs6 ne transmet au plugin que ses fichiers `{{ model_manifest_file }}`, `{{ model_param_file }}` et `{{ model_bin_file }}`). Optionnels : `confidence` (défaut {{ default_confidence }}), `iouThreshold` (défaut {{ default_iou }}), `maxDetections` (défaut {{ default_max_detections }}, max {{ max_detections }}) et `labels` (ne garder que ces libellés). Le résultat contient la taille de l'image, `count`, `detections` (`label`, `classId`, `confidence`, `bounds`), les informations du modèle (`cached` vaut true si le modèle chargé a été réutilisé, plus `loadMs`) et `inferenceMs`. Les appels s'exécutent un par un, le plugin ne garde que le dernier modèle chargé et chaque appel expire après 120 secondes.",
+  "h3_limits": "Limites",
+  "p_limits_intro": "Pour garder un comportement prévisible, les requêtes hors du périmètre suivant sont rejetées explicitement, sans repli silencieux",
+  "limits": [
+    "Inférence CPU uniquement : Vulkan/GPU n'est pas pris en charge et `options.device` n'accepte que `\"cpu\"`.",
+    "ABI prises en charge : `{{ supported_abi }}` ; le fichier APK universal contient la bibliothèque native de chaque ABI.",
+    "Détection d'objets (detect) uniquement : segmentation, pose, OBB, classification et suivi ne sont pas pris en charge.",
+    "Seul le décodeur `{{ decoder_id }}` est enregistré : un `decoderId` inconnu est rejeté au lieu de basculer vers un autre décodeur.",
+    "L'entrée est prétraitée en letterbox {{ input_size }}x{{ input_size }} (profil fixe du manifest v1), pixels RGBA_8888.",
+    "Inférence sérielle à requête unique par session : la limite de file est 0, un second `detect` concurrent sur la même session échoue.",
+    "L'ouverture de modèle n'accepte que des descripteurs en lecture seule de fichiers réguliers (ni tubes ni sockets) ; les trois fichiers doivent être lisibles.",
+    "L'activation, la confiance et la sélection appartiennent toujours à l'hôte AutoJs6 : seul un paquet signé avec le certificat officiel et installé via le centre des plugins reçoit automatiquement son enregistrement d'activation, toute autre voie d'installation exige une activation manuelle, et l'exécution considère l'absence d'enregistrement comme désactivé."
+  ],
+  "h3_security": "Sécurité et isolation",
+  "p_security_intro": "Le plugin est conçu fail-closed ; les mécanismes suivants sont toujours en vigueur",
+  "security_limits": [
+    "L'inférence s'exécute dans le processus séparé `{{ runtime_process }}`, isolé du processus principal d'AutoJs6 ; les services sont protégés par la permission `org.autojs.permission.PLUGIN` et des contrôles de signature.",
+    "Les modèles arrivent de l'hôte sous forme de `ParcelFileDescriptor` en lecture seule ; le plugin ne lit aucun stockage de lui-même et n'émet aucune requête réseau.",
+    "Avant l'ouverture d'une session, longueurs déclarées, EOF et SHA-256 sont vérifiés ; toute l'ouverture partage une échéance monotone unique et une session expirée n'est jamais publiée.",
+    "Si le runtime NCNN ne peut pas être chargé ou initialisé, le plugin échoue fermé au lieu de se dégrader.",
+    "Les entrées malformées sont isolées des requêtes actives ; quand l'identité d'une requête peut être retrouvée, un état d'échec exact est publié au lieu de rester suspendu.",
+    "La mort du rappel et les sessions périmées sont détectées et nettoyées ; les ressources natives sont libérées de façon différée et la fermeture est idempotente."
+  ],
+  "h3_compatibility": "Compatibilité",
+  "p_compatibility": "Nécessite AutoJs6 avec un code de version d'au moins {{ required_host_build }} (c'est-à-dire {{ required_host_version }} ou ultérieur) signé avec le même certificat que le plugin ; Android {{ android_min_sdk }}+ (Android 7.0), targetSdk {{ android_target_sdk }} ; l'appareil doit être `{{ supported_abi }}`. Version de protocole du plugin {{ protocol_version }} ; version actuelle du provider {{ version_name }} (code de version {{ version_build }}).",
+  "h3_project_status": "État du projet",
+  "p_project_status": "Ce dépôt est public, mais le plugin n'a encore ni Release publique ni entrée dans l'index officiel des plugins ; l'hôte compatible AutoJs6 {{ required_host_version }} ({{ required_host_build }}) n'est pas encore publié officiellement, mais cette publication n'est plus un prérequis strict pour publier ce plugin, et la Release publique ainsi que l'entrée dans l'index dépendent d'un APK signé pour la production et de la validation finale sur appareil. Sans `sign.properties`, `assembleRelease` produit un APK non signé qui n'est qu'une preuve de source/compilation, pas un artefact publiable. La version actuelle est {{ version_name }} (code de version {{ version_build }}) ; les défauts sont corrigés en avant via un nouveau code de version, jamais par retour arrière. La signature de production, la validation finale sur appareil et le statut de publication sont fixés par l'archive de preuves R6 externe ; voir les [notes d'ingénierie]({{ engineering_notes_url }}).",
+  "h3_build": "Compilation",
+  "p_build_intro": "JDK 21+ recommandé ; le SDK Android doit fournir les platforms {{ android_min_sdk }} et {{ android_target_sdk }}, plus le NDK {{ ndk_version }} et CMake {{ cmake_version }} (nécessaires au JNI NCNN). Commandes usuelles",
+  "p_build_variants": "`assembleRc` produit un candidat installable universal TEST-SIGNED : il hérite du R8 et de la réduction de ressources de release, utilise la signature de débogage standard et son nom de version se termine par `-rc-test-signed` ; il est destiné à être associé à un APK de test AutoJs6 du même certificat pour la vérification sur appareil. `assembleRelease` est la compilation de release et reste non signée en l'absence de matériel de signature.",
+  "p_build_gate": "La porte de mainteneur `tools/verify-r6-provider-source.ps1` contrôle d'abord avec `--check` les 22 artefacts README/CHANGELOG générés pour 10 langues et échoue immédiatement en cas de dérive. Elle part ensuite par défaut de sources propres : après `:app:clean`, elle exécute les tests ciblés et les deux assemblages d'APK, enregistre les XML de test et les empreintes des artefacts, et vérifie l'APK contre une liste blanche de cinq fichiers d'assets. La vérification locale et la génération de docs s'exécutent hors ligne par défaut (zéro appel réseau) pour éviter le bruit Cloudflare 502/524/529 du réseau de développement.",
+  "p_build_toolchain": "Avant toute compilation Gradle, la même porte exécute aussi les huit tests limités à la bibliothèque standard de `tools/generate_yolo_ncnn_manifest.py` et enregistre les empreintes des sources et le reçu ; toute régression de l'outil modèle bloque ainsi le précontrôle hors ligne.",
+  "h3_release_history": "Historique des versions",
+  "h5_more_release_history": "Pour plus d'historique, voir",
+  "h3_license": "Licence",
+  "p_license": "Le code source du plugin est publié sous [MPL-2.0]({{ license_url }}). L'APK embarque la licence et les mentions complètes de NCNN (BSD-3-Clause plus ses mentions tierces amont), le texte intégral Apache-2.0 du runtime Kotlin et l'index des mentions tierces ; voir [THIRD_PARTY_NOTICES]({{ third_party_notices_url }}). Les modèles sont des ressources externes : ils conservent la licence et les conditions de leur source, et le plugin n'embarque aucun modèle et n'accorde aucun droit de redistribution.",
+  "h3_further_reading": "Pour aller plus loin",
+  "further_reading": [
+    "[Spécification du manifeste de modèle (Model Manifest v1)]({{ model_manifest_doc_url }})",
+    "[JSON Schema du manifeste de modèle]({{ manifest_schema_url }})",
+    "[Politique de licence des modèles et des ressources de validation]({{ model_license_doc_url }})",
+    "[Notes de version 0.1.0 (formulation d'ingénierie)]({{ release_notes_url }})",
+    "[Notes d'ingénierie (l'ancien README d'audit dans son intégralité)]({{ engineering_notes_url }})",
+    "[Feuille de route du projet (jalons passés et plans non implémentés)]({{ roadmap_url }})"
+  ],
+  "h3_resource_layout": "Organisation des ressources",
+  "p_resource_layout": "README et CHANGELOG sont générés hors ligne par `.python/generate_markdown.py` à partir des sources JSON ci-dessus (bibliothèque standard uniquement, zéro réseau). Pour modifier la documentation, éditez les sources JSON plutôt que le Markdown généré, puis régénérez avec les commandes ci-dessous ; `--check` vérifie que les sorties correspondent aux sources",
+  "h3_links": "Liens",
+  "text_link_autojs6": "Page du projet AutoJs6",
+  "text_link_ncnn": "Tencent NCNN",
+  "text_link_ultralytics_export": "Guide d'export NCNN d'Ultralytics",
+  "text_link_third_party": "Mentions des composants tiers",
+  "text_link_license": "Licence",
+  "instruction_p_what": "AutoJs6 YOLO NCNN fournit une détection d'objets hors ligne aux scripts AutoJs6: passez une image et obtenez l'étiquette, la confiance et la position de chaque objet qu'elle contient. La détection est effectuée par NCNN dans un processus séparé, sans accès réseau; le plugin n'inclut aucun modèle, il faut donc préparer un modèle de détection YOLO11.",
+  "instruction_h3_start": "Prise en main",
+  "instruction_start_steps": [
+    "Vérifiez que ce plugin est activé dans le centre des plugins d'AutoJs6.",
+    "Préparez un répertoire de modèle contenant les trois fichiers `model.json`, `model.ncnn.param` et `model.ncnn.bin`; la préparation est décrite dans les questions fréquentes ci-dessous.",
+    "Dans un script, ouvrez le modèle avec `yolo.load`, puis détectez les objets d'une image avec `detect`; voir les exemples ci-dessous."
+  ],
+  "instruction_h3_script": "Utilisation dans les scripts",
+  "instruction_p_script_session": "Ouvrir le modèle, détecter les objets d'une image et fermer le détecteur ensuite; `component` est toujours le nom de composant de ce plugin:",
+  "instruction_p_script_tool": "Pour une détection ponctuelle, l'outil de plugin `yolo_detect` peut aussi être appelé sans gérer de détecteur:",
+  "instruction_script_notes": [
+    "Chaque détection contient `label`, `classId`, `confidence` et `bounds` (coordonnées en pixels dans l'image d'entrée).",
+    "Un détecteur traite une seule requête `detect` à la fois; appelez `close()` pour le libérer lorsqu'il n'est plus utile, et il est aussi fermé automatiquement à la fin du script.",
+    "Seuls l'inférence sur CPU et les modèles de détection d'objets YOLO11 (detect) sont pris en charge; la segmentation, la pose, la classification et les autres tâches ne le sont pas."
+  ],
+  "instruction_h3_requirements": "Prérequis",
+  "instruction_requirements": [
+    "Android 7.0 ou version ultérieure et AutoJs6 6.8.0 ou version ultérieure.",
+    "Ce plugin et AutoJs6 doivent être signés avec la même signature, ce qui est le cas de toutes les versions officielles."
+  ],
+  "instruction_h3_faq": "Questions fréquentes",
+  "instruction_faq": [
+    {
+      "q": "Préparation des fichiers du modèle",
+      "a": "Exportez un modèle de détection YOLO11 au format NCNN avec Ultralytics (`yolo export format=ncnn imgsz=640`), puis générez `model.json` à partir de l'export avec l'outil fourni sur la page du projet; voir le [guide de conversion des modèles]({{ model_conversion_doc_url }}). Le modèle conserve la licence et les conditions d'utilisation de sa source."
+    },
+    {
+      "q": "Causes de `YOLO_MODEL_REJECTED`",
+      "a": "`model.json` ne correspond pas aux fichiers du modèle (par exemple la taille des fichiers, le SHA-256 ou la forme de sortie diffère), ou le modèle n'est pas un modèle de détection YOLO11. Exportez de nouveau le modèle, puis régénérez `model.json` avec l'outil."
+    },
+    {
+      "q": "Causes de `YOLO_PROVIDER_UNAVAILABLE`",
+      "a": "Ce plugin n'est pas activé, `component` est erroné, ou AutoJs6 et ce plugin ne sont pas signés de la même façon (par exemple un AutoJs6 compilé soi-même avec le plugin officiel). Activez ce plugin dans le centre des plugins et utilisez des versions de même signature."
+    }
+  ],
+  "instruction_p_more": "Toutes les options et tous les codes d'erreur figurent dans le chapitre [Object Detection (YOLO)](https://supermonster003.github.io/AutoJs6-Documentation/#/yolo) de la documentation AutoJs6, et les exigences relatives aux modèles sur la [page du projet]({{ repo_url }})."
+}

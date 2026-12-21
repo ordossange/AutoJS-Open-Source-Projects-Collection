@@ -1,0 +1,133 @@
+{
+  "$name": "日本語",
+  "text_current_lowercase": "現在",
+  "text_title": "AutoJs6 Plugin: YOLO NCNN",
+  "text_plugin_synopsis": "AutoJs6 向けのプロセス分離型, 完全オフラインの YOLO 物体検出プラグイン (NCNN {{ ncnn_version }} バックエンド)",
+  "h3_languages": "言語 (Languages)",
+  "p_languages": "現在の README.md は以下の言語に対応しています",
+  "h3_introduction": "はじめに",
+  "p_introduction": "AutoJs6 YOLO NCNN プラグインを使うと, AutoJs6 スクリプトが YOLO 物体検出を完全に端末内で実行できます: 画像を渡すと, ラベル, 信頼度, ピクセル座標のバウンディングボックスを持つ検出結果の配列が返ります. 推論は Tencent NCNN {{ ncnn_version }} が独立した `{{ runtime_process }}` プロセスで行い, ネットワークアクセスもデータ送信も一切ありません. モデルファイルはユーザーが用意し, プラグイン APK にモデルは同梱されません.",
+  "p_identity_note": "上記はホストが本プラグインを発見してバインドするための固定 ID 情報です. モデルはホストから読み取り専用ファイル記述子で渡され, 常に外部リソースのままです.",
+  "h3_features": "機能",
+  "features": [
+    "オフライン YOLO11 物体検出: AutoJs6 `images` モジュールの画像オブジェクトを入力すると, ラベル + 信頼度 + バウンディングボックスを出力. 全処理が端末内で完結.",
+    "プロセス分離: 推論は独立した `{{ runtime_process }}` プロセスで実行され, ネイティブ層の異常が AutoJs6 メインプロセスに波及しません. サービスは `org.autojs.permission.PLUGIN` 権限と署名検査で保護.",
+    "NCNN {{ ncnn_version }} CPU 推論バックエンド: スレッド数は調整可能 (既定 {{ default_cpu_threads }}, 上限 {{ max_cpu_threads }}), `{{ supported_abi }}` 端末向け.",
+    "マニフェスト駆動のモデル互換性: `{{ model_manifest_file }}` が入出力とラベルを宣言し, 1 から {{ max_labels }} 個のカスタムクラスに対応. 公式 YOLO11 も自前学習モデルも同様に利用可能.",
+    "モデル安全検証: セッションオープン時に 3 ファイルの宣言長と SHA-256 を検証し, 実行時には NCNN グラフの実際の出力形状も検証. 不一致は推測せず拒否.",
+    "安定したエラー分類: コンポーネント未指定, Provider 利用不可, モデル拒否, 非対応機能などはすべて判定可能なエラーコードを返し, スクリプト側で的確に処理可能.",
+    "要求のタイムアウトと `detector.close()` による解放に対応. ネイティブ処理は協調的にキャンセルされ, 現在の呼び出しが完了してからリソースを解放する場合があります.",
+    "プラグインツール `yolo_detect`: AutoJs6 6.8.0 以降, MCP, Agent とスクリプト API `plugins.tools` から検出を直接呼び出せ, 画像 (または画面) とモデルディレクトリを渡すだけでセッションのコードなしに構造化された結果が得られます.",
+    "README と CHANGELOG は簡体字中国語/繁体字中国語 (香港/台湾)/英語/フランス語/スペイン語/日本語/韓国語/ロシア語/アラビア語の 10 言語に対応."
+  ],
+  "h3_quick_start": "クイックスタート",
+  "quick_start_install_title": "インストール",
+  "quick_start_install": "本リポジトリは公開済みですが, 公開 Release はまだ発行されておらず, 公式プラグインインデックスにも未収載です (下記のプロジェクト状況節を参照). 公開ダウンロードとインデックス登録は本番署名 APK と実機での最終検証の完了後に行われ, ホスト AutoJs6 {{ required_host_version }} (ビルド {{ required_host_build }}) の正式リリースはもはや必須の前提条件ではありません. それまでは下記のビルド節に従って TEST-SIGNED 候補を自分でビルドし, 同じデバッグ証明書を使う AutoJs6 テスト APK とペアで導入できます. ホストとプラグインは同一証明書での署名が必須で, ホストのバージョンコードは {{ required_host_build }} 以上が必要です.",
+  "quick_start_enable_title": "有効化",
+  "quick_start_enable": "有効化, 信頼, 選択の状態は常に AutoJs6 ホストが保持します: AutoJs6 の公式証明書で署名されたパッケージをホストのプラグインセンターから導入すると, 導入完了後にプラグインセンターが有効化記録を自動で書き込み, 有効化の探査を実行します. TEST-SIGNED 候補, adb によるサイドロード, 上書き更新, その他の署名では引き続きプラグインセンターでの手動の認可と有効化が必要です. ホストの実行時は保存済みの有効化記録のみを参照し, 記録がなければ無効として扱います (YOLO ルートは既定で無効). スクリプト側でも `yolo.load` の `options.component` にコンポーネント文字列を明示する必要があり, 暗黙のフォールバックはありません.",
+  "quick_start_run_title": "実行",
+  "quick_start_run": "`{{ model_manifest_file }}`, `{{ model_param_file }}`, `{{ model_bin_file }}` の 3 ファイルを含むモデルディレクトリを用意し (下記のモデル準備節を参照), `yolo.load(modelDir, options)` で検出器を開き, `detector.detect(image, options)` で検出配列を取得, 使い終わったら `detector.close()` で解放します.",
+  "quick_start_debug_title": "トラブルシューティング",
+  "quick_start_debug": "`yolo.load` と `detector.detect` が投げる例外は安定したエラー分類を持ちます: `COMPONENT_REQUIRED` (コンポーネント未指定), `PROVIDER_UNAVAILABLE` (ホストが Provider を発見できない, または未信頼), `MODEL_REJECTED` (モデルかマニフェストが検証不合格, 詳細は `MANIFEST_*` などの接頭辞付き), `UNSUPPORTED_CAPABILITY` (CPU/detect 以外の機能を要求), `SESSION_CLOSED`, `DETECT_FAILED` など. 下記の機能境界節と [モデルマニフェスト仕様]({{ model_manifest_doc_url }}) を照合して調査してください.",
+  "h3_usage": "使用例",
+  "p_usage_intro": "すぐ実行できる最小例です (ホストリポジトリの `sample/yolo/detect.js` も参照)",
+  "p_usage_note": "各検出項目は `classId`, `label`, `confidence`, `bounds` (Android `RectF`: `left` / `top` / `right` / `bottom` フィールドと `centerX()` / `centerY()` メソッド) を持ち, 座標は入力画像のピクセル座標です. 検出器は単一リクエストの直列セッションで, 推論キュー長は 0 です. 同じ検出器への並行した 2 つ目の `detect` は待機せず即座に失敗します.",
+  "h3_models": "モデル準備",
+  "p_models_intro": "モデルディレクトリは常に 3 ファイル構成で, ファイル名が役割を決めます",
+  "p_models_export": "公式または自前学習の Ultralytics YOLO11 detect モデルは `yolo export format=ncnn imgsz={{ input_size }}` でエクスポートでき, `{{ model_param_file }}` と `{{ model_bin_file }}` が得られます ([Ultralytics NCNN エクスポートガイド]({{ ultralytics_ncnn_url }}) 参照). `{{ model_manifest_file }}` は Model Manifest v1 文書で, 入力 (`in0`, RGB NCHW, {{ input_size }}x{{ input_size }} letterbox), 出力 (`out0`, `{{ decoder_id }}` デコーダ, 形状 `[1, 4 + N, 8400]`, N はクラス数), ラベル一覧を宣言します. 完全な例は [fixtures/yolo11n/model-manifest-v1.json]({{ manifest_example_url }}) にあります.",
+  "p_models_note": "マニフェストは互換性の契約であり, ラベル貼り替えの道具ではありません: セッションオープン時に 3 ファイルの宣言長と SHA-256 を検証し, 実行時には NCNN グラフの実際の出力形状も検証します. 不一致は `MODEL_REJECTED` で拒否されます (詳細接頭辞は `MANIFEST_SHAPE_INVALID`, `MODEL_GRAPH_REJECTED` など). モデルは出所のライセンスと利用条件を保持し, NCNN への変換でそれは変わりません. プラグインが再配布権を与えることもありません. 詳細は [モデルマニフェスト仕様]({{ model_manifest_doc_url }}) と [モデルライセンスポリシー]({{ model_license_doc_url }}) を参照.",
+  "p_models_generate": "`python tools/generate_yolo_ncnn_manifest.py <export-directory>` を実行すると, Ultralytics の `metadata.yaml` から `{{ model_manifest_file }}` を直接生成できます. 標準ライブラリだけで動くオフラインツールが固定 YOLO11/detect/{{ input_size }}/batch/ラベルプロファイルと NCNN の `in0`/`out0` グラフ構造を検証してから書き込みます. `--check` は書き込まずにドリフトを拒否します. 正確なエクスポート手順, 検証境界, トラブルシュートは[モデル変換ガイド]({{ model_conversion_doc_url }})を参照してください.",
+  "h3_script_api": "スクリプト API",
+  "p_api_load": "`yolo.load(modelDir, options)` は検出セッションを開いて `YoloDetector` を返します. `options.component` は必須です (パッケージ名/クラス名形式のコンポーネント文字列, 本プラグインでは `{{ provider_component }}`). 任意項目: `device` (現在は `\"cpu\"` のみ), `threads` (既定 {{ default_cpu_threads }}, 上限 {{ max_cpu_threads }}), `decoderId` (既定 `{{ decoder_id }}`), `timeoutMillis` (モデルオープン全体のタイムアウト, 既定 {{ default_open_timeout_millis }} ms, 上限 {{ max_timeout_millis }} ms).",
+  "p_api_detect": "`detector.detect(image, options)` は 1 枚の画像に対して同期的に検出を実行し, 検出配列を返します. `image` は AutoJs6 `images` モジュールの画像オブジェクトです (`images.read` やスクリーンショットなど). 任意項目: `confidence` (信頼度しきい値, 既定 {{ default_confidence }}), `iouThreshold` (NMS の IoU しきい値, 既定 {{ default_iou }}), `maxDetections` (既定 {{ default_max_detections }}, 上限 {{ max_detections }}), `timeoutMillis` (既定 {{ default_detect_timeout_millis }} ms).",
+  "p_api_close": "`detector.close()` はセッションとネイティブリソースを解放し, 何度呼んでも安全です. スクリプト終了時には AutoJs6 も代わりに閉じますが, `try...finally` での明示的な解放を推奨します. クローズ後の `detect` 呼び出しは `SESSION_CLOSED` を返します.",
+  "p_api_tool": "プラグインツール `yolo_detect` (AutoJs6 6.8.0 以降) は MCP, Agent と `plugins.tools.call(\"yolo_detect\", args)` からセッションなしで呼び出せます. `image` は画像のパスまたは `\"screen\"` (現在の画面), `model` はモデルディレクトリです (AutoJs6 はその中の `{{ model_manifest_file }}`, `{{ model_param_file }}`, `{{ model_bin_file }}` だけをプラグインに渡します). 任意項目: `confidence` (既定 {{ default_confidence }}), `iouThreshold` (既定 {{ default_iou }}), `maxDetections` (既定 {{ default_max_detections }}, 上限 {{ max_detections }}), `labels` (これらのラベルだけを残す). 結果には画像サイズ, `count`, `detections` (`label`, `classId`, `confidence`, `bounds`), モデル情報 (`cached` が true なら読み込み済みのモデルを再利用, および `loadMs`) と `inferenceMs` が含まれます. 呼び出しは 1 件ずつ実行され, プラグインは最後に読み込んだモデルだけを保持し, 1 回の呼び出しは 120 秒でタイムアウトします.",
+  "h3_limits": "機能境界",
+  "p_limits_intro": "予測可能な動作を保つため, 以下の範囲外のリクエストは静かなフォールバックではなく明示的に拒否されます",
+  "limits": [
+    "CPU 推論のみ: Vulkan/GPU は非対応で, `options.device` は `\"cpu\"` のみ受け付けます.",
+    "対応 ABI: `{{ supported_abi }}`. universal APK に各 ABI のネイティブライブラリを含みます.",
+    "物体検出 (detect) タスクのみ: セグメンテーション, ポーズ, OBB, 分類, トラッキングはいずれも非対応.",
+    "登録済みデコーダは `{{ decoder_id }}` のみ: 未知の `decoderId` は他のデコーダに切り替えず拒否します.",
+    "入力は {{ input_size }}x{{ input_size }} letterbox で前処理され (manifest v1 の固定プロファイル), ピクセル形式は RGBA_8888.",
+    "セッションごとの単一リクエスト直列推論: キュー上限は 0 で, 同一セッションへの並行した 2 つ目の `detect` は失敗します.",
+    "モデルオープンは通常ファイルの読み取り専用記述子のみ受け付けます (パイプや socket は不可). 3 ファイルすべてが可読である必要があります.",
+    "有効化, 信頼, 選択の状態は常に AutoJs6 ホストが保持します: 公式証明書で署名されプラグインセンターから導入されたパッケージのみ有効化記録が自動で書き込まれ, それ以外の導入経路では手動の有効化が必要で, 実行時は記録がなければ無効として扱います."
+  ],
+  "h3_security": "セキュリティと分離",
+  "p_security_intro": "プラグインは fail-closed 原則で設計されており, 以下の仕組みが常に有効です",
+  "security_limits": [
+    "推論は独立した `{{ runtime_process }}` プロセスで実行され, AutoJs6 メインプロセスから分離されます. サービスは `org.autojs.permission.PLUGIN` 権限と署名検査で保護.",
+    "モデルはホストから読み取り専用 `ParcelFileDescriptor` として渡されます. プラグインは自らストレージを読まず, ネットワークリクエストも発行しません.",
+    "セッションオープン前に宣言長, EOF, SHA-256 を検証します. オープン全体が単調な締切を 1 つ共有し, 期限切れセッションは決して公開されません.",
+    "NCNN ランタイムを読み込みまたは初期化できない場合は, 縮退運転せずにそのまま失敗します (fail closed).",
+    "不正な入力はアクティブなリクエストから隔離されます. リクエスト ID を回復できる場合は, 宙づりにせず正確な失敗終端を公開します.",
+    "コールバック側の死亡と古いセッションは検出されて清掃されます. ネイティブリソースは遅延解放され, クローズ操作は冪等です."
+  ],
+  "h3_compatibility": "互換性",
+  "p_compatibility": "AutoJs6 のバージョンコード {{ required_host_build }} 以上 (つまり {{ required_host_version }} 以降) で, プラグインと同一証明書で署名されている必要があります. Android {{ android_min_sdk }}+ (Android 7.0), targetSdk {{ android_target_sdk }}. 端末は `{{ supported_abi }}` 必須. プラグインプロトコルバージョン {{ protocol_version }}, 現在の Provider バージョン {{ version_name }} (バージョンコード {{ version_build }}).",
+  "h3_project_status": "プロジェクト状況",
+  "p_project_status": "本リポジトリは公開済みですが, 本プラグインには公開 Release も公式プラグインインデックスへの登録もまだありません. 互換ホスト AutoJs6 {{ required_host_version }} ({{ required_host_build }}) は未リリースですが, その正式リリースはもはや本プラグイン公開の必須の前提条件ではなく, 公開 Release とインデックス登録は本番署名 APK と実機での最終検証を前提とします. `sign.properties` がない場合の `assembleRelease` は未署名 APK を生成し, これはソース/ビルドの証跡にすぎず, 公開可能な成果物ではありません. 現在のバージョンは {{ version_name }} (バージョンコード {{ version_build }}) で, 欠陥はロールバックではなく新しいバージョンコードでの前方修正で対処します. 本番署名, 実機での最終検証, 公開状態は外部の R6 証跡アーカイブが確定します. 詳細は [エンジニアリングノート]({{ engineering_notes_url }}) を参照.",
+  "h3_build": "ビルド",
+  "p_build_intro": "JDK 21+ 推奨. Android SDK には platforms {{ android_min_sdk }} と {{ android_target_sdk }}, さらに NDK {{ ndk_version }} と CMake {{ cmake_version }} が必要です (NCNN JNI のコンパイルに使用). 主なコマンド",
+  "p_build_variants": "`assembleRc` はインストール可能な universal の TEST-SIGNED 候補を生成します: release の R8 とリソース縮小を継承し, 標準デバッグ署名を使い, バージョン名は `-rc-test-signed` で終わります. 同一証明書の AutoJs6 テスト APK とペアにして実機検証する用途です. `assembleRelease` はリリースビルドで, 署名素材がなければ未署名のままです.",
+  "p_build_gate": "メンテナゲート `tools/verify-r6-provider-source.ps1` はまず `--check` で 10 言語の README/CHANGELOG 生成物 22 件をすべて検証し, ドリフトがあれば直ちに失敗します. その後は既定でクリーンなソースから開始します: `:app:clean` の後に焦点テストと 2 種類の APK 組み立てを実行し, テスト XML と成果物ハッシュを記録し, 5 ファイルのアセット許可リストで APK を検証します. ローカル検証もドキュメント生成も既定でオフライン実行 (ネットワーク呼び出しゼロ) とし, 開発ネットワークの Cloudflare 502/524/529 ノイズを避けます.",
+  "p_build_toolchain": "Gradle ビルド前に同じゲートが `tools/generate_yolo_ncnn_manifest.py` の標準ライブラリのみで動く 8 テストも実行し, ソースハッシュと結果を記録します. モデルツールの回帰はオフラインのリリース事前検証で遮断されます.",
+  "h3_release_history": "リリース履歴",
+  "h5_more_release_history": "さらに詳しい履歴はこちら",
+  "h3_license": "ライセンス",
+  "p_license": "プラグインのソースコードは [MPL-2.0]({{ license_url }}) で公開されています. APK には NCNN の完全なライセンスと通知 (BSD-3-Clause と上流のサードパーティ通知), Kotlin ランタイムの Apache-2.0 全文, サードパーティ通知索引が同梱されます. 詳細は [THIRD_PARTY_NOTICES]({{ third_party_notices_url }}). モデルは外部リソースであり, 出所のライセンスと利用条件を保持します. プラグインはモデルを同梱せず, 再配布権も付与しません.",
+  "h3_further_reading": "参考資料",
+  "further_reading": [
+    "[モデルマニフェスト仕様 (Model Manifest v1)]({{ model_manifest_doc_url }})",
+    "[モデルマニフェスト JSON Schema]({{ manifest_schema_url }})",
+    "[モデルと検証アセットのライセンスポリシー]({{ model_license_doc_url }})",
+    "[0.1.0 リリースノート (エンジニアリング表現)]({{ release_notes_url }})",
+    "[エンジニアリングノート (旧監査スタイル README の全文)]({{ engineering_notes_url }})",
+    "[プロジェクトロードマップ (過去のマイルストーンと実装されなかった計画)]({{ roadmap_url }})"
+  ],
+  "h3_resource_layout": "リソース構成",
+  "p_resource_layout": "README と CHANGELOG は `.python/generate_markdown.py` が上記の JSON ソースからオフラインで生成します (標準ライブラリのみ, ネットワークゼロ). ドキュメントの変更は生成済み Markdown ではなく JSON ソースを編集し, 以下のコマンドで再生成してください. `--check` は生成物とソースの一致を検証します",
+  "h3_links": "関連リンク",
+  "text_link_autojs6": "AutoJs6 プロジェクトホーム",
+  "text_link_ncnn": "Tencent NCNN",
+  "text_link_ultralytics_export": "Ultralytics NCNN エクスポートガイド",
+  "text_link_third_party": "サードパーティ通知",
+  "text_link_license": "ライセンス",
+  "instruction_p_what": "AutoJs6 YOLO NCNN は, AutoJs6 のスクリプトにオフラインの物体検出を提供します. 画像を渡すと, 画像内の各物体のラベル, 信頼度, 位置を返します. 検出は独立したプロセスで NCNN が行い, ネットワークには接続しません. プラグインにモデルは含まれていないため, YOLO11 の検出モデルを用意する必要があります.",
+  "instruction_h3_start": "はじめに",
+  "instruction_start_steps": [
+    "AutoJs6 のプラグインセンターでこのプラグインが有効になっていることを確認します.",
+    "`model.json`, `model.ncnn.param`, `model.ncnn.bin` の 3 つのファイルを含むモデルディレクトリを用意します. 用意の方法は下記のよくある質問を参照してください.",
+    "スクリプトで `yolo.load` を使ってモデルを開き, `detect` で画像を検出します. 例は下記を参照してください."
+  ],
+  "instruction_h3_script": "スクリプトでの使い方",
+  "instruction_p_script_session": "モデルを開いて画像を 1 枚検出し, 使い終わったら検出器を閉じます. `component` には常にこのプラグインのコンポーネント名を指定します:",
+  "instruction_p_script_tool": "1 回だけ検出する場合は, 検出器を管理せずにプラグインツール `yolo_detect` を呼び出すこともできます:",
+  "instruction_script_notes": [
+    "各検出結果には `label`, `classId`, `confidence`, `bounds` (入力画像内のピクセル座標) が含まれます.",
+    "1 つの検出器が同時に処理できる `detect` 要求は 1 つだけです. 不要になったら `close()` で解放してください. スクリプトの終了時にも自動的に閉じられます.",
+    "CPU での推論と YOLO11 の物体検出 (detect) モデルのみに対応しており, セグメンテーション, 姿勢推定, 分類などのタスクには対応していません."
+  ],
+  "instruction_h3_requirements": "動作要件",
+  "instruction_requirements": [
+    "Android 7.0 以降, AutoJs6 6.8.0 以降.",
+    "このプラグインと AutoJs6 は同じ署名である必要があります. 公式リリースはすべてこの条件を満たしています."
+  ],
+  "instruction_h3_faq": "よくある質問",
+  "instruction_faq": [
+    {
+      "q": "モデルファイルの用意の方法",
+      "a": "Ultralytics で YOLO11 の検出モデルを NCNN 形式にエクスポートし (`yolo export format=ncnn imgsz=640`), プロジェクトページのツールでエクスポート結果から `model.json` を生成します. 詳しくは [モデル変換ガイド]({{ model_conversion_doc_url }}) を参照してください. モデルには入手元のライセンスと利用条件が引き続き適用されます."
+    },
+    {
+      "q": "`YOLO_MODEL_REJECTED` が報告される理由",
+      "a": "`model.json` とモデルファイルが一致していない (ファイルサイズ, SHA-256 または出力形状が異なる) か, モデルが YOLO11 の検出モデルではありません. モデルをエクスポートし直し, ツールで `model.json` を再生成してください."
+    },
+    {
+      "q": "`YOLO_PROVIDER_UNAVAILABLE` が報告される理由",
+      "a": "このプラグインが有効になっていない, `component` が間違っている, または AutoJs6 とこのプラグインの署名が異なる (自分でビルドした AutoJs6 と公式プラグインの組み合わせなど) ことが原因です. プラグインセンターでこのプラグインを有効にし, 署名が同じバージョンを使ってください."
+    }
+  ],
+  "instruction_p_more": "すべてのオプションとエラーコードは AutoJs6 ドキュメントの [Object Detection (YOLO)](https://supermonster003.github.io/AutoJs6-Documentation/#/yolo) の章, モデルの要件は [プロジェクトページ]({{ repo_url }}) を参照してください."
+}
