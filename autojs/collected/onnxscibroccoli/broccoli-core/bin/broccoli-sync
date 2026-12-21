@@ -1,0 +1,304 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# broccoli-sync — long-lived OnDevice Git bridge
+set -u
+
+ROOT="${BROCC_ROOT:-$HOME/broccoli-core}"
+STATE="$HOME/.broccoli"
+LOG="$STATE/sync.log"
+PIDFILE="$STATE/sync.pid"
+LAST="$STATE/sync.last.json"
+REMOTE_NAME="${BROCCOLI_REMOTE:-origin}"
+BRANCH="${BROCCOLI_BRANCH:-}"
+INTERVAL="${BROCCOLI_SYNC_INTERVAL:-45}"
+FETCH_TRIES="${BROCCOLI_FETCH_TRIES:-3}"
+HOOK_REL="ondevice/hooks/post-sync.sh"
+INBOX_REL="ops/ondevice-inbox"
+DONE_REL="ops/ondevice-done"
+
+export GIT_TERMINAL_PROMPT=0
+
+mkdir -p "$STATE" "$ROOT/logs" 2>/dev/null || true
+
+log() {
+  printf '%s %s\n' "$(date -Iseconds 2>/dev/null || date)" "$*" | tee -a "$LOG"
+}
+
+die() { log "ERROR: $*"; exit 1; }
+
+acquire_lock() {
+  if [ -f "$PIDFILE" ]; then
+    old="$(cat "$PIDFILE" 2>/dev/null || true)"
+    if [ -n "${old:-}" ] && kill -0 "$old" 2>/dev/null; then
+      if [ "${1:-}" = "status" ]; then
+        return 0
+      fi
+      log "already running pid=$old"
+      exit 0
+    fi
+  fi
+  echo $$ > "$PIDFILE"
+}
+
+release_lock() {
+  rm -f "$PIDFILE"
+}
+
+wake_on() {
+  command -v termux-wake-lock >/dev/null 2>&1 && termux-wake-lock >/dev/null 2>&1 || true
+}
+
+wake_off() {
+  command -v termux-wake-unlock >/dev/null 2>&1 && termux-wake-unlock >/dev/null 2>&1 || true
+}
+
+require_repo() {
+  [ -d "$ROOT/.git" ] || die "not a git repo: $ROOT"
+  cd "$ROOT" || die "cannot cd $ROOT"
+  if [ -z "$BRANCH" ]; then
+    BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo main)"
+  fi
+}
+
+git_dirty() {
+  local f names
+  names="$(git diff --name-only HEAD -- . \
+    ':!ops/ondevice-inbox' \
+    ':!ops/ondevice-done' \
+    2>/dev/null || true)"
+  [ -z "$names" ] && return 1
+  while IFS= read -r f; do
+    [ -z "$f" ] && continue
+    if git diff HEAD -- "$f" | grep -qE '^[+-][^+-]'; then
+      return 0
+    fi
+  done <<EOF
+$names
+EOF
+  return 1
+}
+
+write_last() {
+  cat > "$LAST" <<JSON
+{
+  "ts": "$(date -Iseconds 2>/dev/null || date)",
+  "root": "$ROOT",
+  "branch": "$BRANCH",
+  "local": "$1",
+  "remote": "$2",
+  "status": "$3",
+  "pid": $$
+}
+JSON
+}
+
+fetch_with_retry() {
+  local attempt=1 err rc
+  while [ "$attempt" -le "$FETCH_TRIES" ]; do
+    err="$(git fetch --prune "$REMOTE_NAME" "$BRANCH" 2>&1)"
+    rc=$?
+    if [ "$rc" -eq 0 ]; then
+      [ -n "$err" ] && log "fetch ok: $(echo "$err" | tr '\n' ' ' | head -c 240)"
+      return 0
+    fi
+    log "fetch attempt $attempt/$FETCH_TRIES rc=$rc"
+    [ -n "$err" ] && log "fetch err: $(echo "$err" | tr '\n' ' ' | head -c 400)"
+    attempt=$((attempt + 1))
+    sleep $((attempt * 2))
+  done
+  return 1
+}
+
+overlay_origin() {
+  log "overlay $REMOTE_NAME/$BRANCH (dirty-safe; HEAD unchanged)"
+  git checkout "$REMOTE_NAME/$BRANCH" -- \
+    runtime/surface \
+    runtime/watchme \
+    runtime/kernel.py \
+    tests/run_ondevice_tests.py \
+    tests/test_watchme.py \
+    tests/test_watch_bridge.py \
+    tests/test_virtual_surface.py \
+    bin/watchme \
+    bin/take-origin \
+    bin/broccoli-sync \
+    docs/WATCHME.md \
+    docs/GOALS_STATUS.md \
+    2>>"$LOG" || return 1
+  chmod +x "$ROOT"/bin/watchme "$ROOT"/bin/take-origin "$ROOT"/bin/broccoli-sync 2>/dev/null || true
+  log "overlay ok files from $(git rev-parse --short "$REMOTE_NAME/$BRANCH")"
+  return 0
+}
+
+run_hook() {
+  local hook="$ROOT/$HOOK_REL"
+  if [ -f "$hook" ]; then
+    chmod +x "$hook" 2>/dev/null || true
+    log "post-sync hook start"
+    if bash "$hook" >>"$LOG" 2>&1; then
+      log "post-sync hook ok"
+    else
+      log "post-sync hook failed rc=$?"
+    fi
+  else
+    log "no hook at $HOOK_REL (ok)"
+  fi
+}
+
+apply_inbox() {
+  local inbox="$ROOT/$INBOX_REL" done="$ROOT/$DONE_REL" f action rc
+  mkdir -p "$inbox" "$done" 2>/dev/null || true
+  shopt -s nullglob
+  for f in "$inbox"/*.json; do
+    [ -f "$f" ] || continue
+    action="$(python3 - "$f" <<'PY'
+import json, sys
+p = sys.argv[1]
+try:
+    d = json.load(open(p))
+except Exception:
+    print("INVALID")
+    sys.exit(0)
+print(str(d.get("action") or "MISSING"))
+PY
+)"
+    log "inbox $(basename "$f") action=$action"
+    rc=0
+    case "$action" in
+      chmod_bins) chmod +x "$ROOT"/bin/* 2>/dev/null || rc=$? ;;
+      brocc)
+        cmd="$(python3 - "$f" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+args = d.get("args") or []
+allow = {"status","ping","probe","smoke","help","user-done","log","report"}
+if not args or args[0] not in allow:
+    print("")
+else:
+    print(" ".join(args[:4]))
+PY
+)"
+        if [ -z "$cmd" ]; then log "inbox reject brocc args"; rc=2
+        else "$ROOT/bin/brocc" $cmd >>"$LOG" 2>&1 || rc=$?
+        fi ;;
+      python_module)
+        mod="$(python3 - "$f" <<'PY'
+import json, sys, re
+d = json.load(open(sys.argv[1]))
+m = str(d.get("module") or "")
+if re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_\.]*", m):
+    print(m)
+PY
+)"
+        if [ -z "$mod" ]; then log "inbox reject module"; rc=2
+        else PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}" python3 -m "$mod" >>"$LOG" 2>&1 || rc=$?
+        fi ;;
+      health) git rev-parse --short HEAD >>"$LOG" 2>&1 || rc=$? ;;
+      INVALID|MISSING|"") log "inbox skip invalid json"; rc=2 ;;
+      *) log "inbox reject unknown action=$action"; rc=2 ;;
+    esac
+    mv "$f" "$done/$(date +%Y%m%dT%H%M%S)_$(basename "$f")" 2>/dev/null || rm -f "$f"
+    log "inbox done rc=$rc"
+  done
+  shopt -u nullglob
+}
+
+sync_once() {
+  require_repo
+  local local_sha remote_sha
+  if ! fetch_with_retry; then
+    log "fetch failed after $FETCH_TRIES tries"
+    write_last "$(git rev-parse HEAD 2>/dev/null || echo none)" "unknown" "fetch_failed"
+    return 1
+  fi
+  local_sha="$(git rev-parse HEAD)"
+  remote_sha="$(git rev-parse "$REMOTE_NAME/$BRANCH" 2>/dev/null || echo missing)"
+  if [ "$remote_sha" = "missing" ]; then
+    log "no $REMOTE_NAME/$BRANCH"
+    write_last "$local_sha" "$remote_sha" "no_remote_branch"
+    return 1
+  fi
+  if [ "$local_sha" = "$remote_sha" ]; then
+    log "up to date $(git rev-parse --short HEAD)"
+    write_last "$local_sha" "$remote_sha" "up_to_date"
+    apply_inbox
+    return 0
+  fi
+  if git_dirty; then
+    log "DIRTY worktree; overlaying Core paths instead of merge"
+    if overlay_origin; then
+      write_last "$local_sha" "$remote_sha" "overlay"
+      apply_inbox
+      return 0
+    fi
+    log "$(git status --short | head -40)"
+    write_last "$local_sha" "$remote_sha" "dirty_skipped"
+    return 2
+  fi
+  log "fast-forward $local_sha -> $remote_sha"
+  if git merge --ff-only "$REMOTE_NAME/$BRANCH" >>"$LOG" 2>&1; then
+    log "updated to $(git rev-parse --short HEAD)"
+    chmod +x "$ROOT"/bin/* 2>/dev/null || true
+    write_last "$(git rev-parse HEAD)" "$remote_sha" "updated"
+    run_hook
+    apply_inbox
+    return 0
+  fi
+  log "ff-only merge failed; trying overlay"
+  if overlay_origin; then
+    write_last "$local_sha" "$remote_sha" "overlay"
+    apply_inbox
+    return 0
+  fi
+  write_last "$local_sha" "$remote_sha" "merge_failed"
+  return 1
+}
+
+cmd_status() {
+  require_repo
+  echo "ROOT=$ROOT"
+  echo "BRANCH=${BRANCH:-?}"
+  echo "LOG=$LOG"
+  if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+    echo "DAEMON=running pid=$(cat "$PIDFILE")"
+  else
+    echo "DAEMON=stopped"
+  fi
+  git status --short --branch | head -20
+  [ -f "$LAST" ] && cat "$LAST"
+}
+
+cmd_stop() {
+  if [ -f "$PIDFILE" ]; then
+    pid="$(cat "$PIDFILE")"
+    if kill -0 "$pid" 2>/dev/null; then
+      kill "$pid" 2>/dev/null || true
+      sleep 1
+      kill -9 "$pid" 2>/dev/null || true
+      log "stopped pid=$pid"
+    fi
+    rm -f "$PIDFILE"
+  else
+    echo "not running"
+  fi
+  wake_off
+}
+
+cmd_loop() {
+  acquire_lock
+  trap 'release_lock; wake_off; exit 0' INT TERM
+  wake_on
+  log "loop start interval=${INTERVAL}s root=$ROOT"
+  while true; do
+    sync_once || true
+    sleep "$INTERVAL" || true
+  done
+}
+
+case "${1:-loop}" in
+  once)    acquire_lock; trap release_lock EXIT; sync_once ;;
+  loop)    cmd_loop ;;
+  overlay) require_repo; fetch_with_retry; overlay_origin ;;
+  status)  cmd_status ;;
+  stop)    cmd_stop ;;
+  *) echo "usage: broccoli-sync once|loop|overlay|status|stop"; exit 2 ;;
+esac
