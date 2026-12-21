@@ -1,0 +1,634 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="org.autojs.permission.PLUGIN" />
+    <permission
+        android:name="org.autojs.plugin.speech.permission.RUNTIME"
+        android:protectionLevel="normal" />
+
+    <!--
+        Roadmap D29: the plugin records audio itself (D6). The host binding with BIND_INCLUDE_CAPABILITIES (D22) lends it
+        the microphone while AutoJs6 may record; for the time after that, every microphone session of a script holds the
+        microphone foreground service MicrophoneService (appendix D Q5 (a), P3.1), as will the tryout screen and the
+        1.1.0 assistant. FOREGROUND_SERVICE_DATA_SYNC keeps model downloads alive (roadmap P2.3, ModelOperationService).
+        INTERNET only downloads models and refreshes the signed catalog; POST_NOTIFICATIONS shows download progress.
+        No storage permission: models live in private storage and imports go through the system file picker (D23).
+    -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Roadmap P5.1 (appendix D Q7): the home screen asks before a download on a metered network and waits offline. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!--
+        Roadmap D62 (P7.1): the floating microphone is an overlay the user turns on (off by default); a foreground service
+        of type specialUse keeps it on screen without recording, and it comes back after a reboot while it is on.
+    -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!--
+        Roadmap D68 (P7.1): the sheet opened by a Bluetooth headset's voice key takes the headset's voice recognition over
+        (BluetoothHeadset.startVoiceRecognition), so the headset's microphone is heard and every press opens the sheet.
+        Android 12+ asks for "Nearby devices" in that sheet only; below it BLUETOOTH is granted at install. No scanning,
+        no location.
+    -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!--
+        Roadmap D111 (P7.8): the file tab of the tryout screen recognizes a picked audio file in FileRecognitionService,
+        of type mediaProcessing on Android 15+ (dataSync on Android 10 - 14), under a partial wake lock of at most
+        60 minutes, so the run goes on with the screen off (appendix D Q65 (a)).
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!--
+        Roadmap D50 (P5.7): the digital assistant finds the apps that take the recognized text (3-Stove Agent, 3-Stone AI)
+        by their VOICE_COMMAND entry; on API 30+ they are visible only through this query.
+    -->
+    <queries>
+        <intent>
+            <action android:name="org.autojs.plugin.action.VOICE_COMMAND" />
+        </intent>
+        <!-- Roadmap D75 (3-Stone AI D31): the resident listeners of 3-Stone AI and 3-Stove Agent, one at a time. -->
+        <intent>
+            <action android:name="org.autojs.plugin.speech.action.RESIDENT_LISTENER" />
+        </intent>
+        <!-- Roadmap D221: whether AutoJs6 has the run receiver of the "Run script" action (6.8.1+). -->
+        <package android:name="org.autojs.autojs6" />
+    </queries>
+
+    <!-- The screens and the launcher entry are roadmap P5; the system TTS engine (roadmap P4.2) is below. -->
+    <application
+        android:allowBackup="false"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:largeHeap="true"
+        android:label="@string/app_name"
+        android:enableOnBackInvokedCallback="true"
+        android:supportsRtl="true"
+        android:icon="@mipmap/ic_icon_studio_application"
+        android:roundIcon="@mipmap/ic_icon_studio_application"
+        android:theme="@style/Theme.ThreeMacawSpeech">
+
+        <!-- Every packaged sherpa-onnx, onnxruntime and Compose library is 16 KB aligned in all four ABIs (roadmap D14). -->
+        <meta-data
+            android:name="org.autojs.plugin.contract.NATIVE_PAGE_ALIGNMENT"
+            android:value="16384" />
+
+        <meta-data
+            android:name="org.autojs.plugin.WAKE_ACTIVITY"
+            android:value=".WakeActivity" />
+
+        <meta-data
+            android:name="org.autojs.plugin.info.AUTHOR"
+            android:value="@string/plugin_author" />
+
+        <!-- AutoJs6 settings transfer contract v1 (roadmap P10.1, host settings roadmap P18.1): see the provider below. -->
+        <meta-data
+            android:name="org.autojs.plugin.contract.SETTINGS_TRANSFER"
+            android:value="1" />
+
+        <activity
+            android:name=".WakeActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:finishOnTaskLaunch="true"
+            android:permission="org.autojs.permission.PLUGIN"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <category android:name="android.intent.category.DEFAULT" />
+                <action android:name="org.autojs.plugin.action.WAKE" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            The plugin's screens (roadmap D7 / D26, P5). The home screen is the launcher target: the launcher entry is one
+            of four fixed aliases that persist the icon choice as component state (icon specification section 4, roadmap
+            P5.5); only the automatic alias is enabled by default. Each alias carries the launcher shortcut "Voice command"
+            (roadmap P7.1, D63), which opens the assistant sheet. The home screen also answers INSTALL_TTS_DATA of the
+            system TTS settings (it opens at the synthesis models), and the settings screen is the engine's settingsActivity
+            (res/xml/tts_engine.xml), so both are exported without a permission: they only show the plugin's own screens.
+        -->
+        <activity
+            android:name=".ui.home.HomeActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.speech.tts.engine.INSTALL_TTS_DATA" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity-alias
+            android:name=".launcher.AdaptiveLightIconAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_system_light"
+            android:roundIcon="@mipmap/ic_launcher_system_light"
+            android:targetActivity=".ui.home.HomeActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".launcher.AdaptiveDarkIconAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_system"
+            android:roundIcon="@mipmap/ic_launcher_system"
+            android:targetActivity=".ui.home.HomeActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".launcher.AdaptiveAutoIconAlias"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_system_auto"
+            android:roundIcon="@mipmap/ic_launcher_system_auto"
+            android:targetActivity=".ui.home.HomeActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".launcher.TransparentIconAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher"
+            android:targetActivity=".ui.home.HomeActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity
+            android:name=".ui.settings.SettingsActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="true"
+            android:label="@string/settings_title" />
+        <!--
+            The settings entry of the digital assistant and the recognition service (res/xml/voice_interaction_service.xml,
+            res/xml/recognition_service.xml): the settings screen at its recognition group (roadmap P5.7).
+        -->
+        <activity-alias
+            android:name=".ui.settings.RecognitionSettingsAlias"
+            android:exported="true"
+            android:label="@string/settings_title"
+            android:targetActivity=".ui.settings.SettingsActivity" />
+        <!--
+            The settings entry of the trigger entries (roadmap P7.1): the settings screen at its triggers group, opened by a
+            long press on the quick settings tile (QS_TILE_PREFERENCES).
+        -->
+        <activity-alias
+            android:name=".ui.settings.TriggerSettingsAlias"
+            android:exported="true"
+            android:label="@string/settings_title"
+            android:targetActivity=".ui.settings.SettingsActivity">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <!--
+            The settings entry another resident listener app opens (roadmap D75, the RESIDENT_LISTENER_SETTINGS meta-data
+            below): the settings screen at its resident wake word group.
+        -->
+        <activity-alias
+            android:name=".ui.settings.ResidentSettingsAlias"
+            android:exported="true"
+            android:label="@string/settings_title"
+            android:targetActivity=".ui.settings.SettingsActivity" />
+        <activity
+            android:name=".ui.tryout.TryoutActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.release.ReleaseHistoryActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="false" />
+        <activity
+            android:name=".ui.about.NoticesActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="false" />
+        <activity
+            android:name=".ui.about.LegalDocumentActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="false" />
+        <!-- The speaker screen (roadmap D140): opened from the resident wake word group of the settings. -->
+        <activity
+            android:name=".ui.speakers.SpeakersActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <!--
+            The system voice input (roadmap P5.6, D41 - D47): a bottom sheet that answers ACTION_RECOGNIZE_SPEECH of any app
+            (3-Stove Agent's microphone button, for one) with the recognized text only, so it is exported without a
+            permission like the screen entries above. The settings screen disables the component (D43). It stays in the
+            caller's task, which receives the result.
+        -->
+        <activity
+            android:name=".ui.voice.VoiceInputActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@style/Theme.ThreeMacawSpeech.VoiceInput">
+            <intent-filter>
+                <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <!--
+            The sheet of the digital assistant (roadmap P5.7, D48 - D55): started by the assistant session, or by the trigger
+            entries below while 3-Macaw Speech is not the assistant (roadmap P7.1, D60), so it is internal; it shows over the
+            lock screen (D55; API 24 - 26 in code) and in a task of its own, as assistant activities are, never over the
+            plugin's other screens.
+        -->
+        <activity
+            android:name=".ui.assistant.AssistantActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.ThreeMacawSpeech.VoiceInput"
+            android:windowSoftInputMode="adjustResize"
+            tools:targetApi="o_mr1" />
+        <!--
+            The trigger entries (roadmap P7.1, D58 - D65): the widget, the launcher shortcut and the quick settings tile start
+            this windowless activity, which opens the sheet through the assistant session or directly (D60). Internal. It
+            does not show over the lock screen: the system UI starts a pending intent of such an activity without collapsing
+            the shade (AOSP 14+, ColorOS). A tile tapped on the lock screen starts the second one, which shows over it (D61).
+        -->
+        <activity
+            android:name=".trigger.TriggerActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+        <activity
+            android:name=".trigger.LockedTriggerActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay"
+            tools:targetApi="o_mr1" />
+        <!--
+            The headset entry (roadmap D65): answers VOICE_COMMAND, which the Bluetooth service starts when a headset asks
+            for voice recognition, and opens the sheet like the targets above (D60). Exported without a permission like the
+            voice input: it only opens the plugin's own sheet. It shows over the lock screen (D55). The settings switch
+            disables the component. The sheet then takes the headset's voice recognition over (D68).
+        -->
+        <activity
+            android:name=".trigger.HeadsetTriggerActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay"
+            tools:targetApi="o_mr1">
+            <intent-filter>
+                <action android:name="android.intent.action.VOICE_COMMAND" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <!--
+            The "Tap to speak" widget (roadmap P7.1, D63): the system broadcasts APPWIDGET_UPDATE to it; its button opens the
+            assistant sheet through TriggerActivity. It records nothing.
+        -->
+        <receiver
+            android:name=".trigger.VoiceWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_voice_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/voice_widget_info" />
+        </receiver>
+        <!--
+            Roadmap D62 / D74: the floating microphone comes back after a reboot or an update while its switch is on; the
+            resident wake word only posts a reminder (no microphone from these broadcasts).
+        -->
+        <receiver
+            android:name=".trigger.TriggerResumeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <!--
+            The resident wake word (roadmap P7.4, D69 - D80): a microphone foreground service the user turns on in the
+            settings (the component is disabled until then, and its enabled state is the switch). It is the component of the
+            mutual exclusion convention of the resident listeners (3-Stone AI D31, roadmap D75): exported behind the plugin
+            permission only for the query of 3-Stone AI and 3-Stove Agent, which never start it; the meta-data names the
+            settings entry they open. It starts from a visible state only and records while it runs (D58, D66).
+        -->
+        <service
+            android:name=".resident.ResidentWakeService"
+            android:enabled="false"
+            android:exported="true"
+            android:foregroundServiceType="microphone"
+            android:permission="org.autojs.permission.PLUGIN">
+            <intent-filter>
+                <action android:name="org.autojs.plugin.speech.action.RESIDENT_LISTENER" />
+            </intent-filter>
+            <meta-data
+                android:name="org.autojs.plugin.speech.RESIDENT_LISTENER_SETTINGS"
+                android:value="io.github.supermonster003.autojs6.plugin.three.macaw.speech.ui.settings.ResidentSettingsAlias" />
+        </service>
+        <!-- Roadmap D74 / D76: "tap to resume" and "Tap to continue listening" start the service while visible; internal. -->
+        <activity
+            android:name=".resident.ResidentStartActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- Package replacement repairs the launcher alias state only (no screen, network or model loading). -->
+        <receiver
+            android:name=".ui.appearance.LauncherIconUpdateReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Plugin Center identity (roadmap 5.5, category three-macaw-speech, engine speech). -->
+        <service
+            android:name=".service.ThreeMacawSpeechInfoService"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN">
+            <meta-data
+                android:name="requiresHostVersion"
+                android:value="@string/plugin_requires_host_version" />
+            <intent-filter>
+                <action android:name="org.autojs.plugin.INFO" />
+                <category android:name="three-macaw-speech" />
+            </intent-filter>
+        </service>
+
+        <!-- Speech capability (roadmap D21 / 5.5): ISpeechPlugin of contract version 1; models since P2.3, recognition P3, synthesis P4. -->
+        <service
+            android:name=".service.ThreeMacawSpeechService"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN">
+            <meta-data
+                android:name="requiresHostVersion"
+                android:value="@string/plugin_requires_host_version" />
+            <intent-filter>
+                <action android:name="org.autojs.plugin.SPEECH" />
+                <category android:name="speech" />
+            </intent-filter>
+        </service>
+
+        <!-- Independently signed applications use an explicit normal permission; microphone calls also check their own RECORD_AUDIO grant. -->
+        <service
+            android:name=".service.ThreeMacawSpeechPackagedService"
+            android:exported="true"
+            android:permission="org.autojs.plugin.speech.permission.RUNTIME">
+            <meta-data
+                android:name="requiresHostVersion"
+                android:value="@string/plugin_requires_host_version" />
+            <intent-filter>
+                <action android:name="org.autojs.plugin.speech.PACKAGED" />
+                <category android:name="speech" />
+            </intent-filter>
+        </service>
+
+        <!--
+            Plugin tools of AutoJs6 (contract v1, roadmap P7.6, D87 - D99): speech_listen, speech_speak, speech_transcribe and
+            speech_synthesize for MCP Server, 3-Stove Agent and plugins.tools. It runs in the plugin's only process (D88), so
+            the tools share the microphone session table and the loaded models with the assistant and the scripts.
+        -->
+        <service
+            android:name=".tool.SpeechToolService"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN">
+            <intent-filter>
+                <action android:name="org.autojs.plugin.TOOL_PROVIDER" />
+            </intent-filter>
+        </service>
+        <!--
+            speech_listen (roadmap D89 (2) and (3)): opened from the background or by the "Tap to speak" notification, it
+            holds the plugin on top while the dictation starts MicrophoneService; internal. It does not show over the lock
+            screen, so a locked phone is unlocked before the microphone opens.
+        -->
+        <activity
+            android:name=".tool.ListenStartActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- Model operations stay internal to the plugin. -->
+        <service
+            android:name=".service.ModelOperationService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- Microphone sessions of scripts (roadmap P3.1, appendix D Q5 (a)); internal, started when a session opens. -->
+        <service
+            android:name=".service.MicrophoneService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <!-- The file recognition of the tryout screen (roadmap D111, P7.8); internal, started when a run begins. -->
+        <service
+            android:name=".service.FileRecognitionService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync|mediaProcessing" />
+
+        <!-- API 34+: starts MicrophoneService while the plugin is visible for a moment (roadmap P3.1); internal. -->
+        <activity
+            android:name=".service.MicrophoneStartActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- The system dialog for RECORD_AUDIO that PERMISSION_DENIED names (a contract entry beside the home screen's button). -->
+        <activity
+            android:name=".service.MicrophonePermissionActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!--
+            The Android system TTS engine (roadmap D3, D19, P4.2, appendix C.2). It and the two activities below, besides the
+            screens above, are the only exported components without the plugin permission: Android's TextToSpeech binds
+            the engine from the client app's own process, and the system TTS settings start the activities. None of them
+            has a side effect besides synthesis (voice check, sample text).
+        -->
+        <service
+            android:name=".ttsengine.ThreeMacawSpeechTtsEngineService"
+            android:exported="true"
+            android:label="@string/app_name"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="android.intent.action.TTS_SERVICE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.speech.tts"
+                android:resource="@xml/tts_engine" />
+        </service>
+
+        <activity
+            android:name=".ttsengine.CheckVoiceDataActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.speech.tts.engine.CHECK_TTS_DATA" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ttsengine.GetSampleTextActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.speech.tts.engine.GET_SAMPLE_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            The digital assistant (roadmap P5.7, D48): the voice interaction service and its session service, bound by the
+            system only (BIND_VOICE_INTERACTION). The user picks it as the default digital assistant app; it records nothing
+            until the assist gesture shows a session.
+        -->
+        <service
+            android:name=".assistant.MacawVoiceInteractionService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <meta-data
+                android:name="android.voice_interaction"
+                android:resource="@xml/voice_interaction_service" />
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionService" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".assistant.MacawVoiceInteractionSessionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION" />
+
+        <!--
+            The system recognition service (roadmap P5.7, D56): the default SpeechRecognizer service while 3-Macaw Speech
+            is the assistant, and any app may name it. Exported without a permission like the TTS engine: below API 31 the
+            client binds it itself (the service checks the caller's RECORD_AUDIO), from API 31 the system binds it and
+            attributes the recording to the caller.
+        -->
+        <service
+            android:name=".recognition.MacawRecognitionService"
+            android:exported="true"
+            android:label="@string/app_name"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="android.speech.RecognitionService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.speech"
+                android:resource="@xml/recognition_service" />
+        </service>
+
+        <!--
+            The floating microphone (roadmap P7.1, D62): internal; it only keeps the overlay button on screen and never
+            records, so its type on API 34+ is specialUse.
+        -->
+        <service
+            android:name=".trigger.FloatingMicService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-enabled floating microphone button: keeps a small overlay button on screen that opens the dictation sheet when tapped. It never records by itself; the sheet records only while it is visible." />
+        </service>
+
+        <!--
+            The key trigger (roadmap P7.1, D64): an accessibility service bound by the system only
+            (BIND_ACCESSIBILITY_SERVICE) that filters key events and nothing else (res/xml/key_trigger_service.xml). Off
+            until the user turns it on in the system accessibility settings; it records nothing.
+        -->
+        <service
+            android:name=".trigger.KeyTriggerService"
+            android:exported="true"
+            android:label="@string/key_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/key_trigger_service" />
+        </service>
+
+        <!--
+            The quick settings tile "Voice command" (roadmap P7.1, D61): bound by the system UI only
+            (BIND_QUICK_SETTINGS_TILE); a tap opens the assistant sheet, also on the lock screen. It records nothing.
+        -->
+        <service
+            android:name=".trigger.VoiceTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_mic_24"
+            android:label="@string/tile_voice_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+
+        <!--
+            Settings transfer (roadmap P10.1, host settings roadmap P18.1): AutoJs6 exports and imports the plugin's settings
+            through call() of this provider, found by the authority <package>.autojs6.settings and the meta-data above. The
+            plugin permission guards both reading and writing; the base class checks the caller as well.
+        -->
+        <provider
+            android:name=".transfer.SettingsTransferProvider"
+            android:authorities="${applicationId}.autojs6.settings"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN" />
+    </application>
+
+</manifest>
