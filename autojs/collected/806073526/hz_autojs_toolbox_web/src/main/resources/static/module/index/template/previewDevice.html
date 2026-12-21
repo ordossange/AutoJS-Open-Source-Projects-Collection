@@ -1,0 +1,697 @@
+<div>
+    <p class="basicInfo">
+        预览设备
+    </p>
+    <el-row>
+        <el-col :span="isActive ? 24 : 12">
+            <div class="previewDivContainer">
+                <div style="background: white;height: 5px;width: calc(100% - 15px);top:1px;position:absolute;z-index: 999;"></div>
+                <div style="position: sticky;top:0px;z-index: 999;">
+                    <div class="previewToolsDiv">
+                        <div style="display: inline-flex;justify-content: flex-end;align-items: center;margin-left:10px;">
+                            <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" id="allScreenPreviewImg"
+                                       @click.stop.prevent="allScreenPreviewImg">
+                                全屏预览
+                            </el-button>
+                            <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" id="loadPreviewImg"
+                                       @click.stop.prevent="startPreviewDevice(true)">
+                                开始预览
+                            </el-button>
+                            <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" @click.stop.prevent="stopPreviewDevice(true)">
+                                停止预览
+                            </el-button>
+                            <span style="margin-left: 5px; ">屏幕方向：</span>
+                            <el-radio-group v-model="screenDirection" style="margin-top: 3px;">
+                                <el-radio label="横屏">
+                                    横屏方向
+                                </el-radio>
+                                <el-radio label="竖屏">
+                                    竖屏方向
+                                </el-radio>
+                            </el-radio-group>
+                            <div style="margin-left: 10px;">
+                                <span class="mousePositionX">
+                                     x:{{deviceMousePosition.x }}
+                                </span>
+                                <span class="mousePositionY">
+                                    y:{{deviceMousePosition.y}}
+                                </span>
+                            </div>
+                            <div style="margin-left: 10px;">
+                                <span style="font-size: 12px;">
+                                     悬浮窗预览
+                                </span>
+                                <el-switch v-model="openFloatWindow"/>
+                            </div>
+                            <span v-popover:popover1 class="link-black" style="display: flex; font-size: 21px; margin-left: 10px; cursor: pointer">
+                                <i class="el-icon-question" />
+                            </span>
+                            <el-popover ref="popover1" placement="top-start" width="600" trigger="hover">
+                                <div>
+                                    <b>全屏预览:</b>
+                                    <span>设备操作区域全屏显示。</span>
+                                </div>
+                                <div style="margin-top: 10px;">
+                                    <b>开始预览:</b>
+                                    <span>发送指令,传输手机端图像显示到界面,可通过右侧常用参数修改刷新率、图片质量等。</span>
+                                </div>
+                                <div style="margin-top: 10px;">
+                                    <b>停止预览:</b>
+                                    <span>发送指令,停止传输手机端图像。</span>
+                                </div>
+                                <div style="margin-top: 10px;">
+                                    <b>屏幕方向:</b>
+                                    <span>所选设备的屏幕方向,手机端旋转屏幕时,会自动监听变化。(如果监听失效,可手动修改)</span>
+                                </div>
+                                <div style="margin-top: 10px;">
+                                    <b>APP刷新:</b>
+                                    <span>预览图像的频率,数值越低刷新频率越高,越占用带宽。(局域网可以设置为30,部署公网带宽低的不建议设置过低)</span>
+                                </div>
+                                <div style="margin-top: 10px;">
+                                    <b>预览质量:</b>
+                                    <span>预览图像的压缩质量,数值越低图像越模糊,响应速度越快。(最大值为100,默认10,为提高响应速度可设置为6)</span>
+                                </div>
+                                <div style="margin-top: 10px;">
+                                    <b>缩放倍数:</b>
+                                    <span>预览图像的缩放备注,数值越低图像越模糊,响应速度越快。(默认为1,不缩放,为提高响应速度可设置1以下)</span>
+                                </div>
+                                <div style="margin-top: 10px;">
+                                    <b>预览阈值:</b>
+                                    <span>开启阈值化后,调整阈值显示。(主要用于开发图色脚本时,实时测试阈值效果)</span>
+                                </div>
+                                <div style="margin-top: 10px;">
+                                    <b>文本框序号:</b>
+                                    <span>传输文本到设备时,指定输入框序号,为空则发送给所有输入框。(仅支持常规输入框控件)</span>
+                                </div>
+                                <div style="margin-top: 10px;">
+                                    <b>传输类型:</b>
+                                    <span>传输文本到设备,追加文本或者覆盖文本内容。</span>
+                                </div>
+                                <div style="margin-top: 10px;">
+                                    <b>灵敏模式:</b>
+                                    <span>常规预览模式,web端绘制完成指令后发送给APP执行,有一定的延迟。灵敏模式,web端实时绘制指令并发送到APP执行,如按下、移动、松开模拟滑动操作。(需要adb权限或者root权限支持)</span>
+                                </div>
+                                <div style="margin-top: 10px;">
+                                    <b>开启灰度化:</b>
+                                    <span>开启灰度化后,预览设备显示为灰度化效果。(主要用于开发图色脚本时,实时测试灰度化效果)</span>
+                                </div>
+                                <div style="margin-top: 10px;">
+                                    <b>开启阈值化:</b>
+                                    <span>开启阈值化后,调整阈值显示。(主要用于开发图色脚本时,实时测试阈值效果)</span>
+                                </div>
+                                <div style="margin-top: 10px;">
+                                    <b>运行中脚本:</b>
+                                    <span>查看APP中正在运行的AutoJs脚本,支持停止脚本。</span>
+                                </div>
+                                <div style="margin-top: 10px;">
+                                    <b>定时任务:</b>
+                                    <span>查看APP中已开启的定时任务,支持停止定时任务。</span>
+                                </div>
+                                <div style="margin-top: 10px;">
+                                    <b>通知监听:</b>
+                                    <span>根据规则配置，监听设备的指定包名包含指定内容的通知,符合条件的可以支持推送消息到Web、APP控制面板消息、邮件转发、自定义代码执行等。下方表格还可以查询服务端启动后，监听成功的历史通知。</span>
+                                </div>
+                            </el-popover>
+                        </div>
+                    </div>
+                    <div style="background: white;padding-top: 10px;">
+                        <div class="d-flex a-center j-start">
+                            <el-input type="textarea" v-model="textContent" placeholder="请输入文本内容" clearable class="width100">
+                            </el-input>
+                            <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" @click.stop.prevent="sendTextContent">
+                                发送
+                            </el-button>
+                        </div>
+                        <div style="display: flex;width: 100%;">
+                            <el-slider style="flex:1;" v-model="previewImageWidth" show-input></el-slider>
+                        </div>
+                    </div>
+                    <div style="">
+                        <div class="d-flex flex-column" style="margin-top: 5px;align-items: self-end;float: right;">
+                            <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" @click.stop.prevent="reConnect">
+                                重连
+                            </el-button>
+                            <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" @click.stop.prevent="lockScreen">
+                                锁屏
+                            </el-button>
+                            <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" @click.stop.prevent="unLock">
+                                亮屏
+                            </el-button>
+                            <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" @click.stop.prevent="quick">
+                                快捷
+                            </el-button>
+                            <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" @click.stop.prevent="fixedOperate('powerDialog')">
+                                电源
+                            </el-button>
+                            <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" @click.stop.prevent="fixedOperate('quickSettings')">
+                                通知
+                            </el-button>
+                            <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" @click.stop.prevent="fixedOperate('recents')">
+                                任务
+                            </el-button>
+                            <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" @click.stop.prevent="fixedOperate('home')">
+                                主页
+                            </el-button>
+                            <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" @click.stop.prevent="fixedOperate('back')">
+                                返回
+                            </el-button>
+                        </div>
+                    </div>
+                </div>
+                <div class="width100">
+                    <div class="width100">
+                        <div style="display: flex;">
+                            <div class="d-flex j-center">
+                                <div draggable="false" :style="{width:previewImageWidth+'%'}" style="min-height: 40vh;display: flex;justify-content: center;align-items: center;text-align: center;">
+                                    <div style="font-size: 20px;color: rgba(29,140,128,0.29)" id="devicePreviewImgParent">
+                                        <img id="devicePreviewImg" draggable="false" style="width: 100%;margin: 0; padding: 0;height: 100%;max-width: 100%;"/>
+                                        <div id="allScreenDiv" :style="{opacity:controlPanelOpen ? 1 : 0.3}" style="display: none;width: 250px;position: absolute;top: 0; background: #0e191a;padding: 5px;border: 1px solid whitesmoke;border-radius: 5px;">
+                                            <div style="line-height: 20px;height: 20px;">
+                                               <span style="float: left;color: blanchedalmond;">
+                                                   控制面板
+                                               </span>
+                                                <span style="cursor: pointer;color:chartreuse;font-size: 18px;line-height: 20px;float: right" @click.stop="controlPanelOpenChange">
+                                                    {{ controlPanelOpen ? '收起' : '展开'}}
+                                                </span>
+                                            </div>
+                                            <div v-show="controlPanelOpen">
+                                                <div style="color:wheat;font-size: 18px;">
+                                                    <el-form-item label="坐标:" prop="textContent" class="width100" style="color: whitesmoke">
+                                                        <div style="text-align: left;width: 100%;">x:{{deviceMousePosition.x }} y:{{deviceMousePosition.y}}</div>
+                                                    </el-form-item>
+                                                </div>
+                                                <div class="width100 d-flex a-center">
+                                                    <el-form-item label="文本传输内容:" prop="textContent" class="width100" style="color: whitesmoke">
+                                                        <el-input type="textarea" v-model="textContent" placeholder="" clearable
+                                                                  class="width100">
+                                                        </el-input>
+                                                    </el-form-item>
+                                                </div>
+                                                <div class="width100 d-flex a-center" style="margin-top: 5px">
+                                                    <el-form-item label="文本框序号:" prop="textIndex" class="width100" style="color: whitesmoke">
+                                                        <el-input type="number" v-model="textIndex" placeholder=""
+                                                                  oninput="if(value.length>10)value=value.slice(0,10)" step="1"
+                                                                  max="5000" class="width100">
+                                                        </el-input>
+                                                    </el-form-item>
+                                                </div>
+                                                <div class="width100 d-flex a-center">
+                                                    <el-form-item label="传输类型:" prop="textType" class="width100" style="color: whitesmoke">
+                                                        <el-radio-group v-model="textType">
+                                                            <el-radio label="text">
+                                                                覆盖
+                                                            </el-radio>
+                                                            <el-radio label="input">
+                                                                追加
+                                                            </el-radio>
+                                                        </el-radio-group>
+                                                    </el-form-item>
+                                                </div>
+                                                <div style="justify-content: flex-end;align-items: center;text-align: center;width: 100%">
+                                                    <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" @click.stop.prevent="sendTextContent">
+                                                        发送文本
+                                                    </el-button>
+                                                    <el-button type="danger" size="mini" style="margin-left:10pxmargin-bottom: 5px;" id="allScreenPreviewImg"
+                                                               @click.stop.prevent="allScreenPreviewImg">
+                                                        退出全屏
+                                                    </el-button>
+                                                    <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" id="loadPreviewImg"
+                                                               @click.stop.prevent="startPreviewDevice(true)">
+                                                        开始预览
+                                                    </el-button>
+                                                    <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" @click.stop.prevent="stopPreviewDevice(true)">
+                                                        停止预览
+                                                    </el-button>
+                                                    <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" @click.stop.prevent="fixedOperate('powerDialog')">
+                                                        电源按钮
+                                                    </el-button>
+                                                    <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" @click.stop.prevent="fixedOperate('recents')">
+                                                        最近任务
+                                                    </el-button>
+                                                    <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" @click.stop.prevent="fixedOperate('quickSettings')">
+                                                        下拉通知
+                                                    </el-button>
+                                                    <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" @click.stop.prevent="fixedOperate('home')">
+                                                        返回主页
+                                                    </el-button>
+                                                    <el-button type="danger" size="mini" style="margin-left:10px;margin-bottom: 5px;" @click.stop.prevent="fixedOperate('back')">
+                                                        返回按钮
+                                                    </el-button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-flex a-center j-center" v-show="noPreviewImg" style="font-size: 30px;color: rgba(29,140,128,0.29);width: 100%;">
+                                暂无预览图,请点击【开始预览】
+                            </div>
+                            <canvas id="layoutPreviewCanvas"
+                                    style="display: none">
+                            </canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="hamburger" @click.stop="isActive=!isActive">
+                <i class="el-icon-arrow-right" :class="{'rotate': isActive}" />
+            </div>
+        </el-col>
+        <el-col :span="isActive ? 0 : 12">
+            <div class="previewDivContainer" style="margin-left: 10px;">
+                <div>
+                    <el-card>
+                        <div slot="header" class="clearfix" style="cursor: pointer;" @click.stop="arrowArr.commonParam=!arrowArr.commonParam">
+                            <span>常用参数</span>
+                            <i :class="{'el-icon-arrow-down':arrowArr.commonParam,'el-icon-arrow-up':!arrowArr.commonParam}"  style="float: right;"></i>
+                        </div>
+                        <div style="padding: 15px 0 20px 0;" v-show="arrowArr.commonParam">
+                            <el-row class="d-flex">
+                                <el-form-item label="预览类型:" prop="textType" class="width100" style="color: whitesmoke">
+                                    <el-radio-group v-model="selectPreviewType">
+                                        <el-radio label="imgInterface">
+                                            图像画面
+                                        </el-radio>
+                                        <el-radio label="layout">
+                                            控件布局
+                                        </el-radio>
+                                    </el-radio-group>
+                                </el-form-item>
+                            </el-row>
+                            <el-row class="d-flex" v-if="selectPreviewType === 'imgInterface'">
+                                <el-form-item label="APP刷新:" prop="appSpace" class="flex-1">
+                                    <el-input type="number" v-model="devicePreviewParam.appSpace" placeholder=""
+                                              oninput="if(value.length>10)value=value.slice(0,10)" min="10" step="10"
+                                              max="5000" @change="autoDevicePreview" class="width100">
+                                    </el-input>
+                                </el-form-item>
+                                <el-form-item label="预览质量:" prop="imgQuality" class="flex-1">
+                                    <el-input type="number" v-model="devicePreviewParam.imgQuality" placeholder=""
+                                              oninput="if(value.length>10)value=value.slice(0,10)" min="0" max="100"
+                                              @change="autoDevicePreview" class="width100">
+                                    </el-input>
+                                </el-form-item>
+                                <el-form-item label="缩放倍数:" prop="scale" class="flex-1">
+                                    <el-input type="number" v-model="devicePreviewParam.imgScale" placeholder=""
+                                              oninput="if(value.length>10)value=value.slice(0,10)" min="0" step="0.1"
+                                              max="1" @change="autoDevicePreview" class="width100">
+                                    </el-input>
+                                </el-form-item>
+                            </el-row>
+                            <el-row class="d-flex">
+                                <el-form-item label="预览阈值:" prop="scale" class="flex-1" v-if="selectPreviewType === 'imgInterface'">
+                                    <el-input type="number" v-model="devicePreviewParam.imgThreshold" placeholder=""
+                                              oninput="if(value.length>10)value=value.slice(0,10)" min="0" max="255"
+                                              @change="autoDevicePreview" class="width100">
+                                    </el-input>
+                                </el-form-item>
+                                <el-form-item label="文本框序号:" prop="textIndex" class="flex-1">
+                                    <el-input type="number" v-model="textIndex" placeholder=""
+                                              oninput="if(value.length>10)value=value.slice(0,10)" step="1"
+                                              max="5000" class="width100">
+                                    </el-input>
+                                </el-form-item>
+                                <el-form-item label="传输类型:" prop="textType" class="flex-1">
+                                    <el-radio-group v-model="textType">
+                                        <el-radio label="text">
+                                            覆盖
+                                        </el-radio>
+                                        <el-radio label="input">
+                                            追加
+                                        </el-radio>
+                                    </el-radio-group>
+                                </el-form-item>
+                            </el-row>
+                            <el-row class="d-flex" style="margin-top: 10px;">
+                                <el-form-item label="操作代码:" prop="textIndex" class="flex-1">
+                                    <el-input type="textarea" v-model="devicePreviewParam.operateRecord" placeholder="" rows="2"
+                                              class="width80">
+                                    </el-input>
+                                    <el-button type="primary" size="mini" style="margin-left:10px;margin-bottom: 5px;" @click.stop.prevent="saveQuickScript">
+                                        保存到快捷代码
+                                    </el-button>
+                                </el-form-item>
+                            </el-row>
+                            <el-row v-if="selectPreviewType === 'imgInterface'">
+                                <div style="display: inline-flex;justify-content: flex-end;align-items: center;margin-left:20px;">
+                                    <span>
+                                        开启adb预览(adb或root)：
+                                    </span>
+                                    <el-switch v-model="openAdbPreviewModel" @change="openAdbPreviewModelChange"/>
+                                </div>
+                                <div style="display: inline-flex;justify-content: flex-end;align-items: center;margin-left:10px;">
+                                    <span>
+                                        开启灵敏模式(adb或root)：
+                                    </span>
+                                    <el-switch v-model="devicePreviewParam.isOpenFastModel" @change="autoDevicePreview"/>
+                                </div>
+                                <div style="display: inline-flex;justify-content: flex-end;align-items: center;margin-left:10px;" v-show="!openAdbPreviewModel">
+                                      <span>
+                                        参数变化后自动预览：
+                                      </span>
+                                    <el-switch v-model="devicePreviewParam.valueUpdateAfterAutoPreview" />
+                                </div>
+                            </el-row>
+                            <el-row v-show="!openAdbPreviewModel && selectPreviewType === 'imgInterface'" style="margin-top: 10px;">
+                                <div style="display: inline-flex;justify-content: flex-end;align-items: center;margin-left:20px;">
+                                    <span>
+                                        开启灰度化：
+                                    </span>
+                                    <el-switch v-model="devicePreviewParam.isOpenGray" @change="autoDevicePreview"/>
+                                </div>
+                                <div style="display: inline-flex;justify-content: flex-end;align-items: center;margin-left:10px;">
+                                      <span>
+                                        开启阈值化：
+                                    </span>
+                                    <el-switch v-model="devicePreviewParam.isOpenThreshold" @change="autoDevicePreview"/>
+                                </div>
+                            </el-row>
+                        </div>
+                    </el-card>
+                </div>
+                <div style="margin-top: 10px;">
+                    <el-card>
+                        <div slot="header" class="clearfix" style="cursor: pointer;" @click.stop="arrowArr.otherOperate=!arrowArr.otherOperate">
+                            <span>ADB相关操作</span>
+                            <i :class="{'el-icon-arrow-down':arrowArr.otherOperate,'el-icon-arrow-up':!arrowArr.otherOperate}"  style="float: right;"></i>
+                        </div>
+                        <div style="padding: 15px 0 20px 0;" v-show="arrowArr.otherOperate">
+                            <div class="d-flex j-start flex-wrap" style="line-height: 35px;text-align: center;">
+                                <el-button type="primary" size="mini" style="margin-left:10px;margin-bottom: 5px;width: 120px;" @click.stop.prevent="initShizuku">
+                                    初始化Shizuku
+                                </el-button>
+                                <el-button type="primary" size="mini" style="margin-left:10px;margin-bottom: 5px;width: 120px;" @click.stop.prevent="adbShizuku">
+                                    adb授权Shizuku
+                                </el-button>
+                                <el-button type="primary" size="mini" style="margin-left:10px;margin-bottom: 5px;width: 120px;" @click.stop.prevent="wirelessShizuku">
+                                    无线授权Shizuku
+                                </el-button>
+                                <el-button type="primary" size="mini" style="margin-left:10px;margin-bottom: 5px;width: 120px;" @click.stop.prevent="startQtScrcpyFun">
+                                    启动QtScrcpy
+                                </el-button>
+                                <el-button type="primary" style="margin-left:10px;margin-bottom: 5px;width: 120px;" size="mini" @click.stop.prevent="openWirelessDebugFun">
+                                    开启无线调试
+                                </el-button>
+                                <span v-popover:popover2 class="link-black" style="display: flex; font-size: 21px; margin-left: 10px; cursor: pointer;height: 30px;display: flex;justify-content: center;align-items: center;">
+                                 <i class="el-icon-question" />
+                                </span>
+                                <el-popover ref="popover2" placement="top-start" width="600" trigger="hover">
+                                    <div>
+                                        <b>预览模式-无障碍预览:</b>
+                                        <span>默认以无障碍模式预览设备,该模式会导致脚本抢占截图权限,速度较快,支持公网部署使用,预览速度与带宽有较大关系。</span>
+                                    </div>
+                                    <div style="margin-top: 10px;">
+                                        <b>预览模式-adb预览:</b>
+                                        <span>使用adb权限进行截图,该模式不需要截图权限,速度较快,支持公网部署使用，预览速度与带宽有较大关系。可以使用Shizuku给工具箱授权adb。(设备画面卡住无变化时,可尝试通过以下快捷操作，重启无线调试【开启无线调试】和重启Shizuku服务【adb授权Shizuku/无线授权Shizuku】)</span>
+                                    </div>
+                                    <div style="margin-top: 10px;">
+                                        <b>预览模式-QtScrcpy投屏:</b>
+                                        <span>使用开源的QtScrcpy工具进行投屏,该工具基于adb投屏,速度极快,基本无延迟,仅支持局域网使用。可以使用USB数据线连接adb，也可以使用无线调试连接adb。</span>
+                                    </div>
+                                    <div style="margin-top: 10px;">
+                                        <b>关于adb的使用:</b>
+                                        <span>使用adb前,手机需要开启开发者模式、USB调试模式、USB调试(安全设置,如果有的话)。安卓11以上可以通过无线调试功能进行连接,就不需连数据线了,否则必须使用数据线连接电脑,使用adb命令进行连接。<br/>
+                                        </span>
+                                    </div>
+                                    <div style="margin-top: 10px;">
+                                        <b>关于Shizuku的使用:</b>
+                                        <span>Shizuku的作用,就是模拟电脑对手机进行adb操作,进行初始化操作后,就不用再连电脑了。拥有无线调试功能的设备使用极其方便。前置条件参考关于adb的使用。</span>
+                                    </div>
+                                    <div style="margin-top: 10px;">
+                                        <b>下载和安装Shizuku:</b>
+                                        <span>工具箱内置Shizuku安装包,支持下载到手机,并执行安装操作。安装完成后,参考指南自行使用。安卓11以上可以使用无线调试进行配对。</span>
+                                    </div>
+                                    <div style="margin-top: 10px;">
+                                        <b>adb授权Shizuku:</b>
+                                        <span>工具箱内置自动运行代码,打开Shizuku应用,并通过adb命令执行shell启动shizuku服务。执行之前需要先连接USB数据线,开启开发者模式、USB调试等。</span>
+                                    </div>
+                                    <div style="margin-top: 10px;">
+                                        <b>无线授权Shizuku:</b>
+                                        <span>工具箱内置自动运行代码,打开Shizuku应用,并通过pair命令配对,通过connect命令连接。执行之前需要先开启开发者模式、USB调试等。</span>
+                                    </div>
+                                    <div style="margin-top: 10px;">
+                                        <b>启动QtScrcpy:</b>
+                                        <span>打开工具箱web内置的QtScrcpy开源投屏程序。可以选择手动连接,通过adb命令方式连接。也可以选择手动无线调试连接。也可以选择工具箱内置开启无线调试功能，自动化开启。</span>
+                                    </div>
+                                    <div style="margin-top: 10px;">
+                                        <b>开启无线调试:</b>
+                                        <span>工具箱内置自动运行代码。以无障碍的方式,自动打开无线调试,自动进行配对,自动连接adb。省去了手动连接adb的操作。目前默认支持MIUI系统的自动化，如需适配其他系统。可在文件管理中修改此文件【system/remoteScript/wirelessDebug.js】</span>
+                                    </div>
+                                </el-popover>
+                            </div>
+
+                            <div class="d-flex a-center j-start" style="margin-top: 10px;padding: 0 5px;">
+                                <el-input type="textarea" v-model="adbDirect" :rows="5" placeholder="请输入要执行的adb命令" clearable class="width100">
+                                </el-input>
+                            </div>
+                            <div class="d-flex j-start flex-wrap" style="line-height: 35px;text-align: center;margin-top: 5px;">
+                                <el-dropdown style="margin-left: 10px;margin-bottom: 5px;width: 120px;">
+                                    <el-button size="mini" type="primary" >
+                                        常见adb命令<i class="el-icon-arrow-down el-icon--right"></i>
+                                    </el-button>
+                                    <el-dropdown-menu slot="dropdown">
+                                        <el-dropdown-item @click.native.prevent.stop="()=>{adbDirect='adb devices'}">查看连接设备</el-dropdown-item>
+                                        <el-dropdown-item @click.native.prevent.stop="()=>{adbDirect='adb devices -l'}">查看设备详细</el-dropdown-item>
+                                        <el-dropdown-item @click.native.prevent.stop="()=>{adbDirect='adb disconnect'}">断开连接</el-dropdown-item>
+                                        <el-dropdown-item @click.native.prevent.stop="()=>{adbDirect='adb shell screencap -p /sdcard/1.png'}">截屏到手机</el-dropdown-item>
+                                        <el-dropdown-item @click.native.prevent.stop="()=>{adbDirect='adb exec-out screencap -p > C://1.png'}">截屏到电脑</el-dropdown-item>
+                                        <el-dropdown-item @click.native.prevent.stop="openMore">更多信息</el-dropdown-item>
+                                    </el-dropdown-menu>
+                                </el-dropdown>
+                                <el-button type="danger" style="margin-left:10px;margin-bottom: 5px;width: 120px;" size="mini" @click.stop.prevent="sendAdbDirect">
+                                    发送adb命令
+                                </el-button>
+                                <el-button type="primary" size="mini" style="margin-left:10px;margin-bottom: 5px;width: 120px;" @click.stop.prevent="()=>{adbDirectResult=''}">
+                                    清空命令结果
+                                </el-button>
+                            </div>
+                            <div class="d-flex a-center j-start" style="margin-top: 5px;padding: 0 5px" id="adbMessage">
+                                <el-input type="textarea" v-model="adbDirectResult" :rows="5" placeholder="adb命令响应结果" clearable class="width100">
+                                </el-input>
+                            </div>
+                        </div>
+                    </el-card>
+                </div>
+                <div style="margin-top: 10px;">
+                    <el-card>
+                        <div slot="header" class="clearfix" style="cursor: pointer;" @click.stop="arrowArr.scriptPreview=!arrowArr.scriptPreview">
+                            <span>运行中脚本</span>
+                            <i :class="{'el-icon-arrow-down':arrowArr.scriptPreview,'el-icon-arrow-up':!arrowArr.scriptPreview}"  style="float: right;"></i>
+                        </div>
+                        <div style="padding: 15px 0 20px 0;" v-show="arrowArr.scriptPreview">
+                            <el-row style="padding-left: 0!important;">
+                                <div class="width100 d-flex a-center flex-wrap" style="margin-bottom: 5px;">
+                                    <el-button type="primary" size="mini" style="margin-left: 10px !important;"
+                                               @click.stop.prevent="queryScript">
+                                        查询脚本
+                                    </el-button>
+                                </div>
+                                <el-table :data="scriptArr" v-loading="scriptLoading" border ref="scriptArrTable"
+                                          highlight-current-row style="width: 100%">
+                                    <el-table-column prop="id" align="left" label="脚本id" width="200">
+                                    </el-table-column>
+                                    <el-table-column prop="source" label="脚本路径" align="left">
+                                    </el-table-column>
+                                    <el-table-column prop="cwd" label="脚本目录" align="left">
+                                    </el-table-column>
+                                    <el-table-column width="100">
+                                        <template slot="header">
+                                            <div class="d-flex a-center">
+                                                操作
+                                            </div>
+                                        </template>
+                                        <template slot-scope="{ row, $index }">
+                                            <div class="d-flex j-start a-center">
+                                                <el-link :underline="false" type="primary" @click="stopScript(row)">停止脚本</el-link>
+                                            </div>
+                                        </template>
+                                    </el-table-column>
+                                </el-table>
+                            </el-row>
+                        </div>
+                    </el-card>
+                </div>
+                <div style="margin-top: 10px;">
+                    <el-card>
+                        <div slot="header" class="clearfix" style="cursor:pointer;" @click.stop="arrowArr.jsonParam=!arrowArr.jsonParam">
+                            <span>定时任务</span>
+                            <i :class="{'el-icon-arrow-down':arrowArr.jsonParam,'el-icon-arrow-up':!arrowArr.jsonParam}"  style="float: right;"></i>
+                        </div>
+                        <div style="padding: 15px 0 20px 0;" v-show="arrowArr.jsonParam">
+                            <el-row style="padding-left: 0!important;">
+                                <div class="width100 d-flex a-center flex-wrap" style="margin-bottom: 5px;">
+                                    <el-button type="primary" size="mini" style="margin-left: 10px !important;"
+                                               @click.stop.prevent="queryTimerTask">
+                                        查询定时任务
+                                    </el-button>
+                                </div>
+                                <el-table :data="timerTaskArr" v-loading="timerTaskLoading" border ref="scriptArrTable"
+                                          highlight-current-row style="width: 100%">
+                                    <el-table-column prop="id" align="left" label="任务id" width="100px">
+                                    </el-table-column>
+                                    <el-table-column prop="taskType" label="任务类型" align="left"  width="150px">
+                                    </el-table-column>
+                                    <el-table-column prop="scriptPath" label="脚本路径" align="left" width="300px">
+                                    </el-table-column>
+                                    <el-table-column prop="timerParamJson" label="任务参数" align="left">
+                                    </el-table-column>
+                                    <el-table-column width="100px">
+                                        <template slot="header">
+                                            <div class="d-flex a-center">
+                                                操作
+                                            </div>
+                                        </template>
+                                        <template slot-scope="{ row, $index }">
+                                            <div class="d-flex j-start a-center">
+                                                <el-link :underline="false" type="primary" @click="stopTimerTask(row)">停止任务</el-link>
+                                            </div>
+                                        </template>
+                                    </el-table-column>
+                                </el-table>
+                            </el-row>
+                        </div>
+                    </el-card>
+                </div>
+                <div style="margin-top: 10px;">
+                    <el-card>
+                        <div slot="header" class="clearfix" style="cursor: pointer;" @click.stop="arrowArr.otherParam=!arrowArr.otherParam">
+                            <span>通知监听</span>
+                            <i :class="{'el-icon-arrow-down':arrowArr.otherParam,'el-icon-arrow-up':!arrowArr.otherParam}"  style="float: right;"></i>
+                        </div>
+                        <div style="padding: 15px 0 20px 0;" v-show="arrowArr.otherParam">
+                            <el-row style="padding-left: 0!important;">
+                                <div class="width100 d-flex a-center flex-wrap" style="margin-bottom: 5px;">
+                                    <div style="margin-left: 10px;">通知监听规则名称</div>
+                                    <div style="display: inline-flex;justify-content: flex-end;align-items: center;margin-left:10px; width: 200px; ">
+                                        <el-input placeholder="通知规则名称" v-model="noticeListenerName" class="flex-1"/>
+                                    </div>
+                                    <el-dropdown trigger="click" style="margin-left:10px;height: 34px;">
+                                        <el-button size="mini" type="primary">
+                                            文件操作<i class="el-icon-arrow-down el-icon--right"></i>
+                                        </el-button>
+                                        <el-dropdown-menu slot="dropdown">
+                                            <el-dropdown-item @click.native.prevent.stop="saveToFile">存为文件</el-dropdown-item>
+                                            <el-dropdown-item @click.native.prevent.stop="readForFile">从文件读取</el-dropdown-item>
+                                            <el-dropdown-item @click.native.prevent.stop="forwardFileManageFun">跳转文件管理</el-dropdown-item>
+                                        </el-dropdown-menu>
+                                    </el-dropdown>
+                                    <div class="flex-wrap" style="display: inline-flex;justify-content: flex-end;align-items: center;margin-left:10px;;margin-bottom: 5px;">
+                                        <span>消息推送渠道：</span>
+                                        <el-checkbox-group v-model="messagePushChannel" style="line-height: 32px;height: 32px;">
+                                            <el-checkbox label="web">
+                                                web网页
+                                            </el-checkbox>
+                                            <el-checkbox label="app">
+                                                app消息
+                                            </el-checkbox>
+                                        </el-checkbox-group>
+                                    </div>
+                                    <div class="flex-wrap" style="display: inline-flex;justify-content: flex-end;align-items: center;margin-left:10px;;margin-bottom: 5px;">
+                                        <span>开启通知监听：</span>
+                                        <el-switch v-model="openNoticeMessageListenerFlag" :disabled="!allowOpenNoticeListener" @change="openNoticeMessageListenerChange"/>
+                                    </div>
+                                </div>
+                                <div class="width100 d-flex a-center">
+                                    <el-table :data="noticeListenerRules"  border ref="noticeListenerRulesTable"  highlight-current-row style="width: 100%">
+                                        <el-table-column prop="matchingPackageName" align="left" label="匹配包名">
+                                            <template slot-scope="{ row, $index}">
+                                                <el-input type="textarea" v-model="row.matchingPackageName" :rows="3"  placeholder="请输入匹配包名" class="width100">
+                                                </el-input>
+                                            </template>
+                                        </el-table-column>
+                                        <el-table-column prop="matchingText" label="匹配文本" align="left">
+                                            <template slot-scope="{ row, $index}">
+                                                <el-input type="textarea" v-model="row.matchingText" :rows="3"  placeholder="请输入匹配文本" class="width100">
+                                                </el-input>
+                                            </template>
+                                        </el-table-column>
+                                        <el-table-column prop="autoClick" label="自动点击" align="left">
+                                            <template slot-scope="{ row, $index}">
+                                                <el-switch v-model="row.autoClick"/>
+                                            </template>
+                                        </el-table-column>
+                                        <el-table-column prop="receiveEmail" label="邮件地址" align="left">
+                                            <template slot-scope="{ row, $index}">
+                                                <el-input type="textarea" v-model="row.receiveEmail" :rows="3"  placeholder="请输入邮件地址,为空则不推送" class="width100">
+                                                </el-input>
+                                            </template>
+                                        </el-table-column>
+                                        <el-table-column prop="fixedMessage" label="固定内容" align="left">
+                                            <template slot-scope="{ row, $index}">
+                                                <el-input type="textarea" v-model="row.fixedMessage" :rows="3"  placeholder="请输入内容,用于标识信息来源" class="width100">
+                                                </el-input>
+                                            </template>
+                                        </el-table-column>
+                                        <el-table-column prop="pushRange" label="web推送范围" align="left">
+                                            <template slot-scope="{ row, $index}">
+                                                <el-radio-group v-model="row.pushRange">
+                                                    <el-radio label="onlyLine">
+                                                        仅连接
+                                                    </el-radio>
+                                                    <el-radio label="all">
+                                                        全部
+                                                    </el-radio>
+                                                </el-radio-group>
+                                            </template>
+                                        </el-table-column>
+                                        <el-table-column prop="executeScript" label="执行代码" align="left">
+                                            <template slot-scope="{ row, $index}">
+                                                <el-input type="textarea" v-model="row.executeScript" :rows="3" placeholder="请填写执行代码"
+                                                          class="width100">
+                                                </el-input>
+                                            </template>
+                                        </el-table-column>
+                                        <el-table-column width="100">
+                                            <template slot="header">
+                                                <div class="d-flex a-center">
+                                                    操作
+                                                    <i class="el-icon-circle-plus" style="font-size: 18px;margin-left: 5px;" @click.stop="tableAddRow('noticeListenerRules',-1)"/>
+                                                </div>
+                                            </template>
+                                            <template slot-scope="{ row, $index }">
+                                                <div class="d-flex j-start a-center">
+                                                    <i class="el-icon-circle-plus" style="font-size: 18px;margin-right: 5px;" @click.stop="tableAddRow('noticeListenerRules',$index)"/>
+                                                    <i class="el-icon-remove" style="font-size: 18px;color: #E0E0E0;" @click.stop="tableDeleteRow('noticeListenerRules',$index)"/>
+                                                </div>
+                                            </template>
+                                        </el-table-column>
+                                    </el-table>
+                                </div>
+                            </el-row>
+                            <el-row style="padding-left: 0!important;;margin-top:10px;">
+                                <div class="width100 d-flex a-center flex-wrap" style="margin-bottom: 5px;">
+                                    <div style="margin-left: 10px;">历史通知</div>
+                                    <el-button type="primary" size="mini" style="margin-left: 10px !important;margin-bottom: 5px;"
+                                               @click.stop.prevent="queryNoticeMessage">
+                                        查询通知
+                                    </el-button>
+                                    <el-button type="primary" size="mini" style="margin-left: 10px !important;margin-bottom: 5px;"
+                                               @click.stop.prevent="clearNoticeMessage">
+                                        清理通知
+                                    </el-button>
+                                </div>
+                                <el-table v-loading="historyNoticeMessageLoading" :data="historyNoticeMessageList"  border ref="historyNoticeMessageListTable"
+                                          highlight-current-row style="width: 100%">
+                                    <el-table-column prop="来源设备" align="left" label="来源设备" width="200">
+                                    </el-table-column>
+                                    <el-table-column prop="固定内容" align="left" label="固定内容" width="200">
+                                    </el-table-column>
+                                    <el-table-column prop="应用包名" align="left" label="应用包名" width="200">
+                                    </el-table-column>
+                                    <el-table-column prop="通知文本" label="通知文本" align="left">
+                                    </el-table-column>
+                                    <el-table-column prop="通知数" label="通知数" align="left" width="100">
+                                    </el-table-column>
+                                    <el-table-column prop="通知摘要" label="通知摘要" align="left">
+                                    </el-table-column>
+                                    <el-table-column prop="通知时间" label="通知时间" align="left" width="300">
+                                    </el-table-column>
+                                </el-table>
+                            </el-row>
+                        </div>
+                    </el-card>
+                </div>
+            </div>
+        </el-col>
+    </el-row>
+</div>
