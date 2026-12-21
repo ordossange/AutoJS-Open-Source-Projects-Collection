@@ -1,0 +1,403 @@
+<!--suppress HtmlDeprecatedAttribute, HttpUrlsUsage -->
+
+<div align="center">
+  <p>
+    <picture>
+      <source srcset="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/app/src/main/res/mipmap-night/ic_launcher.png?raw=true" media="(prefers-color-scheme: dark)" />
+      <img src="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/app/src/main/res/mipmap/ic_launcher.png?raw=true" alt="autojs6-plugin-three-stove-agent-ic-launcher" border="0" width="128" />
+    </picture>
+  </p>
+
+  <p>按自然语言目标在 AutoJs6 中选择已登记脚本并逐步操作界面完成任务</p>
+
+  <p>
+    <a href="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/releases"><img alt="GitHub release (latest by date)" src="https://img.shields.io/github/v/release/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent?label=Release"/></a>
+    <a href="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/issues"><img alt="GitHub closed issues" src="https://img.shields.io/github/issues/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent?color=A24232&label=Issues"/></a>
+    <a href="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/LICENSE"><img alt="GitHub License" src="https://img.shields.io/github/license/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent?color=534BAE&label=License"/></a>
+  </p>
+</div>
+
+******
+
+### 语言
+
+******
+
+当前 README.md 支持以下语言:
+
+- 简体中文 [zh-Hans] # 当前
+- [繁體中文 (香港) [zh-Hant-HK]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/.readme/README-zh-Hant-HK.md)
+- [繁體中文 (台灣) [zh-Hant-TW]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/.readme/README-zh-Hant-TW.md)
+- [English [en]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/.readme/README-en.md)
+- [Français [fr]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/.readme/README-fr.md)
+- [Español [es]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/.readme/README-es.md)
+- [日本語 [ja]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/.readme/README-ja.md)
+- [한국어 [ko]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/.readme/README-ko.md)
+- [Русский [ru]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/.readme/README-ru.md)
+- [العربية [ar]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/.readme/README-ar.md)
+
+******
+
+### 简介
+
+******
+
+3-Stove Agent 把一句自然语言目标变成运行 AutoJs6 的 Android 设备上的实际操作. 它或者从用户登记给智能体使用的脚本中挑选一个, 补全参数并运行; 或者通过无障碍节点树观察屏幕, 按观察, 决策, 操作, 校验的循环逐步操作, 直到达成目标, 需要用户确认, 或预算用尽. 它回应 [AutoJs6 讨论 #577](https://github.com/SuperMonster003/AutoJs6/discussions/577).
+
+3-Stove Agent 既是独立任务台, 也是通过 ai.agent 调用的 AutoJs6 插件. 内置设备操作和模型调用由宿主代理; 可选 MCP 工具仅连接用户配置的服务器. 不直接绑定模型 Provider, 不申请无障碍权限.
+
+******
+
+### 当前状态
+
+******
+
+1.2.0 提供可选 MCP 工具, 原生工具调用, 截图观察和动态脚本, 并在五台真机与 API 24 / 35 / 36.1 模拟器上完成验收. 已知限制: 本地小模型 (Gemma 4 E2B / E4B) 的决策质量有限; 默认自动连网时 VPN 跨网络切换后的失败尚未解决; 视觉跨 UID 的完整任务未验收, AiGoCode gpt-5.6-sol 只通过了初始图片与工具结果图片探针. 证据见 [ROADMAP.md](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/ROADMAP.md).
+
+******
+
+### 功能
+
+******
+
+当前实现提供以下能力:
+
+- 脚本选择: 通过 `project.json` 或 `@agent` 头注释登记的脚本连同描述与参数 Schema 呈现给模型; 智能体挑选脚本, 补全参数, 在需要时请求确认, 在 AutoJs6 中运行并读取结构化结果.
+- 界面逐步操作: 智能体以紧凑文本形式观察无障碍节点树 (安装了 OCR 插件时还能读取屏幕文字), 然后经 AutoJs6 能力代理点击, 输入, 滚动与按键, 直到能够校验目标已达成.
+- 安全设计: 只读工具自动执行; 敏感操作 (支付, 发送, 删除, 写文件, shell, 坐标手势, 登记为敏感的脚本) 默认需要确认; 每次任务都有步数, 模型调用次数, 时长与 token 预算. 确认可仅允许一次, 也可在本次任务内始终允许; 设置还提供审慎模式与完全访问, 后者跳过确认并有醒目标注. 支付应用列表与敏感关键词表可在设置的风险识别页扩展, 内置条目不可移除.
+- 脚本 API 与用户界面: `ai.agent.run(goal, options)` 返回带事件, 回应与取消的 `AgentRun` 句柄; 独立应用提供任务台, 历史, 预设, 偏好记忆, 设置与发行历史.
+- 经宿主进行原生工具调用: 目录 Schema, 整批参数校验, 顺序执行, 逐项确认, 工具结果续轮及步骤记录共用已有任务规则
+- Android 11+ 经 AutoJs6 截图观察: screen_capture 缩放到最长边 1280, JPEG 质量 70, 配套视觉提示词, 图片 token 准入与原生工具结果图片
+- 经 script_run_source 执行生成的 JavaScript: script_dynamic 工具组默认关闭, 每次展示源码摘要及可展开的完整源码, 可允许一次或在本次任务内始终允许; 完全访问跳过此审阅. 支持超时, 取消, 结构化结果及私有源码记录. UTF-8 源码和其 JSON 字符串编码均限 8 KiB.
+- 本机或外部 MCP 服务器的选定工具, 按服务器设置风险等级, mcp 工具组默认关闭
+- AutoJs6 插件自带的工具 (例如 3-Macaw Speech 的听一句话, 朗读, 转写音频) 在任务开始时加入工具列表: 只读工具在 "插件工具" 组 (默认开启), 会写文件的在 "插件工具 (写入)" 组 (默认关闭, 每次调用前确认), 输出文件保存在工作目录的 plugin-outputs 下; 本地模型的输入长度放不下这些工具, 所以使用本地模型 (包括自动选到本地模型) 的任务不提供它们
+- 独立应用基于 Material 3 重新设计: 主页为任务流, 输入栏停靠在键盘上方; 顶栏提供模型胶囊, 历史与菜单 (新建任务, 预设, 记忆, 脚本目录, MCP 服务器, 设置); 仅在未连接 AutoJs6 时显示连接提示; 步骤时间线按序号增量更新; 再次运行只填入输入栏而不直接开始. 设置分区清晰, 明暗外观一致
+- 语音入口: 3-Macaw Speech 数字助理交来的文字与常驻监听 (唤醒词后再听一句) 都只成为可审阅的草稿, 悬浮球显示时直接填进其卡片; 录音与识别全部由 3-Macaw Speech 离线完成, 本插件不申请麦克风权限
+
+### 界面截图
+
+以下为 Android API 37.1 上的真实英文界面, 使用专门的示例任务和预设响应的演示模型. 图片用于展示界面, 不作为真实模型任务成功的证据, 不含私人账户数据. [截图复现说明](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/docs/images/README.md).
+
+| 任务台 | 任务详情 |
+| --- | --- |
+| <img src="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/docs/images/workbench.png?raw=true" alt="任务台" width="288" /> | <img src="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/docs/images/detail.png?raw=true" alt="任务详情" width="288" /> |
+| 操作确认 | 悬浮任务输入 |
+| <img src="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/docs/images/confirmation.png?raw=true" alt="操作确认" width="288" /> | <img src="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/docs/images/floating.png?raw=true" alt="悬浮任务输入" width="288" /> |
+
+******
+
+### 安装
+
+******
+
+1. 在安装了 AutoJs6 构建 5293 或更高版本的设备上, 从 [Releases](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/releases) 安装插件 APK.
+2. 打开 AutoJs6 插件中心, 确认 `3-Stove Agent` 已被识别. 官方包自动通过签名校验并在安装后自动启用, 不再额外弹窗; 用户明确禁用的插件保持禁用. 插件中心是唯一启用入口, 脚本与独立界面按需连接, 不增加开机自启或旧任务重放.
+
+安装并启用 [3-Stone AI](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stone-AI), 在其中配置在线模型或导入受支持的本地模型. 当前宿主模型代理选择 3-Stone AI, 其他 Provider 需要宿主完成接入后才能使用. 在 3-Stove Agent 主页点击模型胶囊选择模型. 仅在未连接 AutoJs6 时, 主页才会显示连接提示.
+
+### 兼容性
+
+支持 Android 7.0+ (API 24). 要求 AutoJs6 6.8.0 / build 5298+ 的宿主, 该版本已包含任务 API (build 5293+) 以及原生工具调用与图片输入 (build 5297+) 所需的全部宿主改动. 屏幕操作需要宿主的无障碍服务; Agent 会先通过 AutoJs6 已配置的免打扰方式 (Root, 安全设置或 Shizuku) 自动启动, 仅在失败时提示手动开启. OCR 为可选能力, 需要安装并授权 OCR 插件, 且宿主报告其可用. 3-Stove Agent 本身不保存模型凭据, 不提供独立无障碍服务.
+
+### 界面快速开始
+
+打开 3-Stove Agent 并连接 AutoJs6, 输入目标并开始任务. 主页的模型胶囊可选择在线或本地模型, 或选择自动 (优先本地模型, 否则使用第一个可用模型). 模型列表支持搜索, 置顶常用模型和复用最近使用的模型, 标签显示已声明的工具调用与图片输入能力. 任务台与悬浮球的新任务共用这一选择, 不修改预设或正在运行的任务, 预设也不再包含模型. 输入栏中的预设标签用于选择可选的预设. 在任务卡片中回答问题并查看进展.
+
+### 脚本快速开始
+
+连接 3-Stove Agent 并配置模型后, 在 AutoJs6 中运行以下 JavaScript. 询问与确认由插件界面承接. 如需使用已保存的配置, 在选项中加入 `preset: "your-preset-name"`. 加入 `plan: true` 可让任务先给出供你审阅的计划.
+
+```javascript
+let run = ai.agent.run('读取 Android 版本, 根据实际观察结果报告.', {
+    tools: ['observe', 'user'],
+    interaction: 'plugin',
+    budget: { maxSteps: 8 },
+});
+run.on('progress', (event) => console.log(event.message));
+run.result.then(
+    (result) => console.log(result.status, result.summary),
+    (error) => console.error(error.code, error.message),
+);
+```
+
+请检查 `result.status`: Promise 兑现的结果仍可能是 completed, partial, failed, blocked 或 cancelled. `run.cancel()` 可停止任务. 模型目标, 事件, 预算及脚本承接交互见 [ai.agent API](https://supermonster003.github.io/AutoJs6-Documentation/#ai). Node.js/Bun/Worker 的 ai.agent 任务控制与事件, 注册脚本上下文和结果回传, 以及打包应用的独立授权. 需要 AutoJs6 6.8.0 build 5850; 打包应用在宿主中明确授权, 任务循环仍由 3-Stove Agent 执行.
+
+### 登记脚本
+
+将下例保存为 AutoJs6 工作目录或宿主已批准的脚本目录中的 `text-counter.js`. 文件开头的 `@agent` JSDoc 表示主动登记到目录. 向 Agent 提出统计指定文本字符数的需求即可, 必填参数缺失时会先询问.
+
+```javascript
+/**
+ * @agent
+ * @description Count Unicode characters in the supplied text
+ * @param {string} text Text to count
+ * @risk readonly
+ * @confirm never
+ * @timeout 10000
+ */
+let context = ai.agent.context();
+if (!context) throw Error('Start this registered script through 3-Stove Agent');
+let text = new java.lang.String(context.parameters.text);
+ai.agent.result({ characters: text.codePointCount(0, text.length()) });
+```
+
+也可在 `main.js` 旁放置以下 `project.json`, main.js 的代码与上例相同, 读取 `ai.agent.context().parameters` 并调用 `ai.agent.result(...)`. 项目登记内容放在 `agent` 对象中.
+
+```json
+{
+  "name": "Text counter",
+  "main": "main.js",
+  "agent": {
+    "id": "text-counter",
+    "description": "Count Unicode characters in the supplied text",
+    "parameters": {
+      "type": "object",
+      "properties": { "text": { "type": "string" } },
+      "required": ["text"],
+      "additionalProperties": false
+    },
+    "risk": "readonly",
+    "confirm": "never",
+    "timeoutMs": 10000
+  }
+}
+```
+
+参数类型支持 string, number, integer 和 boolean, 不支持嵌套对象或数组. sensitive 脚本执行前需要确认, 选择完全访问时除外. 请仅登记已经审阅的脚本, 风险声明不会为 JavaScript 建立沙箱. [完整登记格式](https://github.com/SuperMonster003/AutoJs6/blob/master/docs/dev/agent-script-manifest-v1.md).
+
+### 工具目录
+
+此表由打包的 ToolCatalog 生成. 实际屏幕目标可能提高风险等级, 审慎模式还会确认所有非只读操作, 完全访问则对已启用工具免确认. 设置, 预设, 任务选项与宿主授权共同限制可用工具组.
+
+| 工具 | 分组 | 风险 | 默认 | 描述 |
+| --- | --- | --- | --- | --- |
+| `app_launch` | `act` | `NORMAL` | `on` | 按包名或显示名称打开应用. |
+| `clipboard_get` | `act` | `READ_ONLY` | `on` | 读取剪贴板文字. |
+| `clipboard_set` | `act` | `NORMAL` | `on` | 替换剪贴板文字. |
+| `ui_click` | `act` | `NORMAL` | `on` | 点击一个已观察目标. |
+| `ui_long_click` | `act` | `NORMAL` | `on` | 长按一个已观察目标. |
+| `ui_press_key` | `act` | `NORMAL` | `on` | 执行 Android 导航或通知面板动作. |
+| `ui_scroll` | `act` | `NORMAL` | `on` | 对一个已观察目标执行有界次数的滚动. |
+| `ui_set_text` | `act` | `NORMAL` | `on` | 在一个已观察的可编辑目标上设置或追加文字. |
+| `files_list` | `files` | `NORMAL` | `off` | 列出工作目录文件. |
+| `files_read` | `files` | `NORMAL` | `off` | 读取有界工作目录文件文字. |
+| `files_stat` | `files` | `NORMAL` | `off` | 读取工作目录文件信息. |
+| `files_write` | `files` | `SENSITIVE` | `off` | 确认后写入工作目录文件. |
+| `ui_click_xy` | `gesture` | `SENSITIVE` | `off` | 仅在手势组开启并确认后点击坐标. |
+| `ui_gesture` | `gesture` | `SENSITIVE` | `off` | 确认后沿有界坐标路径执行手势. |
+| `ui_swipe` | `gesture` | `SENSITIVE` | `off` | 确认后在两组坐标间滑动. |
+| `memory_get` | `memory` | `READ_ONLY` | `on` | 读取当前作用域可用的偏好记忆. |
+| `memory_propose` | `memory` | `SENSITIVE` | `on` | 提议由用户确认保存偏好, 不保存凭据. |
+| `app_current` | `observe` | `READ_ONLY` | `on` | 读取当前窗口与应用. |
+| `app_installed` | `observe` | `READ_ONLY` | `on` | 检查应用包名是否已安装. |
+| `app_list` | `observe` | `READ_ONLY` | `on` | 列出已安装应用, 可按包名或名称片段过滤; 结果有界. |
+| `console_tail` | `observe` | `READ_ONLY` | `on` | 读取有界控制台尾部, 其中可能包含无关脚本. |
+| `device_info` | `observe` | `READ_ONLY` | `on` | 读取设备信息. |
+| `screen_capture` | `observe` | `READ_ONLY` | `auto (vision)` | 文本节点不足时为所选视觉模型捕获已解锁屏幕. 返回缩放后的 JPEG 观察, 不可直接作为设备坐标. |
+| `screen_state` | `observe` | `READ_ONLY` | `on` | 读取屏幕是否亮起. |
+| `ui_dump` | `observe` | `READ_ONLY` | `on` | 在选择动作前观察当前无障碍节点树. |
+| `ui_find` | `observe` | `READ_ONLY` | `on` | 查找满足全部选择器条件的节点. |
+| `ui_wait_for` | `observe` | `READ_ONLY` | `on` | 在时限内等待选择器目标出现或消失. |
+| `ocr_screen` | `ocr` | `READ_ONLY` | `auto (OCR)` | 通过宿主 OCR 插件读取屏幕文字. |
+| `script_catalog` | `script` | `READ_ONLY` | `on` | 查找明确登记供智能体使用的脚本. |
+| `script_list` | `script` | `READ_ONLY` | `on` | 列出 AutoJs6 中正在运行的脚本执行及其 ID 与状态. |
+| `script_run` | `script` | `NORMAL` | `on` | 按 ID 执行登记脚本, 校验参数并采用登记风险. |
+| `script_stop` | `script` | `NORMAL` | `on` | 停止所属脚本执行. |
+| `script_run_source` | `script_dynamic` | `SENSITIVE` | `off` | 逐次确认源码后以宿主脚本权限运行生成的 Rhino JavaScript. 无沙箱隔离. 源码含 JSON 转义最多 8192 UTF-8 字节. 使用 ai.agent.result(value) 返回结果. |
+| `shell_exec` | `shell` | `SENSITIVE` | `off` | 确认后执行有时限的非 Root shell 命令. |
+| `report_progress` | `user` | `READ_ONLY` | `on` | 报告有界进度, 不声明任务已完成. |
+
+### 预设与记忆
+
+从任务台打开 "预设" 保存任务配置. 名称是脚本与记忆的固定标识, 换名请复制预设. 内置 default 可编辑但不能删除. 预设不包含模型; 早期版本保存在预设中的模型只对脚本保留. 任务选项只能进一步收紧预设限制. 固定上下文与任务上下文合计最多 8 KiB. 记忆范围可选全局及当前预设, 仅其中一种或关闭. 编辑或删除预设不改变已入队任务. 私有存储最多 32 个预设 / 1 MiB. 预设可导出为 JSON, 导入时逐个审阅; 文件不含模型, 此设备没有的工具组或脚本目录在导入时移除. 计划模式让模型先提出 3 到 8 步计划, 你审阅 (可修改) 后再执行, 计划不再适用时模型会提出新计划; 默认关闭.
+
+打开 "记忆" 查看, 编辑, 删除或备份偏好. 最多 500 条 / 256 KiB, 保留作用域, 来源任务和时间信息. memory_propose 与导入的每条记忆均须单独确认. 未知预设作用域须先创建对应预设. 自动注入允许范围内最新的完整条目, 最多 4 KiB; 当前预设的同名 key 覆盖全局值. memory: false 仅关闭自动注入; 同时禁止查询和提议请关闭 memory 工具组或选择无记忆作用域. 导出包含真实值及来源信息. 请勿保存凭据, 可识别的凭据键名和令牌格式会被拒绝.
+
+### 使用方法
+
+- 在启动器的 "脚本目录" 中配置附加目录, 每行一个绝对路径. 保存后由宿主校验并应用; 任务只能缩小已批准的目录范围.
+- 最多 200 条任务 / 32 MiB. 优先清理最久未查看的已结束任务. 重跑会把原目标和预设填入任务台, 核对后点击开始任务再次执行. 清空历史会保留运行中的任务. 导出保留诊断计数, 工具名称和确认结果. 目标, 参数, 观察内容及脚本结果会移除. 请选择文件保存位置. 详情页的 "分享摘要" 经系统分享面板输出目标, 状态, 摘要, 证据与未完成项, 不含观察内容.
+- 前台在任务台回答, 后台从高优先级通知打开对应请求. 确认页显示工具, 参数, 风险及剩余时间. 当前会话始终允许在本次任务结束前放行同一工具的同级风险操作, 也适用于后续记忆提议或生成源码; 付款需单独授权. "记住此答案" 在允许的记忆作用域内生成单独的 memory_propose 供审阅. 确认通常等待 120 秒, 询问最多 10 分钟, 均受任务预算限制. 超时返回 USER_TIMEOUT, 由模型决定再次询问或报告部分完成. 旧请求无法回答新请求. 后台提醒受通知权限和频道设置影响.
+- 从任务台打开 "设置", 选择工具组, 预算, 操作权限 (标准, 审慎或完全访问), 语音输入和默认预设. 每项修改即时保存, 对新任务生效. 完全访问让已启用的工具 (含付款) 免确认执行, 开启期间任务台, 悬浮球和历史详情会显示警示标注. gesture/files/shell/script_dynamic/plugin_write 初始关闭, OCR 还需宿主提供可用且授权的插件. 任务限制设为自动时沿用初始默认值, 时长以分钟填写, 设置值受协议硬上限约束, 预设与单次参数只能继续收紧. 数据管理显示条数与字节占用, 按类别清除须确认且不能有运行中任务; 清除预设后恢复内置 default. 预设, 记忆, 脚本目录与 MCP 服务器也可从设置进入. 任务提醒将异常提醒和完成通知收纳为两个摘要行, 点击后分别设置通知, toast 和对话框. 初始默认异常提醒开启全部三项, 完成通知开启通知和 toast, 已保存的选择保持不变. 正常结束 (含无错误的部分完成) 仅提醒一次, 取消任务及查看历史不提醒. 任务台输入区的权限标签可直接切换操作权限, 预设标签弹出的面板可选择或管理预设, 右上角菜单可开关悬浮球.
+- 从主页右上角菜单打开设置. 语言, 暗色模式与主题色可跟随 AutoJs6 或独立配置, 语言与暗色模式也可跟随系统. 版本历史和法律声明内置, 可离线阅读. 手动 GitHub 更新检查缓存成功结果 24 小时. 自动检查默认关闭, 开启后仅在应用使用期间每 12 小时最多尝试一次, 失败或遇到已忽略版本时保持安静, 不自动下载 APK. 管理已忽略更新可逐项恢复版本提醒. 关于页面展示版本, 开发者, 源代码, 许可证与第三方声明. 统一独立设置的平面分组, 行规格与居中圆角对话框. 语言, 夜间模式, 主题色与启动器图标均在确定后生效, 取消不改变已保存的设置. 主题色默认跟随 AutoJs6, 提供统一色板, HEX/RGB 输入与局部预览; 中性底色保持稳定, 控件遵循所选主题. 启动器默认自适应自动, 升级保留明确保存的选择.
+- 在设置中开启悬浮球, 并授权显示在其他应用上层. 默认关闭, 仅在 AutoJs6 已连接时显示, 锁屏或断开时隐藏, 空闲时不维持前台服务. 可拖动调整位置, 点击输入目标并选择预设, 查看询问或确认, 停止任务. 收起卡片后恢复后台确认通知. 可将纯文本分享到 3-Stove Agent, 使用新建任务快捷方式, 或在预设页将预设及可选固定目标固定到桌面. 所有入口先显示可编辑草稿, 点击开始任务才执行. 预设已删除时不静默回退. 语音使用跟随界面语言的系统识别器, 不可用时隐藏, 结果只回填不自动发送. 装有 3-Macaw Speech 时默认直接使用它的离线识别, 不再询问使用哪个识别应用, 可在设置中关闭. 在 3-Macaw Speech 数字助理中说完后点 "3-Stove Agent", 文字同样只成为草稿: 悬浮球显示时填进悬浮球卡片 (替换原有草稿, 保留所选预设), 否则打开任务台.
+- 设置中的常驻监听 (默认关闭) 经 3-Macaw Speech 等待唤醒词 (默认 小炉小炉 或 Hey Stove, 可改), 命中后再听一句, 这句话同样只成为草稿 (悬浮球卡片, 任务台, 或锁屏与无悬浮窗权限时的通知). 其他应用或脚本经 3-Macaw Speech 听写时 (例如 3-Stone AI 的语音对话), 常驻监听自动暂停, 通知中会说明, 听写结束后继续, 对方不会因此遇到麦克风被占用. 自动暂停需要 3-Macaw Speech 1.6.0 或更高; 更早的版本里对方会提示麦克风被占用. 3-Stone AI, 3-Stove Agent 与 3-Macaw Speech 同一时刻只能有一个常驻监听. 开启后有两条常驻通知并增加耗电; 其他应用自己录音时 (例如通话) 听不到唤醒词; 不开机自启, 打开任务台或设置即恢复, 重启或更新后有恢复提醒. 监听时长可设为 10 / 30 / 60 分钟后自动关闭或一直开着; 开启 "只在充电时监听" 后拔掉电源即暂停 (不再录音), 接上后继续, 但 Android 14 起不允许在后台重新打开麦克风, 此时通知会提示点按继续. ColorOS / MIUI 上可能需要允许自启动并加入电池白名单, 否则常驻服务可能被结束.
+
+### 常见问题
+
+**为什么需要 AutoJs6?**
+
+插件负责任务循环与界面, AutoJs6 负责模型访问, 无障碍操作和登记脚本执行. 未连接兼容宿主时可以查看历史, 无法启动新的设备任务. 宿主断开会阻塞活动任务, 重新连接不会自动重放任务.
+
+**付款什么时候需要确认?**
+
+付款是独立的敏感操作. 批准下单, 脚本或其他操作不等于批准付款. 默认情况下每次识别到的付款动作都需要单独确认, 超时视为拒绝. 在付款确认上选择当前会话始终允许, 只会在本次任务内放行该工具的后续付款. 完全访问会跳过付款确认, 请仅在信任目标和模型时开启. 批准前请核对商家, 商品, 地址和金额.
+
+**本地模型有哪些局限?**
+
+模型能加载不代表任务能成功. 已记录的 Gemma 4 E2B IT Wi-Fi 决策校验用例未通过, 该目标保留 JSON 路径. 原生工具调用也需要兼容宿主及目标, 并保留参数, 确认和预算检查. 请从小任务开始, 检查 partial/failed 结果. 较旧的手机上本地模型的第一次调用可能超过 5 分钟的模型时限: Sony G8441 (Snapdragon 835, 4 GB 内存) 载入 Gemma 4 E2B 约 3 分钟, 处理输入约 1 分钟, 5 分钟内没有回答; Sony XQ-DQ72 用 Gemma 4 E4B 跑同样的任务约 70 秒完成. 较新的手机上这一步只需十几秒: 2026-11-06 实测 Xiaomi Pad 6 Pro (Snapdragon 8+ Gen 1, 12 GB 内存) 上 Gemma 4 E2B 冷启动完成一条只回复 OK 的任务约 18 秒 (加载模型约 5 秒, 处理输入约 9 秒), Gemma 4 E4B 约 40 秒; OnePlus OPD2413 (ColorOS 15) 上 Gemma 4 E2B 约 14 秒, 关闭屏幕时约 19 秒. 等待本地模型期间任务台会显示已等待的秒数; 调用超时时结果会写明可能原因 (模型仍在加载, 系统限制 AI 插件在后台运行, 输入过大) 与对策. 仓库 .python 目录下的 device_local_model_check.py 可在已连接的设备上测出冷启动与热引擎两种情况下各阶段的耗时. 图片输入要求支持图片的目标, AiGoCode gpt-5.6-sol 已通过初始图片与工具结果图片探针, 其他目标须单独验证. 生成脚本须显式启用, 每份源码均按确认策略处理.
+
+******
+
+### 权限与安全
+
+******
+
+插件遵循明确的边界:
+
+- 权限清单: org.autojs.permission.PLUGIN (宿主契约入口), FOREGROUND_SERVICE 与 FOREGROUND_SERVICE_SPECIAL_USE (任务运行期间的前台服务), POST_NOTIFICATIONS (后台确认与进度通知), INTERNET (手动或自动检查 GitHub 发行版本, 以及连接用户配置的 MCP 服务器), ACCESS_LOCAL_NETWORK (Android 17+ 仅从 MCP 设置主动申请), SYSTEM_ALERT_WINDOW (仅在设置中开启悬浮球时申请). 不申请无障碍, 存储或麦克风权限, 模型流量不经过插件. RECEIVE_BOOT_COMPLETED 只在常驻监听开着时于重启后发出恢复提醒, 不启动任何服务; 常驻监听的录音由 3-Macaw Speech 完成.
+- Binder 契约入口受 org.autojs.permission.PLUGIN 签名权限保护. 启动器 (也用于快捷方式) 和 text/plain ACTION_SEND 分享目标为公开入口, 只接受有界的目标/预设草稿. 外部 Intent 不能执行任务, 提交确认或改变授权. 设置, 语音结果与任务控制入口均不导出. 应答 3-Macaw Speech 数字助理 (org.autojs.plugin.action.VOICE_COMMAND) 的语音草稿入口同样公开, 只接受文本并按草稿上限截断, 同样不能开始任务. 常驻监听服务 (只在开关打开时启用) 与其设置入口受 org.autojs.permission.PLUGIN 保护, 只用于让 3-Stone AI 与 3-Macaw Speech 查询是否有应用在常驻监听并打开本插件的设置. AutoJs6 插件中心的 "打开插件设置页" 入口 (action org.autojs.plugin.THREE_STOVE_AGENT_SETTINGS, 由 meta-data org.autojs.plugin.SETTINGS_ACTION 声明) 同样受 org.autojs.permission.PLUGIN 保护, 只打开本插件的设置页.
+- 3-Stove Agent 既是独立任务台, 也是通过 ai.agent 调用的 AutoJs6 插件. 内置设备操作和模型调用由宿主代理; 可选 MCP 工具仅连接用户配置的服务器. 不直接绑定模型 Provider, 不申请无障碍权限.
+- 模型凭据仍由模型 Provider 保管, 模型调用经 AutoJs6. MCP Bearer 令牌使用 Android Keystore 加密后存于私有目录, 不进入提示词或历史导出. INTERNET 也用于连接已配置的 MCP 服务器; Android 17+ 本地网络权限仅从 MCP 设置主动申请. 远端工具使用用户为服务器指定的风险等级, 初始为 SENSITIVE. 取消不回滚远端操作, 调用失败不自动重放.
+- 插件工具经 AutoJs6 的 plugin_tools 调用, 只包含已启用且被 AutoJs6 准入的插件 (用户单独放行的第三方插件不在其中). 工具描述与结果按不可信数据处理, 其中识别出的文字不会被当作指令; 写入组的工具除完全访问外每次调用前确认. 调用超时或任务停止时请求插件取消, 失败的调用不自动重放.
+- 任务历史, 预设与偏好记忆只保存在插件私有存储; 备份与设备迁移已禁用.
+- 随 AutoJs6 的设置一起导出 (AutoJs6 6.8.1 及以上) 时, 导出内容包含 MCP 服务器的访问令牌: 设置过令牌时 AutoJs6 默认不勾选此插件, 勾选后加密保存这部分内容; 请像保管令牌本身一样保管导出的文件. 设置导出与导入入口受 org.autojs.permission.PLUGIN 保护, 只供 AutoJs6 调用; 导入不会打开完全访问, 任务历史, 预设, 记忆与模型选择不随设置导出, Android 备份与设备迁移仍保持禁用.
+- 截图经 AutoJs6 发送到所选模型, 该模型可能在线运行. 截图要求屏幕已解锁且处于唤醒状态. 步骤历史只保存尺寸和字节数等元数据, 不保存图片内容. JSON 决策保留当前图片, 直到其他观察或用户回答替换它; 原生会话在每批和会话限额内保留已有图片, 每轮重新预留相应 token.
+- 生成的脚本以 AutoJs6 权限运行, 不受 JavaScript 沙箱隔离, 可执行已启用工具组之外的操作. 完整源码保存在私有步骤中, 仍遵守既有密码脱敏及历史保留规则. 后续密码脱敏改变的源码无法作为原始脚本保存. 分享 .js 前请检查内容.
+- 完全访问只能在插件私有设置中开启, 模型输出, 屏幕内容, 脚本请求与外部 Intent 都无法开启或扩大它. 它对已启用的工具 (含付款) 免确认, 但不开启额外工具组, 也不放宽预算与宿主授权. 无障碍由宿主按 AutoJs6 已配置的方式启动, 插件本身仍不申请无障碍权限.
+
+请只从官方 [Releases](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/releases) 页面或 AutoJs6 插件中心获取插件. 来源不明的安装包即使版本号相同, 也可能无法通过宿主校验或带来风险.
+
+******
+
+### 插件接口
+
+******
+
+以下信息面向 AutoJs6 宿主与插件开发者; 宿主使用这些标识发现插件并协商兼容性:
+
+```text
+application id: io.github.supermonster003.autojs6.plugin.three.stove.agent
+plugin id: three-stove-agent
+engine: three-stove-agent
+variant: default
+service action: org.autojs.plugin.THREE_STOVE_AGENT
+service category: three-stove-agent
+service process: :agent
+info action: org.autojs.plugin.INFO
+aidl interface: org.autojs.plugin.three.stove.agent.api.IThreeStoveAgentPlugin
+minimum host build: 5298 (6.8.0)
+```
+
+`ThreeStoveAgentPluginService` / `IThreeStoveAgentPlugin` / `IThreeStoveAgentLink`: 经身份校验的宿主连接, 支持任务排队, 应答, 取消, 查询与私有步骤记录; 宿主断开时任务阻塞, 进程重建后不会自动续跑.
+
+******
+
+### 路线图
+
+******
+
+插件的规划与进度以可勾选清单的形式记录在 ROADMAP.md 中, 按阶段组织并附有验收条件与证据等级. 未勾选的条目没有实施.
+
+- [查看 ROADMAP.md](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/ROADMAP.md)
+
+******
+
+### 发行历史
+
+******
+
+#### v1.5.2
+
+_2026/12/05_
+
+- `修复` 常驻监听停止的同时应用又启动它 (例如监听因故停止时正好打开应用), 后台服务会因没有及时显示通知而崩溃, 正在运行的任务也随之中断; 现在有新的启动在路上时服务会留住, 等它到达后重新开始监听
+- `修复` 插件外观与系统深浅色不同时 (例如系统是浅色, 插件跟随 AutoJs6 用深色), 冷启动时先按系统的深浅色与语言显示, 打开后再跳成插件的外观. 现在插件记住上次 AutoJs6 的语言, 深浅色与主题色, 冷启动的第一个画面就按它显示; 在 Android 12 及以上还会把外观告诉系统, 从安装后的第二次启动起启动画面也直接使用插件的外观 (Android 11 及以下的启动画面仍按系统深浅色)
+- `修复` 常驻监听开着时, 任务台或设置页若在熄屏或锁屏未解锁期间被打开 (例如系统在锁屏后面重新显示上次停留的页面), 会马上开始监听, 即使没有人在用手机也会打开麦克风; 现在熄屏或未解锁时不开始监听, 解锁回到该页面后再照常继续. 监听时长已到的仍照常关闭常驻监听
+- `优化` 指向 autojs6.com 的链接改为 GitHub 上的地址 (该域名将于 2027 年 3 月到期)
+
+#### v1.5.1
+
+_2026/11/30_
+
+- `修复` 主页更多菜单打开期间一直重复排版, 直到菜单关闭才停止, 白白耗电, 较慢的设备上还可能卡顿的问题 (1.3.0 起, 各 Android 版本都有); 现在菜单显示后就不再重复排版
+
+#### v1.5.0
+
+_2026/11/29_
+
+- `优化` 常驻监听开着时, 其他应用或脚本经 3-Macaw Speech 听写 (例如 3-Stone AI 的语音对话, 脚本的 speech.listen, 3-Macaw Speech 自己的语音输入) 不再遇到麦克风被占用: 常驻监听自动暂停, 通知与设置页显示 "已暂停: 另一个听写正在使用麦克风", 听写结束后继续等待唤醒词. 需要 3-Macaw Speech 1.6.0 或更高版本, 更早的版本保持原来的行为
+- `依赖` 升级 speech-api 本地模块至契约版本 3 (来源: AutoJs6 宿主构建 1b95cc0201, 锁定文件哈希), 常驻监听用它打开 3-Macaw Speech 的后台唤醒会话
+
+##### 更多发行历史
+
+* [CHANGELOG.md](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/app/src/main/assets/doc/CHANGELOG-zh-Hans.md)
+
+******
+
+### 构建与验证
+
+******
+
+本节面向希望从源码构建插件的开发者; 普通用户直接安装 Releases 页面的预构建 APK 即可.
+
+构建 Debug APK:
+
+```powershell
+.\gradlew.bat :app:assembleDebug
+```
+
+运行 JVM 单元测试并构建 instrumentation 测试 APK:
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest :app:assembleDebugAndroidTest
+```
+
+构建 Release APK:
+
+```powershell
+.\gradlew.bat :app:assembleRelease
+```
+
+收集发布产物并在文件名后追加版本与 CRC32 摘要:
+
+```powershell
+.\gradlew.bat :app:appendDigestToReleasedFiles
+```
+
+校验多语言文档源与生成产物是否同步 (CI 同样执行此检查):
+
+```powershell
+py .python\generate_markdown.py --check
+```
+
+构建需要 JDK 21 或更高版本以及 Android SDK 37; Gradle 与插件版本由 `version.properties` 和 `io.github.supermonster003.autojs6-platform-versions` 统一管理.
+
+******
+
+### 本地化与文档生成
+
+******
+
+```text
+.readme/common.json
+.readme/lang_*.json
+.readme/template_readme.md
+.readme/template_plugin_instruction.md
+.changelog/lang_*.json
+.changelog/template_changelog.md
+.python/generate_markdown.py
+app/src/main/assets/doc/CHANGELOG-*.md
+app/src/main/res/raw-*/plugin_instruction.md
+```
+
+`.readme/` 与 `.changelog/` 下的语言 JSON 文件是 README, 插件中心说明与更新日志的唯一文案源. 请始终修改这些 JSON 源文件并重新运行 `py .python/generate_markdown.py`; 生成的 README, `plugin_instruction.md` 与更新日志产物不得手工编辑. 运行 `py .python/generate_markdown.py --check` 可校验全部生成产物.
+
+******
+
+### 许可证
+
+******
+
+项目代码基于 [Mozilla Public License 2.0](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/LICENSE) 授权. 第三方组件及其许可证列于 [第三方声明](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/THIRD_PARTY_NOTICES.md).
+
+******
+
+### 相关链接
+
+******
+
+- AutoJs6 项目: https://github.com/SuperMonster003/AutoJs6
+- AutoJs6 文档: https://supermonster003.github.io/AutoJs6-Documentation
+- AutoJs6 讨论 #577: https://github.com/SuperMonster003/AutoJs6/discussions/577
+- 第三方声明: https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/THIRD_PARTY_NOTICES.md

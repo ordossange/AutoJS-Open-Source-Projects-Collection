@@ -1,0 +1,403 @@
+<!--suppress HtmlDeprecatedAttribute, HttpUrlsUsage -->
+
+<div align="center">
+  <p>
+    <picture>
+      <source srcset="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/app/src/main/res/mipmap-night/ic_launcher.png?raw=true" media="(prefers-color-scheme: dark)" />
+      <img src="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/app/src/main/res/mipmap/ic_launcher.png?raw=true" alt="autojs6-plugin-three-stove-agent-ic-launcher" border="0" width="128" />
+    </picture>
+  </p>
+
+  <p>Runs natural-language tasks in AutoJs6 by choosing registered scripts and operating the screen step by step</p>
+
+  <p>
+    <a href="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/releases"><img alt="GitHub release (latest by date)" src="https://img.shields.io/github/v/release/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent?label=Release"/></a>
+    <a href="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/issues"><img alt="GitHub closed issues" src="https://img.shields.io/github/issues/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent?color=A24232&label=Issues"/></a>
+    <a href="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/LICENSE"><img alt="GitHub License" src="https://img.shields.io/github/license/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent?color=534BAE&label=License"/></a>
+  </p>
+</div>
+
+******
+
+### Languages
+
+******
+
+The current README.md supports the following languages:
+
+- [简体中文 [zh-Hans]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/.readme/README-zh-Hans.md)
+- [繁體中文 (香港) [zh-Hant-HK]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/.readme/README-zh-Hant-HK.md)
+- [繁體中文 (台灣) [zh-Hant-TW]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/.readme/README-zh-Hant-TW.md)
+- English [en] # current
+- [Français [fr]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/.readme/README-fr.md)
+- [Español [es]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/.readme/README-es.md)
+- [日本語 [ja]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/.readme/README-ja.md)
+- [한국어 [ko]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/.readme/README-ko.md)
+- [Русский [ru]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/.readme/README-ru.md)
+- [العربية [ar]](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/.readme/README-ar.md)
+
+******
+
+### Introduction
+
+******
+
+3-Stove Agent turns a natural-language goal into actions on an Android device running AutoJs6. It either picks a script that the user has registered for agent use, fills in its parameters and runs it, or observes the screen through the accessibility node tree and acts on it step by step (observe, decide, act, verify) until the goal is reached, a confirmation is needed, or a budget runs out. It answers [AutoJs6 discussion #577](https://github.com/SuperMonster003/AutoJs6/discussions/577).
+
+3-Stove Agent is a standalone task workbench and an AutoJs6 plugin reached through ai.agent. Built-in device actions and model calls use the host brokers. Optional MCP tools connect only to servers configured by the user. No direct model-provider binding or accessibility permission is used.
+
+******
+
+### Status
+
+******
+
+Version 1.2.0 ships optional MCP tools, native tool calling, screenshot observation and generated scripts, accepted on five real devices and on API 24 / 35 / 36.1 emulators. Known limitations: small on-device models (Gemma 4 E2B / E4B) decide poorly; failures after VPN network switching with default auto-connect remain unresolved; a complete cross-UID vision task has not been accepted, AiGoCode gpt-5.6-sol only passed the initial-image and tool-result-image probes. See [ROADMAP.md](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/ROADMAP.md) for the evidence.
+
+******
+
+### Features
+
+******
+
+The current implementation provides these capabilities:
+
+- Script selection: scripts registered through `project.json` or an `@agent` header comment are listed to the model with their descriptions and parameter schemas; the agent picks one, completes the parameters, asks for confirmation when required, runs it inside AutoJs6 and reads its structured result.
+- Step-by-step screen operation: the agent observes the accessibility node tree in a compact text form (and screen text through an OCR plugin when one is installed), then clicks, types, scrolls and presses keys through the AutoJs6 capability broker until it can verify the goal.
+- Safety by design: read-only tools run automatically, sensitive actions (payment, sending, deletion, file writes, shell, coordinate gestures, scripts registered as sensitive) require confirmation by default, and every run has step, model-call, duration and token budgets. A confirmation can be allowed once or for the rest of the task; Settings also offers cautious mode and full access, which skips confirmations and is clearly labeled. The payment app list and the sensitive keyword table can be extended on the Risk recognition settings screen; packaged entries cannot be removed.
+- Script API and user interface: `ai.agent.run(goal, options)` returns an `AgentRun` handle with events, responses and cancellation; the standalone app offers a task workbench with history, presets, preference memory, settings and release history.
+- Native tool calling through the host: catalog schemas, whole-batch validation, sequential execution, individual confirmations, tool-result continuation and step records share the existing task rules
+- Screenshot observations through AutoJs6 on Android 11+: screen_capture scales to a longest edge of 1280 and JPEG quality 70, with visual prompts, image-token admission and native tool-result attachments
+- Generated JavaScript through script_run_source: the script_dynamic group is off by default. Each call shows a source summary with expandable full text for approval once or for the current task; full access skips this review. Execution has a timeout, cancellation, structured results and private source records. Both source UTF-8 and its JSON string encoding are limited to 8 KiB.
+- MCP tools from selected local or external servers, with per-server risk settings and the mcp group disabled by default
+- Tools that AutoJs6 plugins bring (for example listening, reading aloud and transcribing with 3-Macaw Speech) join the tool list when a task starts: read-only tools are in the "Plugin tools" group (on by default), tools that write files are in "Plugin tools (write)" (off by default, confirmed before every call), and output files are saved under plugin-outputs in the working directory; local models cannot fit these tools in their input, so tasks that use a local model (including when Automatic picks one) run without them
+- Redesigned standalone app on Material 3: the home screen is a task feed with the composer docked above the keyboard, a top bar with the model capsule, history and a menu (New task, Presets, Memory, Script directories, MCP servers, Settings), a connection banner only while AutoJs6 is not connected, a keyed step timeline, and Run again, which fills the composer without starting. Settings are grouped into clear sections and light/dark appearance is consistent
+- Voice entries: text from the 3-Macaw Speech digital assistant and from resident listening (one sentence after the wake word) only ever becomes a reviewable draft, filled into the floating ball card while the ball is on screen; 3-Macaw Speech records and recognizes everything offline and this plugin asks for no microphone permission
+
+### Screenshots
+
+Actual English interface rendered on Android API 37.1 with synthetic tasks and a scripted demo model. These images illustrate the interface, not real-model task success. No private account data is included. [Capture procedure](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/docs/images/README.md).
+
+| Task workbench | Task details |
+| --- | --- |
+| <img src="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/docs/images/workbench.png?raw=true" alt="Task workbench" width="288" /> | <img src="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/docs/images/detail.png?raw=true" alt="Task details" width="288" /> |
+| Action confirmation | Floating task input |
+| <img src="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/docs/images/confirmation.png?raw=true" alt="Action confirmation" width="288" /> | <img src="https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/docs/images/floating.png?raw=true" alt="Floating task input" width="288" /> |
+
+******
+
+### Installation
+
+******
+
+1. Install the plugin APK from [Releases](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/releases) on a device with AutoJs6 build 5293 or later.
+2. Open the AutoJs6 plugin center and confirm that `3-Stove Agent` is recognized. Official packages pass signature verification and enable automatically after installation without an extra prompt; a plugin you disabled stays disabled. The plugin center is the sole enable switch. Script and standalone entry points connect on demand, with no boot startup or replay of earlier tasks.
+
+Install and enable [3-Stone AI](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stone-AI), then configure an online model or import a supported local model there. The current host model broker selects 3-Stone AI; support for another Provider requires host integration. Choose a model with the model capsule on the 3-Stove Agent home screen. A banner appears there only while AutoJs6 is not connected.
+
+### Compatibility
+
+Android 7.0+ (API 24). Requires an AutoJs6 6.8.0 / build 5298+ host, which already contains every host change needed by the task API (build 5293+) and by native tool calling and image input (build 5297+). Screen actions need the host accessibility service; the Agent first starts it through the unattended method configured in AutoJs6 (Root, secure settings or Shizuku) and asks you to enable it only when that fails. OCR is optional and requires an installed, authorized OCR plugin reported as available by the host. The 3-Stove Agent plugin has no model credentials or accessibility service of its own.
+
+### Quick start from the interface
+
+Open 3-Stove Agent, connect to AutoJs6, enter a goal and start. The model capsule on the home screen chooses an online or local model, or Automatic (an on-device model first, otherwise the first available one). Search models, pin favorites and reuse recent ones; badges show declared tool-calling and image-input support. The workbench and the floating ball share this choice for new tasks; it never edits a preset or a running task, and presets no longer carry a model. The preset chip in the composer selects an optional preset. Answer questions and review progress in the task card.
+
+### Quick start from a script
+
+Run this JavaScript in AutoJs6 after connecting 3-Stove Agent and configuring a model. Questions and confirmations are handled by the plugin interface. To reuse a saved configuration, add `preset: "your-preset-name"` to the options. Add `plan: true` to have the task propose a plan for your review first.
+
+```javascript
+let run = ai.agent.run('Read the Android version and report the observed value.', {
+    tools: ['observe', 'user'],
+    interaction: 'plugin',
+    budget: { maxSteps: 8 },
+});
+run.on('progress', (event) => console.log(event.message));
+run.result.then(
+    (result) => console.log(result.status, result.summary),
+    (error) => console.error(error.code, error.message),
+);
+```
+
+Read `result.status`: a resolved result may be completed, partial, failed, blocked or cancelled. `run.cancel()` stops the task. See the [ai.agent API](https://supermonster003.github.io/AutoJs6-Documentation/#ai) for target selection, events, budgets and script-owned responses. ai.agent task controls, events and registered-script context/results for Node.js, Bun and Workers, with explicit authorization for packaged applications. Requires AutoJs6 6.8.0 build 5850; packaged applications authorize access in the host, while 3-Stove Agent still runs the task loop.
+
+### Register a script
+
+Save the following as `text-counter.js` in the AutoJs6 working directory or a host-approved Script directory. The leading `@agent` JSDoc opts the file into the catalog. Ask the agent to count the characters in a specified text; missing required parameters are requested before execution.
+
+```javascript
+/**
+ * @agent
+ * @description Count Unicode characters in the supplied text
+ * @param {string} text Text to count
+ * @risk readonly
+ * @confirm never
+ * @timeout 10000
+ */
+let context = ai.agent.context();
+if (!context) throw Error('Start this registered script through 3-Stove Agent');
+let text = new java.lang.String(context.parameters.text);
+ai.agent.result({ characters: text.codePointCount(0, text.length()) });
+```
+
+Alternatively, put this `project.json` beside `main.js`, whose body reads `ai.agent.context().parameters` and calls `ai.agent.result(...)` as above. A project registration belongs in the `agent` object.
+
+```json
+{
+  "name": "Text counter",
+  "main": "main.js",
+  "agent": {
+    "id": "text-counter",
+    "description": "Count Unicode characters in the supplied text",
+    "parameters": {
+      "type": "object",
+      "properties": { "text": { "type": "string" } },
+      "required": ["text"],
+      "additionalProperties": false
+    },
+    "risk": "readonly",
+    "confirm": "never",
+    "timeoutMs": 10000
+  }
+}
+```
+
+Parameter types are string, number, integer and boolean; nested objects and arrays are unsupported. Sensitive scripts require confirmation before running unless full access is selected. Register only scripts you have reviewed: a risk declaration does not sandbox JavaScript. [Complete manifest format](https://github.com/SuperMonster003/AutoJs6/blob/master/docs/dev/agent-script-manifest-v1.md).
+
+### Tool catalog
+
+This table is generated from the packaged ToolCatalog. Risk can be raised by the actual screen target; cautious mode also confirms non-read-only actions, while full access skips confirmation for enabled tools. Settings, presets, task options and host grants all constrain the available groups.
+
+| Tool | Group | Risk | Default | Description |
+| --- | --- | --- | --- | --- |
+| `app_launch` | `act` | `NORMAL` | `on` | Open an application by package name or display name. |
+| `clipboard_get` | `act` | `READ_ONLY` | `on` | Read clipboard text. |
+| `clipboard_set` | `act` | `NORMAL` | `on` | Replace clipboard text. |
+| `ui_click` | `act` | `NORMAL` | `on` | Click one observed target. |
+| `ui_long_click` | `act` | `NORMAL` | `on` | Long-click one observed target. |
+| `ui_press_key` | `act` | `NORMAL` | `on` | Use an Android navigation or notification-panel action. |
+| `ui_scroll` | `act` | `NORMAL` | `on` | Scroll one observed target a bounded number of times. |
+| `ui_set_text` | `act` | `NORMAL` | `on` | Set or append text on one observed editable target. |
+| `files_list` | `files` | `NORMAL` | `off` | List workspace files. |
+| `files_read` | `files` | `NORMAL` | `off` | Read bounded workspace file text. |
+| `files_stat` | `files` | `NORMAL` | `off` | Read workspace file metadata. |
+| `files_write` | `files` | `SENSITIVE` | `off` | Write a workspace file after confirmation. |
+| `ui_click_xy` | `gesture` | `SENSITIVE` | `off` | Tap coordinates only with the gesture group enabled and confirmation. |
+| `ui_gesture` | `gesture` | `SENSITIVE` | `off` | Follow a bounded coordinate path after confirmation. |
+| `ui_swipe` | `gesture` | `SENSITIVE` | `off` | Swipe between coordinates after confirmation. |
+| `memory_get` | `memory` | `READ_ONLY` | `on` | Read available preference memory in the current scope. |
+| `memory_propose` | `memory` | `SENSITIVE` | `on` | Propose a preference for user-approved storage; never store credentials. |
+| `app_current` | `observe` | `READ_ONLY` | `on` | Read the current window and application. |
+| `app_installed` | `observe` | `READ_ONLY` | `on` | Check whether an application package is installed. |
+| `app_list` | `observe` | `READ_ONLY` | `on` | List installed applications, optionally filtered by a package name or label fragment; the result is bounded. |
+| `console_tail` | `observe` | `READ_ONLY` | `on` | Read bounded recent console lines; they may include unrelated scripts. |
+| `device_info` | `observe` | `READ_ONLY` | `on` | Read device information. |
+| `screen_capture` | `observe` | `READ_ONLY` | `auto (vision)` | Capture the unlocked screen for the selected vision model when text nodes are insufficient. Returns a scaled JPEG observation, not device coordinates. |
+| `screen_state` | `observe` | `READ_ONLY` | `on` | Read whether the screen is on. |
+| `ui_dump` | `observe` | `READ_ONLY` | `on` | Observe the current accessibility tree before choosing an action. |
+| `ui_find` | `observe` | `READ_ONLY` | `on` | Find nodes matching all selector conditions. |
+| `ui_wait_for` | `observe` | `READ_ONLY` | `on` | Wait for a selector to appear or disappear within a deadline. |
+| `ocr_screen` | `ocr` | `READ_ONLY` | `auto (OCR)` | Read screen text through the host OCR plugin. |
+| `script_catalog` | `script` | `READ_ONLY` | `on` | Find scripts explicitly registered for Agent use. |
+| `script_list` | `script` | `READ_ONLY` | `on` | List script executions currently running in AutoJs6 with their ids and states. |
+| `script_run` | `script` | `NORMAL` | `on` | Run a registered script by id with validated parameters and its registered risk. |
+| `script_stop` | `script` | `NORMAL` | `on` | Stop an owned script execution. |
+| `script_run_source` | `script_dynamic` | `SENSITIVE` | `off` | Run generated Rhino JavaScript with host script privileges after individual source approval. No sandbox. Source including JSON escaping <=8192 UTF-8 bytes. Use ai.agent.result(value) for results. |
+| `shell_exec` | `shell` | `SENSITIVE` | `off` | Execute a bounded non-root shell command after confirmation. |
+| `report_progress` | `user` | `READ_ONLY` | `on` | Report bounded progress without declaring task completion. |
+
+### Presets and memory
+
+Open Presets in the workbench to save a task configuration. Names are stable script and memory identifiers; copy a preset to use another name. The built-in default can be edited but not deleted. Presets do not include a model; a model saved in a preset by an earlier version is kept for scripts only. Task options can further narrow preset limits. Fixed and task context share an 8 KiB limit. Memory scope can include global and current-preset entries, either one, or neither. Editing or deleting a preset does not change queued tasks. Up to 32 presets / 1 MiB are stored privately. Presets can be exported as JSON and imported after a per-preset review; the file carries no model, and tool groups or script directories missing on this device are dropped on import. Plan mode makes the model propose 3 to 8 steps that you review, and may edit, before execution, and propose a new plan when the old one stops fitting; it is off by default.
+
+Open Memory to review, edit, delete or back up preferences. Up to 500 entries / 256 KiB; each retains its scope, source task and timestamps. Confirm each memory_propose and each imported entry separately. Unknown preset scopes require that preset to exist first. Automatic injection uses up to 4 KiB of the newest entries in the allowed scope; current-preset values override global values with the same key. memory: false disables automatic injection only; disable the memory tool group or select no memory scope to also block queries and proposals. Export includes actual values and provenance. Do not store credentials; recognized credential keys and token formats are rejected.
+
+### Usage
+
+- Configure extra folders in the launcher's "Script directories", one absolute path per line. The host validates and applies saved paths; tasks can only narrow the approved folders.
+- Up to 200 tasks / 32 MiB. Older, least recently viewed finished tasks are removed first. Rerun fills the original goal and preset in the workbench. Review them and press Start task to execute again. Clearing history keeps running tasks. The export keeps diagnostic counters, tool names and confirmation outcomes. Goals, parameters, observations and script results are removed. Choose where to save the file. Share summary on the detail page hands the system share sheet the goal, state, summary, evidence and unfinished work, never observations.
+- Answer in the workbench while it is open. In the background, open the high-priority notification to review the specific request. Confirmations show the tool, parameters, risk and time remaining. Always allow for this session approves the same tool at the same risk level until the task ends, including later memory proposals or generated sources; payments need their own approval. Remember this answer creates a separate memory_propose for review, within the allowed memory scope. Confirmation normally waits 120 seconds, questions up to 10 minutes, both bounded by the task budget. Timeout returns USER_TIMEOUT; the model may ask again or report partial completion. Old requests cannot answer new ones. Notification permission and channel settings affect background delivery.
+- Open Settings from the workbench to choose tool groups, budgets, operation permissions (standard, cautious or full access), voice input and the default preset. Every change is saved immediately and applies to new tasks. Full access runs enabled tools, including payments, without approval; the workbench, floating ball and history show a warning label while it is active. gesture/files/shell/script_dynamic/plugin_write are initially off; OCR requires an available authorized host plugin. Limits set to Automatic use the stock defaults; duration is entered in minutes, and all values remain within protocol limits. Presets and task options can only narrow them. Data management shows counts and bytes; category clearing requires confirmation and no active task. Clearing presets restores the built-in default. Presets, memory, script directories and MCP servers also open from Settings. Task alerts keep Failure alerts and Completion notifications in two compact summary rows, each opening independent notification, toast and dialog switches. New defaults enable all three for failures and notification plus toast for completion; saved choices are preserved. Normal completion, including a partial result without an error, alerts once; cancellation and history replay stay silent. On the workbench the access chip switches the operation permissions directly, the preset chip opens a sheet that picks or manages presets, and the overflow menu toggles the floating ball.
+- Open Settings from the home screen's top-right menu. Language, dark mode and theme color can follow AutoJs6 or use independent preferences; language and dark mode can also follow Android. Version history and legal notices are bundled offline. Manual GitHub release checks reuse successful results for 24 hours. Automatic checks are off by default; when enabled, they run only while the app is in use, at most once every 12 hours, silently skip failures and ignored versions, and never download APKs. Manage ignored updates restores selected versions individually. About shows the version, developer, source code, license and third-party notices. Unify standalone settings with flat groups, consistent rows and centered rounded dialogs. Language, night mode, theme color and launcher icon changes apply only after OK; Cancel leaves saved values unchanged. Theme color follows AutoJs6 by default, with a shared palette, HEX/RGB input and a local preview. Neutral surfaces keep stable colors and controls follow the selected theme. The launcher default is adaptive automatic, while upgrades preserve explicit saved choices.
+- Enable the floating ball in Settings and allow display over other apps. It is off by default, appears only while AutoJs6 is connected, hides on lock or disconnect, and has no idle foreground service. Drag to move; tap to enter a goal, choose a preset, review a question or confirmation, or stop a task. Collapsing the card restores background confirmation notifications. Share plain text to 3-Stove Agent, use the New task app shortcut, or pin a preset with an optional goal from Presets. All entries open editable drafts and require Start task. A deleted preset never falls back silently. Voice uses the system recognizer in the interface language, is hidden when unavailable and fills text without sending. With 3-Macaw Speech installed, the microphone uses its offline recognition by default instead of asking which recognizer app to use; Settings can turn this off. After speaking to the 3-Macaw Speech digital assistant, tapping "3-Stove Agent" also creates only a draft: in the floating ball card while the ball is on screen (replacing any earlier draft, keeping the chosen preset), otherwise in the workbench.
+- Resident listening in Settings (off by default) waits through 3-Macaw Speech for a wake word ("小炉小炉" or "Hey Stove" by default, editable) and then listens to one sentence, which likewise only becomes a draft (floating ball card, workbench, or a notification on the lock screen or without the overlay permission). When another app or a script dictates through 3-Macaw Speech (for example the voice conversation of 3-Stone AI), resident listening pauses, says so in its notification and continues once the dictation ends, so the other side no longer finds the microphone busy. This pause requires 3-Macaw Speech 1.6.0 or later; with earlier versions the other side reports the microphone as busy. Only one of 3-Stone AI, 3-Stove Agent and 3-Macaw Speech listens resident at a time. While on there are two ongoing notifications and battery use rises; wake words go unheard while another app records on its own (a call, for example); it never starts at boot, opening the workbench or Settings resumes it and a reminder follows a reboot or an update. The listening time turns it off after 10 / 30 / 60 minutes or keeps it always on; with "Listen only while charging" it pauses when unplugged (nothing records) and continues when plugged in, except that Android 14+ does not allow reopening the microphone in the background, so a notification then asks for a tap. ColorOS / MIUI may need auto-start and battery exemptions, otherwise the resident service can be stopped.
+
+### Frequently asked questions
+
+**Why is AutoJs6 required?**
+
+The plugin owns the task loop and interface. AutoJs6 owns model access, accessibility actions and registered-script execution. Without a connected compatible host, history can be read but new device tasks cannot run. Host loss blocks active tasks; reconnecting never automatically replays them.
+
+**When are payments confirmed?**
+
+Payment is a separate sensitive action. Approving an order, a script or another action does not approve payment. By default each detected payment action needs its own confirmation, and a timeout is a refusal. Choosing Always allow for this session on a payment prompt covers only later payments by that tool in the same task. Full access skips payment confirmation, so enable it only for goals and models you trust. Check the merchant, items, address and amount before approving.
+
+**What are the limits of local models?**
+
+Model loading alone does not guarantee successful tasks. The recorded Gemma 4 E2B IT Wi-Fi decision-validation case did not pass; this target keeps the JSON path. Native tool calling also requires a compatible host and target and retains parameter, confirmation and budget checks. Start with small tasks and review partial/failed results. On older phones the first call to a local model can exceed the 5-minute model time limit: on a Sony G8441 (Snapdragon 835, 4 GB RAM) loading Gemma 4 E2B took about 3 minutes and processing the input about 1 more, with no answer within 5 minutes; on a Sony XQ-DQ72 the same task with Gemma 4 E4B finished in about 70 seconds. On recent phones this step takes only seconds: measured on 2026-11-06, a Xiaomi Pad 6 Pro (Snapdragon 8+ Gen 1, 12 GB RAM) finished a reply-only task with Gemma 4 E2B in about 18 seconds from a cold start (about 5 seconds to load the model and 9 to process the input) and in about 40 seconds with Gemma 4 E4B; a OnePlus OPD2413 (ColorOS 15) took about 14 seconds with Gemma 4 E2B, or about 19 with the screen off. While a local model is answering, the workbench shows the seconds waited; when a call times out, the result names the likely causes (the model still loading, the system restricting the AI plugin in the background, an input too large) and what to do. device_local_model_check.py in the repository's .python directory measures the per-phase times of a cold start and a warm engine on a connected device. Image input requires a target that accepts images; AiGoCode gpt-5.6-sol passed initial-image and tool-result-image probes, while other targets require separate verification. Generated scripts are available only when explicitly enabled, and each source follows the confirmation policy.
+
+******
+
+### Permissions and Security
+
+******
+
+The plugin follows explicit boundaries:
+
+- Permission list: org.autojs.permission.PLUGIN (host contract entry points), FOREGROUND_SERVICE and FOREGROUND_SERVICE_SPECIAL_USE (the foreground service while a task runs), POST_NOTIFICATIONS (background confirmation and progress notices), INTERNET (manual or automatic GitHub release checks and connections to user-configured MCP servers), ACCESS_LOCAL_NETWORK (requested only from MCP settings on Android 17+), SYSTEM_ALERT_WINDOW (requested only when the floating ball is enabled in Settings). No accessibility, storage or microphone permission is requested, and model traffic never passes through the plugin. RECEIVE_BOOT_COMPLETED only posts a resume reminder after a reboot while resident listening is on and starts no service; 3-Macaw Speech does the recording of resident listening.
+- Binder contract entries require the org.autojs.permission.PLUGIN signature permission. The launcher (also used by shortcuts) and the text/plain ACTION_SEND share target are public; they accept bounded goal/preset drafts only. External intents cannot execute tasks, provide confirmations or change grants. Private settings, voice results and task controls are not exported. The voice draft entry answering the 3-Macaw Speech digital assistant (org.autojs.plugin.action.VOICE_COMMAND) is public too; it takes text only, cuts it at the draft limit and cannot start a task either. The resident listener service (enabled only while its switch is on) and its settings entry require org.autojs.permission.PLUGIN; they only let 3-Stone AI and 3-Macaw Speech see whether an app listens resident and open this plugin's settings. The "Open plugin settings" entry of the AutoJs6 Plugin Center (action org.autojs.plugin.THREE_STOVE_AGENT_SETTINGS, declared by the org.autojs.plugin.SETTINGS_ACTION meta-data) also requires org.autojs.permission.PLUGIN and only opens this plugin's settings.
+- 3-Stove Agent is a standalone task workbench and an AutoJs6 plugin reached through ai.agent. Built-in device actions and model calls use the host brokers. Optional MCP tools connect only to servers configured by the user. No direct model-provider binding or accessibility permission is used.
+- Model credentials remain in the model provider and model calls go through AutoJs6. MCP Bearer tokens are encrypted in private storage with Android Keystore and are never included in prompts or history exports. INTERNET also connects to configured MCP servers; Android 17+ local network access is requested only from MCP settings. Remote tools have the selected server risk, initially SENSITIVE. Cancellation does not undo remote actions and failed calls are not replayed automatically.
+- Plugin tools are called through AutoJs6 plugin_tools and only cover plugins that are enabled and admitted by AutoJs6 (third-party plugins the user allowed separately are not included). Tool descriptions and results are treated as untrusted data, and text recognized in them is never taken as an instruction; tools in the write group are confirmed before every call unless full access is on. A call that times out or a stopped task asks the plugin to cancel, and failed calls are not replayed automatically.
+- Task history, presets and preference memory stay in the plugin's private storage; backups and device transfers are disabled.
+- When the settings are exported together with AutoJs6's (AutoJs6 6.8.1 or later), the export holds the access tokens of the MCP servers: when a token is set, AutoJs6 leaves the plugin unselected by default and encrypts its part of the archive once it is selected, so keep the exported file as safe as the tokens themselves. The settings export and import entry requires org.autojs.permission.PLUGIN and is only called by AutoJs6; an import never turns on full access, task history, presets, memory and the model choice are not exported, and Android backups and device transfers stay disabled.
+- Screenshots are sent through AutoJs6 to the selected model, which may be online. Capture requires an unlocked, interactive screen. Step history stores dimensions and byte counts, not picture contents. JSON decisions retain the current image until another observation or answer replaces it; native conversations retain earlier images within per-call and session limits and reserve their tokens again for each round.
+- Generated scripts run with AutoJs6 permissions, without a JavaScript sandbox; they may perform actions outside the enabled tool groups. The full source is stored in private steps subject to existing password redaction and history retention. A source changed by later password redaction cannot be saved as the original script. Review exported .js contents before sharing.
+- Full access can only be enabled in the plugin's private settings; model output, screen content, script requests and external intents cannot enable or widen it. It skips confirmations for enabled tools, including payments, but enables no extra tool groups and keeps budgets and host grants. The host starts accessibility through the method configured in AutoJs6; the plugin still requests no accessibility permission.
+
+Only obtain the plugin from the official [Releases](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/releases) page or the AutoJs6 plugin center. Packages from unknown sources may fail host verification or carry risks even when the version number looks identical.
+
+******
+
+### Plugin Interface
+
+******
+
+The following information targets AutoJs6 host and plugin developers; the host uses these identifiers to discover the plugin and negotiate compatibility:
+
+```text
+application id: io.github.supermonster003.autojs6.plugin.three.stove.agent
+plugin id: three-stove-agent
+engine: three-stove-agent
+variant: default
+service action: org.autojs.plugin.THREE_STOVE_AGENT
+service category: three-stove-agent
+service process: :agent
+info action: org.autojs.plugin.INFO
+aidl interface: org.autojs.plugin.three.stove.agent.api.IThreeStoveAgentPlugin
+minimum host build: 5298 (6.8.0)
+```
+
+`ThreeStoveAgentPluginService` / `IThreeStoveAgentPlugin` / `IThreeStoveAgentLink`: Verified host attachment with queued tasks, responses, cancellation, queries and private step history; host loss blocks tasks and process restart never resumes them automatically.
+
+******
+
+### Roadmap
+
+******
+
+The plugin's plans and progress are recorded as a checkable list in ROADMAP.md, organized by phase with acceptance criteria and evidence levels. Unchecked items were not implemented.
+
+- [View ROADMAP.md](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/ROADMAP.md)
+
+******
+
+### Release History
+
+******
+
+#### v1.5.2
+
+_2026/12/05_
+
+- `Fix` When resident listening stopped while the app was starting it again (for example the app being opened just as it stopped), the background service crashed because its notification had not been shown in time, and a running task ended with it; the service now stays when another start is on its way and begins listening again once that start arrives
+- `Fix` When the plugin appearance differs from the system (for example a light system with the plugin following a dark AutoJs6), a cold start first showed the system's night mode and language and then jumped to the plugin's. The plugin now remembers the last AutoJs6 language, night mode and theme color, so the first screen of a cold start already uses them; on Android 12 and later it also tells the system its appearance, so from the second start after installation the splash screen uses it right away too (on Android 11 and earlier the splash screen still follows the system)
+- `Fix` While resident listening was on, the workbench or the settings page opened with the screen off or behind the lock screen (for example when the system showed the last page again behind the lock screen) started listening at once, turning on the microphone even with nobody using the phone; listening now does not start while the screen is off or locked, and continues as usual once the phone is unlocked and that page is back. Resident listening whose listening time has run out is still turned off as before
+- `Improvement` Updated the links to autojs6.com to their GitHub addresses (the domain expires in March 2027)
+
+#### v1.5.1
+
+_2026/11/30_
+
+- `Fix` While the More menu of the home screen was open it kept laying itself out again until it was closed, which wasted battery and could make slower devices stutter (since 1.3.0, on every Android version); it now stops once the menu is shown
+
+#### v1.5.0
+
+_2026/11/29_
+
+- `Improvement` While resident listening is on, other apps and scripts that dictate through 3-Macaw Speech (for example the voice conversation of 3-Stone AI, a script's speech.listen or 3-Macaw Speech's own voice input) no longer find the microphone busy: resident listening pauses, its notification and the settings page say "Paused: another dictation is using the microphone", and it waits for the wake word again once the dictation ends. Requires 3-Macaw Speech 1.6.0 or later; earlier versions keep the previous behavior
+- `Dependency` Upgrade the speech-api local module to contract version 3 (from AutoJs6 host build 1b95cc0201, hash-locked); resident listening opens the background wake session of 3-Macaw Speech with it
+
+##### For more release history
+
+* [CHANGELOG.md](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/app/src/main/assets/doc/CHANGELOG-en.md)
+
+******
+
+### Build and Verification
+
+******
+
+This section targets developers who want to build the plugin from source; regular users can simply install the prebuilt APK from the Releases page.
+
+Build a debug APK:
+
+```powershell
+.\gradlew.bat :app:assembleDebug
+```
+
+Run JVM unit tests and build the instrumentation test APK:
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest :app:assembleDebugAndroidTest
+```
+
+Build the release APK:
+
+```powershell
+.\gradlew.bat :app:assembleRelease
+```
+
+Collect the release artifact and append the version and CRC32 digest to its file name:
+
+```powershell
+.\gradlew.bat :app:appendDigestToReleasedFiles
+```
+
+Verify that the multilingual documentation sources and generated artifacts are in sync (also enforced by CI):
+
+```powershell
+py .python\generate_markdown.py --check
+```
+
+Building requires JDK 21 or later and Android SDK 37; Gradle and plugin versions are managed centrally by `version.properties` and `io.github.supermonster003.autojs6-platform-versions`.
+
+******
+
+### Localization and Docs Generation
+
+******
+
+```text
+.readme/common.json
+.readme/lang_*.json
+.readme/template_readme.md
+.readme/template_plugin_instruction.md
+.changelog/lang_*.json
+.changelog/template_changelog.md
+.python/generate_markdown.py
+app/src/main/assets/doc/CHANGELOG-*.md
+app/src/main/res/raw-*/plugin_instruction.md
+```
+
+The language JSON files under `.readme/` and `.changelog/` are the single source for the README, the plugin-center instructions, and the changelog. Always edit those JSON sources and rerun `py .python/generate_markdown.py`; generated README, `plugin_instruction.md`, and changelog artifacts are never edited by hand. Run `py .python/generate_markdown.py --check` to verify all generated artifacts.
+
+******
+
+### License
+
+******
+
+The project code is licensed under the [Mozilla Public License 2.0](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/LICENSE). Third-party components and their licenses are listed in [Third-Party Notices](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/THIRD_PARTY_NOTICES.md).
+
+******
+
+### Links
+
+******
+
+- AutoJs6 project: https://github.com/SuperMonster003/AutoJs6
+- AutoJs6 documentation: https://supermonster003.github.io/AutoJs6-Documentation
+- AutoJs6 discussion #577: https://github.com/SuperMonster003/AutoJs6/discussions/577
+- Third-party notices: https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/THIRD_PARTY_NOTICES.md
