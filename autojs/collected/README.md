@@ -1,10 +1,10 @@
 # AutoJS 开源项目合集 — 全量收集索引
 
-> GitHub 上检索到且 **README 或简介提及 AutoJS 相关关键词** 的相关仓库（关键词包括 `autojs` / `auto.js` / `auto.js pro` / `autox` / `autojs6` 等），能取到的源码快照全部收进 `autojs/collected/`。单个超过 10MB 的大仓库受磁盘空间限制暂未收录。
+> GitHub 上检索到且 **README 或简介提及 AutoJS 相关关键词** 的相关仓库（关键词包括 `autojs` / `auto.js` / `auto.js pro` / `autox` / `autojs6` 等），能取到的源码快照全部收进 `autojs/collected/`。单个超过 10MB 的大仓库也逐个核查了源码：确认含 AutoJS / JS 脚本代码的（含混合项目中的 AutoJS 部分）已补录，仅 README 提及但没有代码证据的才未收录。
 
-- 收录数量：**3191** 个仓库（`autojs/collected/<原作者>/<仓库名>/`）
-- 整理时间：2026-12-21
-- 数据来源：GitHub Search API 关键词检索去重后的 5200 个仓库，逐仓库检查 README 是否提及 AutoJS，再按名称/体积筛选
+- 收录数量：**3547** 个仓库（`autojs/collected/<原作者>/<仓库名>/`）
+- 整理时间：2026-12-22
+- 数据来源：GitHub Search API 关键词检索去重后的 5200 个仓库，逐仓库检查 README 是否提及 AutoJS，再按名称/体积筛选；大仓库逐项目核查源码特征（AutoJS API、工程结构、Java/Kotlin 源码、project.json 等）
 - 每个项目为对应仓库默认分支的源码快照（不含 `.git` 历史）；Stars / 简介为抓取时的元数据
 - 版权与开源协议归原作者所有，请遵循各项目自带的 LICENSE
 - 另有 31 个手动精选的引擎 / 工具 / 脚本项目单独放在上一级目录（`engines/`、`tools/`、`scripts/`），见 [../README.md](../README.md)
@@ -12,8 +12,8 @@
 
 ## 统计
 
-- 语言分布：JavaScript 1605、未标注 405、Python 318、TypeScript 186、HTML 148、Java 140、Kotlin 73、Shell 62
-- 累计 Stars：59786
+- 语言分布：JavaScript 1775、未标注 443、Python 336、Java 218、TypeScript 195、HTML 155、Kotlin 91、Shell 63
+- 累计 Stars：67831
 - 按原作者首字符分组浏览：[0-9/_](#0-9_) [A](#a) [B](#b) [C](#c) [D](#d) [E](#e) [F](#f) [G](#g) [H](#h) [I](#i) [J](#j) [K](#k) [L](#l) [M](#m) [N](#n) [O](#o) [P](#p) [Q](#q) [R](#r) [S](#s) [T](#t) [U](#u) [V](#v) [W](#w) [X](#x) [Y](#y) [Z](#z)
 
 ## 0-9/_
@@ -25,14 +25,20 @@
 | `66pig/Autojs_tools/` | [66pig/Autojs_tools](https://github.com/66pig/Autojs_tools) | 71 | Java | GPL-3.0 | 对Auto.js打包的APP进行逆向分析，制作出属于自己的脚本提取工具 |
 | `710850609/autojs-webView/` | [710850609/autojs-webView](https://github.com/710850609/autojs-webView) | 55 | TypeScript | Apache-2.0 | autojs的webView实现，支持初始化脚本注入、jsBridge两端互调 |
 | `1252158112/Sky-autoplayer/` | [1252158112/Sky-autoplayer](https://github.com/1252158112/Sky-autoplayer) | 27 | JavaScript | 未声明 | 光遇自动演奏 |
+| `386408003/Autox-js/` | [386408003/Autox-js](https://github.com/386408003/Autox-js) | 19 | JavaScript | 未声明 | 自己的以及收集的autox脚本 |
 | `67here/Auto.js-skill/` | [67here/Auto.js-skill](https://github.com/67here/Auto.js-skill) | 18 | JavaScript | 未声明 | Auto.js的一些常用功能函数 |
 | `2-3-5-7/MiCommunitySemiAutoCheckIn/` | [2-3-5-7/MiCommunitySemiAutoCheckIn](https://github.com/2-3-5-7/MiCommunitySemiAutoCheckIn) | 9 | JavaScript | 未声明 | 小米社区 App 半自动签到 |
+| `806073526/hz_autojs_toolbox_web/` | [806073526/hz_autojs_toolbox_web](https://github.com/806073526/hz_autojs_toolbox_web) | 9 | HTML | GPL-2.0 |  |
+| `0x7A7A6572/dingtakll-auto-checkin/` | [0x7A7A6572/dingtakll-auto-checkin](https://github.com/0x7A7A6572/dingtakll-auto-checkin) | 8 | JavaScript | MIT | 自动钉钉智能填表每日健康打卡，点击定位，上传行程卡 ，并截图发群聊(autojs pro) |
 | `18974372942/autoClien/` | [18974372942/autoClien](https://github.com/18974372942/autoClien) | 8 | Python | 未声明 | 京东微信群自动领券脚本，需要安卓手机 |
 | `1258129581/autoJS/` | [1258129581/autoJS](https://github.com/1258129581/autoJS) | 6 | Python | 未声明 | 这个项目可以通过你上传的JS代码自动分析出文件名，然后提取js中的api |
+| `24kcg/Auto.Js_Arknights/` | [24kcg/Auto.Js_Arknights](https://github.com/24kcg/Auto.Js_Arknights) | 6 | JavaScript | 未声明 | 我的《明日方舟》收菜日常 - 自用脚本 - 安卓手机 - Auto.Js |
 | `4ft35t/Android-Screenshoot-Remote/` | [4ft35t/Android-Screenshoot-Remote](https://github.com/4ft35t/Android-Screenshoot-Remote) | 6 | Shell | 未声明 | demo for remote screenshoot on Android |
 | `614223981/AutojsDemo/` | [614223981/AutojsDemo](https://github.com/614223981/AutojsDemo) | 5 | JavaScript | 未声明 |  |
 | `0x7A7A6572/self-rule/` | [0x7A7A6572/self-rule](https://github.com/0x7A7A6572/self-rule) | 4 | JavaScript | MIT | 基于无障碍检测前台Activity，进行添加黑名单屏蔽不想要的Activity。(autojs pro) |
+| `520-snow/autojs-/` | [520-snow/autojs-](https://github.com/520-snow/autojs-) | 4 | JavaScript | 未声明 | Autojs实例代码集合 |
 | `806073526/hz_autojs_toolbox/` | [806073526/hz_autojs_toolbox](https://github.com/806073526/hz_autojs_toolbox) | 4 | JavaScript | GPL-2.0 |  |
+| `24kcg/Auto.Js_Arknights2/` | [24kcg/Auto.Js_Arknights2](https://github.com/24kcg/Auto.Js_Arknights2) | 3 | JavaScript | 未声明 |  |
 | `4strid/edgescroll/` | [4strid/edgescroll](https://github.com/4strid/edgescroll) | 3 | JavaScript | MIT | Edge scrolling for web pages |
 | `1019514464/LearningPower/` | [1019514464/LearningPower](https://github.com/1019514464/LearningPower) | 2 | JavaScript | MIT | 【安卓端】基于Auto.Js的学习强国自动化脚本，可完成视频播放，文章点赞、收藏与分享等功能 |
 | `1061700625/AutoJs_TB_JD/` | [1061700625/AutoJs_TB_JD](https://github.com/1061700625/AutoJs_TB_JD) | 2 | JavaScript | 未声明 | 淘宝、京东的618/双11的autojs脚本 |
@@ -40,10 +46,12 @@
 | `18806666774vx-glitch/tiktok/` | [18806666774vx-glitch/tiktok](https://github.com/18806666774vx-glitch/tiktok) | 2 | JavaScript | 未声明 | tiktok矩阵管理运营系统,Facebook/instagram全自动化引流,一键Ai工作流剪辑发布，评论私信截流外贸社媒获客，多个社交账号营销。自有编程开发团队，支持功能定制。搭建联系客服：微信/WhatsApp：18806666774    TG： @KJDSFW888_1（诚信经营） |
 | `2006harshith/AutoXL/` | [2006harshith/AutoXL](https://github.com/2006harshith/AutoXL) | 2 | JavaScript | 未声明 | AI-powered browser extension that runs AutoML on spreadsheet data  tra… |
 | `2017fox/Auto.js/` | [2017fox/Auto.js](https://github.com/2017fox/Auto.js) | 2 | JavaScript | 未声明 | 使用auto.js |
+| `2329222351-tech/li-code/` | [2329222351-tech/li-code](https://github.com/2329222351-tech/li-code) | 2 | HTML | 未声明 | 日常神秘玩意 |
 | `03180802/auto_dingding/` | [03180802/auto_dingding](https://github.com/03180802/auto_dingding) | 1 | JavaScript | 未声明 | autojs的钉钉傻瓜打卡 |
 | `0rzOday/dingxiang/` | [0rzOday/dingxiang](https://github.com/0rzOday/dingxiang) | 1 | JavaScript | MIT | 对顶象滑块的逆向分析 |
 | `0x3654/lampa-plugins/` | [0x3654/lampa-plugins](https://github.com/0x3654/lampa-plugins) | 1 | HTML | MIT | Plugins for the Lampa media app — top, transmission-send, t.js — plus the tracker-top Go backend |
 | `123456789Jhx/Auto-Collection/` | [123456789Jhx/Auto-Collection](https://github.com/123456789Jhx/Auto-Collection) | 1 | TypeScript | 未声明 | 群控项目：多设备协同采集与发布（Hono API + React 后台 + PostgreSQL + AutoX.js） |
+| `19210130116/-Js-/` | [19210130116/-Js-](https://github.com/19210130116/-Js-) | 1 |  | 未声明 | 通过auto.js模拟人工操作，依赖无障碍服务获取模拟器（采用“雷电模拟器”）的root高权限并运行，以话题检索的形式爬取抖音后台短视频相关数据。 |
 | `1999yulei/-/` | [1999yulei/-](https://github.com/1999yulei/-) | 1 | JavaScript | 未声明 |  |
 | `2026bimjaAIrevOULUTON/BIMja-Rendering-And-viz-platform-/` | [2026bimjaAIrevOULUTON/BIMja-Rendering-And-viz-platform-](https://github.com/2026bimjaAIrevOULUTON/BIMja-Rendering-And-viz-platform-) | 1 | JavaScript | MIT |  |
 | `2638116094/autojs-vscode-plugin/` | [2638116094/autojs-vscode-plugin](https://github.com/2638116094/autojs-vscode-plugin) | 1 |  | GPL-3.0 | autojs vscode编译器插件 |
@@ -68,13 +76,16 @@
 | `1061700625/ipixel_autojs/` | [1061700625/ipixel_autojs](https://github.com/1061700625/ipixel_autojs) | 0 |  | Apache-2.0 | 用autojs来控制ipixel LED点阵屏 |
 | `12306le/tszs-kotlin/` | [12306le/tszs-kotlin](https://github.com/12306le/tszs-kotlin) | 0 | Kotlin | 未声明 | 图色助手 Pro - Kotlin + OpenCV 重构版,替代原 AutoJS 脚本 |
 | `123456aa808/autoxjs-douyin/` | [123456aa808/autoxjs-douyin](https://github.com/123456aa808/autoxjs-douyin) | 0 | JavaScript | 未声明 |  |
+| `1299161128/new_autoxjs/` | [1299161128/new_autoxjs](https://github.com/1299161128/new_autoxjs) | 0 | JavaScript | 其他/未声明 |  |
 | `1357bajt/autox-site/` | [1357bajt/autox-site](https://github.com/1357bajt/autox-site) | 0 | HTML | 未声明 | AutoX - Infiniti Drive System web stranica |
 | `1542608903/autojs.-/` | [1542608903/autojs.-](https://github.com/1542608903/autojs.-) | 0 | JavaScript | 未声明 |  |
 | `158125957/autojs6-mcp/` | [158125957/autojs6-mcp](https://github.com/158125957/autojs6-mcp) | 0 | Java | 未声明 | AutoJs6 with MCP Server support |
 | `175cc/QuarkFarmPilot/` | [175cc/QuarkFarmPilot](https://github.com/175cc/QuarkFarmPilot) | 0 | JavaScript | 未声明 | QuarkFarmPilot 0.2.10 稳定版 |
 | `17601410352/-/` | [17601410352/-](https://github.com/17601410352/-) | 0 | Python | MIT |  |
+| `18080044449/auto/` | [18080044449/auto](https://github.com/18080044449/auto) | 0 | Java | 其他/未声明 |  |
 | `1998Music22/damai/` | [1998Music22/damai](https://github.com/1998Music22/damai) | 0 | Python | MIT |  |
 | `200645049/xhs-auto-js/` | [200645049/xhs-auto-js](https://github.com/200645049/xhs-auto-js) | 0 | JavaScript | 未声明 |  |
+| `2017fox/auto1.js/` | [2017fox/auto1.js](https://github.com/2017fox/auto1.js) | 0 | Java | 其他/未声明 |  |
 | `21daemon/Autox24/` | [21daemon/Autox24](https://github.com/21daemon/Autox24) | 0 | TypeScript | 未声明 |  |
 | `224534/autojsdoc/` | [224534/autojsdoc](https://github.com/224534/autojsdoc) | 0 | TypeScript | 未声明 |  |
 | `226609471/test/` | [226609471/test](https://github.com/226609471/test) | 0 | PHP | 未声明 | 测试用的 |
@@ -95,8 +106,10 @@
 | `503203440/qq_fishing/` | [503203440/qq_fishing](https://github.com/503203440/qq_fishing) | 0 |  | 未声明 | QQ小窝自动钓鱼 |
 | `512577639/autojs/` | [512577639/autojs](https://github.com/512577639/autojs) | 0 | JavaScript | 未声明 |  |
 | `673194372/apphider_upload/` | [673194372/apphider_upload](https://github.com/673194372/apphider_upload) | 0 | Java | 未声明 |  |
+| `7zsuzsa7/ElitePay-test-branch/` | [7zsuzsa7/ElitePay-test-branch](https://github.com/7zsuzsa7/ElitePay-test-branch) | 0 | Java | 未声明 | ElitePay test branch |
 | `806073526/hz-autojs-ai-capabilities/` | [806073526/hz-autojs-ai-capabilities](https://github.com/806073526/hz-autojs-ai-capabilities) | 0 | HTML | GPL-3.0 | 华仔 AutoJs 工具箱 AI 能力包：领域技能、MCP 工具与自动化项目模板 |
 | `82F18C6A/Auto.js-/` | [82F18C6A/Auto.js-](https://github.com/82F18C6A/Auto.js-) | 0 | JavaScript | MIT | 使用auto.js模拟手动操作,每天自动更换微信头像; |
+| `888hou/XXQG/` | [888hou/XXQG](https://github.com/888hou/XXQG) | 0 |  | 未声明 | gxylfmxxqg |
 | `911touping/911_Setup/` | [911touping/911_Setup](https://github.com/911touping/911_Setup) | 0 |  | 未声明 |  |
 
 ## A
@@ -105,14 +118,20 @@
 |---|---|---:|---|---|---|
 | `abhishekkrthakur/autoxgb/` | [abhishekkrthakur/autoxgb](https://github.com/abhishekkrthakur/autoxgb) | 728 | Python | Apache-2.0 | XGBoost + Optuna |
 | `atmb4u/AutoJS/` | [atmb4u/AutoJS](https://github.com/atmb4u/AutoJS) | 464 | JavaScript | BSD-3-Clause | Auto complete plugin from dictionary with no external dependencies |
+| `automan-bot/AutoX/` | [automan-bot/AutoX](https://github.com/automan-bot/AutoX) | 229 | JavaScript | 其他/未声明 | 最新文档： |
 | `AutoXuexiPlaywright/AutoXuexiPlaywright/` | [AutoXuexiPlaywright/AutoXuexiPlaywright](https://github.com/AutoXuexiPlaywright/AutoXuexiPlaywright) | 169 | Python | GPL-3.0 | Automatically finish something boring |
 | `autox-community/Autojs_Rhino_Dex/` | [autox-community/Autojs_Rhino_Dex](https://github.com/autox-community/Autojs_Rhino_Dex) | 131 | Java | NOASSERTION | 将 js  转为 dex .   移除 js源码字段, 加密所有 字符串,  防止被轻易破解 |
 | `autox-community/autox-super-kit/` | [autox-community/autox-super-kit](https://github.com/autox-community/autox-super-kit) | 124 | TypeScript | 未声明 | 🚀 AutoX / AutoJs  使用 原生UI 和 Web HTML 编写界面 (类似 Electron / Tauri / Wails… |
+| `Azek431/AutoJsPro-Crd/` | [Azek431/AutoJsPro-Crd](https://github.com/Azek431/AutoJsPro-Crd) | 119 | Shell | 未声明 | AutoJsPro 脱壳破解版 |
 | `automan-bot/android-bot/` | [automan-bot/android-bot](https://github.com/automan-bot/android-bot) | 94 | TypeScript | MIT | android-bot 是基于 AutoBot 得 JavaScript SDK；远程投屏控制，自动化测试，自动化运营、批量处理、机器人、自动回复等等。Android Bot is built on top of the AutoBot JavaScript SDK. It offers features such a |
+| `AgainstEntropy/PRTS/` | [AgainstEntropy/PRTS](https://github.com/AgainstEntropy/PRTS) | 73 | JavaScript | MIT | PRTS是一款使用Auto.js开发的明日方舟辅助软件，主要功能为指定次数代理、自动收取信用点数等，解放刀客塔们的双手。 |
+| `aobocodoeo/Autojs_code_collect/` | [aobocodoeo/Autojs_code_collect](https://github.com/aobocodoeo/Autojs_code_collect) | 71 | JavaScript | 未声明 | Autojs实例代码集合 |
 | `autox-community/autojs-web/` | [autox-community/autojs-web](https://github.com/autox-community/autojs-web) | 65 | HTML | 未声明 | 使用 html css js 作为 autojs (AutoX) 的界面,当然也可以用 SolidJs，React，Svelte，Vue 之… |
+| `AnTi-anti/AutoJs_jingdong/` | [AnTi-anti/AutoJs_jingdong](https://github.com/AnTi-anti/AutoJs_jingdong) | 55 | JavaScript | 未声明 | AutoJs实现的京东自动化抢购流程 |
 | `aben1188/my-star-repos/` | [aben1188/my-star-repos](https://github.com/aben1188/my-star-repos) | 31 | Python | 未声明 |  |
 | `ak2333ak/ppmt/` | [ak2333ak/ppmt](https://github.com/ak2333ak/ppmt) | 28 |  | 未声明 | autojs泡泡玛特自动化脚本 |
 | `AneryCoft/AutoXGP/` | [AneryCoft/AutoXGP](https://github.com/AneryCoft/AutoXGP) | 26 | Python | GPL-3.0 | 自动为您的微软账户订阅XGP |
+| `apiha/Auto.js/` | [apiha/Auto.js](https://github.com/apiha/Auto.js) | 26 | Java | 其他/未声明 | git@github.com:hyb1996/Auto.js.git |
 | `archive567/mvc-todo/` | [archive567/mvc-todo](https://github.com/archive567/mvc-todo) | 26 | Haskell | BSD-3-Clause | A haskell implementation of todoMVC |
 | `at89s52rc/autojs-web-control-docker/` | [at89s52rc/autojs-web-control-docker](https://github.com/at89s52rc/autojs-web-control-docker) | 24 |  | MIT | autojs 群控系统 docker集成 |
 | `autox-community/ScriptGraphicHelper/` | [autox-community/ScriptGraphicHelper](https://github.com/autox-community/ScriptGraphicHelper) | 24 | C# | MIT | AutoX / AutoJs 图色工具, 取色器 (使用 Avalonia 制作) |
@@ -124,6 +143,8 @@
 | `a1mersnow/auto-sign/` | [a1mersnow/auto-sign](https://github.com/a1mersnow/auto-sign) | 13 | JavaScript | 未声明 | Auto sign for several apps. |
 | `Amii-Henin/Autojs_Alipay/` | [Amii-Henin/Autojs_Alipay](https://github.com/Amii-Henin/Autojs_Alipay) | 13 | JavaScript | GPL-3.0 | 支付宝自动脚本（收能量、偷能量、喂鸡、走步数等） |
 | `AlexEisie/BAmainPlotAuto/` | [AlexEisie/BAmainPlotAuto](https://github.com/AlexEisie/BAmainPlotAuto) | 11 | JavaScript | 未声明 | Autojs script for finishing Blue Archieve main line plot。AutoJS用碧蓝档案主线… |
+| `Amadeus9029/DingDingPunchCardByAutoJS/` | [Amadeus9029/DingDingPunchCardByAutoJS](https://github.com/Amadeus9029/DingDingPunchCardByAutoJS) | 11 | JavaScript | 未声明 | 基于Android系统Auto.js的钉钉自动每日打卡——浙江海洋大学版本 |
+| `Azek431/ks-hzzfzq/` | [Azek431/ks-hzzfzq](https://github.com/Azek431/ks-hzzfzq) | 11 | JavaScript | GPL-3.0 | 快手火崽崽辅助器。基于Auto.js Pro开发的快手火崽崽游戏自动辅助脚本，实现荆棘自动识别、全息科技风轨迹绘制、自动计算跳跃参数、无人值守自动跳跃+复活，全机型屏幕适配，鲁棒性拉满，核心逻辑无冗余，运行流畅低资源占用。如果觉得好的话，记得给我点个 star 呢 |
 | `autox-community/Auto.js-VSCode-Extension/` | [autox-community/Auto.js-VSCode-Extension](https://github.com/autox-community/Auto.js-VSCode-Extension) | 10 | JavaScript | GPL-2.0 | AutoX 的 VSCode 插件 |
 | `auto-lib/autojs/` | [auto-lib/autojs](https://github.com/auto-lib/autojs) | 9 | JavaScript | 未声明 | automatic javascript |
 | `alexspirgel/transition-auto/` | [alexspirgel/transition-auto](https://github.com/alexspirgel/transition-auto) | 7 | JavaScript | MIT | A JavaScript function enabling element width and height transitions to and from auto. |
@@ -167,6 +188,7 @@
 | `atqiyu/AutoJS-Chatting/` | [atqiyu/AutoJS-Chatting](https://github.com/atqiyu/AutoJS-Chatting) | 2 | JavaScript | 未声明 |  |
 | `auto-future/AutoD/` | [auto-future/AutoD](https://github.com/auto-future/AutoD) | 2 |  | Apache-2.0 | AutoX is a auto agent design way |
 | `AutoXTools/AutoX-System-Tools-Plugins/` | [AutoXTools/AutoX-System-Tools-Plugins](https://github.com/AutoXTools/AutoX-System-Tools-Plugins) | 2 |  | 未声明 |  |
+| `a4youma/Autojs4.1-TonyJiangWJ/` | [a4youma/Autojs4.1-TonyJiangWJ](https://github.com/a4youma/Autojs4.1-TonyJiangWJ) | 1 | Java | 其他/未声明 | 复刻自 https://github.com/TonyJiangWJ/Auto.js |
 | `AA-G-AA/weixin_xiaomi/` | [AA-G-AA/weixin_xiaomi](https://github.com/AA-G-AA/weixin_xiaomi) | 1 | JavaScript | 未声明 | 自动完成“我在校园+”小程序的签到 |
 | `Abhicanvas/Connect/` | [Abhicanvas/Connect](https://github.com/Abhicanvas/Connect) | 1 | CSS | 未声明 |  |
 | `adilson889/nativelayoutPad/` | [adilson889/nativelayoutPad](https://github.com/adilson889/nativelayoutPad) | 1 | JavaScript | MIT | A online editor for NativeLayout |
@@ -209,6 +231,7 @@
 | `Axszv/cmcc-auto-claim/` | [Axszv/cmcc-auto-claim](https://github.com/Axszv/cmcc-auto-claim) | 1 | Python | 未声明 |  |
 | `a27966/bookish-broccoli/` | [a27966/bookish-broccoli](https://github.com/a27966/bookish-broccoli) | 0 |  | 未声明 |  |
 | `a645280654-sketch/autojs-script-update/` | [a645280654-sketch/autojs-script-update](https://github.com/a645280654-sketch/autojs-script-update) | 0 | JavaScript | 未声明 | 用于Auto.js脚本在线更新 |
+| `a765032380/AutoApp/` | [a765032380/AutoApp](https://github.com/a765032380/AutoApp) | 0 | Java | 其他/未声明 |  |
 | `Aahil13/AutoX-Documentation/` | [Aahil13/AutoX-Documentation](https://github.com/Aahil13/AutoX-Documentation) | 0 |  | 未声明 | This is the official Docs site for a fictional car dealership applicat… |
 | `Aaqil-25/vehicle_detector_autox/` | [Aaqil-25/vehicle_detector_autox](https://github.com/Aaqil-25/vehicle_detector_autox) | 0 | Python | 未声明 | Detect vehicle on the road |
 | `aarjjun/AutoX/` | [aarjjun/AutoX](https://github.com/aarjjun/AutoX) | 0 | TypeScript | 未声明 |  |
@@ -288,6 +311,7 @@
 | `Andro2k/backend-aplicaciones-web/` | [Andro2k/backend-aplicaciones-web](https://github.com/Andro2k/backend-aplicaciones-web) | 0 | JavaScript | 未声明 |  |
 | `andyinvestments31-afk/AutoX/` | [andyinvestments31-afk/AutoX](https://github.com/andyinvestments31-afk/AutoX) | 0 | TypeScript | 未声明 | Car Salea |
 | `anggitasari8883-star/AUTO-SS/` | [anggitasari8883-star/AUTO-SS](https://github.com/anggitasari8883-star/AUTO-SS) | 0 | JavaScript | 未声明 |  |
+| `anitazgb/QuestAutoJS/` | [anitazgb/QuestAutoJS](https://github.com/anitazgb/QuestAutoJS) | 0 | JavaScript | 未声明 | MongoDB, Node.js, Express.js, JavaScript |
 | `anotherso1a/duel-link-scirpt/` | [anotherso1a/duel-link-scirpt](https://github.com/anotherso1a/duel-link-scirpt) | 0 | JavaScript | MIT | auto confluence by autojs |
 | `anrrol/autoXRAY_old1/` | [anrrol/autoXRAY_old1](https://github.com/anrrol/autoXRAY_old1) | 0 |  | GPL-3.0 | Bash-скрипт для автоматической настройки ядра Xray. Скрипт настроит ли… |
 | `anselmi-dev/Jquery-setInterval/` | [anselmi-dev/Jquery-setInterval](https://github.com/anselmi-dev/Jquery-setInterval) | 0 | HTML | 未声明 | timer con setInterval en Jquery |
@@ -296,12 +320,14 @@
 | `AnthonyTC9/autox/` | [AnthonyTC9/autox](https://github.com/AnthonyTC9/autox) | 0 | HTML | 未声明 | autos practica |
 | `AnthonyTC9/ejercicioAutox/` | [AnthonyTC9/ejercicioAutox](https://github.com/AnthonyTC9/ejercicioAutox) | 0 | Pug | 未声明 | Solo muestra de ejemplo |
 | `AnthonyYangzhiHong/Async-Demo/` | [AnthonyYangzhiHong/Async-Demo](https://github.com/AnthonyYangzhiHong/Async-Demo) | 0 | JavaScript | 未声明 |  |
+| `Antonio-725/service-auto-js/` | [Antonio-725/service-auto-js](https://github.com/Antonio-725/service-auto-js) | 0 | TypeScript | 未声明 |  |
 | `AntonioooP/AutoClickers/` | [AntonioooP/AutoClickers](https://github.com/AntonioooP/AutoClickers) | 0 | Makefile | Apache-2.0 | The same auto clicker in multiple languages for better performance. |
 | `Antony-prates/autoX/` | [Antony-prates/autoX](https://github.com/Antony-prates/autoX) | 0 |  | 未声明 |  |
 | `Antonygayhehe/Autoxh.txt/` | [Antonygayhehe/Autoxh.txt](https://github.com/Antonygayhehe/Autoxh.txt) | 0 |  | 未声明 |  |
 | `api-evangelist/autox/` | [api-evangelist/autox](https://github.com/api-evangelist/autox) | 0 |  | 未声明 | Company profile (portfolio lead) — AutoX |
 | `api-evangelist/autox3bc1/` | [api-evangelist/autox3bc1](https://github.com/api-evangelist/autox3bc1) | 0 |  | 未声明 | Company profile (portfolio lead) — Autox3bc1 |
 | `api-evangelist/autoxing/` | [api-evangelist/autoxing](https://github.com/api-evangelist/autoxing) | 0 |  | 未声明 | Company profile (portfolio lead) — Autoxing |
+| `arazvan-ec/dead-impact/` | [arazvan-ec/dead-impact](https://github.com/arazvan-ec/dead-impact) | 0 | JavaScript | 未声明 |  |
 | `Arctic7/DingTalkSignIn/` | [Arctic7/DingTalkSignIn](https://github.com/Arctic7/DingTalkSignIn) | 0 | JavaScript | 未声明 | 钉钉打卡用脚本 |
 | `Aresxiao/wechat_redpacket/` | [Aresxiao/wechat_redpacket](https://github.com/Aresxiao/wechat_redpacket) | 0 | JavaScript | 未声明 |  |
 | `arifrohim/autoxmrig/` | [arifrohim/autoxmrig](https://github.com/arifrohim/autoxmrig) | 0 | Shell | Apache-2.0 | Auto Install for xmrig |
@@ -357,6 +383,8 @@
 | `AyaGuang/2023DouyinScript/` | [AyaGuang/2023DouyinScript](https://github.com/AyaGuang/2023DouyinScript) | 0 | JavaScript | 未声明 | k班现场编程任务-用auto.js实现抖音便利脚本服务 |
 | `ayushsaklani-min/AutoXshift/` | [ayushsaklani-min/AutoXshift](https://github.com/ayushsaklani-min/AutoXshift) | 0 | TypeScript | 未声明 |  |
 | `ayxqn/sale-start-assistant/` | [ayxqn/sale-start-assistant](https://github.com/ayxqn/sale-start-assistant) | 0 | Java | MIT | 安卓开售助手：本地倒计时、到点进入官方活动页。账号和付款由官方应用处理，不保存登录凭据。 |
+| `azad4ever2nd-ui/AutoJs6/` | [azad4ever2nd-ui/AutoJs6](https://github.com/azad4ever2nd-ui/AutoJs6) | 0 | HTML | MPL-2.0 |  |
+| `azad4ever2nd/newRep/` | [azad4ever2nd/newRep](https://github.com/azad4ever2nd/newRep) | 0 | Java | MPL-2.0 | 测试克隆旧版本到这个库中 |
 | `azaela414/autoXeno/` | [azaela414/autoXeno](https://github.com/azaela414/autoXeno) | 0 |  | 未声明 |  |
 | `AzumWatson/tonbot-autojs/` | [AzumWatson/tonbot-autojs](https://github.com/AzumWatson/tonbot-autojs) | 0 |  | 未声明 |  |
 
@@ -365,8 +393,11 @@
 | 文件夹 | 原仓库 | ⭐ | 语言 | 协议 | 简介 |
 |---|---|---:|---|---|---|
 | `BeyteFlow/errlens/` | [BeyteFlow/errlens](https://github.com/BeyteFlow/errlens) | 172 | JavaScript | MIT | A lightweight CLI that explains JavaScript/Node.js errors in plain English and suggests fixes. |
+| `bowyn96/AutoJsPro-Advanced-Offline/` | [bowyn96/AutoJsPro-Advanced-Offline](https://github.com/bowyn96/AutoJsPro-Advanced-Offline) | 147 | Smali | MIT | AutojsPro完美离线版，无需Root、vpn转发 |
+| `blackcd318/autojs4/` | [blackcd318/autojs4](https://github.com/blackcd318/autojs4) | 70 |  | 未声明 | autojs4.1.1alpha2改了几个bug，加了几个添加任务的函数，仿照pro版的，不过只是基础的功能，然后在 |
 | `bayson/autojs-release/` | [bayson/autojs-release](https://github.com/bayson/autojs-release) | 66 |  | MIT | 本程序是一个AutoJs的脚本框架，使用本框架后可以只需要修改JSON配置文件，就能自定义操作流程。目标是让不会写代码的人都能轻松自定义自己… |
 | `blahdot3h/tartarus-simulator/` | [blahdot3h/tartarus-simulator](https://github.com/blahdot3h/tartarus-simulator) | 22 | JavaScript | 未声明 | Fan-made English practice simulator for the Tartarus prison season of Torchlight: Infinite |
+| `Baninn/Auto.js-PCR-Autoscript/` | [Baninn/Auto.js-PCR-Autoscript](https://github.com/Baninn/Auto.js-PCR-Autoscript) | 10 | JavaScript | LGPL-3.0 | 基于Auto.js的公主连结(国服)自动脚本 |
 | `blackmady/autojs-remote-dev/` | [blackmady/autojs-remote-dev](https://github.com/blackmady/autojs-remote-dev) | 10 | JavaScript | GPL-3.0 | 远程开发autojs |
 | `BUGJI/IzukiJS/` | [BUGJI/IzukiJS](https://github.com/BUGJI/IzukiJS) | 10 | Kotlin | GPL-3.0 | Android 自动化脚本运行时 · 用 QuickJS 写脚本，无障碍 / Shizuku / Root / 蓝牙 HID 多后端驱动设备，内置找图找色、OCR 与 AI Agent 脱困 |
 | `BlackLK/autoJs-yys/` | [BlackLK/autoJs-yys](https://github.com/BlackLK/autoJs-yys) | 9 | JavaScript | 未声明 | autoJs开发阴阳师脚本，仅供学习交流 |
@@ -375,29 +406,39 @@
 | `BikeJooe/kuaishou-auto/` | [BikeJooe/kuaishou-auto](https://github.com/BikeJooe/kuaishou-auto) | 7 | JavaScript | 未声明 |  |
 | `batu1579/mini-terminal/` | [batu1579/mini-terminal](https://github.com/batu1579/mini-terminal) | 5 | JavaScript | MPL-2.0 | 基于hamibot写的用文本框输入的的简易终端 |
 | `bowen99/skyautoplay/` | [bowen99/skyautoplay](https://github.com/bowen99/skyautoplay) | 5 | JavaScript | 未声明 | 光遇自动弹琴，光遇弹琴脚本 |
+| `Baninn/Auto.js-Starlight-Autoscript/` | [Baninn/Auto.js-Starlight-Autoscript](https://github.com/Baninn/Auto.js-Starlight-Autoscript) | 4 | JavaScript | GPL-3.0 | 基于Auto.js的少女歌剧自动刷协力脚本 |
 | `Bemly/china-steam-tracker/` | [Bemly/china-steam-tracker](https://github.com/Bemly/china-steam-tracker) | 4 | JavaScript | 未声明 | 完美世界代理的蒸汽平台 价格历史查询工具 类似steamdb.info |
 | `bilc/autojson/` | [bilc/autojson](https://github.com/bilc/autojson) | 4 | Python | 未声明 | autojson能够自动解析c++类语法，然后生成json序列化和反序列化的c++代码。生成的代码依赖rapidjson。 |
+| `bingxizhe/Axgent/` | [bingxizhe/Axgent](https://github.com/bingxizhe/Axgent) | 4 | C++ | MIT | Android AI agent with accessibility, Shizuku and Root privilege tiers |
 | `bukkumaaku/MRFZClick/` | [bukkumaaku/MRFZClick](https://github.com/bukkumaaku/MRFZClick) | 4 | JavaScript | AGPL-3.0 | 一个简单的可用于明日方舟的连点器 |
 | `BurakKizilobek/autoJsxer/` | [BurakKizilobek/autoJsxer](https://github.com/BurakKizilobek/autoJsxer) | 4 | Python | 未声明 | bulk converting process all jsxbin files in the folder to jsx files |
 | `bbs6280/cctv_downloader/` | [bbs6280/cctv_downloader](https://github.com/bbs6280/cctv_downloader) | 3 | JavaScript | 未声明 |  |
 | `bsara/sticky-table-headers.js/` | [bsara/sticky-table-headers.js](https://github.com/bsara/sticky-table-headers.js) | 3 | JavaScript | 其他/未声明 | Sticky table headers done right, with native JS & CSS |
+| `budaLi/autojs/` | [budaLi/autojs](https://github.com/budaLi/autojs) | 3 | JavaScript | 未声明 |  |
 | `Bemly/autojs-chaoxing-study-assistant/` | [Bemly/autojs-chaoxing-study-assistant](https://github.com/Bemly/autojs-chaoxing-study-assistant) | 2 |  | 未声明 | 㶅漝潼自用搭禵 单纯autojs 目前只支持选择题 花了两小时让chatgpt帮我写的 直接开摆出一个脚本来 |
 | `Bemly/autojs-own-tools/` | [Bemly/autojs-own-tools](https://github.com/Bemly/autojs-own-tools) | 2 | JavaScript | MIT | 岁月史书 使用autojs编译的应用丨OneJay OneMinetool OneWeb |
+| `Bemly/china-steam-pricer/` | [Bemly/china-steam-pricer](https://github.com/Bemly/china-steam-pricer) | 2 | JavaScript | PostgreSQL | 使用Github Actions更新的在线中国蒸汽平台 数据库 及其前端页面 Powered by Node.js 项目前身由Auto.js重构 |
+| `biyuehu/mcplugins/` | [biyuehu/mcplugins](https://github.com/biyuehu/mcplugins) | 2 | JavaScript | MIT | Script Engine Addon |
 | `backtraxe/microauto/` | [backtraxe/microauto](https://github.com/backtraxe/microauto) | 1 | Kotlin | 未声明 | 非 root 的 Android 界面自动化工具：JavaScript 脚本 + 无障碍服务 |
+| `banduoba/nocr/` | [banduoba/nocr](https://github.com/banduoba/nocr) | 1 |  | 未声明 | PaddleOCR for Auto.JS |
 | `BDhara/autojschange/` | [BDhara/autojschange](https://github.com/BDhara/autojschange) | 1 |  | 未声明 | On press of ctrl+z,add different data |
 | `beitafive/study-vue/` | [beitafive/study-vue](https://github.com/beitafive/study-vue) | 1 | JavaScript | 未声明 | vue-basics-course |
 | `benrau87/autoxrdp/` | [benrau87/autoxrdp](https://github.com/benrau87/autoxrdp) | 1 | Shell | 未声明 | Installs MATE and xrdp to Ubuntu 16.04 |
 | `Betaxia/Auto-Ad/` | [Betaxia/Auto-Ad](https://github.com/Betaxia/Auto-Ad) | 1 | JavaScript | GPL-3.0 | Auto-Ad 是一款基于 Auto.js 的 Android 自动化脚本，借助无障碍服务识别开屏广告、激励视频完成页、WebView 广告… |
 | `BGrowl/shangou-android/` | [BGrowl/shangou-android](https://github.com/BGrowl/shangou-android) | 1 | JavaScript | 未声明 | Standalone Android (AutoX.js) scheduled-touch and diagnostics prototyp… |
 | `bikesandspokes-cmd/BBS/` | [bikesandspokes-cmd/BBS](https://github.com/bikesandspokes-cmd/BBS) | 1 |  | 其他/未声明 |  |
+| `BilVaD1/Magento_AutoJS/` | [BilVaD1/Magento_AutoJS](https://github.com/BilVaD1/Magento_AutoJS) | 1 | JavaScript | 未声明 | Automation tests for the example site of the magento |
 | `BlademasterQAQ/-autojs-2022-618/` | [BlademasterQAQ/-autojs-2022-618](https://github.com/BlademasterQAQ/-autojs-2022-618) | 1 | JavaScript | 未声明 | 基于 autojs 的2022京东618自动做任务 |
+| `BlueCloudWhiteSky/dy-xhs-helper/` | [BlueCloudWhiteSky/dy-xhs-helper](https://github.com/BlueCloudWhiteSky/dy-xhs-helper) | 1 |  | Apache-2.0 | xhs、dy、wechat helper. 基于autojs6 研发的多平台养号助手，支持浏览、点赞、评论、评论点赞等功能 |
 | `bo0st3r/uniswap_warning_remover/` | [bo0st3r/uniswap_warning_remover](https://github.com/bo0st3r/uniswap_warning_remover) | 1 | JavaScript | 未声明 | Removes Uniswap's coin warning form |
+| `bobodaye/Autoxjs/` | [bobodaye/Autoxjs](https://github.com/bobodaye/Autoxjs) | 1 | JavaScript | 未声明 |  |
 | `botloom/script-autojs/` | [botloom/script-autojs](https://github.com/botloom/script-autojs) | 1 | JavaScript | 未声明 | autojs脚本库 |
 | `bowyn96/autojs-store/` | [bowyn96/autojs-store](https://github.com/bowyn96/autojs-store) | 1 | Python | 未声明 | Auto.js Pro plugins & projects store |
 | `boy5260/xxqg/` | [boy5260/xxqg](https://github.com/boy5260/xxqg) | 1 | JavaScript | 未声明 |  |
 | `brebros/8bp-overlay/` | [brebros/8bp-overlay](https://github.com/brebros/8bp-overlay) | 1 | JavaScript | 未声明 | Floating aim-assist overlay for 8 Ball Pool - multi-rail bank/kick sol… |
 | `brettonw/require-auto.js/` | [brettonw/require-auto.js](https://github.com/brettonw/require-auto.js) | 1 | JavaScript | MIT | require.js - with automatic download |
 | `briansunter/arcfetch/` | [briansunter/arcfetch](https://github.com/briansunter/arcfetch) | 1 | TypeScript | MIT | URL fetching and article extraction tool that converts web pages to clean markdown |
+| `buidev/vcs/` | [buidev/vcs](https://github.com/buidev/vcs) | 1 | Java | 其他/未声明 |  |
 | `byB8/focus-reader/` | [byB8/focus-reader](https://github.com/byB8/focus-reader) | 1 | JavaScript | 其他/未声明 | Read any selected text in a clean RTL/LTR panel, right-align Persian on any page, and fix text typed on the wrong keyboard. Dark mode, translation, offline Pers |
 | `ba1ying2/zeeho-autojs-checkin/` | [ba1ying2/zeeho-autojs-checkin](https://github.com/ba1ying2/zeeho-autojs-checkin) | 0 | JavaScript | 未声明 | 极核 ZEEHO 自动签到：安卓 AutoX.js / iOS Scriptable 两套方案，纯 HTTP、零抓包。签名实现来自 cluc… |
 | `BaatyrovaAisuluu/Auto.json/` | [BaatyrovaAisuluu/Auto.json](https://github.com/BaatyrovaAisuluu/Auto.json) | 0 | Java | 未声明 |  |
@@ -409,6 +450,7 @@
 | `baizenb/autojs-update/` | [baizenb/autojs-update](https://github.com/baizenb/autojs-update) | 0 |  | 未声明 | AutoJS6 远程更新托管 |
 | `Baozixu99/SurveyAutoClicker/` | [Baozixu99/SurveyAutoClicker](https://github.com/Baozixu99/SurveyAutoClicker) | 0 | JavaScript | 未声明 | 📋 问卷星调查问卷填写脚本，基于 Auto.js 实现，支持通过随机点击模拟人工答题行为，用于学习和研究自动化脚本开发技巧。 |
 | `barrosmatheusc/AUTOXS/` | [barrosmatheusc/AUTOXS](https://github.com/barrosmatheusc/AUTOXS) | 0 | JavaScript | 未声明 | Automação de site para otimização de tempo |
+| `barryxc/autojs/` | [barryxc/autojs](https://github.com/barryxc/autojs) | 0 | Java | 其他/未声明 | autojs 仅供学习使用 |
 | `barryxc/autojs-script/` | [barryxc/autojs-script](https://github.com/barryxc/autojs-script) | 0 | JavaScript | 未声明 | 自动化脚本-仅供学习 |
 | `bdnkai/autoxinchat/` | [bdnkai/autoxinchat](https://github.com/bdnkai/autoxinchat) | 0 | Python | 未声明 | automation data scrape based on image and text recognition |
 | `bdnkai/autoxinchat_discord/` | [bdnkai/autoxinchat_discord](https://github.com/bdnkai/autoxinchat_discord) | 0 | JavaScript | 未声明 | 2nd part for autoxinchat, a Discord Bot that communicates with autoxin… |
@@ -443,6 +485,7 @@
 | `Bo1anski/AutoX/` | [Bo1anski/AutoX](https://github.com/Bo1anski/AutoX) | 0 | HTML | 未声明 |  |
 | `bonnechance11/auto-douyin/` | [bonnechance11/auto-douyin](https://github.com/bonnechance11/auto-douyin) | 0 | JavaScript | 未声明 | 抖音自动定时发消息 |
 | `boopathi011/AutoX/` | [boopathi011/AutoX](https://github.com/boopathi011/AutoX) | 0 | TypeScript | 未声明 |  |
+| `boqku891-ux/Boqku/` | [boqku891-ux/Boqku](https://github.com/boqku891-ux/Boqku) | 0 | JavaScript | AGPL-3.0 |  |
 | `borhanauto/borhan-auto-jsr/` | [borhanauto/borhan-auto-jsr](https://github.com/borhanauto/borhan-auto-jsr) | 0 | HTML | 未声明 |  |
 | `Boxhoan/Box/` | [Boxhoan/Box](https://github.com/Boxhoan/Box) | 0 | JavaScript | 未声明 |  |
 | `bradbann/autojs-samples/` | [bradbann/autojs-samples](https://github.com/bradbann/autojs-samples) | 0 |  | MIT | autojs sample list |
@@ -472,10 +515,12 @@
 | `cryptocj520/mading2/` | [cryptocj520/mading2](https://github.com/cryptocj520/mading2) | 33 | JavaScript | 未声明 | mading2 |
 | `chaodchen/BanHua3/` | [chaodchen/BanHua3](https://github.com/chaodchen/BanHua3) | 30 | JavaScript | 未声明 | autojs热更新+网络验证模板 |
 | `Coande/co-wechat-life-export/` | [Coande/co-wechat-life-export](https://github.com/Coande/co-wechat-life-export) | 25 | JavaScript | 未声明 | 一个无需 root，用于导出朋友圈内容的 Auto.js Pro 项目 |
+| `chuanfoo/Auto.js-4.1.1.Alpha2/` | [chuanfoo/Auto.js-4.1.1.Alpha2](https://github.com/chuanfoo/Auto.js-4.1.1.Alpha2) | 18 |  | 其他/未声明 | autojs源码分析 |
 | `chr233/AutoJS_Scripts/` | [chr233/AutoJS_Scripts](https://github.com/chr233/AutoJS_Scripts) | 16 | JavaScript | AGPL-3.0 | 淘宝&京东活动自动化 |
 | `ColinTree/Auto.js-Arknights-AutoAgent/` | [ColinTree/Auto.js-Arknights-AutoAgent](https://github.com/ColinTree/Auto.js-Arknights-AutoAgent) | 16 | JavaScript | GPL-3.0 | 明日方舟自动代理 |
 | `caohuimin/autoJS_news_read/` | [caohuimin/autoJS_news_read](https://github.com/caohuimin/autoJS_news_read) | 15 | JavaScript | 未声明 | autojs脚本实现自动阅读 |
 | `clearw5/Dynamic-Island.js/` | [clearw5/Dynamic-Island.js](https://github.com/clearw5/Dynamic-Island.js) | 15 | JavaScript | Apache-2.0 | Implements iOS Dynamic Island notification on Android by JavaScript |
+| `chao921125/cc-auto/` | [chao921125/cc-auto](https://github.com/chao921125/cc-auto) | 14 | HTML | 未声明 | 基于 AutoJS 重构版 |
 | `chrrg/oneClickHub/` | [chrrg/oneClickHub](https://github.com/chrrg/oneClickHub) | 13 |  | 未声明 | 一点仓库 基于Auto.js的脚本仓库，任何人可以自由上传、更新和使用脚本，如淘宝双十一、钉钉打卡、屏幕连点器等脚本。让我们一起共同建立au… |
 | `clousky2020/auto.js-/` | [clousky2020/auto.js-](https://github.com/clousky2020/auto.js-) | 13 | JavaScript | 未声明 | 搜集和自己写的auto.js脚本 |
 | `comonoid/agdelte/` | [comonoid/agdelte](https://github.com/comonoid/agdelte) | 12 | Agda | 未声明 | Dependent Lens FRP and concurrent model in Agda |
@@ -499,6 +544,7 @@
 | `chenchuan01/auto-claw/` | [chenchuan01/auto-claw](https://github.com/chenchuan01/auto-claw) | 4 | JavaScript | MIT | 基于 AutoX.js 开发的 Android 自动化任务管理工具 |
 | `chenchuan01/autoxjs-dev/` | [chenchuan01/autoxjs-dev](https://github.com/chenchuan01/autoxjs-dev) | 4 |  | MIT | 提供LLM调用AutoX.js的开发Skills |
 | `COLDESTBOW30654/Automatic-spark-renewal/` | [COLDESTBOW30654/Automatic-spark-renewal](https://github.com/COLDESTBOW30654/Automatic-spark-renewal) | 4 | JavaScript | MIT | 基于AutoJS6的多平台自动续火花脚本 |
+| `COLDESTBOW30654/Automatic-spark-renewal-APP/` | [COLDESTBOW30654/Automatic-spark-renewal-APP](https://github.com/COLDESTBOW30654/Automatic-spark-renewal-APP) | 4 | Java | MPL-2.0 | 嵌入自动续火花脚本的Autojs修改版 |
 | `CryUshio/auto.pro-typescript-template/` | [CryUshio/auto.pro-typescript-template](https://github.com/CryUshio/auto.pro-typescript-template) | 4 | TypeScript | 未声明 | AutoJS Pro's typescript template |
 | `CutrelyAlex/SZTU-COS/` | [CutrelyAlex/SZTU-COS](https://github.com/CutrelyAlex/SZTU-COS) | 4 | JavaScript | MIT | 完成SZTU-COS评教系统的自动评教，并提供可视化过程展示，仅供测试与学习用途。 |
 | `cwj19851010/codemasterai/` | [cwj19851010/codemasterai](https://github.com/cwj19851010/codemasterai) | 4 | C# | Apache-2.0 | Official CodeMaster repository: an enterprise rapid development platform for .NET 10 + Vue 3. |
@@ -517,8 +563,10 @@
 | `chinayanhua/autojs/` | [chinayanhua/autojs](https://github.com/chinayanhua/autojs) | 2 |  | 未声明 | auto.js开发的各种自动化脚本 |
 | `chr243/awesome-shizuku/` | [chr243/awesome-shizuku](https://github.com/chr243/awesome-shizuku) | 2 |  | 其他/未声明 | Curated list of awesome Android apps making use of Shizuku |
 | `chris-corby/dev-overlay/` | [chris-corby/dev-overlay](https://github.com/chris-corby/dev-overlay) | 2 | HTML | MIT | Web components for checking visual layout |
+| `codergavin/bean-alipay-forest/` | [codergavin/bean-alipay-forest](https://github.com/codergavin/bean-alipay-forest) | 2 | JavaScript | 未声明 | 支付宝蚂蚁森林 |
 | `cxwithyxy/autojs_jinbizhuangyuan/` | [cxwithyxy/autojs_jinbizhuangyuan](https://github.com/cxwithyxy/autojs_jinbizhuangyuan) | 2 | JavaScript | 未声明 |  |
 | `candywang98/fenwandaojs/` | [candywang98/fenwandaojs](https://github.com/candywang98/fenwandaojs) | 1 | JavaScript | 未声明 |  |
+| `Caspersbane/clxTools-English-/` | [Caspersbane/clxTools-English-](https://github.com/Caspersbane/clxTools-English-) | 1 | JavaScript | LGPL-2.1 | Usable in some RPG mobile games, such as the automatic script of Chu Liuxiang (A Dream of Jianghu). |
 | `cat9999sss/autowx/` | [cat9999sss/autowx](https://github.com/cat9999sss/autowx) | 1 | JavaScript | 未声明 | 微信自动转发聊天内容到朋友圈 |
 | `catch1981/MandemOS-Hecate/` | [catch1981/MandemOS-Hecate](https://github.com/catch1981/MandemOS-Hecate) | 1 | Python | 未声明 | Mandem os server |
 | `ccp-p/attendance-checkin/` | [ccp-p/attendance-checkin](https://github.com/ccp-p/attendance-checkin) | 1 | JavaScript | 未声明 |  |
@@ -528,6 +576,7 @@
 | `changyun233/Autoxjs-Qianji/` | [changyun233/Autoxjs-Qianji](https://github.com/changyun233/Autoxjs-Qianji) | 1 | JavaScript | 未声明 | 钱迹-autoxjs自动化记账脚本 |
 | `chansonyhu/GroceryAssistant/` | [chansonyhu/GroceryAssistant](https://github.com/chansonyhu/GroceryAssistant) | 1 | JavaScript | GPL-3.0 |  |
 | `chenchuan01/nvim-autoxjs-lsp/` | [chenchuan01/nvim-autoxjs-lsp](https://github.com/chenchuan01/nvim-autoxjs-lsp) | 1 | Lua | MIT | Nvim中编写AutoXJs脚本的LSP |
+| `chenshunlin/ApkBuilder/` | [chenshunlin/ApkBuilder](https://github.com/chenshunlin/ApkBuilder) | 1 | Java | Apache-2.0 |  |
 | `chirag6398/Portfolio/` | [chirag6398/Portfolio](https://github.com/chirag6398/Portfolio) | 1 | HTML | 未声明 |  |
 | `chivas11estar-ui/Aguila-inventario-pro/` | [chivas11estar-ui/Aguila-inventario-pro](https://github.com/chivas11estar-ui/Aguila-inventario-pro) | 1 | JavaScript | 未声明 | Un app dedicada para manejo de inventario de promotores de PepsiCo |
 | `chrisyue/auto-json-response-bundle/` | [chrisyue/auto-json-response-bundle](https://github.com/chrisyue/auto-json-response-bundle) | 1 | PHP | MIT | A Symfony bundle with a listener which converts controller returned da… |
@@ -548,6 +597,7 @@
 | `congregacionpradera/escuela-teocratica/` | [congregacionpradera/escuela-teocratica](https://github.com/congregacionpradera/escuela-teocratica) | 1 | JavaScript | 未声明 |  |
 | `connor33341/NitroTypeAutoJS/` | [connor33341/NitroTypeAutoJS](https://github.com/connor33341/NitroTypeAutoJS) | 1 | JavaScript | MIT | A remake of the orginal bot but in web js |
 | `corpdock-ai/dockbridge/` | [corpdock-ai/dockbridge](https://github.com/corpdock-ai/dockbridge) | 1 | TypeScript | 其他/未声明 | DockBridge (坞桥) — 100% 开源零 Hook 企业微信无障碍 IM 网关 (原生 Kotlin + Go)｜自托管·标准 Webhook/REST·多模态 AI Agent 桥接 \| Open-source Android Accessibility WeCom Gateway |
+| `CosmicExplorer-M/AutojsMmHeathly/` | [CosmicExplorer-M/AutojsMmHeathly](https://github.com/CosmicExplorer-M/AutojsMmHeathly) | 1 | JavaScript | MIT | Automated robot for Shanxi University students to solve daily worries |
 | `cowrider2018/mouse-spike-guard/` | [cowrider2018/mouse-spike-guard](https://github.com/cowrider2018/mouse-spike-guard) | 1 | TypeScript | MIT |  |
 | `crashiers/Autojs_Project/` | [crashiers/Autojs_Project](https://github.com/crashiers/Autojs_Project) | 1 |  | 未声明 | Auto.js脚本仓库 |
 | `cube-design/midi-Streamer-Assistant/` | [cube-design/midi-Streamer-Assistant](https://github.com/cube-design/midi-Streamer-Assistant) | 1 | JavaScript | LGPL-2.1 | 使用midi设备连接手机演奏游戏内的乐器，支持多种游戏 |
@@ -558,12 +608,14 @@
 | `cahna/autox/` | [cahna/autox](https://github.com/cahna/autox) | 0 | Shell | 未声明 | Bash script to auto-configure X and connected displays on a MacBook 11… |
 | `CaioNunesGomesF/autox/` | [CaioNunesGomesF/autox](https://github.com/CaioNunesGomesF/autox) | 0 |  | 未声明 |  |
 | `cajunlei/auto.js-script/` | [cajunlei/auto.js-script](https://github.com/cajunlei/auto.js-script) | 0 | JavaScript | 未声明 | 自用的 auto.js 脚本 |
+| `callmesoul/autojs/` | [callmesoul/autojs](https://github.com/callmesoul/autojs) | 0 | JavaScript | 未声明 |  |
 | `callmexiaohai/Autojs/` | [callmexiaohai/Autojs](https://github.com/callmexiaohai/Autojs) | 0 | JavaScript | 未声明 |  |
 | `calpa/autojs-examples/` | [calpa/autojs-examples](https://github.com/calpa/autojs-examples) | 0 | JavaScript | 未声明 | Autojs Examples |
 | `cambridgetcg/citizen-autoxenia/` | [cambridgetcg/citizen-autoxenia](https://github.com/cambridgetcg/citizen-autoxenia) | 0 | Shell | 未声明 | autoxenia 🤝 — hospitality to the stranger who turns out to be yourself… |
 | `candybharath/Autoxxx/` | [candybharath/Autoxxx](https://github.com/candybharath/Autoxxx) | 0 | Python | GPL-2.0 |  |
 | `CaptainRoby/Tiktok_auto/` | [CaptainRoby/Tiktok_auto](https://github.com/CaptainRoby/Tiktok_auto) | 0 | Kotlin | 未声明 |  |
 | `Carl-K-Atlantic/CUMT-Network-Auto-Connect/` | [Carl-K-Atlantic/CUMT-Network-Auto-Connect](https://github.com/Carl-K-Atlantic/CUMT-Network-Auto-Connect) | 0 | JavaScript | AGPL-3.0 | 这用AI做的中国矿业大学校园网自动连接的脚本（win端、安卓端），win端需要安装Python、安卓端需要安装AutoJS6，纯 HTTP … |
+| `Carl2016/AutoJs-OpenCV-toobox/` | [Carl2016/AutoJs-OpenCV-toobox](https://github.com/Carl2016/AutoJs-OpenCV-toobox) | 0 |  | AGPL-3.0 | 这是一个使用 Auto.js Pro 开发的一款 OpenCV工具箱 |
 | `Carlos-Daniel-Dantas/Menu-De-Projetos/` | [Carlos-Daniel-Dantas/Menu-De-Projetos](https://github.com/Carlos-Daniel-Dantas/Menu-De-Projetos) | 0 | HTML | 未声明 |  |
 | `CarlosRodriguezParrales/ticketmania/` | [CarlosRodriguezParrales/ticketmania](https://github.com/CarlosRodriguezParrales/ticketmania) | 0 | JavaScript | 未声明 | Ticketmania |
 | `cat1914/AutoX/` | [cat1914/AutoX](https://github.com/cat1914/AutoX) | 0 | Kotlin | NOASSERTION |  |
@@ -592,6 +644,9 @@
 | `chengaomin/annimal_auto_js/` | [chengaomin/annimal_auto_js](https://github.com/chengaomin/annimal_auto_js) | 0 | JavaScript | 未声明 |  |
 | `chenll/Auto.js-master/` | [chenll/Auto.js-master](https://github.com/chenll/Auto.js-master) | 0 | Java | NOASSERTION |  |
 | `chenluily0451/autojs/` | [chenluily0451/autojs](https://github.com/chenluily0451/autojs) | 0 | JavaScript | 未声明 |  |
+| `chenshunlin/Auto.js/` | [chenshunlin/Auto.js](https://github.com/chenshunlin/Auto.js) | 0 | Java | 其他/未声明 |  |
+| `chenshunlin/Auto.js2/` | [chenshunlin/Auto.js2](https://github.com/chenshunlin/Auto.js2) | 0 | Java | 其他/未声明 |  |
+| `chenyoufa/AutoJs6/` | [chenyoufa/AutoJs6](https://github.com/chenyoufa/AutoJs6) | 0 |  | MPL-2.0 | 安卓平台 JavaScript 自动化工具 (Auto.js 二次开发项目) |
 | `chenzhipeng-hqu/autojs/` | [chenzhipeng-hqu/autojs](https://github.com/chenzhipeng-hqu/autojs) | 0 |  | 未声明 |  |
 | `chiabautsai/autoxdcc-discord-bot/` | [chiabautsai/autoxdcc-discord-bot](https://github.com/chiabautsai/autoxdcc-discord-bot) | 0 | Python | 未声明 |  |
 | `chiba233/browndust_autojs/` | [chiba233/browndust_autojs](https://github.com/chiba233/browndust_autojs) | 0 | JavaScript | 未声明 |  |
@@ -601,6 +656,7 @@
 | `chipcats/autojs/` | [chipcats/autojs](https://github.com/chipcats/autojs) | 0 | Python | 未声明 |  |
 | `ChisBread/AutoNS/` | [ChisBread/AutoNS](https://github.com/ChisBread/AutoNS) | 0 | JavaScript | 未声明 | 🎮 安卓上位机自动化框架 for EasyCon |
 | `cho-qiu/ohc-plugins/` | [cho-qiu/ohc-plugins](https://github.com/cho-qiu/ohc-plugins) | 0 | Kotlin | 未声明 |  |
+| `ChouRay/stsdk-android/` | [ChouRay/stsdk-android](https://github.com/ChouRay/stsdk-android) | 0 | JavaScript | 未声明 |  |
 | `chr-visesky/android-script-roi-tool/` | [chr-visesky/android-script-roi-tool](https://github.com/chr-visesky/android-script-roi-tool) | 0 | Python | 未声明 | Android Script ROI Tool - 安卓脚本切图神器 |
 | `ChristopherRoelle/AutoXiso/` | [ChristopherRoelle/AutoXiso](https://github.com/ChristopherRoelle/AutoXiso) | 0 | C# | 未声明 | Automated version of Extract Xiso |
 | `chromium-full-mirror/chromiumos_platform_autox/` | [chromium-full-mirror/chromiumos_platform_autox](https://github.com/chromium-full-mirror/chromiumos_platform_autox) | 0 | Python | BSD-3-Clause | autox repository |
@@ -610,6 +666,7 @@
 | `Citadel-Solutions/AutoXtion-Customer/` | [Citadel-Solutions/AutoXtion-Customer](https://github.com/Citadel-Solutions/AutoXtion-Customer) | 0 | Swift | 未声明 |  |
 | `Citadel-Solutions/AutoXtion-Member/` | [Citadel-Solutions/AutoXtion-Member](https://github.com/Citadel-Solutions/AutoXtion-Member) | 0 | Swift | 未声明 |  |
 | `cjh0613/AutoXue/` | [cjh0613/AutoXue](https://github.com/cjh0613/AutoXue) | 0 | Python | MIT |  |
+| `cjh0613/Ericwyn-Auto.js/` | [cjh0613/Ericwyn-Auto.js](https://github.com/cjh0613/Ericwyn-Auto.js) | 0 | Java | 其他/未声明 |  |
 | `CJSDCQS/WeCquptClock/` | [CJSDCQS/WeCquptClock](https://github.com/CJSDCQS/WeCquptClock) | 0 | JavaScript | Apache-2.0 | 基于Autojs实现的we重邮自动打卡脚本。 |
 | `CJunliang/autojs/` | [CJunliang/autojs](https://github.com/CJunliang/autojs) | 0 | JavaScript | 未声明 |  |
 | `cl-andro/cl-autoX/` | [cl-andro/cl-autoX](https://github.com/cl-andro/cl-autoX) | 0 | Java | MIT |  |
@@ -617,6 +674,7 @@
 | `cmme7/autoxmrigCC/` | [cmme7/autoxmrigCC](https://github.com/cmme7/autoxmrigCC) | 0 | Shell | 未声明 |  |
 | `Coande/yaoqianshu/` | [Coande/yaoqianshu](https://github.com/Coande/yaoqianshu) | 0 | JavaScript | 未声明 | 聊天宝摇钱树脚本 |
 | `CocaCoichiro/2048AutoJS/` | [CocaCoichiro/2048AutoJS](https://github.com/CocaCoichiro/2048AutoJS) | 0 | CSS | 未声明 | Autorun of 2048 by javascript |
+| `coddelin/AutoX-JS/` | [coddelin/AutoX-JS](https://github.com/coddelin/AutoX-JS) | 0 | JavaScript | 其他/未声明 |  |
 | `CodeLeee/FuckingMeetings/` | [CodeLeee/FuckingMeetings](https://github.com/CodeLeee/FuckingMeetings) | 0 | JavaScript | 未声明 | 腾讯会议定时入会 FuckingMeetings |
 | `coder202601/js-tool/` | [coder202601/js-tool](https://github.com/coder202601/js-tool) | 0 | JavaScript | 未声明 |  |
 | `coderIndu/du_autojs/` | [coderIndu/du_autojs](https://github.com/coderIndu/du_autojs) | 0 | JavaScript | 未声明 |  |
@@ -632,6 +690,7 @@
 | `connerlacey7/autox/` | [connerlacey7/autox](https://github.com/connerlacey7/autox) | 0 | Python | 未声明 |  |
 | `connerlacey7/AutoxDatabase/` | [connerlacey7/AutoxDatabase](https://github.com/connerlacey7/AutoxDatabase) | 0 | Python | 未声明 |  |
 | `ConstasJ/autojs-workspace/` | [ConstasJ/autojs-workspace](https://github.com/ConstasJ/autojs-workspace) | 0 | JavaScript | MIT |  |
+| `Cool-baby/autojs/` | [Cool-baby/autojs](https://github.com/Cool-baby/autojs) | 0 | JavaScript | 未声明 |  |
 | `cool21540125/poc-lgtm/` | [cool21540125/poc-lgtm](https://github.com/cool21540125/poc-lgtm) | 0 | JavaScript | 未声明 |  |
 | `Coorsaa/shinyAutoxgboostMC/` | [Coorsaa/shinyAutoxgboostMC](https://github.com/Coorsaa/shinyAutoxgboostMC) | 0 | HTML | NOASSERTION |  |
 | `CowSmiles/autojs/` | [CowSmiles/autojs](https://github.com/CowSmiles/autojs) | 0 | JavaScript | 未声明 |  |
@@ -647,6 +706,7 @@
 | `csminging/mQuery_docs/` | [csminging/mQuery_docs](https://github.com/csminging/mQuery_docs) | 0 | HTML | 未声明 |  |
 | `Cualabeer/autox/` | [Cualabeer/autox](https://github.com/Cualabeer/autox) | 0 | JavaScript | MIT |  |
 | `CurssedCoffin/AUTOX/` | [CurssedCoffin/AUTOX](https://github.com/CurssedCoffin/AUTOX) | 0 | Python | 未声明 | Auto extract compressed files under folder, with windows right context… |
+| `CVEDB/hamibot/` | [CVEDB/hamibot](https://github.com/CVEDB/hamibot) | 0 | Java | 其他/未声明 |  |
 | `cwang1104/auto_js-/` | [cwang1104/auto_js-](https://github.com/cwang1104/auto_js-) | 0 |  | 未声明 | 基于auto.js的钉钉自动打卡并截图发送脚本 |
 | `cwohlman/auto-proxy/` | [cwohlman/auto-proxy](https://github.com/cwohlman/auto-proxy) | 0 | JavaScript | 未声明 |  |
 | `cxdxfx12/mm-dd-wx/` | [cxdxfx12/mm-dd-wx](https://github.com/cxdxfx12/mm-dd-wx) | 0 | Python | 未声明 |  |
@@ -666,19 +726,25 @@
 |---|---|---:|---|---|---|
 | `daboynb/autojson/` | [daboynb/autojson](https://github.com/daboynb/autojson) | 158 | Shell | GPL-3.0 | Auto-updating Play Integrity fingerprints (pif.json) for Tricky Store … |
 | `Dorajs/docs/` | [Dorajs/docs](https://github.com/Dorajs/docs) | 84 | HTML | 未声明 | Documents source for Dora.js |
+| `Dcatfly/auto-task-helper/` | [Dcatfly/auto-task-helper](https://github.com/Dcatfly/auto-task-helper) | 72 | JavaScript | MIT | 依赖于Auto.js(Android)，自动化执行双十一电商们的任务 |
+| `dengzemiao/DZMAutojsTools/` | [dengzemiao/DZMAutojsTools](https://github.com/dengzemiao/DZMAutojsTools) | 65 | HTML | 未声明 | autojs 4.1.1 全家桶，包含图色工具、配对模拟器、开发文档、开发案例 .... |
+| `DYXDQ/arkpets-lite/` | [DYXDQ/arkpets-lite](https://github.com/DYXDQ/arkpets-lite) | 64 | JavaScript | 未声明 | 在安卓手机运行的明日方舟桌宠.Arknights desktop Pet Running on Android Phones(autox.js) |
 | `demoshang/autojs-replace-inrt/` | [demoshang/autojs-replace-inrt](https://github.com/demoshang/autojs-replace-inrt) | 53 | JavaScript | 未声明 | 将Auto.js的 JS代码打包成独立APP |
 | `demoshang/autojs-scripts/` | [demoshang/autojs-scripts](https://github.com/demoshang/autojs-scripts) | 48 | TypeScript | MPL-2.0 | typescript 开发 Auto.js \| 饿了么吃货豆 \| 22京东双十一测试 |
 | `DanWahlin/ES6-Modules-Starter/` | [DanWahlin/ES6-Modules-Starter](https://github.com/DanWahlin/ES6-Modules-Starter) | 46 | JavaScript | 未声明 | Simple ES6 Modules starter project that uses Gulp, Babel and SystemJS |
 | `dengzemiao/DZMRedEnvelopeHelper/` | [dengzemiao/DZMRedEnvelopeHelper](https://github.com/dengzemiao/DZMRedEnvelopeHelper) | 41 | JavaScript | 未声明 | 自用安卓版抢红包助手，非反编译而是自动化方式实现，支持钉钉、微信，抢不抢得到全看脸，但是起码不用手动。 |
+| `datehoer/studygoodcountry/` | [datehoer/studygoodcountry](https://github.com/datehoer/studygoodcountry) | 40 | JavaScript | 未声明 | 强国强国强国，学习强国，就要强国。自动话答题，自动操作。按键精灵手机版。autojs学习强国脚本 |
 | `dravinbox/autojs-script/` | [dravinbox/autojs-script](https://github.com/dravinbox/autojs-script) | 38 | JavaScript | 未声明 | 来自个人的需求，编写的微信抢红包，钉钉打卡等Auto.js脚本 |
 | `debug-null/autojs-web/` | [debug-null/autojs-web](https://github.com/debug-null/autojs-web) | 32 | TypeScript | 未声明 | Autojs云控平台 |
 | `DuoMx/AutoXuefa/` | [DuoMx/AutoXuefa](https://github.com/DuoMx/AutoXuefa) | 29 | JavaScript | GPL-3.0 | 广东省国家工作人员学法考试系统辅助 |
 | `dengzemiao/vscode-auto.js-autox.js-snippets/` | [dengzemiao/vscode-auto.js-autox.js-snippets](https://github.com/dengzemiao/vscode-auto.js-autox.js-snippets) | 27 |  | 未声明 | vscode 编写 auto.js、autox.js 时没有对于的语法提示进行代码补全，因为 auto.js pro 的插件已经从 vsco… |
 | `Diverently/laravel-mix-kirby/` | [Diverently/laravel-mix-kirby](https://github.com/Diverently/laravel-mix-kirby) | 23 | PHP | MIT | Laravel Mix helper for Kirby |
+| `Delsart/SWU-DingDing-autoCheck/` | [Delsart/SWU-DingDing-autoCheck](https://github.com/Delsart/SWU-DingDing-autoCheck) | 20 | JavaScript | Apache-2.0 | 西南大学钉钉自动打卡，基于auto.js，免root |
 | `DeltaFlyerW/DF_DanmakuExtension/` | [DeltaFlyerW/DF_DanmakuExtension](https://github.com/DeltaFlyerW/DF_DanmakuExtension) | 20 | JavaScript | 其他/未声明 | 在B站网页端视频及番剧中添加来自动画疯,NicoNico,Twitch,Youtube的弹幕及评论 |
 | `dadadadashan/2019double11-jingdong/` | [dadadadashan/2019double11-jingdong](https://github.com/dadadadashan/2019double11-jingdong) | 15 | JavaScript | 未声明 | 京东双十一养包包，全民养红包，完成18级之前的任务。 |
 | `DeekeScript/autojs/` | [DeekeScript/autojs](https://github.com/DeekeScript/autojs) | 15 |  | 未声明 | 全网最全的自动化点击工具汇总，并且分析了每种工具的特点，如果你有更好的，请投稿告诉我~ |
 | `d-reki/hamibot_scripts/` | [d-reki/hamibot_scripts](https://github.com/d-reki/hamibot_scripts) | 12 | JavaScript | 未声明 | hamibot + autojs脚本 |
+| `dengzemiao/auto.js/` | [dengzemiao/auto.js](https://github.com/dengzemiao/auto.js) | 10 |  | 未声明 | 收藏: auto.js v4.1.1 apk 及 code，v7.0.4.1 apk 破解版，v9.1.20-0 apk 破解版，只用于学习交流。 |
 | `dengzemiao/DZMAutojsScripts/` | [dengzemiao/DZMAutojsScripts](https://github.com/dengzemiao/DZMAutojsScripts) | 10 | JavaScript | 未声明 | 自用 autojs 脚本 |
 | `DanzzAraAra/kuroneko-bot-wa/` | [DanzzAraAra/kuroneko-bot-wa](https://github.com/DanzzAraAra/kuroneko-bot-wa) | 8 | JavaScript | 未声明 | bot whatsapp javascript |
 | `DeekeScript/ad-tiktok/` | [DeekeScript/ad-tiktok](https://github.com/DeekeScript/ad-tiktok) | 8 | JavaScript | 未声明 | TikGrow黑科技是一款基于TikTok的自动化营销涨粉软件，可以自动TikTok评论、TikTok私信、TikTok点赞等操作，增加TikTok粉丝和引流获客等 |
@@ -697,6 +763,7 @@
 | `DeceptionCyberspace/AutoXueXi/` | [DeceptionCyberspace/AutoXueXi](https://github.com/DeceptionCyberspace/AutoXueXi) | 3 | Python | 未声明 |  |
 | `dreamsbrisk/-/` | [dreamsbrisk/-](https://github.com/dreamsbrisk/-) | 3 | JavaScript | MIT | 用于AUTO.JS自动点击，以便快速通过输入简谱，生成自动点击的代码，以在SKY·光遇运行。 |
 | `daodaoyu123/autojs6-grok/` | [daodaoyu123/autojs6-grok](https://github.com/daodaoyu123/autojs6-grok) | 2 | JavaScript | NOASSERTION | AutoJS6 Grok 自动注册 + grok2api 网关 ｜ 一键部署到另一台手机（Termux）+ 完整部署/使用教程 |
+| `DeekeHub/dke/` | [DeekeHub/dke](https://github.com/DeekeHub/dke) | 2 | JavaScript | 未声明 | 嘀客抖音黑科技，主要用于企业和个人的抖音账号引流（仅供学习使用）；目前主流的模拟人工操作软件，替代人工，自动抖音点赞、自动抖音评论、自动抖音私信，节省人力成本，软件贴牌商遍布全国各地 |
 | `DeekeScript/autojs.me/` | [DeekeScript/autojs.me](https://github.com/DeekeScript/autojs.me) | 2 |  | 未声明 | autojs文档 |
 | `DemaHamson/HotFriday/` | [DemaHamson/HotFriday](https://github.com/DemaHamson/HotFriday) | 2 | JavaScript | 未声明 | autojs 交行星期五自动抢美食券 |
 | `DenisRaychenko/MeshPi/` | [DenisRaychenko/MeshPi](https://github.com/DenisRaychenko/MeshPi) | 2 | Python | MIT | MeshPI web Interface |
@@ -811,10 +878,13 @@
 | `Entromorgan/Autoticket/` | [Entromorgan/Autoticket](https://github.com/Entromorgan/Autoticket) | 1447 | Python | MIT | 大麦网自动抢票工具 |
 | `e1399579/autojs/` | [e1399579/autojs](https://github.com/e1399579/autojs) | 1109 | JavaScript | 未声明 | Auto.js脚本：支付宝签到、京东签到 |
 | `Esonhugh/pydoll-cf-waf-bypasser-skills/` | [Esonhugh/pydoll-cf-waf-bypasser-skills](https://github.com/Esonhugh/pydoll-cf-waf-bypasser-skills) | 263 | Python | 未声明 | a antibot waf bypasser based on pydoll framework good at Cloudflare, 基于 pydoll 编写 cf 或其他家验证 waf 绕过人机检查的 skills. 现已加入 https://github.com/Esonhugh/Marketplace Mar |
+| `enjoyDay/my-autojs4/` | [enjoyDay/my-autojs4](https://github.com/enjoyDay/my-autojs4) | 50 |  | 未声明 | autojs最后一个免费版 |
 | `eax1/iwechat/` | [eax1/iwechat](https://github.com/eax1/iwechat) | 22 |  | 未声明 | 微信全网最全SDK解决方案 |
 | `elegantland/Autoxjs-QidianFreeCenter/` | [elegantland/Autoxjs-QidianFreeCenter](https://github.com/elegantland/Autoxjs-QidianFreeCenter) | 14 | JavaScript | 未声明 | 起点自动看广告脚本260720 |
 | `ennnnny/autojs/` | [ennnnny/autojs](https://github.com/ennnnny/autojs) | 14 | JavaScript | 未声明 | autojs 脚本集 |
 | `Eitan-S-23/china-mobile-10086-checkin-autojs/` | [Eitan-S-23/china-mobile-10086-checkin-autojs](https://github.com/Eitan-S-23/china-mobile-10086-checkin-autojs) | 12 | JavaScript | MIT | 中国移动App每日自动签到（安卓AutoJs6脚本）：自动领话费券/流量/积分，OCR视觉定位，无需抓包无Cookie过期。China Mo… |
+| `enshui/AutoJS_script/` | [enshui/AutoJS_script](https://github.com/enshui/AutoJS_script) | 10 | JavaScript | 未声明 |  |
+| `echo-ht/autojs6_Management/` | [echo-ht/autojs6_Management](https://github.com/echo-ht/autojs6_Management) | 5 | Java | 未声明 | autojs6管理平台，支持远程运行脚步（类似hamibot）,运行日志，远程投屏（有些设备不给截屏），远程推送软件 |
 | `EspoirX/AutoXml/` | [EspoirX/AutoXml](https://github.com/EspoirX/AutoXml) | 4 | Kotlin | 未声明 | backgroundlibrary 的简化版，主要是提供圆角边框等用得最频繁的功能 |
 | `etyvrox/jshonker/` | [etyvrox/jshonker](https://github.com/etyvrox/jshonker) | 4 | Python | MIT | A powerful command line tool for JavaScript static analysis. Extracts API endpoints, URLs, secrets, and email addresses from JavaScript files with intelligent n |
 | `Eder-Dev/AutoJSX/` | [Eder-Dev/AutoJSX](https://github.com/Eder-Dev/AutoJSX) | 3 | Python | GPL-3.0 |  |
@@ -825,6 +895,7 @@
 | `establishment/autojson/` | [establishment/autojson](https://github.com/establishment/autojson) | 2 | C++ | 未声明 | An easy way to make your C++ backends compatible with JSONs and where … |
 | `eaustin6/AutoX-Modified/` | [eaustin6/AutoX-Modified](https://github.com/eaustin6/AutoX-Modified) | 1 |  | GPL-3.0 |  |
 | `eddielau0/AutoJs_Scripts/` | [eddielau0/AutoJs_Scripts](https://github.com/eddielau0/AutoJs_Scripts) | 1 | JavaScript | 未声明 |  |
+| `egdw/Phone_Unlock/` | [egdw/Phone_Unlock](https://github.com/egdw/Phone_Unlock) | 1 | JavaScript | 未声明 | 当手机检测到某蓝牙设备开屏自动解锁。 |
 | `eike/kreuzwort-old/` | [eike/kreuzwort-old](https://github.com/eike/kreuzwort-old) | 1 | CoffeeScript | Apache-2.0 | A coffeescript for interactive crosswords. |
 | `elijahbai/auto.js-scripts/` | [elijahbai/auto.js-scripts](https://github.com/elijahbai/auto.js-scripts) | 1 | JavaScript | 未声明 | antforest, 淘宝喵币 |
 | `emonbaluahat/Autofill-BRapplication/` | [emonbaluahat/Autofill-BRapplication](https://github.com/emonbaluahat/Autofill-BRapplication) | 1 | JavaScript | 未声明 | Form Autofiller for birth certificate Application |
@@ -834,6 +905,7 @@
 | `easternHong/AntiAccessibilityService/` | [easternHong/AntiAccessibilityService](https://github.com/easternHong/AntiAccessibilityService) | 0 |  | 未声明 |  |
 | `eatinsundip/autox-tracker/` | [eatinsundip/autox-tracker](https://github.com/eatinsundip/autox-tracker) | 0 | Python | 未声明 | SCCA AutoX registration tracker with Discord notifications |
 | `echen0719/AutoXD/` | [echen0719/AutoXD](https://github.com/echen0719/AutoXD) | 0 | C++ | GPL-3.0 | I play games and I need this |
+| `echo-ht/AutoX_old/` | [echo-ht/AutoX_old](https://github.com/echo-ht/AutoX_old) | 0 | JavaScript | 其他/未声明 | A UiAutomator on android, does not need root access(安卓平台上的JavaScript自动化工具) |
 | `edimax82/my_autojs/` | [edimax82/my_autojs](https://github.com/edimax82/my_autojs) | 0 |  | 未声明 | 个人自用的autojs仓库，备份用 |
 | `EduardIng/quiz-room-auto/` | [EduardIng/quiz-room-auto](https://github.com/EduardIng/quiz-room-auto) | 0 | JavaScript | 未声明 | Automated quiz room system for commercial use |
 | `EduardoErreraa/AutoXML/` | [EduardoErreraa/AutoXML](https://github.com/EduardoErreraa/AutoXML) | 0 | Python | 未声明 | Automação em Python para leitura de Notas Fiscais Eletrônicas (NFe) em… |
@@ -871,6 +943,9 @@
 | 文件夹 | 原仓库 | ⭐ | 语言 | 协议 | 简介 |
 |---|---|---:|---|---|---|
 | `fgvsuiye/autojs6/` | [fgvsuiye/autojs6](https://github.com/fgvsuiye/autojs6) | 128 | JavaScript | 未声明 | 小米社区自动签到脚本 |
+| `Fofade/douyinFaceDetection/` | [Fofade/douyinFaceDetection](https://github.com/Fofade/douyinFaceDetection) | 76 | JavaScript | MIT | 抖音的Autojs人脸识别脚本 |
+| `Freedomisgood/NjuptCmcc/` | [Freedomisgood/NjuptCmcc](https://github.com/Freedomisgood/NjuptCmcc) | 62 | JavaScript | MIT | 校园网一键上网脚本 |
+| `feifadaima/https-github.com-hyb1996-NoRootScriptDroid/` | [feifadaima/https-github.com-hyb1996-NoRootScriptDroid](https://github.com/feifadaima/https-github.com-hyb1996-NoRootScriptDroid) | 31 | Java | 其他/未声明 |  |
 | `fzls/autojs/` | [fzls/autojs](https://github.com/fzls/autojs) | 19 | JavaScript | 未声明 | DNF蚊子腿小助手 auto.js版本 |
 | `FavorPan/ticket-grabbing/` | [FavorPan/ticket-grabbing](https://github.com/FavorPan/ticket-grabbing) | 18 | JavaScript | Apache-2.0 | 基于 AutoX.js 的安卓抢票脚本合集（猫眼/纷玩岛/大麦），支持卡点抢票与余票监控，附带 AutoX APK 国内下载 |
 | `flylzj/sky_children_of_the_light/` | [flylzj/sky_children_of_the_light](https://github.com/flylzj/sky_children_of_the_light) | 11 | JavaScript | 未声明 | script for Sky: Children of the Light based on autojs |
@@ -892,6 +967,7 @@
 | `f13T2ach/LEManager/` | [f13T2ach/LEManager](https://github.com/f13T2ach/LEManager) | 1 | JavaScript | MIT | AutoJs 生活费分块存续管理记账 |
 | `fabyanMikhael/AutoJson/` | [fabyanMikhael/AutoJson](https://github.com/fabyanMikhael/AutoJson) | 1 | Python | 未声明 |  |
 | `fairvotereform/rcv_viz/` | [fairvotereform/rcv_viz](https://github.com/fairvotereform/rcv_viz) | 1 | JavaScript | GPL-3.0 | Ranked choice voting visualization |
+| `fan0629/ClockIn/` | [fan0629/ClockIn](https://github.com/fan0629/ClockIn) | 1 | JavaScript | GPL-2.0 |  |
 | `FancyALad/F1-tickect-notifier-for-juss/` | [FancyALad/F1-tickect-notifier-for-juss](https://github.com/FancyALad/F1-tickect-notifier-for-juss) | 1 | JavaScript | 未声明 | 自制简易抢票监控脚本，搭配AutoJs6 + ServerChan/PushDeer + BlueStacks5(可选）。 |
 | `fangyuanma/auto-script-autojs-master/` | [fangyuanma/auto-script-autojs-master](https://github.com/fangyuanma/auto-script-autojs-master) | 1 | JavaScript | 未声明 | 借助Auto.js的自动脚本 |
 | `fanslead/Fun.AutoJsonContextGenerator/` | [fanslead/Fun.AutoJsonContextGenerator](https://github.com/fanslead/Fun.AutoJsonContextGenerator) | 1 | C# | MIT |  |
@@ -913,9 +989,11 @@
 | `fangrm/weixinTiaoyiTiao/` | [fangrm/weixinTiaoyiTiao](https://github.com/fangrm/weixinTiaoyiTiao) | 0 | JavaScript | 未声明 | 微信跳一跳游戏的脚本 |
 | `Fanmou852/autojs/` | [Fanmou852/autojs](https://github.com/Fanmou852/autojs) | 0 | JavaScript | 未声明 | autojs |
 | `FanTuani/padpaste/` | [FanTuani/padpaste](https://github.com/FanTuani/padpaste) | 0 | Java | MIT | Android screenshots in your Mac clipboard over Wi-Fi, with a subtle edge flash. Apple Silicon. |
+| `fanyuLXZ/yomoki-autojs/` | [fanyuLXZ/yomoki-autojs](https://github.com/fanyuLXZ/yomoki-autojs) | 0 | Java | MPL-2.0 |  |
 | `farabbit/learning_area/` | [farabbit/learning_area](https://github.com/farabbit/learning_area) | 0 | Python | 未声明 |  |
 | `farxadovichislom/AutoXabarBot/` | [farxadovichislom/AutoXabarBot](https://github.com/farxadovichislom/AutoXabarBot) | 0 | Python | 未声明 | This bot from telegram |
 | `Fatalitaya/AbyssGenerator/` | [Fatalitaya/AbyssGenerator](https://github.com/Fatalitaya/AbyssGenerator) | 0 | Java | 其他/未声明 |  |
+| `fatlsj/AutoJs6-6.6.4/` | [fatlsj/AutoJs6-6.6.4](https://github.com/fatlsj/AutoJs6-6.6.4) | 0 |  | MPL-2.0 | 安卓平台 JavaScript 自动化工具 (Auto.js 二次开发项目) |
 | `fatlsj/AutoJs6-Documentation-6.6.4/` | [fatlsj/AutoJs6-Documentation-6.6.4](https://github.com/fatlsj/AutoJs6-Documentation-6.6.4) | 0 |  | Apache-2.0 | Documentation (with generator) for AutoJs6 [AutoJs6 文档 (带生成器)] |
 | `fatlsj/AutoJs6-TypeScript-Declarations-6.6.4/` | [fatlsj/AutoJs6-TypeScript-Declarations-6.6.4](https://github.com/fatlsj/AutoJs6-TypeScript-Declarations-6.6.4) | 0 |  | MPL-2.0 | AutoJs6 声明文件 (d.ts)  AutoJs6 TypeScript Declarations |
 | `fatlsj/AutoJs6-VSCode-Extension-6.6.4/` | [fatlsj/AutoJs6-VSCode-Extension-6.6.4](https://github.com/fatlsj/AutoJs6-VSCode-Extension-6.6.4) | 0 |  | GPL-3.0 | Debugger for AutoJs6 on VSCode (VSCode 平台的 AutoJs6 调试器) |
@@ -933,6 +1011,7 @@
 | `flyguolai/autojs-arknights/` | [flyguolai/autojs-arknights](https://github.com/flyguolai/autojs-arknights) | 0 | TypeScript | 未声明 |  |
 | `flyinarno/search-auto-js/` | [flyinarno/search-auto-js](https://github.com/flyinarno/search-auto-js) | 0 | JavaScript | 未声明 |  |
 | `FlyingBeta/MiguReading/` | [FlyingBeta/MiguReading](https://github.com/FlyingBeta/MiguReading) | 0 | JavaScript | 未声明 | Automatically  page turning for MiguReading via Auto.js --Free kindle … |
+| `FLynnGame/ScriptGraphicHelper-multi-platform/` | [FLynnGame/ScriptGraphicHelper-multi-platform](https://github.com/FLynnGame/ScriptGraphicHelper-multi-platform) | 0 | C# | MIT | Fork from https://gitee.com/jin-xuening/ScriptGraphicHelper |
 | `fojleR/AutoX-Java/` | [fojleR/AutoX-Java](https://github.com/fojleR/AutoX-Java) | 0 | Java | 未声明 |  |
 | `fomanxxx1-tech/Autox-tap/` | [fomanxxx1-tech/Autox-tap](https://github.com/fomanxxx1-tech/Autox-tap) | 0 |  | 未声明 |  |
 | `forkpool/autojs_starter/` | [forkpool/autojs_starter](https://github.com/forkpool/autojs_starter) | 0 |  | MIT | 一个为AutoJS PC版快速开发android自动化脚本的脚手架工具 |
@@ -960,11 +1039,13 @@
 
 | 文件夹 | 原仓库 | ⭐ | 语言 | 协议 | 简介 |
 |---|---|---:|---|---|---|
+| `gzhjic/LearnChinaHelper/` | [gzhjic/LearnChinaHelper](https://github.com/gzhjic/LearnChinaHelper) | 155 |  | 未声明 | 基于Autojs的增量式开发安卓脚本应用软件——强国助手（以学习强国应用实战开发） |
 | `gweesin/appScript-autojs/` | [gweesin/appScript-autojs](https://github.com/gweesin/appScript-autojs) | 151 | JavaScript | 未声明 | 使用autojs写的android app签到脚本。【今日校园、飞猪、京东、简书、口袋梦三国、哔哩哔哩、支付宝、淘宝、QQ 音乐、饿了么、拼… |
 | `GH6324/LazyStudy/` | [GH6324/LazyStudy](https://github.com/GH6324/LazyStudy) | 87 |  | 未声明 | 基于Auto.js的学习强国自动化点击脚本 |
 | `gstorme/autoxtrabackup/` | [gstorme/autoxtrabackup](https://github.com/gstorme/autoxtrabackup) | 43 | Shell | MIT | Scheduled MySQL (full & incremental) backups with Percona innobackupex… |
 | `gunn/ember-auto/` | [gunn/ember-auto](https://github.com/gunn/ember-auto) | 43 | JavaScript | 未声明 | Nicer computed properties - less this.get("myField") |
 | `ghominejad/docusaurus-plugin-auto-sidebars/` | [ghominejad/docusaurus-plugin-auto-sidebars](https://github.com/ghominejad/docusaurus-plugin-auto-sidebars) | 24 | JavaScript | 未声明 | A docusaurus plugin that generates the sidebar items automatically by filesystem structure |
+| `G-T-L/XuexiQiangGuo/` | [G-T-L/XuexiQiangGuo](https://github.com/G-T-L/XuexiQiangGuo) | 22 | JavaScript | 未声明 | 学习强国脚本，基于Autojs |
 | `gxcuit/auto_everything/` | [gxcuit/auto_everything](https://github.com/gxcuit/auto_everything) | 22 | JavaScript | 未声明 | 淘宝支付宝auto.js 脚本合集 |
 | `gxcuit/zdm_ljd/` | [gxcuit/zdm_ljd](https://github.com/gxcuit/zdm_ljd) | 18 | JavaScript | 未声明 | 什么值得买 领京豆 auto.js 脚本 |
 | `Granitosaurus/xonsh-autoxsh/` | [Granitosaurus/xonsh-autoxsh](https://github.com/Granitosaurus/xonsh-autoxsh) | 17 | Python | GPL-3.0 | Automatically execute scripts for directories in Xonsh Shell. |
@@ -977,7 +1058,9 @@
 | `givemefivw/AutoXray/` | [givemefivw/AutoXray](https://github.com/givemefivw/AutoXray) | 6 | Python | 未声明 | AutoXray即使调用Xray的basic爬虫模式批量进行扫描 |
 | `googleinurl/AutoXPL/` | [googleinurl/AutoXPL](https://github.com/googleinurl/AutoXPL) | 6 | PHP | 未声明 | AutoXPL  / EXECUTE COMMAND |
 | `gavinwang23/wechaty-puppet-douyin/` | [gavinwang23/wechaty-puppet-douyin](https://github.com/gavinwang23/wechaty-puppet-douyin) | 5 | TypeScript | Apache-2.0 |  |
+| `gogit2194/mengHuang/` | [gogit2194/mengHuang](https://github.com/gogit2194/mengHuang) | 5 |  | 未声明 | 基本autojs实现梦幻西游手游自动化脚本，包括自动3本，自动鬼，自动抢月饼 |
 | `guiheng123/chaoxingxuexitong/` | [guiheng123/chaoxingxuexitong](https://github.com/guiheng123/chaoxingxuexitong) | 5 | JavaScript | 未声明 | 自动化完成超星学习通繁琐课程的油猴脚本 |
+| `ghosthgytop/AutoJs6/` | [ghosthgytop/AutoJs6](https://github.com/ghosthgytop/AutoJs6) | 4 | Java | MPL-2.0 |  |
 | `GHWXY/Chinese-Top-Charts/` | [GHWXY/Chinese-Top-Charts](https://github.com/GHWXY/Chinese-Top-Charts) | 4 | Java | GPL-3.0 |  |
 | `goxofy/VXBot-By-AutoJS6/` | [goxofy/VXBot-By-AutoJS6](https://github.com/goxofy/VXBot-By-AutoJS6) | 4 | JavaScript | 未声明 |  |
 | `gudon-g/ga.gudong.xuexi/` | [gudon-g/ga.gudong.xuexi](https://github.com/gudon-g/ga.gudong.xuexi) | 4 | JavaScript | 未声明 |  |
@@ -986,6 +1069,7 @@
 | `godstale/IDE-Adapter/` | [godstale/IDE-Adapter](https://github.com/godstale/IDE-Adapter) | 3 | TypeScript | MIT | IDEA (Integrated Development Environment Adapter) is a VS Code extension that exposes IDE features — such as those in VS Code, Cursor, and Antigravity — to CLI- |
 | `GreySky476/douyin_autojs/` | [GreySky476/douyin_autojs](https://github.com/GreySky476/douyin_autojs) | 3 | JavaScript | 未声明 |  |
 | `gyx8899/YX-WebThemeKit/` | [gyx8899/YX-WebThemeKit](https://github.com/gyx8899/YX-WebThemeKit) | 3 | CSS | 未声明 | YX-WebThemeKit is a tool kit for web common theme. |
+| `glance02/sky_auto/` | [glance02/sky_auto](https://github.com/glance02/sky_auto) | 2 | JavaScript | 未声明 | 基于autojs6的自动弹琴脚本 |
 | `gnu-xiaosong/XSblog/` | [gnu-xiaosong/XSblog](https://github.com/gnu-xiaosong/XSblog) | 2 | JavaScript | 未声明 | This is a system of blog |
 | `grahfmusic/autoJSMreport/` | [grahfmusic/autoJSMreport](https://github.com/grahfmusic/autoJSMreport) | 2 | Python | MIT | A Linux terminal command-line tool written in Python that automaticall… |
 | `guxiansheng1991/auto-mayisenlin/` | [guxiansheng1991/auto-mayisenlin](https://github.com/guxiansheng1991/auto-mayisenlin) | 2 | JavaScript | 未声明 | 利用autojs做的一个安卓手机的自动收能量的脚本 |
@@ -993,7 +1077,9 @@
 | `gilkur23/sonic-devnet/` | [gilkur23/sonic-devnet](https://github.com/gilkur23/sonic-devnet) | 1 | JavaScript | 未声明 |  |
 | `gilkur23/sonic-testnet/` | [gilkur23/sonic-testnet](https://github.com/gilkur23/sonic-testnet) | 1 | JavaScript | MIT |  |
 | `ginader/scroll-focus-polyfill/` | [ginader/scroll-focus-polyfill](https://github.com/ginader/scroll-focus-polyfill) | 1 | JavaScript | 未声明 | Zero-dependency polyfill for keyboard-focusable scroll containers (bringing Chrome 132+ / Firefox behavior to Safari/WebKit) |
+| `gorkys/PP-OCRv5-Plugin/` | [gorkys/PP-OCRv5-Plugin](https://github.com/gorkys/PP-OCRv5-Plugin) | 1 | Java | 未声明 | PP-OCRv5 Auto.js Pro Plugin |
 | `GremmLin01/autoXPath/` | [GremmLin01/autoXPath](https://github.com/GremmLin01/autoXPath) | 1 | Python | MIT | Finding an element by XPath in Selenium |
+| `guibiaoguo/auto.js/` | [guibiaoguo/auto.js](https://github.com/guibiaoguo/auto.js) | 1 | Java | 其他/未声明 |  |
 | `guozi9999/auto-script/` | [guozi9999/auto-script](https://github.com/guozi9999/auto-script) | 1 | Kotlin | 未声明 | Android 自动化脚本工具 - 类似 Auto.js，使用 JavaScript 编写自动化脚本 |
 | `g2love/autocomplete/` | [g2love/autocomplete](https://github.com/g2love/autocomplete) | 0 | JavaScript | 未声明 | input自动完成 |
 | `g8d3/jules-autox/` | [g8d3/jules-autox](https://github.com/g8d3/jules-autox) | 0 | Python | 未声明 |  |
@@ -1007,12 +1093,19 @@
 | `GavinTan/wautojs/` | [GavinTan/wautojs](https://github.com/GavinTan/wautojs) | 0 | JavaScript | 未声明 | Android auto.js tools |
 | `Gear5467/Tiktok-auto/` | [Gear5467/Tiktok-auto](https://github.com/Gear5467/Tiktok-auto) | 0 | Python | 未声明 |  |
 | `gehbfarr5/insurance-autonomous-work-system/` | [gehbfarr5/insurance-autonomous-work-system](https://github.com/gehbfarr5/insurance-autonomous-work-system) | 0 | JavaScript | 未声明 | 保险规划师自主工作系统：长期 AI 项目规划与决策文档 |
+| `Geoestrella76/fairhotel-browser-plugin/` | [Geoestrella76/fairhotel-browser-plugin](https://github.com/Geoestrella76/fairhotel-browser-plugin) | 0 | Java | 其他/未声明 | wer |
 | `geor-kasapidi/AutoJSON/` | [geor-kasapidi/AutoJSON](https://github.com/geor-kasapidi/AutoJSON) | 0 | Objective-C | MIT |  |
 | `getlurk/lurk-web/` | [getlurk/lurk-web](https://github.com/getlurk/lurk-web) | 0 | TypeScript | Apache-2.0 |  |
+| `GGGuYu/michuangjianyi/` | [GGGuYu/michuangjianyi](https://github.com/GGGuYu/michuangjianyi) | 0 | JavaScript | 未声明 | MIUI或澎湃OS小窗建议，提升小窗使用体验 |
+| `ghosthgytop/Auto.js/` | [ghosthgytop/Auto.js](https://github.com/ghosthgytop/Auto.js) | 0 | Java | 其他/未声明 |  |
+| `ghosthgytop/V4.1.1.Alpha2/` | [ghosthgytop/V4.1.1.Alpha2](https://github.com/ghosthgytop/V4.1.1.Alpha2) | 0 | Java | 其他/未声明 |  |
 | `gilkur23/sonic-testnet-v1/` | [gilkur23/sonic-testnet-v1](https://github.com/gilkur23/sonic-testnet-v1) | 0 | JavaScript | 未声明 |  |
 | `gipling90/mh.audun.gg/` | [gipling90/mh.audun.gg](https://github.com/gipling90/mh.audun.gg) | 0 | JavaScript | 未声明 |  |
+| `git-blame-cat/AutoJs6/` | [git-blame-cat/AutoJs6](https://github.com/git-blame-cat/AutoJs6) | 0 | Kotlin | MPL-2.0 | AutoJs6 v6.8.1 fork (headless BuildActivity packaging & safe release CI) |
 | `git-zhan/autoxjs-dnfm/` | [git-zhan/autoxjs-dnfm](https://github.com/git-zhan/autoxjs-dnfm) | 0 |  | 未声明 |  |
+| `GitCourser/Auto.js-original/` | [GitCourser/Auto.js-original](https://github.com/GitCourser/Auto.js-original) | 0 | Java | 其他/未声明 |  |
 | `GitCourser/AutoJs-Docs-original/` | [GitCourser/AutoJs-Docs-original](https://github.com/GitCourser/AutoJs-Docs-original) | 0 | JavaScript | Apache-2.0 |  |
+| `GitCourser/AutoX-v6/` | [GitCourser/AutoX-v6](https://github.com/GitCourser/AutoX-v6) | 0 | JavaScript | 其他/未声明 |  |
 | `gitjdeng/work_autojs/` | [gitjdeng/work_autojs](https://github.com/gitjdeng/work_autojs) | 0 | JavaScript | 未声明 |  |
 | `gitpan/AutoXS/` | [gitpan/AutoXS](https://github.com/gitpan/AutoXS) | 0 | C | 未声明 | Read-only release history for AutoXS |
 | `gitpan/AutoXS-Header/` | [gitpan/AutoXS-Header](https://github.com/gitpan/AutoXS-Header) | 0 | Perl | 未声明 | Read-only release history for AutoXS-Header |
@@ -1030,6 +1123,7 @@
 | `gopalakrishnanarjun/autoxplainai/` | [gopalakrishnanarjun/autoxplainai](https://github.com/gopalakrishnanarjun/autoxplainai) | 0 | Python | 未声明 | autoxplainai is an Automatic Model Explanation Framework that simplifi… |
 | `gouqie722/autojs/` | [gouqie722/autojs](https://github.com/gouqie722/autojs) | 0 | JavaScript | 未声明 |  |
 | `gp3098/autojs6-demo/` | [gp3098/autojs6-demo](https://github.com/gp3098/autojs6-demo) | 0 | JavaScript | 未声明 |  |
+| `GreyNails/Autojs-dingding/` | [GreyNails/Autojs-dingding](https://github.com/GreyNails/Autojs-dingding) | 0 | JavaScript | 未声明 |  |
 | `groundwater/js-autocomplete/` | [groundwater/js-autocomplete](https://github.com/groundwater/js-autocomplete) | 0 | TypeScript | 未声明 |  |
 | `Gruppe1-Fulya/AutoXpert/` | [Gruppe1-Fulya/AutoXpert](https://github.com/Gruppe1-Fulya/AutoXpert) | 0 | Java | MIT |  |
 | `gts6812i/autojifenbyauto.js/` | [gts6812i/autojifenbyauto.js](https://github.com/gts6812i/autojifenbyauto.js) | 0 | JavaScript | 未声明 |  |
@@ -1049,6 +1143,7 @@
 | `gwazbc/BanHua2.1/` | [gwazbc/BanHua2.1](https://github.com/gwazbc/BanHua2.1) | 0 |  | 未声明 | autoJs班花模板2.1版本 |
 | `GwillCheese/QuestAutoJS/` | [GwillCheese/QuestAutoJS](https://github.com/GwillCheese/QuestAutoJS) | 0 | JavaScript | 未声明 | A modern car catalog platform built with vanilla JavaScript, featuring… |
 | `gxbchina/QG-Learning-new-ideas/` | [gxbchina/QG-Learning-new-ideas](https://github.com/gxbchina/QG-Learning-new-ideas) | 0 | JavaScript | 未声明 | QG-学习新思想 |
+| `gycold/Auto.js/` | [gycold/Auto.js](https://github.com/gycold/Auto.js) | 0 | Java | 其他/未声明 |  |
 | `Gyjqqq/github-actions-signin/` | [Gyjqqq/github-actions-signin](https://github.com/Gyjqqq/github-actions-signin) | 0 | JavaScript | 未声明 |  |
 | `gyxm/SkyAutoPlayerScript/` | [gyxm/SkyAutoPlayerScript](https://github.com/gyxm/SkyAutoPlayerScript) | 0 | JavaScript | LGPL-2.1 |  |
 
@@ -1059,6 +1154,7 @@
 | `hyue418/taobao-11-11/` | [hyue418/taobao-11-11](https://github.com/hyue418/taobao-11-11) | 2288 | JavaScript | 未声明 | 🚀2020淘宝+京东+支付宝双十一\|双11全民养猫\|全民营业自动化脚本【全额奖励，防检测】 |
 | `hcodes/snowflakes/` | [hcodes/snowflakes](https://github.com/hcodes/snowflakes) | 398 | TypeScript | MIT | ❄️☃️🎄 Falling snowflakes |
 | `huangxd-/ForwardWidgets/` | [huangxd-/ForwardWidgets](https://github.com/huangxd-/ForwardWidgets) | 273 | JavaScript | Apache-2.0 | Widgets for Douban and Trakt watchlists plus personalized recommendations, live TV streaming including PlutoTV, Yatu ranking list, TV show tracking calendar, le |
+| `Honlan/wechat_jump_tensorflow/` | [Honlan/wechat_jump_tensorflow](https://github.com/Honlan/wechat_jump_tensorflow) | 260 | Python | 未声明 |  |
 | `huangxy7/jd_scripts/` | [huangxy7/jd_scripts](https://github.com/huangxy7/jd_scripts) | 241 | Python | MIT | awesome脚本Nas羊毛docker自动nodejs约i茅台damai秒杀pxq抢票12306工具autojs面板qinglong神器g… |
 | `hamibot/awesome-hamibot/` | [hamibot/awesome-hamibot](https://github.com/hamibot/awesome-hamibot) | 199 |  | 未声明 | Hamibot 精选资源收集，脚本源码、开发技巧等等。 |
 | `happyme531/clxTools/` | [happyme531/clxTools](https://github.com/happyme531/clxTools) | 130 | JavaScript | LGPL-2.1 | 适用于一些手游的Auto.js自动脚本。(楚留香,原神,天涯明月刀,光遇,逆水寒手游)(自动弹琴,演奏,喊话,发消息) |
@@ -1077,14 +1173,21 @@
 | `hajiuhajiu/618autojs/` | [hajiuhajiu/618autojs](https://github.com/hajiuhajiu/618autojs) | 15 | JavaScript | 未声明 |  |
 | `hnanh90/smooth-editor/` | [hnanh90/smooth-editor](https://github.com/hnanh90/smooth-editor) | 15 | JavaScript | Apache-2.0 |  |
 | `hinbang/autojs-11-11/` | [hinbang/autojs-11-11](https://github.com/hinbang/autojs-11-11) | 14 | JavaScript | 未声明 | 京东金币淘宝喵币苏宁易购领人气(在hyue418项目基础上增加苏宁易购双十一活动自动化功能 |
+| `HuaRongSAO/autojs-web-control-docker/` | [HuaRongSAO/autojs-web-control-docker](https://github.com/HuaRongSAO/autojs-web-control-docker) | 12 | TypeScript | MIT | autojs 群控系统 docker集成 |
+| `haoyu592/Auto.js-ApkBuilder/` | [haoyu592/Auto.js-ApkBuilder](https://github.com/haoyu592/Auto.js-ApkBuilder) | 11 | Java | Apache-2.0 |  |
+| `HRan2004/Ocr-AjPlugin/` | [HRan2004/Ocr-AjPlugin](https://github.com/HRan2004/Ocr-AjPlugin) | 10 | C++ | Apache-2.0 | 基于Pytorch开发的DbNet+AngleNet+Rcnn的OCR识别神经网络。用于安卓端OCR识别及作为Auto.js安卓开发框架的一款扩展插件。 |
+| `htfcuddles/Ant-Credits/` | [htfcuddles/Ant-Credits](https://github.com/htfcuddles/Ant-Credits) | 10 | JavaScript | GPL-2.0 | 基于 Autojs 的自动执行淘金币及芭芭农场相关任务 |
 | `huocy-ui/yikaobang-tiku/` | [huocy-ui/yikaobang-tiku](https://github.com/huocy-ui/yikaobang-tiku) | 10 | Python | 未声明 | 医考帮题库 —— 医学考研真题题库：数据采集脚本 + 离线刷题桌面应用（Tauri 2） |
+| `hello0word/autojs_code/` | [hello0word/autojs_code](https://github.com/hello0word/autojs_code) | 9 | JavaScript | 未声明 |  |
 | `hojin-go/maplestory-m-script/` | [hojin-go/maplestory-m-script](https://github.com/hojin-go/maplestory-m-script) | 9 | JavaScript | 未声明 | 冒险岛m手游，韩服，主线任务自动完成脚本。使用 autojs.pro。 |
 | `happyme531/MlBmTools/` | [happyme531/MlBmTools](https://github.com/happyme531/MlBmTools) | 8 | JavaScript | LGPL-2.1 | 一些适用于天涯明月刀手游的脚本(此库已弃用，已合并到 https://github.com/happyme531/clxTools) |
 | `heham/wps-checkin/` | [heham/wps-checkin](https://github.com/heham/wps-checkin) | 8 | JavaScript | 未声明 | wps签到 |
 | `hudeyu/-Auto.js-/` | [hudeyu/-Auto.js-](https://github.com/hudeyu/-Auto.js-) | 8 | JavaScript | 未声明 | 利用Auto.js自动收集支付宝蚂蚁森林能量小程序 |
 | `hgdzw/MyAutojs/` | [hgdzw/MyAutojs](https://github.com/hgdzw/MyAutojs) | 7 | JavaScript | 未声明 | autojs 新项目，一些常用的小项目 |
+| `HRan2004/Pytorch-AjPlugin/` | [HRan2004/Pytorch-AjPlugin](https://github.com/HRan2004/Pytorch-AjPlugin) | 7 | Java | Apache-2.0 | 移动端Pytorch开发包，为Auto.jsPro的一款插件，可快速调将Pytorch模型在移动端运行。 |
 | `hlss-lxh/opposign-and-kuaishoutasks/` | [hlss-lxh/opposign-and-kuaishoutasks](https://github.com/hlss-lxh/opposign-and-kuaishoutasks) | 5 | JavaScript | 未声明 | 基于autojs实现 |
 | `haohonglong/LAM2/` | [haohonglong/LAM2](https://github.com/haohonglong/LAM2) | 4 | JavaScript | 未声明 | 继承用basejs |
+| `haimianbaobao111/AutoxScripts/` | [haimianbaobao111/AutoxScripts](https://github.com/haimianbaobao111/AutoxScripts) | 3 |  | 未声明 | 个人在用的一些Autox的脚本，比如蚂蚁森林，芭芭农场，蚂蚁庄园；王者荣耀的一键换装；暗黑不朽的自动打野等 |
 | `HanPengFeiHPU/AutoJS/` | [HanPengFeiHPU/AutoJS](https://github.com/HanPengFeiHPU/AutoJS) | 3 | JavaScript | 未声明 | 移动端自动化程序 |
 | `hhstore/mobile-bot/` | [hhstore/mobile-bot](https://github.com/hhstore/mobile-bot) | 3 | JavaScript | MIT | 移动端(Android)自动化机器人 |
 | `huangbin-42/xlsx-auto-json/` | [huangbin-42/xlsx-auto-json](https://github.com/huangbin-42/xlsx-auto-json) | 3 |  | 未声明 |  |
@@ -1095,6 +1198,8 @@
 | `henryfung0/autojs-pikmin-mushroom-finder/` | [henryfung0/autojs-pikmin-mushroom-finder](https://github.com/henryfung0/autojs-pikmin-mushroom-finder) | 2 | JavaScript | 未声明 |  |
 | `hereistheusername/courseSelection-autoscript/` | [hereistheusername/courseSelection-autoscript](https://github.com/hereistheusername/courseSelection-autoscript) | 2 | JavaScript | MIT | 基于auto.js的阳光体育活动系统选课脚本、杭电体育约课脚本 |
 | `hesgang/WxworkPush/` | [hesgang/WxworkPush](https://github.com/hesgang/WxworkPush) | 2 | JavaScript | 未声明 | 企业微信应用消息推送模板 |
+| `hubeishanling/richauto-autojs/` | [hubeishanling/richauto-autojs](https://github.com/hubeishanling/richauto-autojs) | 2 | Java | MPL-2.0 | 基于autojs6开发的免费脚本平台，支持打包加密、插件打包、卡密验证 |
+| `hzbx/Auto.js-master/` | [hzbx/Auto.js-master](https://github.com/hzbx/Auto.js-master) | 2 | Java | 其他/未声明 |  |
 | `hzt081127/ets-pk-auto/` | [hzt081127/ets-pk-auto](https://github.com/hzt081127/ets-pk-auto) | 2 | JavaScript | 未声明 | E听说单词PK / 词汇训练自动答题脚本 —— 通过 CDP 注入页面，内置人教版高中英语 2569 词词库，自动作答英译中 / 中译英。仅供个人学习与技术研究使用。 |
 | `haishen668/DingdingAutoScript/` | [haishen668/DingdingAutoScript](https://github.com/haishen668/DingdingAutoScript) | 1 | JavaScript | 未声明 | 钉钉自动打卡脚本 仅仅适用于极速打卡 使用Auto.js |
 | `hajiuhajiu/jdsign1112/` | [hajiuhajiu/jdsign1112](https://github.com/hajiuhajiu/jdsign1112) | 1 | JavaScript | 未声明 | jd  scripts |
@@ -1112,12 +1217,16 @@
 | `huai-zi/projecttmplate/` | [huai-zi/projecttmplate](https://github.com/huai-zi/projecttmplate) | 1 | JavaScript | 未声明 | 基于vue项目自动化模板 |
 | `hudashuai36493729/Hooker/` | [hudashuai36493729/Hooker](https://github.com/hudashuai36493729/Hooker) | 1 | JavaScript | 未声明 | 短视频平台自动获客工具（抖音/小红书/快手/视频号）：网页管理端 + 后端服务 + 手机端 AutoX.js 自动化 |
 | `HZY1207/douyin-autojs/` | [HZY1207/douyin-autojs](https://github.com/HZY1207/douyin-autojs) | 1 | JavaScript | 未声明 | 基于 AutoJs6 的抖音极速版自动刷视频脚本：截图识别红包挂件颜色，金色继续看并点赞，红色自动上滑，无需 root。 |
+| `h4912126/AutoJs6-master/` | [h4912126/AutoJs6-master](https://github.com/h4912126/AutoJs6-master) | 0 | Java | MPL-2.0 |  |
 | `h4ckdepy/depydocs/` | [h4ckdepy/depydocs](https://github.com/h4ckdepy/depydocs) | 0 | HTML | 未声明 |  |
 | `ha-ji-mi-sama/wecom-exam-helper/` | [ha-ji-mi-sama/wecom-exam-helper](https://github.com/ha-ji-mi-sama/wecom-exam-helper) | 0 | JavaScript | MIT | 企业微信体育考试帮手 — Android 无障碍读屏 + 题库匹配自动答题（学习/安全研究） |
+| `habppygh/shuzhi-android-recognizer/` | [habppygh/shuzhi-android-recognizer](https://github.com/habppygh/shuzhi-android-recognizer) | 0 | Kotlin | 未声明 | Lightweight Android hint recognizer (Kotlin + OpenCV) for Nonogram, ported from shuzhi-hint-recognition-v2 |
 | `HackkidJ/whale-daughter-core/` | [HackkidJ/whale-daughter-core](https://github.com/HackkidJ/whale-daughter-core) | 0 | Python | 未声明 | 鲸鲸赛博女儿后端：QQ/NapCat、DeepSeek、长期记忆、主动行为、手机/视觉/日记（Python） |
+| `hadkurr/openautojs-runjs/` | [hadkurr/openautojs-runjs](https://github.com/hadkurr/openautojs-runjs) | 0 | Java | GPL-3.0 |  |
 | `hahahaZed/autox/` | [hahahaZed/autox](https://github.com/hahahaZed/autox) | 0 | TypeScript | 未声明 |  |
 | `haitan1/autojs-pro9-scripts/` | [haitan1/autojs-pro9-scripts](https://github.com/haitan1/autojs-pro9-scripts) | 0 |  | MIT | AutoJS Pro 9 脚本集合管理框架 |
 | `HanaDebay/autoxpress-backend/` | [HanaDebay/autoxpress-backend](https://github.com/HanaDebay/autoxpress-backend) | 0 | Java | 未声明 | REST API (Java, Spring Boot, MySQL) that replaces handwritten books fo… |
+| `hanbert/INeedFood/` | [hanbert/INeedFood](https://github.com/hanbert/INeedFood) | 0 | JavaScript | 未声明 |  |
 | `hanshuqiang/autojs-code/` | [hanshuqiang/autojs-code](https://github.com/hanshuqiang/autojs-code) | 0 | JavaScript | 未声明 | autojs自动化脚本 |
 | `haoyu592/Auto.js_Projects/` | [haoyu592/Auto.js_Projects](https://github.com/haoyu592/Auto.js_Projects) | 0 | JavaScript | GPL-3.0 |  |
 | `happylong233/hust-auto-evaluation/` | [happylong233/hust-auto-evaluation](https://github.com/happylong233/hust-auto-evaluation) | 0 | Python | MIT | 收集自己电脑上的一个评教操作，后面所有的评教遵循此方案进行自动化操作，解放双手 |
@@ -1140,6 +1249,7 @@
 | `hen3atinte/feishu-doc-parser/` | [hen3atinte/feishu-doc-parser](https://github.com/hen3atinte/feishu-doc-parser) | 0 | Python | 未声明 | Feishu doc Python parser toolkit |
 | `hephaistox/auto-js/` | [hephaistox/auto-js](https://github.com/hephaistox/auto-js) | 0 | Clojure | AGPL-3.0 | Jobshop scheduling problem |
 | `hesgang/AutoActionMix2s/` | [hesgang/AutoActionMix2s](https://github.com/hesgang/AutoActionMix2s) | 0 | JavaScript | 未声明 | MIX2S的自动任务 |
+| `Hewencd/autojs/` | [Hewencd/autojs](https://github.com/Hewencd/autojs) | 0 |  | 未声明 |  |
 | `hgdzw/JsProject/` | [hgdzw/JsProject](https://github.com/hgdzw/JsProject) | 0 | JavaScript | 未声明 | 一个练习js 的前端项目 |
 | `hhao97/autojs/` | [hhao97/autojs](https://github.com/hhao97/autojs) | 0 | JavaScript | 未声明 |  |
 | `Himanshurawat23/Job_Auto_JS/` | [Himanshurawat23/Job_Auto_JS](https://github.com/Himanshurawat23/Job_Auto_JS) | 0 | JavaScript | 未声明 |  |
@@ -1148,6 +1258,7 @@
 | `hirahara-taiki/autojson/` | [hirahara-taiki/autojson](https://github.com/hirahara-taiki/autojson) | 0 | Python | MIT |  |
 | `HiuraKiyowoo/lunar-tls-test/` | [HiuraKiyowoo/lunar-tls-test](https://github.com/HiuraKiyowoo/lunar-tls-test) | 0 | JavaScript | 未声明 | Tes kecil: apakah TLS impersonate menembus 429 Cloudflare CDN (node-tls-client) |
 | `hixonnn/DingDing-SayNo/` | [hixonnn/DingDing-SayNo](https://github.com/hixonnn/DingDing-SayNo) | 0 | JavaScript | 未声明 |  |
+| `Hkoradiya123/autojson/` | [Hkoradiya123/autojson](https://github.com/Hkoradiya123/autojson) | 0 | Python | 未声明 |  |
 | `hmk123/Autojs/` | [hmk123/Autojs](https://github.com/hmk123/Autojs) | 0 | JavaScript | 未声明 |  |
 | `Holokostus/Block-Bust/` | [Holokostus/Block-Bust](https://github.com/Holokostus/Block-Bust) | 0 | JavaScript | 未声明 |  |
 | `hotinewang/autojsScript/` | [hotinewang/autojsScript](https://github.com/hotinewang/autojsScript) | 0 | JavaScript | 未声明 | 个人的Autojs脚本 |
@@ -1155,10 +1266,12 @@
 | `houstoncmd/hermes-phone-control-skills/` | [houstoncmd/hermes-phone-control-skills](https://github.com/houstoncmd/hermes-phone-control-skills) | 0 | Python | MIT | Hermes Agent skills: remote Android phone control + screen unlock (Wir… |
 | `hqfeijian/jingdou/` | [hqfeijian/jingdou](https://github.com/hqfeijian/jingdou) | 0 | JavaScript | 未声明 |  |
 | `HqmJoker/HqmJoker/` | [HqmJoker/HqmJoker](https://github.com/HqmJoker/HqmJoker) | 0 |  | 未声明 |  |
+| `Hqyel/assttys_self/` | [Hqyel/assttys_self](https://github.com/Hqyel/assttys_self) | 0 | TypeScript | MIT |  |
 | `Hram17/AutoX/` | [Hram17/AutoX](https://github.com/Hram17/AutoX) | 0 | HTML | 未声明 |  |
 | `hresource/google_auto.js/` | [hresource/google_auto.js](https://github.com/hresource/google_auto.js) | 0 | JavaScript | 未声明 |  |
 | `hresource/microsoft_auto.js/` | [hresource/microsoft_auto.js](https://github.com/hresource/microsoft_auto.js) | 0 | JavaScript | 未声明 |  |
 | `hresource/xfinity_auto.js/` | [hresource/xfinity_auto.js](https://github.com/hresource/xfinity_auto.js) | 0 | JavaScript | 未声明 |  |
+| `huaAhua/XUNIJI/` | [huaAhua/XUNIJI](https://github.com/huaAhua/XUNIJI) | 0 | Java | 其他/未声明 |  |
 | `hualuoyixiao/Autojs_jqsj/` | [hualuoyixiao/Autojs_jqsj](https://github.com/hualuoyixiao/Autojs_jqsj) | 0 |  | 未声明 |  |
 | `hubActions-dev/autoxx_test_repo/` | [hubActions-dev/autoxx_test_repo](https://github.com/hubActions-dev/autoxx_test_repo) | 0 | JavaScript | MIT |  |
 | `hubton-indonesia/image-offsetter/` | [hubton-indonesia/image-offsetter](https://github.com/hubton-indonesia/image-offsetter) | 0 | TypeScript | 未声明 |  |
@@ -1166,6 +1279,7 @@
 | `hulk4fe/auto_android_hulk/` | [hulk4fe/auto_android_hulk](https://github.com/hulk4fe/auto_android_hulk) | 0 | JavaScript | 未声明 |  |
 | `HumairaAZ/chrome-extension-autoX/` | [HumairaAZ/chrome-extension-autoX](https://github.com/HumairaAZ/chrome-extension-autoX) | 0 | JavaScript | 未声明 | Chrome extension for autoscrolling and clicking ads on twitter X |
 | `Hunter1023/Auto-Sign/` | [Hunter1023/Auto-Sign](https://github.com/Hunter1023/Auto-Sign) | 0 | JavaScript | 未声明 | 基于AutoJs6的Android端多APP自动签到脚本 |
+| `HurleyWong/uScripts/` | [HurleyWong/uScripts](https://github.com/HurleyWong/uScripts) | 0 | XSLT | Apache-2.0 | Useful Scripts, involved Python, Shell, etc. |
 | `huybuitranquang/autofill-noitu.fun/` | [huybuitranquang/autofill-noitu.fun](https://github.com/huybuitranquang/autofill-noitu.fun) | 0 | JavaScript | MIT | Real-time screen scanning & auto-fill assistant for Vua Tieng Viet (no… |
 | `hville/auto-json-schema/` | [hville/auto-json-schema](https://github.com/hville/auto-json-schema) | 0 | JavaScript | 未声明 | json-schema without pain |
 | `hw707/autojsplatform/` | [hw707/autojsplatform](https://github.com/hw707/autojsplatform) | 0 |  | Apache-2.0 | 可以运行autojs的脚本平台 |
@@ -1177,6 +1291,7 @@
 
 | 文件夹 | 原仓库 | ⭐ | 语言 | 协议 | 简介 |
 |---|---|---:|---|---|---|
+| `imutum/XXQG_TiKu/` | [imutum/XXQG_TiKu](https://github.com/imutum/XXQG_TiKu) | 431 | JavaScript | GPL-3.0 | 学习强国 挑战答题题库 (已适配新版本) |
 | `ivanwhaf/xxqg-helper/` | [ivanwhaf/xxqg-helper](https://github.com/ivanwhaf/xxqg-helper) | 342 | JavaScript | 未声明 | ✏️Auto.js xxqg-helper, Article and Video, Collecting, Sharing, Comment… |
 | `imlk0/autojs-unpacker/` | [imlk0/autojs-unpacker](https://github.com/imlk0/autojs-unpacker) | 106 | Python | MIT | 🔨 A reverse engineering tool for Android AutoJS application |
 | `icegreentee/magireco_autoBattle/` | [icegreentee/magireco_autoBattle](https://github.com/icegreentee/magireco_autoBattle) | 28 | JavaScript | 未声明 |  |
@@ -1187,6 +1302,7 @@
 | `IceInTheFire/icefire-node-server/` | [IceInTheFire/icefire-node-server](https://github.com/IceInTheFire/icefire-node-server) | 10 | JavaScript | 未声明 | 一切以简单粗暴易用为主node后台框架 |
 | `imgs/SyncAutojs6/` | [imgs/SyncAutojs6](https://github.com/imgs/SyncAutojs6) | 9 | JavaScript | MIT | SyncClipboard Android 自动同步脚本 |
 | `infosia/Daisy/` | [infosia/Daisy](https://github.com/infosia/Daisy) | 9 | C++ | 其他/未声明 | C++11 wrapper around JerryScript inspired by HAL |
+| `Iamacrazycat/Auto-rocokingdom-autojs6/` | [Iamacrazycat/Auto-rocokingdom-autojs6](https://github.com/Iamacrazycat/Auto-rocokingdom-autojs6) | 8 | JavaScript | MIT | 基于安卓无障碍和opencv的洛克王国2p自动挂机工具，提供了进入战斗后自动聚能，逃跑，战斗等选项 |
 | `ifera-mc/AutoXP/` | [ifera-mc/AutoXP](https://github.com/ifera-mc/AutoXP) | 7 | PHP | GPL-3.0 | Collect all the experience without dropping any experience orb. |
 | `iamjunioru/SkyAutoPlayer-BR/` | [iamjunioru/SkyAutoPlayer-BR](https://github.com/iamjunioru/SkyAutoPlayer-BR) | 6 | JavaScript | LGPL-2.1 | Este é um script para reproduzir as planilhas geradas pelo SkyStudio automaticamente no jogo Sky: Filhos da Luz com serviços de acessibilidade usando o aplicati |
 | `inoahaipro/openclaw_bridge/` | [inoahaipro/openclaw_bridge](https://github.com/inoahaipro/openclaw_bridge) | 6 | Python | MIT | Android accessibility as a clean Python API; tap, swipe, read screen, launch apps. Designed for agent use from Termux |
@@ -1213,6 +1329,7 @@
 | `iatebiscuit/autoclicker/` | [iatebiscuit/autoclicker](https://github.com/iatebiscuit/autoclicker) | 0 | Assembly | 未声明 |  |
 | `iawoms/autoxuetangv2/` | [iawoms/autoxuetangv2](https://github.com/iawoms/autoxuetangv2) | 0 | Java | 未声明 | xuetangv2 |
 | `iceburst-soul/miao-tang/` | [iceburst-soul/miao-tang](https://github.com/iceburst-soul/miao-tang) | 0 | JavaScript | 未声明 |  |
+| `iceburst-soul/ShadowVerse-Player/` | [iceburst-soul/ShadowVerse-Player](https://github.com/iceburst-soul/ShadowVerse-Player) | 0 | JavaScript | 未声明 |  |
 | `iceburst-soul/shuaping/` | [iceburst-soul/shuaping](https://github.com/iceburst-soul/shuaping) | 0 | JavaScript | 未声明 |  |
 | `icepie/autojs-nf/` | [icepie/autojs-nf](https://github.com/icepie/autojs-nf) | 0 | JavaScript | 未声明 |  |
 | `IceYohannes/autoxpress-uganda/` | [IceYohannes/autoxpress-uganda](https://github.com/IceYohannes/autoxpress-uganda) | 0 | Java | 未声明 |  |
@@ -1224,6 +1341,7 @@
 | `ihuangke2/WechatSport/` | [ihuangke2/WechatSport](https://github.com/ihuangke2/WechatSport) | 0 |  | 未声明 | 通过Autojs自动抓取微信好友的实时运动步数 |
 | `Ikdemm/auto-js-mailer/` | [Ikdemm/auto-js-mailer](https://github.com/Ikdemm/auto-js-mailer) | 0 | JavaScript | 未声明 |  |
 | `ileeoyo/autojs-script/` | [ileeoyo/autojs-script](https://github.com/ileeoyo/autojs-script) | 0 | JavaScript | AGPL-3.0 | 仅个人学习的autojs自动化脚本 |
+| `ilip/autojs/` | [ilip/autojs](https://github.com/ilip/autojs) | 0 | Java | 其他/未声明 |  |
 | `Imp7019/jdsign1112/` | [Imp7019/jdsign1112](https://github.com/Imp7019/jdsign1112) | 0 | JavaScript | 未声明 |  |
 | `Imrancu/autoxinity/` | [Imrancu/autoxinity](https://github.com/Imrancu/autoxinity) | 0 | JavaScript | 未声明 |  |
 | `Imt117/auto_jd/` | [Imt117/auto_jd](https://github.com/Imt117/auto_jd) | 0 | JavaScript | 未声明 |  |
@@ -1236,8 +1354,13 @@
 | `irenebell/auto_js/` | [irenebell/auto_js](https://github.com/irenebell/auto_js) | 0 | JavaScript | 未声明 |  |
 | `ishida83/autojs-scripts/` | [ishida83/autojs-scripts](https://github.com/ishida83/autojs-scripts) | 0 | JavaScript | MIT | snipe food for Shanghai 2022 |
 | `isjing2/xx233/` | [isjing2/xx233](https://github.com/isjing2/xx233) | 0 |  | GPL-2.0 |  |
+| `ISmyword/Autojs/` | [ISmyword/Autojs](https://github.com/ISmyword/Autojs) | 0 | Java | 其他/未声明 |  |
 | `it-worker-tango/WXWork_Robot/` | [it-worker-tango/WXWork_Robot](https://github.com/it-worker-tango/WXWork_Robot) | 0 | JavaScript | 未声明 | 一个自动移除发广告的APP |
+| `itjackjw/aumain/` | [itjackjw/aumain](https://github.com/itjackjw/aumain) | 0 | Java | 其他/未声明 |  |
+| `itjackjw/AutoX/` | [itjackjw/AutoX](https://github.com/itjackjw/AutoX) | 0 | Java | 其他/未声明 |  |
 | `itscola/AutoXGP/` | [itscola/AutoXGP](https://github.com/itscola/AutoXGP) | 0 |  | 未声明 | 一个减轻注册负担的小脚本 |
+| `itxve/autojs-script/` | [itxve/autojs-script](https://github.com/itxve/autojs-script) | 0 | JavaScript | 未声明 | Autojs脚本 |
+| `iuiuiu1818/AutoX/` | [iuiuiu1818/AutoX](https://github.com/iuiuiu1818/AutoX) | 0 | JavaScript | 其他/未声明 |  |
 | `IvanBackspace/auto_content/` | [IvanBackspace/auto_content](https://github.com/IvanBackspace/auto_content) | 0 | JavaScript | 未声明 | auto js content |
 | `IvonneBenitesRodriguez/objects/` | [IvonneBenitesRodriguez/objects](https://github.com/IvonneBenitesRodriguez/objects) | 0 | JavaScript | 未声明 | This is a repository which contains a javascript object, its properties and methods. |
 | `ivy-ting/autox-flow/` | [ivy-ting/autox-flow](https://github.com/ivy-ting/autox-flow) | 0 | JavaScript | 未声明 |  |
@@ -1252,6 +1375,7 @@
 | 文件夹 | 原仓库 | ⭐ | 语言 | 协议 | 简介 |
 |---|---|---:|---|---|---|
 | `johndatserakis/file-upload-with-preview/` | [johndatserakis/file-upload-with-preview](https://github.com/johndatserakis/file-upload-with-preview) | 490 | TypeScript | MIT | 🖼 Simple file-upload utility that shows a preview of the uploaded image. Written in TypeScript. No dependencies. Works well with or without a framework. |
+| `jayeew/TaoBaoScripts/` | [jayeew/TaoBaoScripts](https://github.com/jayeew/TaoBaoScripts) | 274 | JavaScript | 未声明 | 淘宝/支付宝/京东/拼多多，双十一任务脚本，auto.js适用安卓 |
 | `Jeff-Mott-OR/javascript-cpp-rosetta-stone/` | [Jeff-Mott-OR/javascript-cpp-rosetta-stone](https://github.com/Jeff-Mott-OR/javascript-cpp-rosetta-stone) | 148 | C++ | 未声明 | Reproducing the behavior of JavaScript in C++. |
 | `JiajunJiang/RobFood/` | [JiajunJiang/RobFood](https://github.com/JiajunJiang/RobFood) | 138 | JavaScript | 未声明 | 上海疫情买菜抢菜的临时解决方案 |
 | `ja-thomas/autoxgboost/` | [ja-thomas/autoxgboost](https://github.com/ja-thomas/autoxgboost) | 122 | R | NOASSERTION | autoxgboost - Automatic tuning and fitting of xgboost |
@@ -1261,28 +1385,37 @@
 | `JackZxj/xue-xi-qiang-guo/` | [JackZxj/xue-xi-qiang-guo](https://github.com/JackZxj/xue-xi-qiang-guo) | 34 | JavaScript | 未声明 | Based on autojs "XXQG" automatic learning script, only for technical l… |
 | `JAW-Dev/advanced-custom-fields-auto-json-sync/` | [JAW-Dev/advanced-custom-fields-auto-json-sync](https://github.com/JAW-Dev/advanced-custom-fields-auto-json-sync) | 26 | PHP | GPL-2.0 | Automatically update your local ACF JSON field groups |
 | `jiaton/Forest/` | [jiaton/Forest](https://github.com/jiaton/Forest) | 20 | JavaScript | 未声明 | Alipay Forest Energy Collecting with Auto.js \| Auto.js 支付宝蚂蚁森林绿色能量脚本 |
+| `Joenothing-lst/Autojs-JNBJT/` | [Joenothing-lst/Autojs-JNBJT](https://github.com/Joenothing-lst/Autojs-JNBJT) | 17 | JavaScript | 未声明 | 基于Auto.js的江南百景图脚本 |
 | `jackyglony/ali_autoxjs/` | [jackyglony/ali_autoxjs](https://github.com/jackyglony/ali_autoxjs) | 14 | JavaScript | MIT | 自动动刷支付宝 生活视频，赚视频线下红包 事例 |
 | `justhson/autojs/` | [justhson/autojs](https://github.com/justhson/autojs) | 14 | JavaScript | 未声明 | 使用AutoJs开发的一些自己的脚本 |
 | `jzz3933/SMZDM/` | [jzz3933/SMZDM](https://github.com/jzz3933/SMZDM) | 12 | JavaScript | 未声明 | 什么值得买 autojs脚本 自动京东关注店铺送京豆 |
 | `jsumners/autox/` | [jsumners/autox](https://github.com/jsumners/autox) | 11 | C | MIT |  |
+| `jtc1246/autojs-docs/` | [jtc1246/autojs-docs](https://github.com/jtc1246/autojs-docs) | 10 | Python | 未声明 | autojs 文档，包含第一代和第二代 |
 | `jakub-walaszczyk/autox-tools/` | [jakub-walaszczyk/autox-tools](https://github.com/jakub-walaszczyk/autox-tools) | 9 | Python | 未声明 |  |
+| `JiyeHoo/Auto-Daily-Clock/` | [JiyeHoo/Auto-Daily-Clock](https://github.com/JiyeHoo/Auto-Daily-Clock) | 8 | JavaScript | MIT | 桂林理工大学打卡，疫情打卡。使用 Auto.js 自动实现钉钉的智能填表 |
 | `jlhxxxx/SanGuoAuto/` | [jlhxxxx/SanGuoAuto](https://github.com/jlhxxxx/SanGuoAuto) | 8 | JavaScript | 未声明 | 三国冰河时代自动化脚本 |
 | `ja-thomas/autoxgboostMC/` | [ja-thomas/autoxgboostMC](https://github.com/ja-thomas/autoxgboostMC) | 7 | R | NOASSERTION | Multi-criteria Automatic Gradient Boosting |
 | `jaywyawhare/Pawgrab/` | [jaywyawhare/Pawgrab](https://github.com/jaywyawhare/Pawgrab) | 7 | Python | 其他/未声明 | Web scraping API with anti-bot evasion, async crawling, and structured extraction |
 | `janfeise/AutoCourse/` | [janfeise/AutoCourse](https://github.com/janfeise/AutoCourse) | 6 | JavaScript | 未声明 | 基于Auto.js写的一个脚本，可自动关闭知到弹题，设置刷课时间，获得习惯分；新增：课程讨论区自动评论功能 |
 | `J-Mully/autojs-web/` | [J-Mully/autojs-web](https://github.com/J-Mully/autojs-web) | 5 |  | 未声明 | ##技术升级，软件关闭 |
+| `jiahao-yang/webpack-autojs-master/` | [jiahao-yang/webpack-autojs-master](https://github.com/jiahao-yang/webpack-autojs-master) | 5 | JavaScript | MIT | Use autox.js to automate some manual actions such as DingPing following |
 | `joxon/hello-js/` | [joxon/hello-js](https://github.com/joxon/hello-js) | 5 | JavaScript | 未声明 | Some interesting scripts |
 | `jacket230/dm/` | [jacket230/dm](https://github.com/jacket230/dm) | 4 |  | 未声明 | damai |
 | `JelenXP/BetterDT/` | [JelenXP/BetterDT](https://github.com/JelenXP/BetterDT) | 4 | JavaScript | MIT | Mod for Devices Tycoon |
 | `jkrumboe/Better-HSP/` | [jkrumboe/Better-HSP](https://github.com/jkrumboe/Better-HSP) | 4 | JavaScript | 未声明 | A Bot for automatic booking and it checks for newly available courses |
 | `josegomez-dev/simple-token-farm/` | [josegomez-dev/simple-token-farm](https://github.com/josegomez-dev/simple-token-farm) | 4 | HTML | 未声明 | A proportional staking farm where users stake an LP token (`LPToken`) to earn rewards in a reward token (`DAppToken`). Rewards are accrued per block at a config |
+| `j8130/auto.js_learning/` | [j8130/auto.js_learning](https://github.com/j8130/auto.js_learning) | 3 | JavaScript | 未声明 | record my auto.js learning route. |
 | `JawaTengahXploit1337/AutoXploit/` | [JawaTengahXploit1337/AutoXploit](https://github.com/JawaTengahXploit1337/AutoXploit) | 3 | Python | 未声明 | Tools Mass Auto Xploiter |
 | `jekran/ddky/` | [jekran/ddky](https://github.com/jekran/ddky) | 3 | JavaScript | 未声明 |  |
 | `Jeta1me1PLUS/AutoXuetangX/` | [Jeta1me1PLUS/AutoXuetangX](https://github.com/Jeta1me1PLUS/AutoXuetangX) | 3 | JavaScript | 未声明 | AutoXuetang script on tampermonkey |
 | `jiaxinonly/auto-video/` | [jiaxinonly/auto-video](https://github.com/jiaxinonly/auto-video) | 3 | JavaScript | 未声明 | 基于autojs自动刷视频 |
 | `jinqiusky/TM-AutoX-Telegram/` | [jinqiusky/TM-AutoX-Telegram](https://github.com/jinqiusky/TM-AutoX-Telegram) | 3 |  | 未声明 | AutoX-Telegram (use framework kkevsekk1 - AutoX) |
 | `jinshuguangze/HeyBoxMiniGameScript/` | [jinshuguangze/HeyBoxMiniGameScript](https://github.com/jinshuguangze/HeyBoxMiniGameScript) | 3 | JavaScript | 未声明 | 黑盒3周年小游戏脚本自动代打 |
+| `jude415/autojsShares/` | [jude415/autojsShares](https://github.com/jude415/autojsShares) | 3 | JavaScript | 未声明 | 关于autojs的分享 |
+| `jackh001/autojs/` | [jackh001/autojs](https://github.com/jackh001/autojs) | 2 | Java | 其他/未声明 |  |
 | `jackh001/autojsDemo/` | [jackh001/autojsDemo](https://github.com/jackh001/autojsDemo) | 2 | JavaScript | 未声明 |  |
+| `Jellyu/haoce-tool/` | [Jellyu/haoce-tool](https://github.com/Jellyu/haoce-tool) | 2 | Tcl | 未声明 | 好策读书自动化助手（v1.1）：按当前书籍自动完成朗读/摘抄/讨论任务，内置 adb 自动翻页与清除登录态。含源码与 Windows 绿色版。 |
+| `Jerryx333/robFood/` | [Jerryx333/robFood](https://github.com/Jerryx333/robFood) | 2 | JavaScript | MIT | 该脚本仅用于学习~ |
 | `JetXi/JiangXi-University-Antiepidemic-Clock-In/` | [JetXi/JiangXi-University-Antiepidemic-Clock-In](https://github.com/JetXi/JiangXi-University-Antiepidemic-Clock-In) | 2 | Python | 未声明 | 江西高校支付宝校园防疫自动签到程序Python版本，配置学校、学号，提交省市区及经纬度即可完成签到，配合Windows计划任务可以实现定时自动签到 |
 | `jiujiuqwq/mid-js/` | [jiujiuqwq/mid-js](https://github.com/jiujiuqwq/mid-js) | 2 | JavaScript | 未声明 |  |
 | `jjarfi/btcspinner/` | [jjarfi/btcspinner](https://github.com/jjarfi/btcspinner) | 2 | JavaScript | 未声明 | Bot BTC Spinner Auto Spin |
@@ -1297,6 +1430,7 @@
 | `jerrylin1213/CrazyHeroLegend_AutoMission/` | [jerrylin1213/CrazyHeroLegend_AutoMission](https://github.com/jerrylin1213/CrazyHeroLegend_AutoMission) | 1 | JavaScript | 未声明 | Doing daily missions until all finished. Missions are all the same logic. Find different NPCs and talk to them. |
 | `jianglinChen191023/ggkt/` | [jianglinChen191023/ggkt](https://github.com/jianglinChen191023/ggkt) | 1 | Java | 未声明 | 硅谷课堂是一款基于微信公众号 B2C 模式的在线学习平台 前后端+微信公众号 |
 | `jianqiang1235/qishui-android-autojs/` | [jianqiang1235/qishui-android-autojs](https://github.com/jianqiang1235/qishui-android-autojs) | 1 | JavaScript | MIT | 汽水音乐广告福利自动领取（安卓）· AutoJs6 手机内运行，控件树定位 + 倒计时自适应 + 落地页三层兜底 |
+| `JiaQHo/Nightmare-for-Clocking-in/` | [JiaQHo/Nightmare-for-Clocking-in](https://github.com/JiaQHo/Nightmare-for-Clocking-in) | 1 | JavaScript | 未声明 | Base on AutoJS, clocking in dd automatically. |
 | `JiminSongSoftware/Coisy/` | [JiminSongSoftware/Coisy](https://github.com/JiminSongSoftware/Coisy) | 1 | Vue | 未声明 | E-commerce application featuring NFTs, smart-contracts, global payments, and Web3 identity service. |
 | `jinzhengwang60-del/ChaoxingAI/` | [jinzhengwang60-del/ChaoxingAI](https://github.com/jinzhengwang60-del/ChaoxingAI) | 1 | Python | GPL-3.0 | 学习通章节测试 AI 辅助脚本与本地 DeepSeek 服务 |
 | `jixishi/dsh-tools-manage/` | [jixishi/dsh-tools-manage](https://github.com/jixishi/dsh-tools-manage) | 1 | JavaScript | MIT | DeepSeek Harness 工具档位插件：按来源插件分组的工具档位、PTC 提示同步、AI 分配。Source-aware tool profiles for DeepSeek Harness. |
@@ -1309,6 +1443,7 @@
 | `jyt0413/roco-world-guide/` | [jyt0413/roco-world-guide](https://github.com/jyt0413/roco-world-guide) | 1 | JavaScript | 未声明 | 洛克王国：世界 · 小洛克攻略站（官方公告/查蛋系统/PVP/PVE） |
 | `J-Roque/AutoXAMPP-Starter/` | [J-Roque/AutoXAMPP-Starter](https://github.com/J-Roque/AutoXAMPP-Starter) | 0 | Batchfile | 未声明 | Un script sencillo en batch para automatizar el inicio de los servicio… |
 | `jaccon/pagefai-editor-wyswyg/` | [jaccon/pagefai-editor-wyswyg](https://github.com/jaccon/pagefai-editor-wyswyg) | 0 | JavaScript | 未声明 | Editor WYWWYG to customization using HTML/CSS/JS |
+| `jackchou12/autox-project/` | [jackchou12/autox-project](https://github.com/jackchou12/autox-project) | 0 |  | 其他/未声明 | 1 |
 | `jackyezhang/dingtalk-field-checkin-autox/` | [jackyezhang/dingtalk-field-checkin-autox](https://github.com/jackyezhang/dingtalk-field-checkin-autox) | 0 | JavaScript | 未声明 | 基于 AutoX.js v6 的钉钉外勤打卡脚本，支持工作日随机排程、熄屏唤醒和提交前预演。 |
 | `jacquiets/autox-insight-backend/` | [jacquiets/autox-insight-backend](https://github.com/jacquiets/autox-insight-backend) | 0 | Python | 未声明 |  |
 | `Jahanzeb-git/autoxeda/` | [Jahanzeb-git/autoxeda](https://github.com/Jahanzeb-git/autoxeda) | 0 | Python | GPL-3.0 | This Repository contains files for Python package called 'AutoXEDA'. T… |
@@ -1327,6 +1462,7 @@
 | `JaquesBavurhe/AutoXpress_system/` | [JaquesBavurhe/AutoXpress_system](https://github.com/JaquesBavurhe/AutoXpress_system) | 0 | Java | 未声明 |  |
 | `jasmartdev/GameAutoJSMD/` | [jasmartdev/GameAutoJSMD](https://github.com/jasmartdev/GameAutoJSMD) | 0 | Python | 未声明 |  |
 | `Jason-cn/autojs-Ant-forest/` | [Jason-cn/autojs-Ant-forest](https://github.com/Jason-cn/autojs-Ant-forest) | 0 |  | 未声明 | 自动收获自己的支付宝蚂蚁森林能量，和偷取好友的能量 |
+| `javaget11/auto.js/` | [javaget11/auto.js](https://github.com/javaget11/auto.js) | 0 | Java | 其他/未声明 |  |
 | `javakishore-veleti/autoxevia-salesforce/` | [javakishore-veleti/autoxevia-salesforce](https://github.com/javakishore-veleti/autoxevia-salesforce) | 0 | Apex | 未声明 | Salesforce Experience Cloud platform for AutoXevia – portal, LWCs, met… |
 | `JaydethSp01/autox-api/` | [JaydethSp01/autox-api](https://github.com/JaydethSp01/autox-api) | 0 | Python | 未声明 | ScrumDev AI backend (autox-api) |
 | `JaydethSp01/autox-web/` | [JaydethSp01/autox-web](https://github.com/JaydethSp01/autox-web) | 0 | TypeScript | 未声明 | ScrumDev AI frontend (autox-web) |
@@ -1351,7 +1487,9 @@
 | `jiasber/autox_script/` | [jiasber/autox_script](https://github.com/jiasber/autox_script) | 0 |  | 未声明 | autox测试脚本集合 |
 | `jiemo9527/physics_wool/` | [jiemo9527/physics_wool](https://github.com/jiemo9527/physics_wool) | 0 | JavaScript | Apache-2.0 |  |
 | `jifeilong9/Autojs_Tyc/` | [jifeilong9/Autojs_Tyc](https://github.com/jifeilong9/Autojs_Tyc) | 0 |  | 未声明 | 思路来源于https://www.v2ex.com/t/621766 |
+| `JimsZack/systemhelper/` | [JimsZack/systemhelper](https://github.com/JimsZack/systemhelper) | 0 | Kotlin | MPL-2.0 |  |
 | `jinjd/JD_Tools/` | [jinjd/JD_Tools](https://github.com/jinjd/JD_Tools) | 0 | JavaScript | 未声明 |  |
+| `Jinkeee/getFans-rpa/` | [Jinkeee/getFans-rpa](https://github.com/Jinkeee/getFans-rpa) | 0 | JavaScript | 未声明 |  |
 | `jinnnyang/auto-redbook/` | [jinnnyang/auto-redbook](https://github.com/jinnnyang/auto-redbook) | 0 | JavaScript | 未声明 | AutoJS项目演示代码 |
 | `jinqiusky/v8plugin/` | [jinqiusky/v8plugin](https://github.com/jinqiusky/v8plugin) | 0 |  | Apache-2.0 | autojs的v8引擎插件 |
 | `jitendra-swami-cse/TeleAuto-JS/` | [jitendra-swami-cse/TeleAuto-JS](https://github.com/jitendra-swami-cse/TeleAuto-JS) | 0 | JavaScript | 未声明 |  |
@@ -1373,17 +1511,20 @@
 | `joshsyj/18-autojs/` | [joshsyj/18-autojs](https://github.com/joshsyj/18-autojs) | 0 | JavaScript | 未声明 |  |
 | `Jpatrick6420/Insurance_autofill/` | [Jpatrick6420/Insurance_autofill](https://github.com/Jpatrick6420/Insurance_autofill) | 0 | JavaScript | 未声明 | scrapes pdf |
 | `jpn001120/autojs-scripts/` | [jpn001120/autojs-scripts](https://github.com/jpn001120/autojs-scripts) | 0 | JavaScript | 未声明 | for ac |
+| `jqrjqr/AutoX-kkevsekk1/` | [jqrjqr/AutoX-kkevsekk1](https://github.com/jqrjqr/AutoX-kkevsekk1) | 0 | JavaScript | 其他/未声明 | A UiAutomator on android, does not need root access(安卓平台上的JavaScript自动化工具) |
 | `jrialland/autojsonrpc/` | [jrialland/autojsonrpc](https://github.com/jrialland/autojsonrpc) | 0 | Python | 未声明 | A Python library that helps me to provide json-rpc in flask and fastap… |
 | `jsr9339/my-classifier/` | [jsr9339/my-classifier](https://github.com/jsr9339/my-classifier) | 0 | JavaScript | 未声明 | 직원 의견 한 줄을 칸 · 긴급도 · 이유로 분류하는 HR 분류 AI 데모 (Gemini, 지어낸 연습 데이터) |
 | `JuanPH-M/ugv-orugas-web/` | [JuanPH-M/ugv-orugas-web](https://github.com/JuanPH-M/ugv-orugas-web) | 0 | JavaScript | 未声明 |  |
 | `judasshuffle/darkride-portable-lighting/` | [judasshuffle/darkride-portable-lighting](https://github.com/judasshuffle/darkride-portable-lighting) | 0 | JavaScript | 未声明 | Portable two-ring and ellipse lighting rigs for DarkRide, with a themed desk, MIDI, palettes and safe lifecycle controls |
 | `junli110/AutoJS/` | [junli110/AutoJS](https://github.com/junli110/AutoJS) | 0 | JavaScript | 未声明 | compress js files with the html file script element src attr |
+| `JunnanHsia/Auto.js/` | [JunnanHsia/Auto.js](https://github.com/JunnanHsia/Auto.js) | 0 |  | 其他/未声明 | A UiAutomator on android, does not need root access(安卓平台上的JavaScript自动化工具) |
 | `junqiuzhang/autojs-scripts/` | [junqiuzhang/autojs-scripts](https://github.com/junqiuzhang/autojs-scripts) | 0 | JavaScript | MIT |  |
 | `Junter1991/drawio-node-flow-animation/` | [Junter1991/drawio-node-flow-animation](https://github.com/Junter1991/drawio-node-flow-animation) | 0 | JavaScript | MIT | Bilingual draw.io Node Flow Animation plugin with direct/path modes and line-preserving red particles. |
 | `justcharlzG/android_auto/` | [justcharlzG/android_auto](https://github.com/justcharlzG/android_auto) | 0 | JavaScript | 未声明 | android autojs script |
 | `justinAIUI/JUSTIN.AI/` | [justinAIUI/JUSTIN.AI](https://github.com/justinAIUI/JUSTIN.AI) | 0 | Python | 未声明 | My AI tool ran by AUTOX.JS |
 | `justinsomething99-netizen/JUSTIN.AI/` | [justinsomething99-netizen/JUSTIN.AI](https://github.com/justinsomething99-netizen/JUSTIN.AI) | 0 |  | 未声明 | My AI tool ran by AUTOX.JS |
 | `jxasfh/d/` | [jxasfh/d](https://github.com/jxasfh/d) | 0 | JavaScript | 未声明 |  |
+| `jxc1690/AutoX/` | [jxc1690/AutoX](https://github.com/jxc1690/AutoX) | 0 |  | 其他/未声明 | A UiAutomator on android, does not need root access(安卓平台上的JavaScript自动化工具) |
 | `jyosrini/SA1-Autox/` | [jyosrini/SA1-Autox](https://github.com/jyosrini/SA1-Autox) | 0 |  | 未声明 |  |
 | `jzhao8/PublicPhotoVending/` | [jzhao8/PublicPhotoVending](https://github.com/jzhao8/PublicPhotoVending) | 0 | CSS | 未声明 |  |
 
@@ -1393,12 +1534,15 @@
 |---|---|---:|---|---|---|
 | `KirisakiAria/jd_event/` | [KirisakiAria/jd_event](https://github.com/KirisakiAria/jd_event) | 94 | JavaScript | 未声明 | 京东年货节自动任务脚本🍦 |
 | `KID-1912/autojs6-douyin-sendMessage/` | [KID-1912/autojs6-douyin-sendMessage](https://github.com/KID-1912/autojs6-douyin-sendMessage) | 83 | JavaScript | 未声明 | 基于autojs6实现抖音定时发送消息、表情到指定好友以实现单方面续火花；无需Root、支持解锁、自动关闭部分弹窗 |
+| `kwu130/Antforest/` | [kwu130/Antforest](https://github.com/kwu130/Antforest) | 23 | JavaScript | Apache-2.0 | 蚂蚁森林自动收取能量脚本 |
 | `kostya/auto_json/` | [kostya/auto_json](https://github.com/kostya/auto_json) | 20 | Crystal | MIT | Auto JSON convertations for classes and structs, based on auto_constru… |
+| `ker-ge/autojs-dingtalk/` | [ker-ge/autojs-dingtalk](https://github.com/ker-ge/autojs-dingtalk) | 15 | JavaScript | 未声明 | 钉钉自动打卡 |
 | `koala2099/GitHub-Chinese-Top-Charts/` | [koala2099/GitHub-Chinese-Top-Charts](https://github.com/koala2099/GitHub-Chinese-Top-Charts) | 8 | Java | GPL-3.0 |  |
 | `keatonLiu/vscode-autojs-pro-ext/` | [keatonLiu/vscode-autojs-pro-ext](https://github.com/keatonLiu/vscode-autojs-pro-ext) | 7 | JavaScript | 未声明 | autojs pro extension for vscode |
 | `kakasearch/oppo_sign/` | [kakasearch/oppo_sign](https://github.com/kakasearch/oppo_sign) | 6 | JavaScript | MPL-2.0 | oppo自动签到 |
 | `kevinfu1717/AidLuxSmartAssistant/` | [kevinfu1717/AidLuxSmartAssistant](https://github.com/kevinfu1717/AidLuxSmartAssistant) | 6 | Python | Apache-2.0 | 制作一个完全自己说了算的智能音箱 |
 | `kingabzpro/Intro-to-AutoXGB/` | [kingabzpro/Intro-to-AutoXGB](https://github.com/kingabzpro/Intro-to-AutoXGB) | 6 | Jupyter Notebo… | Apache-2.0 | Creating guide for AutoXGB which includes training and running web ser… |
+| `kangluming/autoscript_js/` | [kangluming/autoscript_js](https://github.com/kangluming/autoscript_js) | 5 | JavaScript | MIT | javascript脚本用于autojs手机自动挂机脚本 |
 | `KB-521/dingtalk-auto-clock/` | [KB-521/dingtalk-auto-clock](https://github.com/KB-521/dingtalk-auto-clock) | 5 | JavaScript | 未声明 |  |
 | `keatonLiu/autojs-starter/` | [keatonLiu/autojs-starter](https://github.com/keatonLiu/autojs-starter) | 5 |  | 未声明 | autojs starter project, support code syntax hints |
 | `kingyiyi520/erke-scheduler/` | [kingyiyi520/erke-scheduler](https://github.com/kingyiyi520/erke-scheduler) | 5 | JavaScript | 未声明 | 到梦空间关注活动北京时间定时报名助手，支持网页与安卓 USB 操作及本地视觉识别 |
@@ -1416,6 +1560,7 @@
 | `kessil/xuer/` | [kessil/xuer](https://github.com/kessil/xuer) | 1 |  | MIT | 这是一个使用Autojs6实现的学习强国、南铁学习云平台等APP自动积分脚本，很有趣 |
 | `kevs1799/Dachain-testnet-auto/` | [kevs1799/Dachain-testnet-auto](https://github.com/kevs1799/Dachain-testnet-auto) | 1 | JavaScript | 未声明 | Automation bot for **DAC Inception Testnet** — performs daily login, Quantum Crate opens, and DACC burns across multiple wallets. |
 | `Kikobeats/stable-regex/` | [Kikobeats/stable-regex](https://github.com/Kikobeats/stable-regex) | 1 | JavaScript | MIT | Make every regex check deterministic by resetting lastIndex before test(). |
+| `King-1025/tmp/` | [King-1025/tmp](https://github.com/King-1025/tmp) | 1 | Java | 其他/未声明 |  |
 | `kiozet/chess.com-free-ai-game-recorder/` | [kiozet/chess.com-free-ai-game-recorder](https://github.com/kiozet/chess.com-free-ai-game-recorder) | 1 | JavaScript | GPL-3.0 |  |
 | `know11know/douyin-live-fudai-helper/` | [know11know/douyin-live-fudai-helper](https://github.com/know11know/douyin-live-fudai-helper) | 1 | JavaScript | Apache-2.0 | 抖音直播间福袋挂机助手：AutoX 自动抢福袋，雷电模拟器 1440×2560 / DPI640 适配，支持自定义福袋入口图片导入。 |
 | `kr812345/autox_extension/` | [kr812345/autox_extension](https://github.com/kr812345/autox_extension) | 1 | JavaScript | 未声明 |  |
@@ -1424,6 +1569,7 @@
 | `kxs8997/AutoX-course-designer/` | [kxs8997/AutoX-course-designer](https://github.com/kxs8997/AutoX-course-designer) | 1 | JavaScript | 未声明 | AutoX course designer for FLR, will be expanded to other regions in th… |
 | `k2o333/autoxjswebso/` | [k2o333/autoxjswebso](https://github.com/k2o333/autoxjswebso) | 0 | Python | 未声明 |  |
 | `kabuto-png/icewar-auto-vn-community/` | [kabuto-png/icewar-auto-vn-community](https://github.com/kabuto-png/icewar-auto-vn-community) | 0 | JavaScript | MIT | Auditable AutoX.js UI automation for Kỷ Nguyên Băng Hà: 3Q |
+| `kaidaren/autok/` | [kaidaren/autok](https://github.com/kaidaren/autok) | 0 | JavaScript | 其他/未声明 |  |
 | `Kaige3/autojs_douyin_script/` | [Kaige3/autojs_douyin_script](https://github.com/Kaige3/autojs_douyin_script) | 0 | JavaScript | 未声明 |  |
 | `kakasearch/ding-punch/` | [kakasearch/ding-punch](https://github.com/kakasearch/ding-punch) | 0 | JavaScript | 未声明 | 基于autojs的钉钉自动打卡脚本 |
 | `kamraanjavaid/skj-autoX/` | [kamraanjavaid/skj-autoX](https://github.com/kamraanjavaid/skj-autoX) | 0 | JavaScript | 未声明 | 🚗 SKJ AutoX – A sleek car website built with ReactJS & Framer Motion, … |
@@ -1448,6 +1594,7 @@
 | `kecodon/autoxmrig/` | [kecodon/autoxmrig](https://github.com/kecodon/autoxmrig) | 0 | Shell | 未声明 | Miner xmrig |
 | `keepsync-hub/ks-almenar/` | [keepsync-hub/ks-almenar](https://github.com/keepsync-hub/ks-almenar) | 0 | TypeScript | 未声明 |  |
 | `kellytaylor/auto_js/` | [kellytaylor/auto_js](https://github.com/kellytaylor/auto_js) | 0 | Ruby | MIT |  |
+| `ken521633/AutoX/` | [ken521633/AutoX](https://github.com/ken521633/AutoX) | 0 | Java | 其他/未声明 |  |
 | `Ken989Martin/jdauto1/` | [Ken989Martin/jdauto1](https://github.com/Ken989Martin/jdauto1) | 0 | JavaScript | 未声明 |  |
 | `KernelPanica/autoXray/` | [KernelPanica/autoXray](https://github.com/KernelPanica/autoXray) | 0 | Shell | GPL-3.0 |  |
 | `keryfire/autojs/` | [keryfire/autojs](https://github.com/keryfire/autojs) | 0 | JavaScript | 未声明 |  |
@@ -1486,6 +1633,7 @@
 | `KorzunE/AutoJS/` | [KorzunE/AutoJS](https://github.com/KorzunE/AutoJS) | 0 | HTML | 未声明 |  |
 | `KorzunE/AutoJS2/` | [KorzunE/AutoJS2](https://github.com/KorzunE/AutoJS2) | 0 | JavaScript | 未声明 |  |
 | `kovalenko2715-png/modloader/` | [kovalenko2715-png/modloader](https://github.com/kovalenko2715-png/modloader) | 0 | Dart | 未声明 | test |
+| `kremenevskiy/polyclawster/` | [kremenevskiy/polyclawster](https://github.com/kremenevskiy/polyclawster) | 0 |  | 未声明 | AI-powered trading edge for Polymarket — smart money tracking, signals, auto-trading |
 | `kries2333/AutoTool/` | [kries2333/AutoTool](https://github.com/kries2333/AutoTool) | 0 | Java | 未声明 |  |
 | `Kripet13/PRAIT---Autobazar/` | [Kripet13/PRAIT---Autobazar](https://github.com/Kripet13/PRAIT---Autobazar) | 0 | JavaScript | 未声明 |  |
 | `KrisTarling/react-gulp/` | [KrisTarling/react-gulp](https://github.com/KrisTarling/react-gulp) | 0 | JavaScript | ISC | a basic reactjs development setup using gulp |
@@ -1502,28 +1650,41 @@
 |---|---|---:|---|---|---|
 | `lixi5338619/lxBook/` | [lixi5338619/lxBook](https://github.com/lixi5338619/lxBook) | 773 | JavaScript | 未声明 | 《爬虫逆向进阶实战》书籍代码库 |
 | `lolisaikou/LazyStudy/` | [lolisaikou/LazyStudy](https://github.com/lolisaikou/LazyStudy) | 504 | JavaScript | GPL-2.0 |  |
+| `L8426936/CleanUpWeChatZombieFans/` | [L8426936/CleanUpWeChatZombieFans](https://github.com/L8426936/CleanUpWeChatZombieFans) | 393 | JavaScript | GPL-3.0 | auto.js脚本，Android自动化，清理微信僵尸粉 |
 | `ljt0515/618/` | [ljt0515/618](https://github.com/ljt0515/618) | 138 | JavaScript | 未声明 | 京东全民拆快递 基于autojs pro 打包 |
 | `lbb00/aowu/` | [lbb00/aowu](https://github.com/lbb00/aowu) | 84 | JavaScript | MIT | 基于AUTO.JS 8 PRO 的自动化签到、羊毛工具，适配MIUI12 |
+| `Liang2uv/sky/` | [Liang2uv/sky](https://github.com/Liang2uv/sky) | 80 | JavaScript | 未声明 | 光遇弹琴脚本，自动弹琴（含安装包和乐谱） |
+| `lizhizhuanshu/autolua/` | [lizhizhuanshu/autolua](https://github.com/lizhizhuanshu/autolua) | 67 | C | MIT | autolua支持安卓设备的找图找色，模拟点击，类似按键精灵，触动，autojs等软件的功能 |
 | `lcandy2/sim-agentation/` | [lcandy2/sim-agentation](https://github.com/lcandy2/sim-agentation) | 66 | Swift | Apache-2.0 | Annotate a running iOS simulator in your browser, and hand the notes to your coding agent. |
 | `Laixi-Develop/Laixi_Setup/` | [Laixi-Develop/Laixi_Setup](https://github.com/Laixi-Develop/Laixi_Setup) | 65 |  | 未声明 | LaiXi Android Screen Mirroring is a marketing software designed for businesses all over the world. |
 | `LailuoA77/ly-auto-xuexiqiangguo/` | [LailuoA77/ly-auto-xuexiqiangguo](https://github.com/LailuoA77/ly-auto-xuexiqiangguo) | 44 | JavaScript | 未声明 | 一个帮助在学习强国上自动学习的辅助程序软件，改程序仅限于本人自己学习编程使用，请勿公开使用，否则后果自负； |
+| `Liquidsoul/Sourcery-AutoJSONSerializable/` | [Liquidsoul/Sourcery-AutoJSONSerializable](https://github.com/Liquidsoul/Sourcery-AutoJSONSerializable) | 38 | HTML | MIT | Templates for generating code for JSON serialization and deserialization |
 | `L10870/AutoJsPro-GoogleMaterial/` | [L10870/AutoJsPro-GoogleMaterial](https://github.com/L10870/AutoJsPro-GoogleMaterial) | 33 | JavaScript | MIT | 🎨 一个基于AutoJs Pro 9，使用犀牛（Rhino）引擎，Js + xml实现 的 Google Material Design 3… |
 | `llq20133100095/HamibotBabanognchang/` | [llq20133100095/HamibotBabanognchang](https://github.com/llq20133100095/HamibotBabanognchang) | 31 | JavaScript | 未声明 | Hamibot：实现芭芭农场自动刷 |
 | `lizhizhuanshu/autolua2/` | [lizhizhuanshu/autolua2](https://github.com/lizhizhuanshu/autolua2) | 29 | Kotlin | MIT | autolua 是一款用于简化软件自动化测试的开源项目 类似于 按键精灵 懒人精灵 触动 autojs |
 | `lldwb/github-desktop-zh-cn/` | [lldwb/github-desktop-zh-cn](https://github.com/lldwb/github-desktop-zh-cn) | 29 | JavaScript | GPL-3.0 | GitHub Desktop 中文汉化补丁工具 |
 | `lhj3432/LiTT/` | [lhj3432/LiTT](https://github.com/lhj3432/LiTT) | 28 | HTML | 未声明 | 李跳跳自定义规则辅助工具&apk备份 |
 | `lwtcoding/AutoGLM-Autojs6/` | [lwtcoding/AutoGLM-Autojs6](https://github.com/lwtcoding/AutoGLM-Autojs6) | 26 | JavaScript | Apache-2.0 | 基于Autojs无障碍服务的Open-AutoGLM实现版本，Android收集可直接运行，无需PC,可打包APP使用。 |
+| `LuodiJackShen/AutoJson/` | [LuodiJackShen/AutoJson](https://github.com/LuodiJackShen/AutoJson) | 24 | Java | 未声明 | Automatically generate the code needed for json_serializable and jaguar_serializer and automatically run the flutter pub run build_runner build -delete-conflict |
 | `liuxf091/AutoGLM-for-Autojs/` | [liuxf091/AutoGLM-for-Autojs](https://github.com/liuxf091/AutoGLM-for-Autojs) | 23 | JavaScript | 未声明 | 请使用AutojsPro 9.3.11打包使用，或者Autox v7 7.1.17版本使用，其他版本自测 |
 | `lidianzhong/King-Change-Tool/` | [lidianzhong/King-Change-Tool](https://github.com/lidianzhong/King-Change-Tool) | 19 | JavaScript | 未声明 | 王者荣耀换装辅助工具 |
+| `liqiu-debug/AutoDroid/` | [liqiu-debug/AutoDroid](https://github.com/liqiu-debug/AutoDroid) | 19 | Python | 未声明 | 适用于 Android/iOS 的 UI自动化低代码平台 |
 | `lunant/sphinxcontrib-autojs/` | [lunant/sphinxcontrib-autojs](https://github.com/lunant/sphinxcontrib-autojs) | 18 | Python | 未声明 | The auto JavaScript documentation Sphinx extension |
+| `lennon7c7/autojs/` | [lennon7c7/autojs](https://github.com/lennon7c7/autojs) | 13 | JavaScript | Apache-2.0 |  |
+| `Liang2uv/sky_practice/` | [Liang2uv/sky_practice](https://github.com/Liang2uv/sky_practice) | 13 | JavaScript | 未声明 | 光遇练琴脚本，非光遇自动弹琴脚本！自动弹琴在我的仓库需要自取（有安装包和乐谱） |
+| `liuyuan159/ding-master/` | [liuyuan159/ding-master](https://github.com/liuyuan159/ding-master) | 13 | JavaScript | GPL-2.0 | 钉钉自动打卡（基于AutoJS） |
 | `ljp-cyber/autowx/` | [ljp-cyber/autowx](https://github.com/ljp-cyber/autowx) | 12 | JavaScript | 未声明 | 基于autojs的聊天项目 |
 | `longfei8533/Alipay-Ant-Forest-auto.js-/` | [longfei8533/Alipay-Ant-Forest-auto.js-](https://github.com/longfei8533/Alipay-Ant-Forest-auto.js-) | 12 | JavaScript | 未声明 | 依赖auto.js,睡梦中自动抢蚂蚁森林能量 |
+| `LYS86/AutoJs/` | [LYS86/AutoJs](https://github.com/LYS86/AutoJs) | 11 | Java | 其他/未声明 | Auto.js是一款Android平台的自动化工具，基于Rhino引擎，允许用户通过编写JavaScript代码来控制手机或模拟器，执行各种自动化任务。 |
 | `lppcom/AutoXueXiQiangGuo/` | [lppcom/AutoXueXiQiangGuo](https://github.com/lppcom/AutoXueXiQiangGuo) | 9 |  | MIT | 学习强国 |
 | `LING71671/autoxiumi/` | [LING71671/autoxiumi](https://github.com/LING71671/autoxiumi) | 8 | JavaScript | Apache-2.0 | 秀米图文创作自动化 skill —— Markdown / JSON 进，账号里真实图文出 |
 | `lovelyn2210/script-autoxjs/` | [lovelyn2210/script-autoxjs](https://github.com/lovelyn2210/script-autoxjs) | 7 | JavaScript | 未声明 |  |
 | `Lai-z/Autojs/` | [Lai-z/Autojs](https://github.com/Lai-z/Autojs) | 6 | JavaScript | 未声明 | 一些小玩意儿 |
 | `Locutusque/autoxla/` | [Locutusque/autoxla](https://github.com/Locutusque/autoxla) | 6 | Python | Apache-2.0 | Automatically optimize and prepare language models for TPU distributed… |
+| `LanYan2005/AutoJsPro-Plugin-from-ddddocr/` | [LanYan2005/AutoJsPro-Plugin-from-ddddocr](https://github.com/LanYan2005/AutoJsPro-Plugin-from-ddddocr) | 5 | Java | MIT | 这个AutoJsPro插件是ddddocr移植过来的，如果有bug自己测一下吧，暂时不更新了 |
 | `LeiDeMing/autoJs/` | [LeiDeMing/autoJs](https://github.com/LeiDeMing/autoJs) | 5 | JavaScript | MIT |  |
+| `Li-xin-hong/Auto-Cloud/` | [Li-xin-hong/Auto-Cloud](https://github.com/Li-xin-hong/Auto-Cloud) | 5 | JavaScript | 未声明 | Auto.js云控系统 |
+| `Linode1900/Freedom/` | [Linode1900/Freedom](https://github.com/Linode1900/Freedom) | 5 | Java | 其他/未声明 | Freedom, 一款聚集丰富安卓脚本的工具软件, 涵盖数百个超实用脚本，从此解放您的双手。  自动引流，自动招呼，吸引更多关注。便携悬浮窗，各种超实用功能。  体验地址 http://112.74.51.102:3000/ |
 | `liqiang-xxfy/xiaoyuankousuan-fiddler-autojs/` | [liqiang-xxfy/xiaoyuankousuan-fiddler-autojs](https://github.com/liqiang-xxfy/xiaoyuankousuan-fiddler-autojs) | 5 | JavaScript | 未声明 | 抓包正则修改js，实现0.001，全自动无需绘制答案，取消匹配准备动画 |
 | `L8426936/CleanUpWeChatZombieFansLauncher/` | [L8426936/CleanUpWeChatZombieFansLauncher](https://github.com/L8426936/CleanUpWeChatZombieFansLauncher) | 4 | JavaScript | GPL-3.0 | 清理微信僵尸粉启动器 |
 | `lasaldan/auto_js/` | [lasaldan/auto_js](https://github.com/lasaldan/auto_js) | 4 | Ruby | MIT | auto_js is a ruby gem that fills the gap between the default rails man… |
@@ -1538,9 +1699,11 @@
 | `lantianhcgp/lite-watch-starter/` | [lantianhcgp/lite-watch-starter](https://github.com/lantianhcgp/lite-watch-starter) | 3 | JavaScript | MIT | Agent-ready HarmonyOS Lite Wearable (FIT3) apps + one-click CI build & sign pipeline. AI agent 读 README 即可接管全流程。 |
 | `Lifeng-Liang/EnergyRain/` | [Lifeng-Liang/EnergyRain](https://github.com/Lifeng-Liang/EnergyRain) | 3 |  | 未声明 | 支付宝 能量雨 Auto.js 自动收集脚本 |
 | `Little-JohnKhan/notification-island/` | [Little-JohnKhan/notification-island](https://github.com/Little-JohnKhan/notification-island) | 3 | JavaScript | MIT | Android 16 通知上岛方案：AutoJs6 脚本 + 中转App源码 |
+| `Ls-Jan/--deprecated--AutoJS_Elegant/` | [Ls-Jan/--deprecated--AutoJS_Elegant](https://github.com/Ls-Jan/--deprecated--AutoJS_Elegant) | 3 | JavaScript | 未声明 |  |
 | `L20wang/weiban-auto-helper/` | [L20wang/weiban-auto-helper](https://github.com/L20wang/weiban-auto-helper) | 2 | JavaScript | MIT | 🎓 微伴安全教育全自动刷课与答题助手 \| 适配高校微伴网课、交互课件微测验自动秒答、真机链路自动结算与防风控规避 |
 | `leomaurodesenv/FPHP_Fields/` | [leomaurodesenv/FPHP_Fields](https://github.com/leomaurodesenv/FPHP_Fields) | 2 | PHP | GPL-3.0 | This class can compose and render forms defined programmatically |
 | `LinCrayon/douyin_add_friend_demo/` | [LinCrayon/douyin_add_friend_demo](https://github.com/LinCrayon/douyin_add_friend_demo) | 2 | JavaScript | Apache-2.0 | Auto.js 6（安卓自动化工具） 来控制你的手机执行“打开抖音 → 搜索账号 → 添加好友 → 发消息”的自动化操作 |
+| `liqiu-debug/AutoDroid-Android/` | [liqiu-debug/AutoDroid-Android](https://github.com/liqiu-debug/AutoDroid-Android) | 2 | Java | MPL-2.0 | AutoDroid 自动化测试平台 · Android 设备端 App（AutoDroid Runner，基于 AutoJs6 引擎） |
 | `liu123aq/JsjiamiV6-Decryptor/` | [liu123aq/JsjiamiV6-Decryptor](https://github.com/liu123aq/JsjiamiV6-Decryptor) | 2 | JavaScript | 未声明 |  |
 | `liucjray/autojs-facebook/` | [liucjray/autojs-facebook](https://github.com/liucjray/autojs-facebook) | 2 | JavaScript | 未声明 |  |
 | `Liuxianlu/xianyu_evaluation_script/` | [Liuxianlu/xianyu_evaluation_script](https://github.com/Liuxianlu/xianyu_evaluation_script) | 2 | JavaScript | 未声明 | 闲鱼主动评价脚本 |
@@ -1595,16 +1758,23 @@
 | `lautarobenicioet7-tech/ProyectoLogin_TP3/` | [lautarobenicioet7-tech/ProyectoLogin_TP3](https://github.com/lautarobenicioet7-tech/ProyectoLogin_TP3) | 0 | PHP | 未声明 | Sistema de login con registro de usuarios y dashboard protegido. PHP 8, MySQL, HTML, CSS y JavaScript. |
 | `lc168955-stack/qishui-AutoJs6-assistant/` | [lc168955-stack/qishui-AutoJs6-assistant](https://github.com/lc168955-stack/qishui-AutoJs6-assistant) | 0 | JavaScript | 未声明 | 汽水音乐 Android 自动化脚本（AutoJs6 · 免费听 / 无损音质 · 实时检测领取成功） |
 | `LCJ106/raffleTicket/` | [LCJ106/raffleTicket](https://github.com/LCJ106/raffleTicket) | 0 | JavaScript | 未声明 |  |
+| `LeadingCN/autojsGame/` | [LeadingCN/autojsGame](https://github.com/LeadingCN/autojsGame) | 0 | JavaScript | 未声明 |  |
 | `LeafEngineering/AutoX/` | [LeafEngineering/AutoX](https://github.com/LeafEngineering/AutoX) | 0 | C++ | GPL-3.0 | 提供Excel文本来控制电脑设备的工具，通过列表的方式轻松编写宏程序，可同时使用脚本提供更加灵活的实现方式。 |
 | `LealVinic/SIPEC_auto_js/` | [LealVinic/SIPEC_auto_js](https://github.com/LealVinic/SIPEC_auto_js) | 0 | JavaScript | 未声明 |  |
+| `LeeHY0518/assttyys_autojs/` | [LeeHY0518/assttyys_autojs](https://github.com/LeeHY0518/assttyys_autojs) | 0 | TypeScript | MIT |  |
 | `LeeJackWho/Autojs/` | [LeeJackWho/Autojs](https://github.com/LeeJackWho/Autojs) | 0 | JavaScript | MIT | Script from Auto.js |
 | `leevanl/fut-market-auto/` | [leevanl/fut-market-auto](https://github.com/leevanl/fut-market-auto) | 0 | JavaScript | 未声明 | FUT market auto userscript logic - hosted on Cloudflare Pages |
+| `LegendLHZ/AutojsEx/` | [LegendLHZ/AutojsEx](https://github.com/LegendLHZ/AutojsEx) | 0 | Java | MPL-2.0 |  |
 | `legoLol/autojsjdksks/` | [legoLol/autojsjdksks](https://github.com/legoLol/autojsjdksks) | 0 |  | 未声明 |  |
 | `leib441/diet-app/` | [leib441/diet-app](https://github.com/leib441/diet-app) | 0 | CSS | 未声明 |  |
+| `LeiWeiSong/auto.js_apk_package/` | [LeiWeiSong/auto.js_apk_package](https://github.com/LeiWeiSong/auto.js_apk_package) | 0 |  | 未声明 | auto.js 4.1.1 原版代码仓库克隆收藏研究，包含 apk (debug、release) 与 源码 |
+| `LeiXuans/MSMBOX/` | [LeiXuans/MSMBOX](https://github.com/LeiXuans/MSMBOX) | 0 | JavaScript | GPL-3.0 | MSMBOX 2.0.0源码 |
 | `lengjin1/autoTask/` | [lengjin1/autoTask](https://github.com/lengjin1/autoTask) | 0 |  | 未声明 | AutoTask 是一款免费的自动化任务设计软件。它基于来喜软件开发，能让我们彻底告别 autojs 编程 。简单配置就能实现复杂流程自动化… |
 | `Lennon512/team-portal/` | [Lennon512/team-portal](https://github.com/Lennon512/team-portal) | 0 | JavaScript | 未声明 |  |
+| `leochenn/openautojs-leo/` | [leochenn/openautojs-leo](https://github.com/leochenn/openautojs-leo) | 0 | Java | GPL-3.0 |  |
 | `leolulu/autojs_develope/` | [leolulu/autojs_develope](https://github.com/leolulu/autojs_develope) | 0 | JavaScript | 未声明 |  |
 | `leonkunert/autojson/` | [leonkunert/autojson](https://github.com/leonkunert/autojson) | 0 | JavaScript | 未声明 | A selfbuilding Form that spits out JSON at the end |
+| `leonProj/autojs-arknights-ts-doc/` | [leonProj/autojs-arknights-ts-doc](https://github.com/leonProj/autojs-arknights-ts-doc) | 0 |  | 未声明 | 明日方舟收菜脚本文档 |
 | `lera222/autojs/` | [lera222/autojs](https://github.com/lera222/autojs) | 0 | JavaScript | Apache-2.0 | auto js |
 | `lerbao/split/` | [lerbao/split](https://github.com/lerbao/split) | 0 | Shell | 未声明 | d split some things |
 | `lerbao/vivo-x7plus-pd1603/` | [lerbao/vivo-x7plus-pd1603](https://github.com/lerbao/vivo-x7plus-pd1603) | 0 | JavaScript | 未声明 | vivo X7Plus PD1603 (Android 5.1.1 / SDK 22) AutoJs ????????? |
@@ -1615,6 +1785,7 @@
 | `liamqma/onmyoji-autojs/` | [liamqma/onmyoji-autojs](https://github.com/liamqma/onmyoji-autojs) | 0 | JavaScript | 未声明 |  |
 | `liang1vs1/DingDing_autoCheckin/` | [liang1vs1/DingDing_autoCheckin](https://github.com/liang1vs1/DingDing_autoCheckin) | 0 | JavaScript | 未声明 | 钉钉打卡 |
 | `liangsai12/autojs/` | [liangsai12/autojs](https://github.com/liangsai12/autojs) | 0 | JavaScript | Apache-2.0 | auto.js |
+| `libaie/dy_auto_new/` | [libaie/dy_auto_new](https://github.com/libaie/dy_auto_new) | 0 | Python | 未声明 |  |
 | `libaojie/lbj-autojs/` | [libaojie/lbj-autojs](https://github.com/libaojie/lbj-autojs) | 0 | JavaScript | 未声明 |  |
 | `Liberations/TtxqYourHorseIsGone/` | [Liberations/TtxqYourHorseIsGone](https://github.com/Liberations/TtxqYourHorseIsGone) | 0 | JavaScript | 未声明 |  |
 | `libolf/AutoJS/` | [libolf/AutoJS](https://github.com/libolf/AutoJS) | 0 | JavaScript | GPL-2.0 | 基于AutoJS的自动化脚本，包括蚂蚁森林及支付宝运动 |
@@ -1648,6 +1819,7 @@
 | `liu1352183717/auto.js-plugin/` | [liu1352183717/auto.js-plugin](https://github.com/liu1352183717/auto.js-plugin) | 0 | Java | Apache-2.0 |  |
 | `liucjray/autojs-shopee/` | [liucjray/autojs-shopee](https://github.com/liucjray/autojs-shopee) | 0 | JavaScript | 未声明 |  |
 | `LiueCreater/LiueCreater.github.io/` | [LiueCreater/LiueCreater.github.io](https://github.com/LiueCreater/LiueCreater.github.io) | 0 | HTML | 未声明 |  |
+| `liuruiaaa/MyAuto/` | [liuruiaaa/MyAuto](https://github.com/liuruiaaa/MyAuto) | 0 | JavaScript | 其他/未声明 | MyAuto |
 | `Liuxiaochao/AutoXHeaderWebpackPlugin/` | [Liuxiaochao/AutoXHeaderWebpackPlugin](https://github.com/Liuxiaochao/AutoXHeaderWebpackPlugin) | 0 |  | Apache-2.0 |  |
 | `liuxy0551/autojs/` | [liuxy0551/autojs](https://github.com/liuxy0551/autojs) | 0 | JavaScript | 未声明 | 写一些 autojs 的脚本 |
 | `LiWangCheng923/OPENmodile/` | [LiWangCheng923/OPENmodile](https://github.com/LiWangCheng923/OPENmodile) | 0 | Kotlin | Apache-2.0 |  |
@@ -1659,6 +1831,7 @@
 | `ljw-bigtail/Tools_Node/` | [ljw-bigtail/Tools_Node](https://github.com/ljw-bigtail/Tools_Node) | 0 | JavaScript | 未声明 |  |
 | `ljz131/auto_js_self_script/` | [ljz131/auto_js_self_script](https://github.com/ljz131/auto_js_self_script) | 0 | JavaScript | 未声明 | 自用的脚本 |
 | `llgqmm/autojs/` | [llgqmm/autojs](https://github.com/llgqmm/autojs) | 0 | JavaScript | 未声明 |  |
+| `llllnnbbbb/autojs-demo/` | [llllnnbbbb/autojs-demo](https://github.com/llllnnbbbb/autojs-demo) | 0 | JavaScript | 未声明 | 打卡 |
 | `llsandeep01ll/AutoXpert/` | [llsandeep01ll/AutoXpert](https://github.com/llsandeep01ll/AutoXpert) | 0 | JavaScript | 未声明 |  |
 | `llZektorll/BitBurner/` | [llZektorll/BitBurner](https://github.com/llZektorll/BitBurner) | 0 | JavaScript | 未声明 |  |
 | `lm264974-bit/coda-audio-sources/` | [lm264974-bit/coda-audio-sources](https://github.com/lm264974-bit/coda-audio-sources) | 0 | JavaScript | 未声明 | Auto-updating audio source routes for Coda & YesPlayMusic |
@@ -1668,6 +1841,7 @@
 | `long-rh/AutoXP3-excel-plugin/` | [long-rh/AutoXP3-excel-plugin](https://github.com/long-rh/AutoXP3-excel-plugin) | 0 |  | 未声明 |  |
 | `longjiang-dragon/auto.js_template/` | [longjiang-dragon/auto.js_template](https://github.com/longjiang-dragon/auto.js_template) | 0 | JavaScript | 未声明 |  |
 | `lopiyi/AutoXML/` | [lopiyi/AutoXML](https://github.com/lopiyi/AutoXML) | 0 | C++ | 未声明 |  |
+| `lotawei/pythonlearning/` | [lotawei/pythonlearning](https://github.com/lotawei/pythonlearning) | 0 | Python | 未声明 | 全栈修炼手册 |
 | `LourdesFrrl/t4-clases-y-objetos/` | [LourdesFrrl/t4-clases-y-objetos](https://github.com/LourdesFrrl/t4-clases-y-objetos) | 0 | JavaScript | 未声明 |  |
 | `Lovemore-dev/AutoXpress-Backend/` | [Lovemore-dev/AutoXpress-Backend](https://github.com/Lovemore-dev/AutoXpress-Backend) | 0 | Java | 未声明 | A Java 21 + Spring Boot + Spring Data JPA + MySQL REST backend built t… |
 | `LoveXun/Script/` | [LoveXun/Script](https://github.com/LoveXun/Script) | 0 | JavaScript | 未声明 | 一些脚本 |
@@ -1681,21 +1855,27 @@
 | `ltp1986/chess-trainer/` | [ltp1986/chess-trainer](https://github.com/ltp1986/chess-trainer) | 0 | Python | 未声明 | chess-trainer |
 | `luboskriss/autoxai-pipeline/` | [luboskriss/autoxai-pipeline](https://github.com/luboskriss/autoxai-pipeline) | 0 | Jupyter Notebo… | 未声明 |  |
 | `lucasb-eyer/AutoX/` | [lucasb-eyer/AutoX](https://github.com/lucasb-eyer/AutoX) | 0 | C | MIT | Automation of user input for X11 (Linux), similar but way simpler than… |
+| `luciferz2012/autojs-dl/` | [luciferz2012/autojs-dl](https://github.com/luciferz2012/autojs-dl) | 0 | JavaScript | 未声明 |  |
 | `lucklydxt/autoxcSocket/` | [lucklydxt/autoxcSocket](https://github.com/lucklydxt/autoxcSocket) | 0 | Java | 未声明 |  |
 | `luckybir/automation/` | [luckybir/automation](https://github.com/luckybir/automation) | 0 | JavaScript | GPL-3.0 |  |
+| `luckychen2025/hello_autojs/` | [luckychen2025/hello_autojs](https://github.com/luckychen2025/hello_autojs) | 0 | JavaScript | 未声明 |  |
 | `luckyle999/AutoXPost/` | [luckyle999/AutoXPost](https://github.com/luckyle999/AutoXPost) | 0 |  | 未声明 | Created with CodeSandbox |
 | `LuckyMagacian/autojs/` | [LuckyMagacian/autojs](https://github.com/LuckyMagacian/autojs) | 0 | JavaScript | 未声明 | autojs脚本 |
 | `luis-wang/AutoJs-Sublime-Plugin/` | [luis-wang/AutoJs-Sublime-Plugin](https://github.com/luis-wang/AutoJs-Sublime-Plugin) | 0 | Python | Apache-2.0 | AutoJs developing plugin |
 | `LuisAngelManzano/AutoXpert/` | [LuisAngelManzano/AutoXpert](https://github.com/LuisAngelManzano/AutoXpert) | 0 | Python | 未声明 | AutoXpert Es una Empresa Ficticia. Los datos mostrados provienen de un… |
 | `LukeEllul/night/` | [LukeEllul/night](https://github.com/LukeEllul/night) | 0 | JavaScript | 未声明 | Web automation using Nightmare.Js |
+| `lukonialtd/auto-js-lola-tech/` | [lukonialtd/auto-js-lola-tech](https://github.com/lukonialtd/auto-js-lola-tech) | 0 | JavaScript | 未声明 | Lola Tech website automation suite. |
 | `lulukcan/yahoo/` | [lulukcan/yahoo](https://github.com/lulukcan/yahoo) | 0 | JavaScript | 未声明 |  |
+| `Luluyouweia/AutoWeiCi/` | [Luluyouweia/AutoWeiCi](https://github.com/Luluyouweia/AutoWeiCi) | 0 | JavaScript | 未声明 | 这是我高二做的基于Auto.js实现维词的选择题打卡程序，第一遍默认为第三选项，第二遍使用记忆化打卡，正确率由33%提升至80%。 |
 | `lumole/autojs_ad/` | [lumole/autojs_ad](https://github.com/lumole/autojs_ad) | 0 | JavaScript | 未声明 |  |
 | `lunhuixinhe/hubu-competition/` | [lunhuixinhe/hubu-competition](https://github.com/lunhuixinhe/hubu-competition) | 0 | JavaScript | 未声明 | 湖北大学竞赛交流平台 |
 | `luo-jt/my-auto-script/` | [luo-jt/my-auto-script](https://github.com/luo-jt/my-auto-script) | 0 | JavaScript | 未声明 | 给autox用的云端备份 |
 | `luonin23/autox/` | [luonin23/autox](https://github.com/luonin23/autox) | 0 | Java | 未声明 | AutoX.js automation agent with LLM integration - voice/text control fo… |
 | `Luseka-star/auto_js_project/` | [Luseka-star/auto_js_project](https://github.com/Luseka-star/auto_js_project) | 0 | TypeScript | 未声明 |  |
 | `LuShanshan633/AutoXcarchive/` | [LuShanshan633/AutoXcarchive](https://github.com/LuShanshan633/AutoXcarchive) | 0 | Shell | 未声明 | iOS自动打包脚本xcworkspace，支持多target自动化打包 |
+| `Luvletter01/git-demo/` | [Luvletter01/git-demo](https://github.com/Luvletter01/git-demo) | 0 | JavaScript | 未声明 |  |
 | `luzhiqi/XFXT/` | [luzhiqi/XFXT](https://github.com/luzhiqi/XFXT) | 0 | JavaScript | 未声明 |  |
+| `lvguanjun/auto_feed_chicken/` | [lvguanjun/auto_feed_chicken](https://github.com/lvguanjun/auto_feed_chicken) | 0 | JavaScript | 未声明 | 支付宝自动喂鸡脚本 |
 | `LVZ-18/ue-eval-autofill/` | [LVZ-18/ue-eval-autofill](https://github.com/LVZ-18/ue-eval-autofill) | 0 | JavaScript | 未声明 | Bookmarklet that autofills the UE faculty evaluation (SEFP). Student-made, not affiliated with the University of the East. |
 | `lxlining/AdSkipper/` | [lxlining/AdSkipper](https://github.com/lxlining/AdSkipper) | 0 | Java | MIT | 安卓全局去广告 · 原生无障碍服务（无需 Root / Auto.js / 联网） |
 | `lykkebylykke/lykkespillet/` | [lykkebylykke/lykkespillet](https://github.com/lykkebylykke/lykkespillet) | 0 | JavaScript | 未声明 |  |
@@ -1712,7 +1892,10 @@
 | `MatrixFun/AutoXL/` | [MatrixFun/AutoXL](https://github.com/MatrixFun/AutoXL) | 64 |  | MIT | A fundamental library of Excel functions written in Excel formula lang… |
 | `miemiegy/qishuishui-assistant/` | [miemiegy/qishuishui-assistant](https://github.com/miemiegy/qishuishui-assistant) | 64 | JavaScript | 未声明 | qishuishui-assistant |
 | `michaschwab/ssvg/` | [michaschwab/ssvg](https://github.com/michaschwab/ssvg) | 59 | TypeScript | 未声明 | Library to speed up interactive svg-based data visualizations by transforming them into canvases. |
+| `MasterSumCloud/YangmaoHelper/` | [MasterSumCloud/YangmaoHelper](https://github.com/MasterSumCloud/YangmaoHelper) | 54 | JavaScript | 未声明 | 一个基于auto.js 薅羊毛的神器 |
 | `maxwellyue/autojs_script/` | [maxwellyue/autojs_script](https://github.com/maxwellyue/autojs_script) | 44 | JavaScript | 未声明 | 基于autojs的自动化脚本，主要是新闻阅读 |
+| `maxwell142857/COC-donation-script/` | [maxwell142857/COC-donation-script](https://github.com/maxwell142857/COC-donation-script) | 43 | JavaScript | AGPL-3.0 | 部落冲突捐兵脚本 |
+| `MonsterNone/auto-taobao.js/` | [MonsterNone/auto-taobao.js](https://github.com/MonsterNone/auto-taobao.js) | 40 | JavaScript | GPL-3.0 | 利用Auto.js抢购淘宝购物车内商品 |
 | `MaQuanZhi/wzry_auto/` | [MaQuanZhi/wzry_auto](https://github.com/MaQuanZhi/wzry_auto) | 25 | JavaScript | MIT | 王者荣耀自动刷金币/经验脚本外挂 |
 | `Mister-Kin/AutojsScripts/` | [Mister-Kin/AutojsScripts](https://github.com/Mister-Kin/AutojsScripts) | 24 | JavaScript | 未声明 | Scripts of Autojs for automatic works on Android phone. |
 | `Mahiroa/fzu-auto-checkin/` | [Mahiroa/fzu-auto-checkin](https://github.com/Mahiroa/fzu-auto-checkin) | 21 | Go | MIT | 福州大学智汇福大晚点名自动签到 \| 每晚定时打卡+微信推送+假期自动跳过, iOS/安卓零安装, 学号密码全自动 \| FZU evening roll-call auto check-in |
@@ -1726,10 +1909,14 @@
 | `megumiss/AutoJs6-Shizuku-Signin/` | [megumiss/AutoJs6-Shizuku-Signin](https://github.com/megumiss/AutoJs6-Shizuku-Signin) | 11 | JavaScript | 未声明 | 基于 AutoJs6 + Shizuku 的淘金币自动签到脚本。 |
 | `Mbilse/GitHub-Chinese-Top-Charts/` | [Mbilse/GitHub-Chinese-Top-Charts](https://github.com/Mbilse/GitHub-Chinese-Top-Charts) | 10 |  | GPL-3.0 | 🇨🇳 GitHub中文排行榜 |
 | `McMug2020/hamibot-1024_GO/` | [McMug2020/hamibot-1024_GO](https://github.com/McMug2020/hamibot-1024_GO) | 10 | JavaScript | 未声明 | 草榴社区 caoliu 1024 新手上路 回帖任务辅助 |
+| `meethigher/auto-antforest/` | [meethigher/auto-antforest](https://github.com/meethigher/auto-antforest) | 10 | JavaScript | 未声明 | 基于autojs自动收取蚂蚁森林能量的简易脚本，以小米手机为例，android10，定时数字解锁、定时刷步数、定时收能量、锁屏。别人的脚本在我手机上没法运行，所以自己整了一个，仅供参考，并不兼容其他手机。 |
 | `Meteoooor/Yi_Xuexi/` | [Meteoooor/Yi_Xuexi](https://github.com/Meteoooor/Yi_Xuexi) | 10 |  | 未声明 | 易语言学习强国，自动答题、自动学习文章。已上线第一个自动版本，仅配置ADB即可使用 |
+| `msyyyy/auto-punch/` | [msyyyy/auto-punch](https://github.com/msyyyy/auto-punch) | 10 |  | 未声明 | autojs+tasker的自动打卡脚本，扔个手机在公司就能一直打一直打 |
 | `myxw/-autojs/` | [myxw/-autojs](https://github.com/myxw/-autojs) | 10 | JavaScript | 未声明 | auto js  抖音滑动脚本 |
 | `markWJJ/GitHub-Chinese-Top-Charts/` | [markWJJ/GitHub-Chinese-Top-Charts](https://github.com/markWJJ/GitHub-Chinese-Top-Charts) | 9 | Python | GPL-3.0 |  |
 | `MeDeity/auto-common-lib/` | [MeDeity/auto-common-lib](https://github.com/MeDeity/auto-common-lib) | 9 | JavaScript | 未声明 | AutoJs 常用工具库 |
+| `MineLCheng/Tiktok-chat-automation/` | [MineLCheng/Tiktok-chat-automation](https://github.com/MineLCheng/Tiktok-chat-automation) | 9 | JavaScript | MIT | Auto.js 6 抖音私信自动化脚本 |
+| `mslxl/arkayo/` | [mslxl/arkayo](https://github.com/mslxl/arkayo) | 9 | TypeScript | GPL-3.0 | 基于 Auto.js Pro 开发的安卓端明日方舟脚本 |
 | `mywoopies/autojson/` | [mywoopies/autojson](https://github.com/mywoopies/autojson) | 9 |  | 未声明 |  |
 | `m363088833/Game_TheArkofTomorrow/` | [m363088833/Game_TheArkofTomorrow](https://github.com/m363088833/Game_TheArkofTomorrow) | 8 | JavaScript | 未声明 | AutoJS游戏脚本 |
 | `msdog/vue-autojs/` | [msdog/vue-autojs](https://github.com/msdog/vue-autojs) | 8 | JavaScript | MIT |  |
@@ -1737,6 +1924,7 @@
 | `Mufanc/AutoX/` | [Mufanc/AutoX](https://github.com/Mufanc/AutoX) | 8 | Kotlin | MIT | Generate META-INF for your module with new Xposed api |
 | `ma125120/wx-auto/` | [ma125120/wx-auto](https://github.com/ma125120/wx-auto) | 6 | TypeScript | 未声明 | 微信开发者工具，HTTP调用，自动预览，一键打包上传，提高工作效率 |
 | `MarsDiplomatToEarth/AutoServerCN/` | [MarsDiplomatToEarth/AutoServerCN](https://github.com/MarsDiplomatToEarth/AutoServerCN) | 6 | Java | 未声明 | (不断开发中)AutoServer是一款跨平台的安卓自动化框架,在android adb,uiautomator,appium的基础上加入了… |
+| `maxwell142857/Gangnam_Style/` | [maxwell142857/Gangnam_Style](https://github.com/maxwell142857/Gangnam_Style) | 6 | JavaScript | 未声明 | 江南百景图利用水井刷钱脚本,晚上睡觉前挂上，每晚可得约400,000金币 |
 | `MaterDawn/Auto.js/` | [MaterDawn/Auto.js](https://github.com/MaterDawn/Auto.js) | 5 |  | 未声明 | Auto.js Pro9.3.11 完美自建版本 |
 | `Momu02/AgenticAI-for-Android/` | [Momu02/AgenticAI-for-Android](https://github.com/Momu02/AgenticAI-for-Android) | 5 | JavaScript | 未声明 | 本仓库尝试利用LLM大模型+Autojs，在安卓手机上实现主动式对话AI(Agentic AI)。 |
 | `manishmandia133/Minerals/` | [manishmandia133/Minerals](https://github.com/manishmandia133/Minerals) | 4 | JavaScript | 未声明 | Smart Technology & Patent Tracker for Critical Minerals |
@@ -1754,6 +1942,7 @@
 | `moqi2011/AutoJsDecrypt/` | [moqi2011/AutoJsDecrypt](https://github.com/moqi2011/AutoJsDecrypt) | 2 | Java | 未声明 |  |
 | `MrdSca/autoxploitersonly/` | [MrdSca/autoxploitersonly](https://github.com/MrdSca/autoxploitersonly) | 2 | PHP | 未声明 |  |
 | `MrZLY/Export-XiaoMi-browser-bookmarks-autojs/` | [MrZLY/Export-XiaoMi-browser-bookmarks-autojs](https://github.com/MrZLY/Export-XiaoMi-browser-bookmarks-autojs) | 2 | JavaScript | 未声明 | 导出小米浏览器书签，生成可以导入chrome的文件 |
+| `MyTestClass/autojsx/` | [MyTestClass/autojsx](https://github.com/MyTestClass/autojsx) | 2 |  | 未声明 | auto.js & autox.js |
 | `m9d2/autojs_popmart/` | [m9d2/autojs_popmart](https://github.com/m9d2/autojs_popmart) | 1 | JavaScript | 未声明 |  |
 | `Madhavkankani/AutoXperts-Predictor-System/` | [Madhavkankani/AutoXperts-Predictor-System](https://github.com/Madhavkankani/AutoXperts-Predictor-System) | 1 | Jupyter Notebo… | 未声明 | car Selling and buying website |
 | `madnh/purechart/` | [madnh/purechart](https://github.com/madnh/purechart) | 1 | JavaScript | 其他/未声明 | Zero-dependency, no-build SVG charts (bar, line, combo, heatmap, pie, hbar, sparkline, gauge, scatter) as pure functions plus a <purechart-chart> web component. |
@@ -1764,6 +1953,7 @@
 | `markegidiDev/pulse-buddy/` | [markegidiDev/pulse-buddy](https://github.com/markegidiDev/pulse-buddy) | 1 |  | 未声明 | I built a tiny Chrome MV3 extension that highlights the creators I follow (and the ones I mute) directly inside axiom.trade’s Pulse. Add handles in a popup, and |
 | `MaterDawn/AutoEn/` | [MaterDawn/AutoEn](https://github.com/MaterDawn/AutoEn) | 1 |  | 未声明 | Auto.js加密解密算法分析 |
 | `MAXENCEWATRIN/boucherie-watrin/` | [MAXENCEWATRIN/boucherie-watrin](https://github.com/MAXENCEWATRIN/boucherie-watrin) | 1 | HTML | 未声明 | site web |
+| `Merofine/SafeDaKa/` | [Merofine/SafeDaKa](https://github.com/Merofine/SafeDaKa) | 1 | JavaScript | 未声明 | BYD 安全打卡 |
 | `MerrySnow404/AutoJS/` | [MerrySnow404/AutoJS](https://github.com/MerrySnow404/AutoJS) | 1 | Java | GPL-3.0 |  |
 | `metanoia1989/autox.js-script/` | [metanoia1989/autox.js-script](https://github.com/metanoia1989/autox.js-script) | 1 | JavaScript | MIT | autox.js的相关脚本 |
 | `miaoer1422/TXW-Helper/` | [miaoer1422/TXW-Helper](https://github.com/miaoer1422/TXW-Helper) | 1 |  | 未声明 | 天学网助手-解析答案以及一键自动做题 |
@@ -1775,6 +1965,7 @@
 | `Mixpeal/auto-jsx-attributes/` | [Mixpeal/auto-jsx-attributes](https://github.com/Mixpeal/auto-jsx-attributes) | 1 | TypeScript | MIT | VS code that automatically converts html attributes to jsx |
 | `MK331/autochoice/` | [MK331/autochoice](https://github.com/MK331/autochoice) | 1 | JavaScript | 未声明 | 元气骑士选择因子自动化，基于autojs |
 | `Mr-Jino/android-auto-notes/` | [Mr-Jino/android-auto-notes](https://github.com/Mr-Jino/android-auto-notes) | 1 |  | MIT | 用 AutoJs6 做 Android 自动化的五条坑：click() 不等于点得动、不写死等待、三档降级、可停止通道、失败自证。附最小骨架… |
+| `mrxiaoyu100001/Auto/` | [mrxiaoyu100001/Auto](https://github.com/mrxiaoyu100001/Auto) | 1 | Java | 其他/未声明 |  |
 | `mubinakib5/AutoX/` | [mubinakib5/AutoX](https://github.com/mubinakib5/AutoX) | 1 | Java | 未声明 | AutoX is Automobile Maintenance Workshop Management System developed u… |
 | `Mulidesu/-/` | [Mulidesu/-](https://github.com/Mulidesu/-) | 1 | JavaScript | 未声明 | 适用于Auto.js屏幕自动点击脚本 |
 | `muyifc/AutoXiuZhen/` | [muyifc/AutoXiuZhen](https://github.com/muyifc/AutoXiuZhen) | 1 | Python | 未声明 | 用python查找图片自动挂机 |
@@ -1838,7 +2029,9 @@
 | `mikegc10-lang/mikelife/` | [mikegc10-lang/mikelife](https://github.com/mikegc10-lang/mikelife) | 0 | JavaScript | 未声明 |  |
 | `mikeooye/msm-auto-script/` | [mikeooye/msm-auto-script](https://github.com/mikeooye/msm-auto-script) | 0 | JavaScript | MIT | MapleStory M, Task Auto Script bu auto.js |
 | `MinhOmega/sakuga-plus/` | [MinhOmega/sakuga-plus](https://github.com/MinhOmega/sakuga-plus) | 0 | JavaScript | MIT | 75 framework-free manga/sakuga-style web components with built-in VFX. MIT. shadcn registry included. |
+| `minirain2000/autox_xxqg/` | [minirain2000/autox_xxqg](https://github.com/minirain2000/autox_xxqg) | 0 | Java | 其他/未声明 |  |
 | `minisquid333/gimkit/` | [minisquid333/gimkit](https://github.com/minisquid333/gimkit) | 0 |  | GPL-3.0 |  |
+| `Minister-counselor-ChristopherAdams/AutoPayment/` | [Minister-counselor-ChristopherAdams/AutoPayment](https://github.com/Minister-counselor-ChristopherAdams/AutoPayment) | 0 | JavaScript | 未声明 |  |
 | `miri987-design/autox-demo/` | [miri987-design/autox-demo](https://github.com/miri987-design/autox-demo) | 0 | HTML | 未声明 |  |
 | `Misaki-low/daily-checkin/` | [Misaki-low/daily-checkin](https://github.com/Misaki-low/daily-checkin) | 0 | Python | 未声明 | 每日签到自动化（SakuraFrp / 雨云） |
 | `mischief1/Rob_greens/` | [mischief1/Rob_greens](https://github.com/mischief1/Rob_greens) | 0 |  | 未声明 | 疫情期间脚本抢菜 |
@@ -1863,6 +2056,7 @@
 | `mogiihu/mobileScript/` | [mogiihu/mobileScript](https://github.com/mogiihu/mobileScript) | 0 | JavaScript | 未声明 | autojs 脚本 |
 | `MohamedTamer94/lafzi-revision/` | [MohamedTamer94/lafzi-revision](https://github.com/MohamedTamer94/lafzi-revision) | 0 | JavaScript | MIT | Firefox/Chrome extension that captures your wrong quiz questions automatically and revises them with spaced repetition |
 | `MohamedTayseer/prayer-counter/` | [MohamedTayseer/prayer-counter](https://github.com/MohamedTayseer/prayer-counter) | 0 | JavaScript | 未声明 | Seated prayer counter with a live stopwatch (phone web app) |
+| `mohamedzizaoui/mohamedzizaoui/` | [mohamedzizaoui/mohamedzizaoui](https://github.com/mohamedzizaoui/mohamedzizaoui) | 0 | JavaScript | 未声明 | Config files for my GitHub profile. |
 | `MohammedAbadi1991/agent-crash-test/` | [MohammedAbadi1991/agent-crash-test](https://github.com/MohammedAbadi1991/agent-crash-test) | 0 | JavaScript | MIT | Run a model that says yes to everything against an agentic website, on its own page, and see which actions run without asking the visitor. |
 | `MohammedEl-sayedAhmed/UberBot/` | [MohammedEl-sayedAhmed/UberBot](https://github.com/MohammedEl-sayedAhmed/UberBot) | 0 | JavaScript | 未声明 | Uber shuttle bus reservation automation |
 | `MohammedMidlajPA/SilentEquity-main/` | [MohammedMidlajPA/SilentEquity-main](https://github.com/MohammedMidlajPA/SilentEquity-main) | 0 | JavaScript | 未声明 |  |
@@ -1870,6 +2064,7 @@
 | `Mohd-Shadav/AutoX/` | [Mohd-Shadav/AutoX](https://github.com/Mohd-Shadav/AutoX) | 0 | JavaScript | 未声明 |  |
 | `mokafish/autoxjs-scripts/` | [mokafish/autoxjs-scripts](https://github.com/mokafish/autoxjs-scripts) | 0 | JavaScript | GPL-3.0 |  |
 | `Moki00/bitburner/` | [Moki00/bitburner](https://github.com/Moki00/bitburner) | 0 | JavaScript | 未声明 | javascript scripts |
+| `monty8800/autojs/` | [monty8800/autojs](https://github.com/monty8800/autojs) | 0 | Java | 其他/未声明 |  |
 | `Moqim-Flourite/autojs-scripts/` | [Moqim-Flourite/autojs-scripts](https://github.com/Moqim-Flourite/autojs-scripts) | 0 | JavaScript | 未声明 | 基于 autojs 与 operite 实现自动 ai |
 | `MorganWaddy/auto-json/` | [MorganWaddy/auto-json](https://github.com/MorganWaddy/auto-json) | 0 | Python | 未声明 | Creates json files from the command line. |
 | `Morphone0429/ticketQuiky/` | [Morphone0429/ticketQuiky](https://github.com/Morphone0429/ticketQuiky) | 0 | JavaScript | 未声明 |  |
@@ -1877,6 +2072,7 @@
 | `mossony/tiktok_sharing/` | [mossony/tiktok_sharing](https://github.com/mossony/tiktok_sharing) | 0 | JavaScript | 未声明 |  |
 | `mostafa-tarek1/Autox_front/` | [mostafa-tarek1/Autox_front](https://github.com/mostafa-tarek1/Autox_front) | 0 | Vue | 未声明 |  |
 | `Mougaku/MiniApp-Flower-Helper-Refresh-Task/` | [Mougaku/MiniApp-Flower-Helper-Refresh-Task](https://github.com/Mougaku/MiniApp-Flower-Helper-Refresh-Task) | 0 | JavaScript | MIT | 这是一个基于 AutoX.js、利用 OCR 技术实现花札物语小程序任务自动流转刷新招待的项目 |
+| `mr-loney/autojs_pp/` | [mr-loney/autojs_pp](https://github.com/mr-loney/autojs_pp) | 0 | Java | 未声明 |  |
 | `Mr-wangyuguo/my-autojs-cloud/` | [Mr-wangyuguo/my-autojs-cloud](https://github.com/Mr-wangyuguo/my-autojs-cloud) | 0 | JavaScript | 未声明 |  |
 | `mradtke99/autoxmimsim/` | [mradtke99/autoxmimsim](https://github.com/mradtke99/autoxmimsim) | 0 | Python | 未声明 |  |
 | `mrhejiachao/wechat-robot/` | [mrhejiachao/wechat-robot](https://github.com/mrhejiachao/wechat-robot) | 0 |  | 未声明 | 这个是用auto.js写法写的微信机器人的思路以及个人练习 |
@@ -1895,14 +2091,17 @@
 | `mukewang8/77_25890/` | [mukewang8/77_25890](https://github.com/mukewang8/77_25890) | 0 |  | 未声明 | Autojs入门到精通全套教程合集 |
 | `mumer428/AutoXInfinity/` | [mumer428/AutoXInfinity](https://github.com/mumer428/AutoXInfinity) | 0 | HTML | 未声明 |  |
 | `Muthu39/AutoxRecon/` | [Muthu39/AutoxRecon](https://github.com/Muthu39/AutoxRecon) | 0 | Python | 未声明 | An interactive web reconnaissance tool that automates OSINT-based subd… |
+| `MW-S/GDUPT_AutoJS/` | [MW-S/GDUPT_AutoJS](https://github.com/MW-S/GDUPT_AutoJS) | 0 | JavaScript | 未声明 | 易班—广油易学AutoJS自动打卡脚本 |
 | `mwalderhaug/dreamscape/` | [mwalderhaug/dreamscape](https://github.com/mwalderhaug/dreamscape) | 0 | JavaScript | 未声明 | Privat drømmejournal for klardrømming. Alt lagres på enheten. |
 | `mwkinney/autoxml-kinfig/` | [mwkinney/autoxml-kinfig](https://github.com/mwkinney/autoxml-kinfig) | 0 | Python | 未声明 |  |
 | `mxcos/Autoxis/` | [mxcos/Autoxis](https://github.com/mxcos/Autoxis) | 0 |  | Apache-2.0 | Autoxis - 你的智能极速启动中枢 |
+| `mxlcpu/checkDeleteFriend/` | [mxlcpu/checkDeleteFriend](https://github.com/mxlcpu/checkDeleteFriend) | 0 | JavaScript | 未声明 | 基于auto.js开发的用于检测蚂蚁森林单删好友名单 |
 | `myeongbaek/SnakeGame_Team07/` | [myeongbaek/SnakeGame_Team07](https://github.com/myeongbaek/SnakeGame_Team07) | 0 | JavaScript | 未声明 |  |
 | `mykzy/auto_js_learn/` | [mykzy/auto_js_learn](https://github.com/mykzy/auto_js_learn) | 0 | JavaScript | GPL-3.0 | 自用js脚本库 |
 | `myogif/assistance-schedule/` | [myogif/assistance-schedule](https://github.com/myogif/assistance-schedule) | 0 | JavaScript | 未声明 | Asistance for auto posting instagram using zenio |
 | `myoolala/ncc-autox-components/` | [myoolala/ncc-autox-components](https://github.com/myoolala/ncc-autox-components) | 0 | HTML | 未声明 |  |
 | `mysbcom/Auto.js/` | [mysbcom/Auto.js](https://github.com/mysbcom/Auto.js) | 0 |  | 未声明 |  |
+| `mz135135/auto/` | [mz135135/auto](https://github.com/mz135135/auto) | 0 |  | 未声明 | auto.js项目 |
 | `mzky/autojs/` | [mzky/autojs](https://github.com/mzky/autojs) | 0 | JavaScript | 未声明 | autojs |
 
 ## N
@@ -1926,6 +2125,7 @@
 | `n0tssss/autoxjs/` | [n0tssss/autoxjs](https://github.com/n0tssss/autoxjs) | 3 | JavaScript | 未声明 | 自用 autoxjs 安卓自动化 |
 | `nine-star-hidden-dragon/autoscript/` | [nine-star-hidden-dragon/autoscript](https://github.com/nine-star-hidden-dragon/autoscript) | 3 | JavaScript | 未声明 | autojs 脚本 |
 | `noordawod/super-lazy-js/` | [noordawod/super-lazy-js](https://github.com/noordawod/super-lazy-js) | 3 | JavaScript | 未声明 | A minimalist, powerful and asynchronous lazy loader for JavaScript files. |
+| `narugakuru/DingDing-Automatic-Clock-android11/` | [narugakuru/DingDing-Automatic-Clock-android11](https://github.com/narugakuru/DingDing-Automatic-Clock-android11) | 2 | JavaScript | 未声明 | About 钉钉全自动打卡脚本，基于auto.js，免root。对原有项目的软件做了更新，修改新增了一些函数。联系邮箱: hikari021004@gmail.com |
 | `NeueHaus/tieclip-review/` | [NeueHaus/tieclip-review](https://github.com/NeueHaus/tieclip-review) | 2 | TypeScript | MIT | Comments and drawings on a live page, saved as files your coding agent reads, acts on and answers. |
 | `ndhingra6/dhingyTools/` | [ndhingra6/dhingyTools](https://github.com/ndhingra6/dhingyTools) | 1 | JavaScript | 未声明 | Links to various useful tools. |
 | `neerajg86/AutoXL-Engine/` | [neerajg86/AutoXL-Engine](https://github.com/neerajg86/AutoXL-Engine) | 1 | Python | 未声明 | This project automates the extraction, transformation, and loading (ET… |
@@ -1984,6 +2184,7 @@
 | `npmtest/node-npmtest-es6-promise/` | [npmtest/node-npmtest-es6-promise](https://github.com/npmtest/node-npmtest-es6-promise) | 0 | JavaScript | MIT |  |
 | `nrizvi35-sys/autoxpress-prices/` | [nrizvi35-sys/autoxpress-prices](https://github.com/nrizvi35-sys/autoxpress-prices) | 0 |  | 未声明 |  |
 | `ntvd/kintara-test/` | [ntvd/kintara-test](https://github.com/ntvd/kintara-test) | 0 | JavaScript | 未声明 |  |
+| `nudelauflauch/auto-json/` | [nudelauflauch/auto-json](https://github.com/nudelauflauch/auto-json) | 0 | Python | 未声明 |  |
 | `nupa0w0-hash/supervibebot-update/` | [nupa0w0-hash/supervibebot-update](https://github.com/nupa0w0-hash/supervibebot-update) | 0 | JavaScript | 未声明 | SuperVibeBot RisuAI plugin update channel |
 | `nwnwnw413/autox-studio-scripts/` | [nwnwnw413/autox-studio-scripts](https://github.com/nwnwnw413/autox-studio-scripts) | 0 | Python | MIT | Deterministic pre-review checks used by the NyxBot Auto-X studio speci… |
 | `NyanWhite/ExtLink/` | [NyanWhite/ExtLink](https://github.com/NyanWhite/ExtLink) | 0 | Python | 未声明 | 个人设备视奸小网页,以AutoJS+Python+WebSocket呈现 |
@@ -1992,13 +2193,17 @@
 
 | 文件夹 | 原仓库 | ⭐ | 语言 | 协议 | 简介 |
 |---|---|---:|---|---|---|
+| `omxmo/xb/` | [omxmo/xb](https://github.com/omxmo/xb) | 367 | JavaScript | 未声明 | 淘宝/天猫预售幸运值/京东拆快递618任务助手AutoJS脚本源码。淘宝/淘特/天猫/京东/京喜/拼多多/唯品会/苏宁易购/考拉海购/抖音/快手内部优惠券。 饿了么/美团外卖红包，高德打车/花小猪/滴滴打车/滴滴货运/滴滴代驾/滴滴加油优惠券。肯德基/麦当劳/汉堡王/必胜客/星巴克/瑞幸咖啡/喜茶/奈雪的茶优惠券红包。 |
 | `omxmo/gj/` | [omxmo/gj](https://github.com/omxmo/gj) | 21 |  | 未声明 | 618天猫/京东任务助手AutoJS脚本。秒杀软件/抢购软件/抢购助手项目集合。 淘宝/天猫/淘特/京东/拼多多/苏宁易购/华为商城/小米商… |
 | `Oct1a/Autojs-Control/` | [Oct1a/Autojs-Control](https://github.com/Oct1a/Autojs-Control) | 20 | JavaScript | MIT | 基于AUto.js网页在线云控设备 |
 | `Orange-shirt/-Js-2019-/` | [Orange-shirt/-Js-2019-](https://github.com/Orange-shirt/-Js-2019-) | 20 |  | 未声明 | 几个自己写的Auto.js脚本 |
+| `ozobiozobi/AutoxjsDocs/` | [ozobiozobi/AutoxjsDocs](https://github.com/ozobiozobi/AutoxjsDocs) | 13 |  | 未声明 | Autoxjs文档 |
 | `openautojs/openautojs-vscode-extension/` | [openautojs/openautojs-vscode-extension](https://github.com/openautojs/openautojs-vscode-extension) | 12 | JavaScript | GPL-2.0 |  |
+| `oops-fanglin/2020-618-TB-miaobi-autojs/` | [oops-fanglin/2020-618-TB-miaobi-autojs](https://github.com/oops-fanglin/2020-618-TB-miaobi-autojs) | 11 | JavaScript | 未声明 | 奇怪的项目又增加了。2020淘宝618列车喵币自动获取脚本 |
 | `ozobiozobi/Autox_ozobi_Docs/` | [ozobiozobi/Autox_ozobi_Docs](https://github.com/ozobiozobi/Autox_ozobi_Docs) | 7 | TypeScript | 未声明 |  |
 | `only-tao/Fgo-shuaguai/` | [only-tao/Fgo-shuaguai](https://github.com/only-tao/Fgo-shuaguai) | 4 |  | 未声明 | 基于auto.js的fgo刷怪脚本。自己写着玩 |
 | `outNapGnaw/Jia-Guo-Meng/` | [outNapGnaw/Jia-Guo-Meng](https://github.com/outNapGnaw/Jia-Guo-Meng) | 4 | JavaScript | MIT | 腾讯手游 家国梦(Android) 辅助脚本, shell、AutoJs两个版本 |
+| `oloeye/Autojs-example/` | [oloeye/Autojs-example](https://github.com/oloeye/Autojs-example) | 3 | JavaScript | 未声明 |  |
 | `oazabir/autojscssversion/` | [oazabir/autojscssversion](https://github.com/oazabir/autojscssversion) | 2 | ASP | 未声明 | Automatically exported from code.google.com/p/autojscssversion |
 | `OKFred/one-autojs6/` | [OKFred/one-autojs6](https://github.com/OKFred/one-autojs6) | 2 | TypeScript | 未声明 |  |
 | `one2many2024/Forge/` | [one2many2024/Forge](https://github.com/one2many2024/Forge) | 2 | JavaScript | MIT | Forging a new feature in Claude Code, using the "babysitter" plugin and a unique orchestration arc |
@@ -2008,6 +2213,7 @@
 | `o-yale-o/qtscriptgenerator_for_5.15.2/` | [o-yale-o/qtscriptgenerator_for_5.15.2](https://github.com/o-yale-o/qtscriptgenerator_for_5.15.2) | 1 | C++ | 其他/未声明 | QtScript bindings generator ported to Qt 5.15.2 (MSVC2019) - 12 modules: regenerate from source, build plugins, run all 18 example scripts |
 | `oguz3/Puppeteer-auto-insta/` | [oguz3/Puppeteer-auto-insta](https://github.com/oguz3/Puppeteer-auto-insta) | 1 | JavaScript | 未声明 | Auto login, auto search, send messgage |
 | `oldSheldon/reach-button/` | [oldSheldon/reach-button](https://github.com/oldSheldon/reach-button) | 1 | JavaScript | MIT | A button that turns into your logo and reaches for the cursor. No dependencies, fully customisable. |
+| `ordossange/2022taobao11-11/` | [ordossange/2022taobao11-11](https://github.com/ordossange/2022taobao11-11) | 1 | JavaScript | 未声明 |  |
 | `OWRIG/yiban_auto/` | [OWRIG/yiban_auto](https://github.com/OWRIG/yiban_auto) | 1 | JavaScript | 未声明 | 易班自动填入数据的思路及实现 |
 | `obazl-repository/autoxconf/` | [obazl-repository/autoxconf](https://github.com/obazl-repository/autoxconf) | 0 | C | 未声明 |  |
 | `OderoCeasar/Autox-CLI-automation-tool-/` | [OderoCeasar/Autox-CLI-automation-tool-](https://github.com/OderoCeasar/Autox-CLI-automation-tool-) | 0 | Go | 未声明 |  |
@@ -2022,17 +2228,23 @@
 | `omochi/autojson/` | [omochi/autojson](https://github.com/omochi/autojson) | 0 | Kotlin | 未声明 | json encoder/decoder source code generater |
 | `onliveFly/onliveFly/` | [onliveFly/onliveFly](https://github.com/onliveFly/onliveFly) | 0 |  | 未声明 |  |
 | `only-tao/auto.js/` | [only-tao/auto.js](https://github.com/only-tao/auto.js) | 0 | JavaScript | 未声明 | my fgo scripts |
+| `onlyyou3166/daydayup/` | [onlyyou3166/daydayup](https://github.com/onlyyou3166/daydayup) | 0 | JavaScript | MIT |  |
 | `onlyyou3166/ttxs_pro/` | [onlyyou3166/ttxs_pro](https://github.com/onlyyou3166/ttxs_pro) | 0 | JavaScript | GPL-2.0 |  |
+| `onnxscibroccoli/broccoli-core/` | [onnxscibroccoli/broccoli-core](https://github.com/onnxscibroccoli/broccoli-core) | 0 | Python | 未声明 | Broccoli Core - Android Automation Framework |
 | `OpenMandrivaAssociation/perl-AutoXS-Header/` | [OpenMandrivaAssociation/perl-AutoXS-Header](https://github.com/OpenMandrivaAssociation/perl-AutoXS-Header) | 0 |  | 未声明 |  |
 | `oPLANET/autojs-control-server/` | [oPLANET/autojs-control-server](https://github.com/oPLANET/autojs-control-server) | 0 | JavaScript | 未声明 |  |
 | `Orange2107/Team-programming/` | [Orange2107/Team-programming](https://github.com/Orange2107/Team-programming) | 0 | JavaScript | 未声明 |  |
+| `ordossange/AutoJs6/` | [ordossange/AutoJs6](https://github.com/ordossange/AutoJs6) | 0 | Kotlin | MPL-2.0 | Mirror of SuperMonster003/AutoJs6 (Auto.js 6 fork, MPL-2.0) - 完整镜像 |
 | `orgTestCodacy11KRepos110MB/repo-2586-taobaoVisitingVenues/` | [orgTestCodacy11KRepos110MB/repo-2586-taobaoVisitingVenues](https://github.com/orgTestCodacy11KRepos110MB/repo-2586-taobaoVisitingVenues) | 0 | JavaScript | 未声明 |  |
+| `orgTestCodacy11KRepos110MB/repo-4918-auto-xxqg/` | [orgTestCodacy11KRepos110MB/repo-4918-auto-xxqg](https://github.com/orgTestCodacy11KRepos110MB/repo-4918-auto-xxqg) | 0 | JavaScript | 未声明 |  |
 | `oroliy/autojs/` | [oroliy/autojs](https://github.com/oroliy/autojs) | 0 | JavaScript | 未声明 | auto.js 脚本集合 |
 | `orstavik/embrace/` | [orstavik/embrace](https://github.com/orstavik/embrace) | 0 | JavaScript | 未声明 | Template engine |
 | `oscarvaldes/AutoX/` | [oscarvaldes/AutoX](https://github.com/oscarvaldes/AutoX) | 0 | Python | GPL-3.0 | Desktop application that creates summarized data/analytics taking exce… |
 | `OscHer/autoxrandr/` | [OscHer/autoxrandr](https://github.com/OscHer/autoxrandr) | 0 |  | GPL-3.0 | Save xrandr settings from command line. |
 | `osirisgothra/autox/` | [osirisgothra/autox](https://github.com/osirisgothra/autox) | 0 | Shell | 未声明 | AutoX - bringing power to the people (tir) |
 | `osirisgothra/gxbase/` | [osirisgothra/gxbase](https://github.com/osirisgothra/gxbase) | 0 | Perl | GPL-3.0 | this project is depreciated, please see the new main project: http://o… |
+| `otkmaster/fgo-assistant/` | [otkmaster/fgo-assistant](https://github.com/otkmaster/fgo-assistant) | 0 | JavaScript | GPL-3.0 |  |
+| `otokaze/AutoJS6/` | [otokaze/AutoJS6](https://github.com/otokaze/AutoJS6) | 0 | Java | MPL-2.0 | 基于SuperMonster003开发维护的AutoJs 6.6.4版本的个人修补版本 |
 | `Ovolsan/O-Autofish-NTE-android/` | [Ovolsan/O-Autofish-NTE-android](https://github.com/Ovolsan/O-Autofish-NTE-android) | 0 |  | 未声明 | Авторыбалка на android для игры neverness to everness |
 
 ## P
@@ -2052,6 +2264,7 @@
 | `pateljay134/Universal-Offer-Hub/` | [pateljay134/Universal-Offer-Hub](https://github.com/pateljay134/Universal-Offer-Hub) | 19 |  | MIT | Universal Offer Hub: one Chrome extension for Chase, Amex, Capital One, and more |
 | `ParticleG/Autonights/` | [ParticleG/Autonights](https://github.com/ParticleG/Autonights) | 16 |  | 未声明 | 一个基于AutoJS的明日方舟自动刷本、查询数据的软件 |
 | `pboymt/Mayer/` | [pboymt/Mayer](https://github.com/pboymt/Mayer) | 16 | Kotlin | 未声明 | 世界弹射物语（没凉） / 弹射世界（凉了） 自动值守脚本，基于原生无障碍服务开发，正在适配多个手机分辨率。 |
+| `PuKarziu/MonsterNone_tmall-miao/` | [PuKarziu/MonsterNone_tmall-miao](https://github.com/PuKarziu/MonsterNone_tmall-miao) | 12 | JavaScript | 未声明 |  |
 | `probot-studio/probot-core/` | [probot-studio/probot-core](https://github.com/probot-studio/probot-core) | 11 | C++ | MIT | Probot Lib, Arduino tabanlı robot yarışmalarında kullanılmak üzere geliştirilmiş bir kütüphanedir |
 | `petermuessig/devtoberfest2024-typescript-e2e/` | [petermuessig/devtoberfest2024-typescript-e2e](https://github.com/petermuessig/devtoberfest2024-typescript-e2e) | 10 | TypeScript | Apache-2.0 |  |
 | `phira-ai/Phira/` | [phira-ai/Phira](https://github.com/phira-ai/Phira) | 10 | Nix | GPL-3.0 | Your next agentic research assistant team on OpenCode. Pronounced as: phi-ra (fee-rah) |
@@ -2065,6 +2278,7 @@
 | `planover/wechat-shot/` | [planover/wechat-shot](https://github.com/planover/wechat-shot) | 3 | JavaScript | 未声明 | 微信截图王 v4.4.3 — 逼真微信聊天截图，支持双向对话排版(--other-side)、状态栏可调、腾讯文档同步 |
 | `panda843/WxAnimalTools/` | [panda843/WxAnimalTools](https://github.com/panda843/WxAnimalTools) | 2 | JavaScript | 未声明 | 微信动物餐厅Auto.js |
 | `pengxincheng/webpack-autojs/` | [pengxincheng/webpack-autojs](https://github.com/pengxincheng/webpack-autojs) | 2 | JavaScript | MIT |  |
+| `pension-hk/uiautomator-js/` | [pension-hk/uiautomator-js](https://github.com/pension-hk/uiautomator-js) | 2 | JavaScript | 未声明 | Using rhino to Call uiautomator to Realize js-java Interaction on Android System |
 | `piperTang/auto_enterprise_wechat/` | [piperTang/auto_enterprise_wechat](https://github.com/piperTang/auto_enterprise_wechat) | 2 | JavaScript | 未声明 | 基于auto.js实现的企业微信自动打卡 |
 | `PJxiaoyu/Auto-js/` | [PJxiaoyu/Auto-js](https://github.com/PJxiaoyu/Auto-js) | 2 | JavaScript | 未声明 |  |
 | `plus1998/AdbNetShell/` | [plus1998/AdbNetShell](https://github.com/plus1998/AdbNetShell) | 2 | Java | 未声明 | Execute adb commands through the network request. |
@@ -2093,6 +2307,7 @@
 | `Paddingbuta/ButaOCR/` | [Paddingbuta/ButaOCR](https://github.com/Paddingbuta/ButaOCR) | 0 | Kotlin | 未声明 |  |
 | `padnevici/herokuapp.auto.js/` | [padnevici/herokuapp.auto.js](https://github.com/padnevici/herokuapp.auto.js) | 0 | Gherkin | 未声明 |  |
 | `pakaphholbig/AutoX/` | [pakaphholbig/AutoX](https://github.com/pakaphholbig/AutoX) | 0 | Python | 未声明 |  |
+| `paksmile2019/-LazyStudy/` | [paksmile2019/-LazyStudy](https://github.com/paksmile2019/-LazyStudy) | 0 |  | 未声明 | 学习强国脚本，脚本来源于lgpersonal的项目在此感谢 |
 | `pandey-kun7/scrappy-server/` | [pandey-kun7/scrappy-server](https://github.com/pandey-kun7/scrappy-server) | 0 | JavaScript | 未声明 |  |
 | `panthenia/autoxj/` | [panthenia/autoxj](https://github.com/panthenia/autoxj) | 0 | Java | 未声明 | beacon自动巡检工具 |
 | `Parmesanimal/autoxss-scan/` | [Parmesanimal/autoxss-scan](https://github.com/Parmesanimal/autoxss-scan) | 0 | Python | 未声明 | autoxss-scan is a tools fort cybersecurity |
@@ -2111,10 +2326,12 @@
 | `pboymt/autojs-doc/` | [pboymt/autojs-doc](https://github.com/pboymt/autojs-doc) | 0 |  | 未声明 | Auto.js Document Generated by Docsify |
 | `peijs/Autoxtrabackup/` | [peijs/Autoxtrabackup](https://github.com/peijs/Autoxtrabackup) | 0 | Shell | 未声明 | 原脚本出处为：https://github.com/gregorystorme/autoxtrabackup 该脚本只能应用于Mysql.5… |
 | `Peng-Bowen/AutoXPodcast/` | [Peng-Bowen/AutoXPodcast](https://github.com/Peng-Bowen/AutoXPodcast) | 0 | Python | 未声明 |  |
+| `Penguigen/taobao-JD-1111/` | [Penguigen/taobao-JD-1111](https://github.com/Penguigen/taobao-JD-1111) | 0 |  | 未声明 | 【淘宝、支付宝、京东 双11活动自动脚本】2020天猫淘宝双11自动领喵币吸猫脚本、京东JD双11全民营业瓜分10亿自动领金币辅助 无后门无推广过无障碍防检测原生Auto.js纯净版 |
 | `Penrix/android-automation-node/` | [Penrix/android-automation-node](https://github.com/Penrix/android-automation-node) | 0 | JavaScript | 未声明 |  |
 | `PerparimKabashi/autoxhelali/` | [PerparimKabashi/autoxhelali](https://github.com/PerparimKabashi/autoxhelali) | 0 | TypeScript | 未声明 |  |
 | `PGOUP/syncwithinput/` | [PGOUP/syncwithinput](https://github.com/PGOUP/syncwithinput) | 0 | Batchfile | MIT |  |
 | `PGuardians/autox-webhook/` | [PGuardians/autox-webhook](https://github.com/PGuardians/autox-webhook) | 0 | Python | 未声明 | this is the repository to set webhook |
+| `phanil/autojs/` | [phanil/autojs](https://github.com/phanil/autojs) | 0 |  | 未声明 | Lite Version of node.js |
 | `phanthuyen12/autoxm-ae/` | [phanthuyen12/autoxm-ae](https://github.com/phanthuyen12/autoxm-ae) | 0 | PHP | AGPL-3.0 |  |
 | `phdsx/phdsx/` | [phdsx/phdsx](https://github.com/phdsx/phdsx) | 0 | Python | 未声明 | homepage |
 | `philippejer/AutoXCopy/` | [philippejer/AutoXCopy](https://github.com/philippejer/AutoXCopy) | 0 | AutoHotkey | 未声明 |  |
@@ -2145,6 +2362,7 @@
 | `PTECHNOVA/Vocal-Billing-System/` | [PTECHNOVA/Vocal-Billing-System](https://github.com/PTECHNOVA/Vocal-Billing-System) | 0 | JavaScript | 未声明 |  |
 | `PU12138/sjzkq/` | [PU12138/sjzkq](https://github.com/PU12138/sjzkq) | 0 | Java | 未声明 | 三角洲口琴演奏 |
 | `putao0513/macroDroid-autojs/` | [putao0513/macroDroid-autojs](https://github.com/putao0513/macroDroid-autojs) | 0 | JavaScript | 未声明 |  |
+| `pvzercoffee/AutoX/` | [pvzercoffee/AutoX](https://github.com/pvzercoffee/AutoX) | 0 | Java | 其他/未声明 | autojs |
 | `py97/Study_autoxjs/` | [py97/Study_autoxjs](https://github.com/py97/Study_autoxjs) | 0 | JavaScript | MPL-2.0 | Study for the sake of study |
 | `pycgo/autojs/` | [pycgo/autojs](https://github.com/pycgo/autojs) | 0 | JavaScript | 未声明 |  |
 | `python-shell/jd_auto_by_autojs/` | [python-shell/jd_auto_by_autojs](https://github.com/python-shell/jd_auto_by_autojs) | 0 | JavaScript | 未声明 | 京东京喜天天压岁钱自动完成 |
@@ -2154,7 +2372,9 @@
 | 文件夹 | 原仓库 | ⭐ | 语言 | 协议 | 简介 |
 |---|---|---:|---|---|---|
 | `qulingyuan/robVeg/` | [qulingyuan/robVeg](https://github.com/qulingyuan/robVeg) | 289 | JavaScript | 未声明 | 美团买菜 抢菜脚本 |
+| `q0314/arkplan/` | [q0314/arkplan](https://github.com/q0314/arkplan) | 109 | JavaScript | 未声明 |  |
 | `qkqpttgf/Autoxjs-QidianFreeCenter/` | [qkqpttgf/Autoxjs-QidianFreeCenter](https://github.com/qkqpttgf/Autoxjs-QidianFreeCenter) | 27 | JavaScript | 未声明 | 起点自动看广告脚本 |
+| `q0314/pgr-assistant/` | [q0314/pgr-assistant](https://github.com/q0314/pgr-assistant) | 22 | JavaScript | 未声明 |  |
 | `qingyuanfeiniao/Chinese-Top-Charts/` | [qingyuanfeiniao/Chinese-Top-Charts](https://github.com/qingyuanfeiniao/Chinese-Top-Charts) | 12 | Java | GPL-3.0 |  |
 | `Qorq-byte/yiban-course-signin-autojs6/` | [Qorq-byte/yiban-course-signin-autojs6](https://github.com/Qorq-byte/yiban-course-signin-autojs6) | 7 | JavaScript | MIT | 帮助不想易班扫码签到的同学的易班签到脚本 |
 | `qince1455373819/GitHub-Chinese-Top-Charts/` | [qince1455373819/GitHub-Chinese-Top-Charts](https://github.com/qince1455373819/GitHub-Chinese-Top-Charts) | 5 | Python | GPL-3.0 |  |
@@ -2163,6 +2383,7 @@
 | `qijingxin0501/i18n-tool-react/` | [qijingxin0501/i18n-tool-react](https://github.com/qijingxin0501/i18n-tool-react) | 3 | JavaScript | MIT | Automated I18n Code Transformation Tool for React |
 | `qoddi/node-tmall-bot/` | [qoddi/node-tmall-bot](https://github.com/qoddi/node-tmall-bot) | 3 | JavaScript | 未声明 | 天猫精灵冲鸭自动打卡姬 |
 | `qtgavc/list/` | [qtgavc/list](https://github.com/qtgavc/list) | 3 | Python | GPL-3.0 |  |
+| `qdez1234/Auto/` | [qdez1234/Auto](https://github.com/qdez1234/Auto) | 2 | JavaScript | 未声明 | autojs脚本运营 |
 | `qiangzi7723/sanguosha-script/` | [qiangzi7723/sanguosha-script](https://github.com/qiangzi7723/sanguosha-script) | 2 | JavaScript | 未声明 |  |
 | `qiaoshuixia521/GitHub-Chinese-Top-Charts/` | [qiaoshuixia521/GitHub-Chinese-Top-Charts](https://github.com/qiaoshuixia521/GitHub-Chinese-Top-Charts) | 2 | Python | GPL-3.0 |  |
 | `qq775283579/Autojs_Douyin/` | [qq775283579/Autojs_Douyin](https://github.com/qq775283579/Autojs_Douyin) | 2 | JavaScript | 未声明 |  |
@@ -2179,6 +2400,7 @@
 | `qiansc/autojs-startup/` | [qiansc/autojs-startup](https://github.com/qiansc/autojs-startup) | 0 | JavaScript | MIT | startup project for autojs.pro |
 | `QiHuang02/ApricityJS/` | [QiHuang02/ApricityJS](https://github.com/QiHuang02/ApricityJS) | 0 | PowerShell | MIT |  |
 | `qinbinhua601/auto-js-browser-test/` | [qinbinhua601/auto-js-browser-test](https://github.com/qinbinhua601/auto-js-browser-test) | 0 | JavaScript | 未声明 | auto-js-browser-test |
+| `qingleng19-droid/autojs6247/` | [qingleng19-droid/autojs6247](https://github.com/qingleng19-droid/autojs6247) | 0 | Java | MPL-2.0 |  |
 | `qinronghai/Zz-/` | [qinronghai/Zz-](https://github.com/qinronghai/Zz-) | 0 | JavaScript | 未声明 | 基于Auto.js |
 | `Qinwusui/AutoXXTCheck-Go/` | [Qinwusui/AutoXXTCheck-Go](https://github.com/Qinwusui/AutoXXTCheck-Go) | 0 | Go | 未声明 |  |
 | `qinxin09/autojspro--/` | [qinxin09/autojspro--](https://github.com/qinxin09/autojspro--) | 0 | JavaScript | 未声明 | 基于autojsPro9的nodejs，使用webview实现本地资源部署，支持文件选择、拍照、全屏 |
@@ -2189,6 +2411,7 @@
 | `qo3787pq/autoxtide/` | [qo3787pq/autoxtide](https://github.com/qo3787pq/autoxtide) | 0 | HTML | GPL-2.0 | An automated tool to create Xtide bios rom images for flashing to comm… |
 | `qqqq-sketch/548/` | [qqqq-sketch/548](https://github.com/qqqq-sketch/548) | 0 | JavaScript | 未声明 |  |
 | `qtxtz/Auto.js-Pro-Feedbacks/` | [qtxtz/Auto.js-Pro-Feedbacks](https://github.com/qtxtz/Auto.js-Pro-Feedbacks) | 0 |  | 未声明 | https://pro.autojs.org |
+| `qtxtz/TreaJS/` | [qtxtz/TreaJS](https://github.com/qtxtz/TreaJS) | 0 | JavaScript | 未声明 | 安卓自动化脚本框架 类似于auto.js |
 | `QuellaMC/meituan/` | [QuellaMC/meituan](https://github.com/QuellaMC/meituan) | 0 | JavaScript | 未声明 | 自己随便写的美团高峰抢菜 |
 | `QuellaMC/meituanqiangcai/` | [QuellaMC/meituanqiangcai](https://github.com/QuellaMC/meituanqiangcai) | 0 | JavaScript | 未声明 | 修改自touchren/meituanmaicai的脚本，基于Auto.Js |
 | `queryfish/NSObject-AutoJSONSerialization/` | [queryfish/NSObject-AutoJSONSerialization](https://github.com/queryfish/NSObject-AutoJSONSerialization) | 0 | Objective-C | 未声明 | Can be automated serialized NSObject category |
@@ -2198,6 +2421,7 @@
 
 | 文件夹 | 原仓库 | ⭐ | 语言 | 协议 | 简介 |
 |---|---|---:|---|---|---|
+| `rrfruit/autojs-web-control/` | [rrfruit/autojs-web-control](https://github.com/rrfruit/autojs-web-control) | 462 | Vue | MIT | AutoJs Web Control |
 | `rinh/fekit/` | [rinh/fekit](https://github.com/rinh/fekit) | 235 | CoffeeScript | 未声明 | FE Toolkit |
 | `roceys/Taobao/` | [roceys/Taobao](https://github.com/roceys/Taobao) | 144 | JavaScript | 未声明 | 2020天猫淘宝双11自动领喵币吸猫脚本（过无障碍防检测）无后门无推广原生Auto.js纯净版 |
 | `rubennorte/es6-object-assign/` | [rubennorte/es6-object-assign](https://github.com/rubennorte/es6-object-assign) | 56 | JavaScript | MIT | ECMAScript 6 Object.assign() polyfill and ponyfill |
@@ -2209,13 +2433,16 @@
 | `Robotxm/AutoXduNCovReport/` | [Robotxm/AutoXduNCovReport](https://github.com/Robotxm/AutoXduNCovReport) | 15 | C# | 未声明 | A tool that reports you COVID-19 information. |
 | `rainerosion/skyBadge/` | [rainerosion/skyBadge](https://github.com/rainerosion/skyBadge) | 14 | JavaScript | GPL-3.0 | 随时随地使用属于你的光遇徽章 |
 | `roceys/JD/` | [roceys/JD](https://github.com/roceys/JD) | 13 |  | 未声明 | 2020京东JD双11全民营业瓜分10亿自动领金币辅助 无后门无推广原生Auto.js纯净版 |
+| `Runzelee/WechatAutoMsg/` | [Runzelee/WechatAutoMsg](https://github.com/Runzelee/WechatAutoMsg) | 13 | JavaScript | WTFPL | 微信自动发送消息脚本，基于autojs |
 | `rainerosion/SkyAddFriends-Autojs/` | [rainerosion/SkyAddFriends-Autojs](https://github.com/rainerosion/SkyAddFriends-Autojs) | 12 | JavaScript | 未声明 | 光遇添加好友autojs脚本 |
 | `ringcentral/ringcentral-call-js/` | [ringcentral/ringcentral-call-js](https://github.com/ringcentral/ringcentral-call-js) | 12 | TypeScript | MIT | RingCentral Call aims to help developers to make and control call easily with RingCentral Web Phone and Call Control APIs. In this SDK, we use Web Phone for voi |
 | `RobinCugny/AutoXAI/` | [RobinCugny/AutoXAI](https://github.com/RobinCugny/AutoXAI) | 11 | Python | MIT | A framework to automatically select the XAI solution you need |
 | `RangerMauve/auto-js-ipfs/` | [RangerMauve/auto-js-ipfs](https://github.com/RangerMauve/auto-js-ipfs) | 10 | JavaScript | MIT | Automatically get some IPFS download/upload/pinning functionality base… |
+| `RhineAI/BlockLogic/` | [RhineAI/BlockLogic](https://github.com/RhineAI/BlockLogic) | 10 | JavaScript | GPL-3.0 | 图形化App开发，适用于学习安卓应用开发。 |
 | `ringcentral/ringcentral-call-control-js/` | [ringcentral/ringcentral-call-control-js](https://github.com/ringcentral/ringcentral-call-control-js) | 10 | TypeScript | 未声明 | RingCentral Call Control SDK in JavaScript to control RingCentral calls on any endpoint. Demo URL: |
 | `RJReed67/autoxtrabackup/` | [RJReed67/autoxtrabackup](https://github.com/RJReed67/autoxtrabackup) | 7 | Shell | GPL-3.0 | An updated bash script for doing backups with the Percona xtrabackup p… |
 | `RoarRain/TaoBao1111/` | [RoarRain/TaoBao1111](https://github.com/RoarRain/TaoBao1111) | 7 | JavaScript | 未声明 | 2020淘宝双11、支付宝双11自动赚喵币脚本 |
+| `ryanuo/dingding/` | [ryanuo/dingding](https://github.com/ryanuo/dingding) | 7 | JavaScript | GPL-2.0 | 钉钉/企业微信自动打卡，钉钉消息回复 |
 | `redphx/shopee-autoxu/` | [redphx/shopee-autoxu](https://github.com/redphx/shopee-autoxu) | 5 | JavaScript | 未声明 | Google Chrome extension để tự nhận Shopee Xu mỗi ngày |
 | `ruanfeixiong/Auto.js-Plugin-SDK/` | [ruanfeixiong/Auto.js-Plugin-SDK](https://github.com/ruanfeixiong/Auto.js-Plugin-SDK) | 5 | Java | Apache-2.0 |  |
 | `Rabittee/kill_zym/` | [Rabittee/kill_zym](https://github.com/Rabittee/kill_zym) | 4 | JavaScript | MIT | 基于 AutoJs6 的安卓防沉迷自动化拦截工具，打开抖音强制做数学竞赛题. |
@@ -2224,6 +2451,7 @@
 | `readloud/ovo-integration/` | [readloud/ovo-integration](https://github.com/readloud/ovo-integration) | 3 | PHP | MIT | Un-Official OVO API Wrapper |
 | `ReaJason/AutoJsScripts/` | [ReaJason/AutoJsScripts](https://github.com/ReaJason/AutoJsScripts) | 3 | JavaScript | 未声明 | 支付宝多账号切换 |
 | `Rewertkin/autoXRAY_bot_control/` | [Rewertkin/autoXRAY_bot_control](https://github.com/Rewertkin/autoXRAY_bot_control) | 3 | Python | MIT |  |
+| `RickyL-2000/song_spider/` | [RickyL-2000/song_spider](https://github.com/RickyL-2000/song_spider) | 3 | Python | 未声明 |  |
 | `river2005/taobao-baba-farm/` | [river2005/taobao-baba-farm](https://github.com/river2005/taobao-baba-farm) | 3 | JavaScript | 未声明 | 淘宝芭芭农场自动施肥/集肥料脚本 (AutoX.js + Paddle OCR) |
 | `RockChinQ/AutoXmrig/` | [RockChinQ/AutoXmrig](https://github.com/RockChinQ/AutoXmrig) | 3 | Java | 未声明 | 自动部署Xmrig并进入工作状态，支持监控 |
 | `RandomNB/genshin-lyre-auto-play-android/` | [RandomNB/genshin-lyre-auto-play-android](https://github.com/RandomNB/genshin-lyre-auto-play-android) | 2 | Python | 未声明 | 根据midi文件生成演奏原神“风物之诗琴”的Auto.js脚本，适用于Android设备 |
@@ -2231,6 +2459,7 @@
 | `RedOorange/AutoJS-Server/` | [RedOorange/AutoJS-Server](https://github.com/RedOorange/AutoJS-Server) | 2 | JavaScript | 未声明 | Android Automation and Remote Running Server Building Based on Autojs |
 | `Reiz-L/BaiduJisuban_Autojs/` | [Reiz-L/BaiduJisuban_Autojs](https://github.com/Reiz-L/BaiduJisuban_Autojs) | 2 | JavaScript | 未声明 | 百度极速版自动化脚本(Autojs) |
 | `rezakoohpeyma/autoX-back/` | [rezakoohpeyma/autoX-back](https://github.com/rezakoohpeyma/autoX-back) | 2 | TypeScript | 未声明 |  |
+| `ripple57/AutoJsSpace/` | [ripple57/AutoJsSpace](https://github.com/ripple57/AutoJsSpace) | 2 | JavaScript | 未声明 |  |
 | `rowin90/autojs6-demo/` | [rowin90/autojs6-demo](https://github.com/rowin90/autojs6-demo) | 2 | JavaScript | 未声明 | autojs6-demo |
 | `rschwandt/SlopWok/` | [rschwandt/SlopWok](https://github.com/rschwandt/SlopWok) | 2 | JavaScript | 未声明 |  |
 | `rvanhoepen/turbo-debug/` | [rvanhoepen/turbo-debug](https://github.com/rvanhoepen/turbo-debug) | 2 | JavaScript | MIT | Visualize and debug what Hotwire Turbo is doing - frame outlines, events, and more in a drop-in script. |
@@ -2239,7 +2468,9 @@
 | `Ragdoll-ovo/wsgr-AutoXjs/` | [Ragdoll-ovo/wsgr-AutoXjs](https://github.com/Ragdoll-ovo/wsgr-AutoXjs) | 1 | JavaScript | 未声明 | 舰r练级、捞战利品脚本 |
 | `rahulyvv/AutoX/` | [rahulyvv/AutoX](https://github.com/rahulyvv/AutoX) | 1 | Python | 未声明 | Autonomous AI engineering platform — local dev assistant |
 | `rakoskisalen-oss/28-28/` | [rakoskisalen-oss/28-28](https://github.com/rakoskisalen-oss/28-28) | 1 | JavaScript | 未声明 |  |
+| `Reallybr0/bybit-termux-auto.js/` | [Reallybr0/bybit-termux-auto.js](https://github.com/Reallybr0/bybit-termux-auto.js) | 1 | Python | 未声明 |  |
 | `RedEarListeningWind/SendAMessageToWeChatOfficialAccount/` | [RedEarListeningWind/SendAMessageToWeChatOfficialAccount](https://github.com/RedEarListeningWind/SendAMessageToWeChatOfficialAccount) | 1 | JavaScript | 未声明 | 这是一个auto.js脚本 |
+| `rederhacker/TEMP/` | [rederhacker/TEMP](https://github.com/rederhacker/TEMP) | 1 | JavaScript | 未声明 |  |
 | `redlfox/android-hacking/` | [redlfox/android-hacking](https://github.com/redlfox/android-hacking) | 1 |  | 未声明 |  |
 | `reiy-leo/autojs.battery-charging-speaker/` | [reiy-leo/autojs.battery-charging-speaker](https://github.com/reiy-leo/autojs.battery-charging-speaker) | 1 | JavaScript | 未声明 | Auto.js script that speaks a reminder to plug in or unplug the charger… |
 | `renanhenrique/autojs/` | [renanhenrique/autojs](https://github.com/renanhenrique/autojs) | 1 |  | 未声明 |  |
@@ -2321,6 +2552,7 @@
 | 文件夹 | 原仓库 | ⭐ | 语言 | 协议 | 简介 |
 |---|---|---:|---|---|---|
 | `stefanpenner/es6-promise/` | [stefanpenner/es6-promise](https://github.com/stefanpenner/es6-promise) | 7240 | JavaScript | MIT | A polyfill for ES6-style Promises |
+| `sleepybear1113/taobaoVisitingVenues/` | [sleepybear1113/taobaoVisitingVenues](https://github.com/sleepybear1113/taobaoVisitingVenues) | 1401 | JavaScript | 未声明 | 京东/淘宝的自动浏览逛店脚本 |
 | `sunlei/awesome-tools/` | [sunlei/awesome-tools](https://github.com/sunlei/awesome-tools) | 396 |  | CC-BY-SA-4.0 | 我常用或收集的工具 |
 | `Szymou/NNBS/` | [Szymou/NNBS](https://github.com/Szymou/NNBS) | 395 | JavaScript | 未声明 | 1.大麦：回流票监测(app通知、wx通知)、各类脚本、抢票消息、JJ20扫文识字搜答案；2.当前可用脚本：自动抢、多长次回流检测、单场次回流检测等 |
 | `surqing/-Autox.js-/` | [surqing/-Autox.js-](https://github.com/surqing/-Autox.js-) | 203 | JavaScript | GPL-2.0 | 通过安装安卓端的autox.js，执行本项目的脚本，实现自动监测大麦，自动抢演唱会门票 |
@@ -2329,9 +2561,11 @@
 | `SunsetGlow/douyin_fudai/` | [SunsetGlow/douyin_fudai](https://github.com/SunsetGlow/douyin_fudai) | 120 | JavaScript | 未声明 | 基于AutoJs6的抖音抢福袋脚本 |
 | `ShimmerLS/SkyScr/` | [ShimmerLS/SkyScr](https://github.com/ShimmerLS/SkyScr) | 94 | Lua | 未声明 | Sky 光遇 脚本 |
 | `sv3nbeast/X-AutoXray/` | [sv3nbeast/X-AutoXray](https://github.com/sv3nbeast/X-AutoXray) | 86 | Python | 未声明 | AutoScan   有多个目标时，多线程调用xray+rad进行自动扫描 |
+| `start201711/autojs/` | [start201711/autojs](https://github.com/start201711/autojs) | 84 | JavaScript | 未声明 |  |
 | `snailuncle/webpack-autojs/` | [snailuncle/webpack-autojs](https://github.com/snailuncle/webpack-autojs) | 79 | JavaScript | MIT |  |
 | `shonngithub/autojs-web-control/` | [shonngithub/autojs-web-control](https://github.com/shonngithub/autojs-web-control) | 76 | JavaScript | MIT | Autojs群控系统 Autojs web group control system integrates front-end and ba… |
 | `salbahra/cordova-plugin-networkinterface/` | [salbahra/cordova-plugin-networkinterface](https://github.com/salbahra/cordova-plugin-networkinterface) | 71 | Java | 未声明 | Provide a method for Cordova applications to retrieve the device IP Address. |
+| `SuperMonster003/AutoJs6-TypeScript-Declarations/` | [SuperMonster003/AutoJs6-TypeScript-Declarations](https://github.com/SuperMonster003/AutoJs6-TypeScript-Declarations) | 56 | TypeScript | MPL-2.0 | AutoJs6 声明文件 (d.ts) AutoJs6 TypeScript Declarations (已停止维护 / no longer maintained) |
 | `sky121666/autoxjs-dyyanghao/` | [sky121666/autoxjs-dyyanghao](https://github.com/sky121666/autoxjs-dyyanghao) | 49 | JavaScript | MIT | 抖音养号脚本，使用的是autox.js,跳过直播间，跳过广告，概率点赞。也不是十全十美的脚本，极速版和火山版签到是无法跳过的，勉强可用。 |
 | `sjy19980901/autojs-local-identify-slider/` | [sjy19980901/autojs-local-identify-slider](https://github.com/sjy19980901/autojs-local-identify-slider) | 40 | JavaScript | 未声明 | autojs本地滑块识别 |
 | `snailuncle/autojsWebsocket-koa/` | [snailuncle/autojsWebsocket-koa](https://github.com/snailuncle/autojsWebsocket-koa) | 33 | JavaScript | 未声明 |  |
@@ -2341,6 +2575,7 @@
 | `snailuncle/autojsNativeJs/` | [snailuncle/autojsNativeJs](https://github.com/snailuncle/autojsNativeJs) | 21 | JavaScript | 未声明 |  |
 | `Str1am/Auto_JsFinder/` | [Str1am/Auto_JsFinder](https://github.com/Str1am/Auto_JsFinder) | 21 | Python | 未声明 |  |
 | `sunft1996/qqRobot.js/` | [sunft1996/qqRobot.js](https://github.com/sunft1996/qqRobot.js) | 21 | JavaScript | MIT | :blush: QQ聊天机器人，使用JavaScript实现， 可以在安卓设备上运行。 |
+| `SuperMonster003/AutoJs6-Plugin-Paddle-OCR-PP-OCRv5/` | [SuperMonster003/AutoJs6-Plugin-Paddle-OCR-PP-OCRv5](https://github.com/SuperMonster003/AutoJs6-Plugin-Paddle-OCR-PP-OCRv5) | 20 | Kotlin | MPL-2.0 | Paddle OCR plugin for text recognition based on Baidu PaddlePaddle (no longer maintained) |
 | `ShiQiKuangSan/AutoLua/` | [ShiQiKuangSan/AutoLua](https://github.com/ShiQiKuangSan/AutoLua) | 19 | C# | 未声明 | Autojs 的复刻版 |
 | `shiyaaini/AutoJsQ/` | [shiyaaini/AutoJsQ](https://github.com/shiyaaini/AutoJsQ) | 19 |  | 未声明 | AutoJsQ 远程中控：基于AutoJs二次开发的多设备 Android 自动化平台。含设备管理、脚本库、投屏/ADB、任务调度，以及 A… |
 | `SnapdragonLee/BUAA_AutoCheck/` | [SnapdragonLee/BUAA_AutoCheck](https://github.com/SnapdragonLee/BUAA_AutoCheck) | 19 | JavaScript | GPL-2.0 | BUAA_Check 健康打卡自动脚本 (Archive) |
@@ -2352,8 +2587,10 @@
 | `shiyaaini/py_uiautomatorviewer/` | [shiyaaini/py_uiautomatorviewer](https://github.com/shiyaaini/py_uiautomatorviewer) | 11 | HTML | 未声明 | android控件布局查看工具，支持autojs6代码编辑（包含代码智能提示） |
 | `siwookwan/browser-login-scrape/` | [siwookwan/browser-login-scrape](https://github.com/siwookwan/browser-login-scrape) | 10 | JavaScript | 未声明 | 浏览器免登录（复用已登录 Chrome 会话）抓取需登录数据平台（飞瓜/抖查查/新抖/蝉妈妈/灰豚/千瓜/小红书等）的可移植 Skill：CDP 提取登录态 → headless 回退 → 自动出表。不含任何登录态/Cookie。 |
 | `StageGuard/mirai-rhinojs-sdk/` | [StageGuard/mirai-rhinojs-sdk](https://github.com/StageGuard/mirai-rhinojs-sdk) | 10 | JavaScript | AGPL-3.0 | 为Mirai API Http提供封装好的适用于Mozilla Rhino的SDK，适配Auto.js。 |
+| `steelan9199/wechat-publisher/` | [steelan9199/wechat-publisher](https://github.com/steelan9199/wechat-publisher) | 10 | JavaScript | 未声明 | 网络搜集的各种SKILL |
 | `snailuncle/autojsUseDex/` | [snailuncle/autojsUseDex](https://github.com/snailuncle/autojsUseDex) | 9 | Java | 未声明 |  |
 | `snailuncle/jsTree/` | [snailuncle/jsTree](https://github.com/snailuncle/jsTree) | 9 | JavaScript | 未声明 |  |
+| `SuperMonster003/AutoJs4/` | [SuperMonster003/AutoJs4](https://github.com/SuperMonster003/AutoJs4) | 9 | Java | 其他/未声明 | Replica of Auto.js 4.1.1 alpha2 (Auto.js 4.1.1 alpha2 复刻) (已停止维护 / no longer maintained) |
 | `svip8b/ppmt/` | [svip8b/ppmt](https://github.com/svip8b/ppmt) | 9 | JavaScript | 未声明 | # ppmt 天纵 见到一个卖的贼贵的垃圾脚本现在开源 直接打包就可用  ppmt脚本 autojs  抢购   #大家可以点带你start |
 | `shelken/awesome-stars/` | [shelken/awesome-stars](https://github.com/shelken/awesome-stars) | 8 |  | CC0-1.0 |  |
 | `snailuncle/autojs-clipboard/` | [snailuncle/autojs-clipboard](https://github.com/snailuncle/autojs-clipboard) | 8 | JavaScript | 未声明 |  |
@@ -2361,28 +2598,38 @@
 | `snailuncle/webpackBaleAutojs/` | [snailuncle/webpackBaleAutojs](https://github.com/snailuncle/webpackBaleAutojs) | 7 | JavaScript | 未声明 |  |
 | `stackWang/autoJs/` | [stackWang/autoJs](https://github.com/stackWang/autoJs) | 7 | JavaScript | 未声明 | 基于autoJs的小插件  1.微博签到、日常任务 |
 | `Steven-Qiang/AutoJs6-ApkBuilder/` | [Steven-Qiang/AutoJs6-ApkBuilder](https://github.com/Steven-Qiang/AutoJs6-ApkBuilder) | 7 | Java | MPL-2.0 |  |
+| `SuperMonster003/AutoJs6-Plugin-MCP-Server/` | [SuperMonster003/AutoJs6-Plugin-MCP-Server](https://github.com/SuperMonster003/AutoJs6-Plugin-MCP-Server) | 7 | Kotlin | MPL-2.0 | MCP Server plugin for AutoJs6: authenticated device automation through Model Context Protocol (no longer maintained) |
 | `sadjjk/gridea-theme-nederburgNew/` | [sadjjk/gridea-theme-nederburgNew](https://github.com/sadjjk/gridea-theme-nederburgNew) | 6 | CSS | 未声明 | Gridea的博客网站主题nederburgnew，示例网站 |
 | `shelli-site/autojs_taobao_gold_coins/` | [shelli-site/autojs_taobao_gold_coins](https://github.com/shelli-site/autojs_taobao_gold_coins) | 6 | JavaScript | 未声明 | autojs淘金币脚本 |
 | `sleepybear1113/QQ-red-packet-idiom-solitaire-assistant/` | [sleepybear1113/QQ-red-packet-idiom-solitaire-assistant](https://github.com/sleepybear1113/QQ-red-packet-idiom-solitaire-assistant) | 6 | JavaScript | 未声明 | QQ红包成语接龙助手-by auto js |
+| `soarst/NoRootScriptDroid/` | [soarst/NoRootScriptDroid](https://github.com/soarst/NoRootScriptDroid) | 6 | Java | 其他/未声明 |  |
+| `suqir/AutoScript/` | [suqir/AutoScript](https://github.com/suqir/AutoScript) | 6 | JavaScript | 未声明 | 运行于autojs的一些实用小脚本 |
 | `SWHL/WeChat-AutoSendBless/` | [SWHL/WeChat-AutoSendBless](https://github.com/SWHL/WeChat-AutoSendBless) | 6 | Python | MIT | 微信自动群发祝福，个性化定制(PC、安卓手机) |
+| `sapphirefountains/erpnext_enhancements/` | [sapphirefountains/erpnext_enhancements](https://github.com/sapphirefountains/erpnext_enhancements) | 5 | Python | MIT | Enhancements to the ERPNext Frappe app. |
 | `searchstefano/agenticschema/` | [searchstefano/agenticschema](https://github.com/searchstefano/agenticschema) | 5 | TypeScript | MIT | Turn any webpage into typed JSON, callable MCP / WebMCP tools, or AI-native Epistemic Context — in 3 ms, using 2.7× to 28× fewer tokens than a text scraper and |
 | `SHIELDXIE/shengxue_ewt360/` | [SHIELDXIE/shengxue_ewt360](https://github.com/SHIELDXIE/shengxue_ewt360) | 5 | JavaScript | 未声明 | 升学e网通——http://study.ewt360.com/ |
+| `Sakuramomoqaq/up366killer/` | [Sakuramomoqaq/up366killer](https://github.com/Sakuramomoqaq/up366killer) | 4 |  | 未声明 | 基于Auto.js实现天学网听力快速自动填写 |
 | `shahryar-salmaan/AnonChat/` | [shahryar-salmaan/AnonChat](https://github.com/shahryar-salmaan/AnonChat) | 4 | JavaScript | MIT | AnonChat - Anonymous Chat Platform Integration for Bots. API and plugins for seamless anonymous conversations. Join the AnonChat community! |
 | `shange2018/Template-autojs/` | [shange2018/Template-autojs](https://github.com/shange2018/Template-autojs) | 4 | JavaScript | 未声明 | auto.js 的模板 |
 | `Simeon231/AutoXen/` | [Simeon231/AutoXen](https://github.com/Simeon231/AutoXen) | 4 | C# | 未声明 | My web project |
 | `Soinice/autoJs/` | [Soinice/autoJs](https://github.com/Soinice/autoJs) | 4 | JavaScript | 未声明 | 采用auto.js写的小工具 |
+| `sumeping/autojs-plugin-ppocrv6-ncnn/` | [sumeping/autojs-plugin-ppocrv6-ncnn](https://github.com/sumeping/autojs-plugin-ppocrv6-ncnn) | 4 | C++ | 未声明 |  |
 | `Sawyer-Z/SpocAutoPlayer/` | [Sawyer-Z/SpocAutoPlayer](https://github.com/Sawyer-Z/SpocAutoPlayer) | 3 | JavaScript | GPL-2.0 |  |
 | `scriptotek/bibduck/` | [scriptotek/bibduck](https://github.com/scriptotek/bibduck) | 3 | JavaScript | AGPL-3.0 | JavaScript-bibliotek for automatisert kommunikasjon med BIBSYS ved hjelp av SecureNetTerm |
 | `shenshenlive/QQ-Dragon-King/` | [shenshenlive/QQ-Dragon-King](https://github.com/shenshenlive/QQ-Dragon-King) | 3 | JavaScript | 未声明 | 我要当龙王：QQ群刷龙王脚本，莫名其妙当龙王。 |
 | `ShiYun520/AutoGLM-For-AutoJSv7/` | [ShiYun520/AutoGLM-For-AutoJSv7](https://github.com/ShiYun520/AutoGLM-For-AutoJSv7) | 3 | JavaScript | 未声明 | 基于AutoJSv7的Ai手机智能体Agent |
+| `skypesky/multi-point-color-finder/` | [skypesky/multi-point-color-finder](https://github.com/skypesky/multi-point-color-finder) | 3 | TypeScript | 未声明 | 免费的多点找色工具，适用于 autojs, autojs6 编写自动化脚本 |
 | `softdream/AutoJs/` | [softdream/AutoJs](https://github.com/softdream/AutoJs) | 3 | JavaScript | 未声明 |  |
 | `solidSpoon/AutoJsScript/` | [solidSpoon/AutoJsScript](https://github.com/solidSpoon/AutoJsScript) | 3 | JavaScript | 未声明 | 基于 Auto js 的几个自动化脚本 |
 | `StormKid/autokt/` | [StormKid/autokt](https://github.com/StormKid/autokt) | 3 | Java | 未声明 | autojs kotlin |
+| `SuperMonster003/AutoJs6-Plugin-Paddle-OCR-PP-OCRv6/` | [SuperMonster003/AutoJs6-Plugin-Paddle-OCR-PP-OCRv6](https://github.com/SuperMonster003/AutoJs6-Plugin-Paddle-OCR-PP-OCRv6) | 3 | Kotlin | MPL-2.0 | Paddle OCR plugin for text recognition based on Baidu PaddlePaddle (no longer maintained) |
 | `susyimes/yamen/` | [susyimes/yamen](https://github.com/susyimes/yamen) | 3 | JavaScript | 未声明 |  |
 | `sxinian/autojs-script/` | [sxinian/autojs-script](https://github.com/sxinian/autojs-script) | 3 | JavaScript | Apache-2.0 | autojs小猿AI口算炸鱼脚本，目前仅支持比大小 |
+| `sxlllslgh/Auto.js/` | [sxlllslgh/Auto.js](https://github.com/sxlllslgh/Auto.js) | 3 | Java | 其他/未声明 | Android平台上的JavaScript自动化工具 |
 | `Sakehol/JieShui/` | [Sakehol/JieShui](https://github.com/Sakehol/JieShui) | 2 | JavaScript | MIT | 接水 · 极简饮水机助手：把「扫码接水」从臃肿的官方 App 里拆出来，做成 300 KB 的安卓 APK 和免安装的网页版。 |
 | `saltysallysmine/AutoXournal/` | [saltysallysmine/AutoXournal](https://github.com/saltysallysmine/AutoXournal) | 2 | Shell | 未声明 | Allows you to manage your Xournal++ from command line: stores the sour… |
 | `scarleast/notification_transponder/` | [scarleast/notification_transponder](https://github.com/scarleast/notification_transponder) | 2 | JavaScript | Apache-2.0 | 一个auto.js的通知转发脚本 |
+| `Senguk520/Auto.js-v7/` | [Senguk520/Auto.js-v7](https://github.com/Senguk520/Auto.js-v7) | 2 | JavaScript | 其他/未声明 |  |
 | `serfend/com.serfend.cbg.autojs.2002/` | [serfend/com.serfend.cbg.autojs.2002](https://github.com/serfend/com.serfend.cbg.autojs.2002) | 2 | JavaScript | 未声明 | 基于autojs的热更新框架 |
 | `ShaddockNH3/fzu-2025-se-autocat-xhs/` | [ShaddockNH3/fzu-2025-se-autocat-xhs](https://github.com/ShaddockNH3/fzu-2025-se-autocat-xhs) | 2 | JavaScript | MIT | 福州大学 2025 软件工程现场编程（满绩）｜基于 Autox.js 的小红书直播间自动化脚本｜JavaScript |
 | `shediaonaren/autojs-_auto.js-_autojspro-_autojspro9-/` | [shediaonaren/autojs-_auto.js-_autojspro-_autojspro9-](https://github.com/shediaonaren/autojs-_auto.js-_autojspro-_autojspro9-) | 2 |  | 未声明 | autojs去限制_auto.js去限制_autojspro去除布局限制_autojspro9解除布局限制 |
@@ -2390,6 +2637,7 @@
 | `shubhamnehate/yolo-auto-harness/` | [shubhamnehate/yolo-auto-harness](https://github.com/shubhamnehate/yolo-auto-harness) | 2 | TypeScript | MIT |  |
 | `Siigari/vt/` | [Siigari/vt](https://github.com/Siigari/vt) | 2 | JavaScript | MIT | VT, the Vibecoder Translator: turns "yes / no / not yet" into instructions your agent can actually execute. Claude Code plugin, Codex, Gemini CLI, Grok Build. |
 | `simwms/apiv4/` | [simwms/apiv4](https://github.com/simwms/apiv4) | 2 | CSS | MIT | fourth incarnation this time scaffolded by autox |
+| `SiwuXue/AutoJs7/` | [SiwuXue/AutoJs7](https://github.com/SiwuXue/AutoJs7) | 2 | Java | MPL-2.0 | AutoJs6 二次开发分支：新增 MCP 服务与游戏自动化能力 |
 | `snailuncle/autojsStudy/` | [snailuncle/autojsStudy](https://github.com/snailuncle/autojsStudy) | 2 | JavaScript | 未声明 |  |
 | `snailuncle/autojsUploadFileToAliOss/` | [snailuncle/autojsUploadFileToAliOss](https://github.com/snailuncle/autojsUploadFileToAliOss) | 2 | JavaScript | 未声明 |  |
 | `snailuncle/flow/` | [snailuncle/flow](https://github.com/snailuncle/flow) | 2 | JavaScript | 未声明 |  |
@@ -2398,6 +2646,9 @@
 | `sparrow1116/autojs/` | [sparrow1116/autojs](https://github.com/sparrow1116/autojs) | 2 | JavaScript | 未声明 |  |
 | `starrynight32/SkyGold-s-Music/` | [starrynight32/SkyGold-s-Music](https://github.com/starrynight32/SkyGold-s-Music) | 2 | JavaScript | 未声明 | use auto.js to click for playing music |
 | `stars2003/auto.js_starsMoonlightUIdemo/` | [stars2003/auto.js_starsMoonlightUIdemo](https://github.com/stars2003/auto.js_starsMoonlightUIdemo) | 2 | JavaScript | 未声明 | auto.js美化项目 |
+| `SuperMonster003/AutoJs6-Plugin-OpenCV/` | [SuperMonster003/AutoJs6-Plugin-OpenCV](https://github.com/SuperMonster003/AutoJs6-Plugin-OpenCV) | 2 | Python | MPL-2.0 | OpenCV 4.8.0 native runtime plugin for AutoJs6 (no longer maintained) |
+| `SuperMonster003/AutoJs6-Plugin-Paddle-OCR-PP-OCRv3/` | [SuperMonster003/AutoJs6-Plugin-Paddle-OCR-PP-OCRv3](https://github.com/SuperMonster003/AutoJs6-Plugin-Paddle-OCR-PP-OCRv3) | 2 | Python | MPL-2.0 | Paddle OCR plugin for text recognition based on Baidu PaddlePaddle (no longer maintained) |
+| `SuperMonster003/AutoJs6-Plugin-Rapid-OCR-PP-OCRv6/` | [SuperMonster003/AutoJs6-Plugin-Rapid-OCR-PP-OCRv6](https://github.com/SuperMonster003/AutoJs6-Plugin-Rapid-OCR-PP-OCRv6) | 2 | C++ | MPL-2.0 | Local OCR plugin powered by Rapid OCR and PP-OCRv6 Small (no longer maintained) |
 | `supernets-zz/TaoliveHouseKeeper/` | [supernets-zz/TaoliveHouseKeeper](https://github.com/supernets-zz/TaoliveHouseKeeper) | 2 | JavaScript | 未声明 | 点淘管家 |
 | `swingley/san-diego-neighborhoods/` | [swingley/san-diego-neighborhoods](https://github.com/swingley/san-diego-neighborhoods) | 2 | JavaScript | 未声明 |  |
 | `SYYK404/learning-materials/` | [SYYK404/learning-materials](https://github.com/SYYK404/learning-materials) | 2 |  | 未声明 | 一个前端菜鸟在学习前端过程中接触到的，感觉比较好的，看过的或没看过的学习资料 |
@@ -2417,6 +2668,7 @@
 | `SecurityBong/AutoXSS-Prime/` | [SecurityBong/AutoXSS-Prime](https://github.com/SecurityBong/AutoXSS-Prime) | 1 | Python | MIT | ⚡ AutoXSS Prime: The ultimate automated XSS vulnerability scanner. Fea… |
 | `sesamyab/wordpress-sesamy-2/` | [sesamyab/wordpress-sesamy-2](https://github.com/sesamyab/wordpress-sesamy-2) | 1 | PHP | GPL-2.0 |  |
 | `SetOut/randomNumber/` | [SetOut/randomNumber](https://github.com/SetOut/randomNumber) | 1 | JavaScript | 未声明 | use autoJS perform Task |
+| `SevDaisy/AStar_huarongdao/` | [SevDaisy/AStar_huarongdao](https://github.com/SevDaisy/AStar_huarongdao) | 1 | JavaScript | 未声明 | AStar 求解微信小程序数字华容道，AutoJS自动操作 |
 | `shellproject318-wq/dachain-testnet-automation-bot/` | [shellproject318-wq/dachain-testnet-automation-bot](https://github.com/shellproject318-wq/dachain-testnet-automation-bot) | 1 | JavaScript | 未声明 | Automated daily activities for [DAC Inception](https://inception.dachain.io/activity) testnet. |
 | `sheng-di/alimama_autojs/` | [sheng-di/alimama_autojs](https://github.com/sheng-di/alimama_autojs) | 1 | JavaScript | 未声明 | 淘宝联盟 autojs 辅助 |
 | `ShenShenRuYe/Dingtalk-punch-in/` | [ShenShenRuYe/Dingtalk-punch-in](https://github.com/ShenShenRuYe/Dingtalk-punch-in) | 1 | JavaScript | 未声明 | 一个基于Autoxjs的简易钉钉打卡工具 |
@@ -2442,14 +2694,18 @@
 | `suibuzhifanhua/shenlianpen/` | [suibuzhifanhua/shenlianpen](https://github.com/suibuzhifanhua/shenlianpen) | 1 | JavaScript | 未声明 | 修仙放置游戏《深炼盆·闭关放置》：残丹入盆、渡劫升境、炼丹斗法、仙魔塔与双机联机，双击 exe 即玩 |
 | `sunumero/autojs6-qqreader/` | [sunumero/autojs6-qqreader](https://github.com/sunumero/autojs6-qqreader) | 1 | JavaScript | 未声明 | QQ阅读自动化脚本 |
 | `supadLL/deepseek-hud/` | [supadLL/deepseek-hud](https://github.com/supadLL/deepseek-hud) | 1 | JavaScript | 未声明 | 一款精美的 Claude Code 实时状态栏插件，将 DeepSeek API 用量信息直接嵌入终端底部。Token 消耗 📊、输入/输出/缓存命中 🔄、上下文窗口占比 🪟、会话人民币花费 💰、账户实时余额 🏦 — 全部以 3 行彩色 HUD 优雅呈现。 |
+| `Super12138/Auto.js/` | [Super12138/Auto.js](https://github.com/Super12138/Auto.js) | 1 | Java | 其他/未声明 | clearw5/Auto.js |
 | `SuperMonster003/AutoJs6-Gradle-Platform-Versions/` | [SuperMonster003/AutoJs6-Gradle-Platform-Versions](https://github.com/SuperMonster003/AutoJs6-Gradle-Platform-Versions) | 1 | Kotlin | MPL-2.0 | Gradle Settings plugin for selecting compatible AGP, Kotlin, KSP, R8, … |
 | `SuperMonster003/AutoJs6-Official-Plugins-Index/` | [SuperMonster003/AutoJs6-Official-Plugins-Index](https://github.com/SuperMonster003/AutoJs6-Official-Plugins-Index) | 1 | Python | MIT | A repository stores the generated official AutoJs6 plugins index consu… |
 | `SuperMonster003/AutoJs6-Plugin-APK-Builder-Template/` | [SuperMonster003/AutoJs6-Plugin-APK-Builder-Template](https://github.com/SuperMonster003/AutoJs6-Plugin-APK-Builder-Template) | 1 | Java | MPL-2.0 | Standalone APK Builder Template plugin for AutoJs6 (no longer maintain… |
+| `SuperMonster003/AutoJs6-Plugin-NodeJs-Runtime/` | [SuperMonster003/AutoJs6-Plugin-NodeJs-Runtime](https://github.com/SuperMonster003/AutoJs6-Plugin-NodeJs-Runtime) | 1 | C++ | MPL-2.0 | Provides the Node.js native runtime for AutoJs6 (no longer maintained) |
+| `SuperMonster003/AutoJs6-Plugin-Rapid-OCR-PP-OCRv3/` | [SuperMonster003/AutoJs6-Plugin-Rapid-OCR-PP-OCRv3](https://github.com/SuperMonster003/AutoJs6-Plugin-Rapid-OCR-PP-OCRv3) | 1 | C++ | MPL-2.0 | Local OCR plugin powered by Rapid OCR and PP-OCRv3 Mobile (no longer maintained) |
 | `SuperMonster003/AutoJs6-Plugin-Three-Adapt-A11y/` | [SuperMonster003/AutoJs6-Plugin-Three-Adapt-A11y](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Adapt-A11y) | 1 | Kotlin | MPL-2.0 | Privacy-minimal accessibility compatibility trigger plugin for AutoJs6… |
 | `SuperMonster003/AutoJs6-Plugin-Three-Block-Compose/` | [SuperMonster003/AutoJs6-Plugin-Three-Block-Compose](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Block-Compose) | 1 | Kotlin | MPL-2.0 | Jetpack Compose and Material 3 user interface renderer plugin for Auto… |
 | `SuperMonster003/AutoJs6-Plugin-Three-Setup-Installer/` | [SuperMonster003/AutoJs6-Plugin-Three-Setup-Installer](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Setup-Installer) | 1 | Kotlin | MPL-2.0 | Android package installer plugin for AutoJs6 with system confirmation,… |
 | `SuperMonster003/AutoJs6-Plugin-Three-Stack-Archive/` | [SuperMonster003/AutoJs6-Plugin-Three-Stack-Archive](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stack-Archive) | 1 | Kotlin | MPL-2.0 | Archive browsing, extraction, creation and transactional management wi… |
 | `SuperMonster003/AutoJs6-Plugin-Three-Terra-Player/` | [SuperMonster003/AutoJs6-Plugin-Three-Terra-Player](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Terra-Player) | 1 | Kotlin | MPL-2.0 | 3-Terra Player: an AutoJs6 audio player plugin and standalone Android … |
+| `SuperMonster003/AutoJs6-Plugin-Yolo-NCNN/` | [SuperMonster003/AutoJs6-Plugin-Yolo-NCNN](https://github.com/SuperMonster003/AutoJs6-Plugin-Yolo-NCNN) | 1 | Kotlin | MPL-2.0 | YOLO object detection plugin for AutoJs6 powered by NCNN (no longer maintained) |
 | `supernets-zz/KaolaHouseKeeper/` | [supernets-zz/KaolaHouseKeeper](https://github.com/supernets-zz/KaolaHouseKeeper) | 1 | JavaScript | 未声明 | 考拉海购 for Auto.js Pro |
 | `superserif/superserif-lib-ui/` | [superserif/superserif-lib-ui](https://github.com/superserif/superserif-lib-ui) | 1 | TypeScript | MIT | Super Serif control panel library — parameters, curves, presets for creative dev |
 | `Susa3n/sign115-autox/` | [Susa3n/sign115-autox](https://github.com/Susa3n/sign115-autox) | 1 | JavaScript | 未声明 |  |
@@ -2469,6 +2725,7 @@
 | `saleemautox/AutoxMain/` | [saleemautox/AutoxMain](https://github.com/saleemautox/AutoxMain) | 0 |  | 未声明 |  |
 | `saleemautox/AutoXResult/` | [saleemautox/AutoXResult](https://github.com/saleemautox/AutoXResult) | 0 |  | 未声明 |  |
 | `salejo28/Prueba-desarrollador-Quic/` | [salejo28/Prueba-desarrollador-Quic](https://github.com/salejo28/Prueba-desarrollador-Quic) | 0 | JavaScript | 未声明 |  |
+| `saltfish233/autoReport/` | [saltfish233/autoReport](https://github.com/saltfish233/autoReport) | 0 | JavaScript | 未声明 |  |
 | `samdhole/autoxrddemo/` | [samdhole/autoxrddemo](https://github.com/samdhole/autoxrddemo) | 0 | HTML | 未声明 |  |
 | `Samuel-Junior/Projet-Auto-JS/` | [Samuel-Junior/Projet-Auto-JS](https://github.com/Samuel-Junior/Projet-Auto-JS) | 0 | JavaScript | 未声明 |  |
 | `SamuraiDestroy/autoXKB/` | [SamuraiDestroy/autoXKB](https://github.com/SamuraiDestroy/autoXKB) | 0 | CMake | GPL-3.0 | Nobody ever has to suffer with XKB configs again. |
@@ -2490,17 +2747,20 @@
 | `sdboy4452caidau/easycam/` | [sdboy4452caidau/easycam](https://github.com/sdboy4452caidau/easycam) | 0 | JavaScript | 未声明 |  |
 | `sdd-tes/autoxray/` | [sdd-tes/autoxray](https://github.com/sdd-tes/autoxray) | 0 | Shell | 未声明 |  |
 | `sdfzdf15/autox-docs/` | [sdfzdf15/autox-docs](https://github.com/sdfzdf15/autox-docs) | 0 |  | 未声明 | AutoX 离线文档 |
+| `sdfzdf15/AutoX_6.6.0/` | [sdfzdf15/AutoX_6.6.0](https://github.com/sdfzdf15/AutoX_6.6.0) | 0 | C++ | 其他/未声明 |  |
 | `sdfzdf15/AutoxDocs/` | [sdfzdf15/AutoxDocs](https://github.com/sdfzdf15/AutoxDocs) | 0 | CSS | Apache-2.0 |  |
 | `sdudyj1/autojs/` | [sdudyj1/autojs](https://github.com/sdudyj1/autojs) | 0 | HTML | 未声明 |  |
 | `sea5kg/autoxmlclass/` | [sea5kg/autoxmlclass](https://github.com/sea5kg/autoxmlclass) | 0 | PHP | MIT | autoxmlclass |
 | `seaweed-code/AUTOJSON/` | [seaweed-code/AUTOJSON](https://github.com/seaweed-code/AUTOJSON) | 0 | C++ | 未声明 |  |
 | `sebavazque/AutoXpert/` | [sebavazque/AutoXpert](https://github.com/sebavazque/AutoXpert) | 0 | CSS | 未声明 |  |
 | `Secretlovez/secretlovez.github.io/` | [Secretlovez/secretlovez.github.io](https://github.com/Secretlovez/secretlovez.github.io) | 0 | JavaScript | 未声明 |  |
+| `see963852/Ban-Pick-Draft-Assistant/` | [see963852/Ban-Pick-Draft-Assistant](https://github.com/see963852/Ban-Pick-Draft-Assistant) | 0 | JavaScript | 未声明 |  |
 | `segundopassos/autoxmlcc/` | [segundopassos/autoxmlcc](https://github.com/segundopassos/autoxmlcc) | 0 | Python | 未声明 |  |
 | `selerakucs1/autox/` | [selerakucs1/autox](https://github.com/selerakucs1/autox) | 0 |  | 未声明 |  |
 | `Senguk520/Senguk520/` | [Senguk520/Senguk520](https://github.com/Senguk520/Senguk520) | 0 |  | 未声明 |  |
 | `Senior242/autoxchange-lab/` | [Senior242/autoxchange-lab](https://github.com/Senior242/autoxchange-lab) | 0 | HTML | 未声明 |  |
 | `senyoltw/ardrone-dev/` | [senyoltw/ardrone-dev](https://github.com/senyoltw/ardrone-dev) | 0 | JavaScript | MIT | AR Drone 2.0の実行環境とプログラム |
+| `SergeyJade/autoJs2/` | [SergeyJade/autoJs2](https://github.com/SergeyJade/autoJs2) | 0 | JavaScript | 未声明 |  |
 | `Serisium/OttoLight/` | [Serisium/OttoLight](https://github.com/Serisium/OttoLight) | 0 | Arduino | GPL-2.0 | Web interface for a wireless LED controller network |
 | `servicewwwgo/autojs/` | [servicewwwgo/autojs](https://github.com/servicewwwgo/autojs) | 0 | TypeScript | 未声明 | 通用自动化浏览器爬虫 |
 | `servicewwwgo/autojs2/` | [servicewwwgo/autojs2](https://github.com/servicewwwgo/autojs2) | 0 | TypeScript | 未声明 |  |
@@ -2515,10 +2775,12 @@
 | `ShadoxDDL/autoxgarg/` | [ShadoxDDL/autoxgarg](https://github.com/ShadoxDDL/autoxgarg) | 0 | JavaScript | 未声明 |  |
 | `shahzadsip/auto-jsonld/` | [shahzadsip/auto-jsonld](https://github.com/shahzadsip/auto-jsonld) | 0 | PHP | 未声明 |  |
 | `shaicai/Autoxingneng/` | [shaicai/Autoxingneng](https://github.com/shaicai/Autoxingneng) | 0 | Python | 未声明 |  |
+| `shakenetwork/wechat_jump_tensorflow/` | [shakenetwork/wechat_jump_tensorflow](https://github.com/shakenetwork/wechat_jump_tensorflow) | 0 | Python | 未声明 | 微信跳一跳 |
 | `shamough1792/HKMU_Auto_Refresh/` | [shamough1792/HKMU_Auto_Refresh](https://github.com/shamough1792/HKMU_Auto_Refresh) | 0 | JavaScript | MIT | HKMU Auto Refresh |
 | `shazow/autoxess/` | [shazow/autoxess](https://github.com/shazow/autoxess) | 0 | Svelte | MIT | Prototyping a game idea for a chess autobattler. |
 | `SheepYang1993/autojs_bing_xue_fu_gu/` | [SheepYang1993/autojs_bing_xue_fu_gu](https://github.com/SheepYang1993/autojs_bing_xue_fu_gu) | 0 | JavaScript | 未声明 |  |
 | `SheldonLeeLXY/AntForest-AutoPick/` | [SheldonLeeLXY/AntForest-AutoPick](https://github.com/SheldonLeeLXY/AntForest-AutoPick) | 0 | JavaScript | GPL-2.0 | Autojs |
+| `shengyanghao/oysautojs/` | [shengyanghao/oysautojs](https://github.com/shengyanghao/oysautojs) | 0 | JavaScript | 其他/未声明 |  |
 | `shenjunjian/autoJS/` | [shenjunjian/autoJS](https://github.com/shenjunjian/autoJS) | 0 | JavaScript | 未声明 | 开发过程中的一些抽象出来的方法，基于jquery,underscoreJS 1.6,bootstrap3.1.1以上诸版本. |
 | `shibaoxiang928/chajian/` | [shibaoxiang928/chajian](https://github.com/shibaoxiang928/chajian) | 0 | Java | 未声明 |  |
 | `shilaike2580/123/` | [shilaike2580/123](https://github.com/shilaike2580/123) | 0 |  | GPL-3.0 | 稻香-周杰伦-这是一个Auto.js脚本 |
@@ -2529,7 +2791,9 @@
 | `Shpiyon/qa_light_autoJS_Arseniy/` | [Shpiyon/qa_light_autoJS_Arseniy](https://github.com/Shpiyon/qa_light_autoJS_Arseniy) | 0 | JavaScript | 未声明 |  |
 | `shravanikapadnis/Autox24/` | [shravanikapadnis/Autox24](https://github.com/shravanikapadnis/Autox24) | 0 | TypeScript | 未声明 |  |
 | `shrihanuman/autox/` | [shrihanuman/autox](https://github.com/shrihanuman/autox) | 0 | Python | 未声明 |  |
+| `shuxiao0312/kpzg-/` | [shuxiao0312/kpzg-](https://github.com/shuxiao0312/kpzg-) | 0 |  | 未声明 | 基于Auto.js的科普中国任务自动化实现 |
 | `Shyamsaitejamandibi/pinstick/` | [Shyamsaitejamandibi/pinstick](https://github.com/Shyamsaitejamandibi/pinstick) | 0 | JavaScript | MIT |  |
+| `shyheng/Auto.js/` | [shyheng/Auto.js](https://github.com/shyheng/Auto.js) | 0 | Python | 未声明 | Android自动化开发 |
 | `shykai/AutoXLS/` | [shykai/AutoXLS](https://github.com/shykai/AutoXLS) | 0 | C++ | 未声明 |  |
 | `Siegelcpp/AutoXssViaSubd/` | [Siegelcpp/AutoXssViaSubd](https://github.com/Siegelcpp/AutoXssViaSubd) | 0 |  | 未声明 | Find auto xss in web page with Subdomains and all input fields |
 | `sifat009/autox/` | [sifat009/autox](https://github.com/sifat009/autox) | 0 | PHP | 未声明 |  |
@@ -2552,16 +2816,19 @@
 | `smanaure93/books-api/` | [smanaure93/books-api](https://github.com/smanaure93/books-api) | 0 | TypeScript | 未声明 | Simple book api with json database |
 | `smarvel1963-ops/autohub/` | [smarvel1963-ops/autohub](https://github.com/smarvel1963-ops/autohub) | 0 | HTML | 未声明 | Auto Hub by Marvel Corp |
 | `smezam-star/indicadores-gestion/` | [smezam-star/indicadores-gestion](https://github.com/smezam-star/indicadores-gestion) | 0 | JavaScript | 未声明 | Indicadores de Gestión Empresarial · Sector privado: curso práctico de OKR, KPI, fichas técnicas, tableros y mapas estratégicos |
+| `smile-jay-lee/auto-click/` | [smile-jay-lee/auto-click](https://github.com/smile-jay-lee/auto-click) | 0 | JavaScript | 未声明 | a script for auto-clicking |
 | `smnandre/repro-charts-js/` | [smnandre/repro-charts-js](https://github.com/smnandre/repro-charts-js) | 0 | PHP | 未声明 |  |
 | `snailuncle/autojsGetSMS/` | [snailuncle/autojsGetSMS](https://github.com/snailuncle/autojsGetSMS) | 0 |  | 未声明 |  |
 | `snailuncle/autojsUseCustomView/` | [snailuncle/autojsUseCustomView](https://github.com/snailuncle/autojsUseCustomView) | 0 | Java | 未声明 |  |
 | `snailuncle/jia/` | [snailuncle/jia](https://github.com/snailuncle/jia) | 0 | JavaScript | 未声明 |  |
+| `snb9042/autox-voice-agent/` | [snb9042/autox-voice-agent](https://github.com/snb9042/autox-voice-agent) | 0 | JavaScript | 其他/未声明 | AutoX.js fork with a floating bubble for recording/replaying automation scripts and a push-to-talk AI voice agent (Claude) that performs one spoken instruction |
 | `Snehaw08/AutoX/` | [Snehaw08/AutoX](https://github.com/Snehaw08/AutoX) | 0 | TypeScript | 未声明 | Full stack project |
 | `sofikul2025/ff-bot/` | [sofikul2025/ff-bot](https://github.com/sofikul2025/ff-bot) | 0 | JavaScript | 未声明 | it's build only for learning about bot. |
 | `Sohannkamble/self-healing-smart-contracts-ai/` | [Sohannkamble/self-healing-smart-contracts-ai](https://github.com/Sohannkamble/self-healing-smart-contracts-ai) | 0 | JavaScript | 未声明 |  |
 | `solace-lee/AutoJS/` | [solace-lee/AutoJS](https://github.com/solace-lee/AutoJS) | 0 | JavaScript | 未声明 | 安卓脚本 |
 | `SoloEDG/TreaAuto/` | [SoloEDG/TreaAuto](https://github.com/SoloEDG/TreaAuto) | 0 | JavaScript | 未声明 | trea自动化 |
 | `solomonBoltin/nocodb-auto-setup/` | [solomonBoltin/nocodb-auto-setup](https://github.com/solomonBoltin/nocodb-auto-setup) | 0 | JavaScript | 未声明 |  |
+| `soloom666/scooping-food/` | [soloom666/scooping-food](https://github.com/soloom666/scooping-food) | 0 | JavaScript | 未声明 | 疫情抢菜 |
 | `solusindica/AutoXMate_frontend/` | [solusindica/AutoXMate_frontend](https://github.com/solusindica/AutoXMate_frontend) | 0 | TypeScript | 未声明 |  |
 | `somezakii/jmgy-AllPic/` | [somezakii/jmgy-AllPic](https://github.com/somezakii/jmgy-AllPic) | 0 | JavaScript | Apache-2.0 | JavaScript多线程爬虫 |
 | `Somnathmaji888654/AutoX/` | [Somnathmaji888654/AutoX](https://github.com/Somnathmaji888654/AutoX) | 0 |  | 未声明 |  |
@@ -2583,12 +2850,14 @@
 | `SRGilang21/AlightM-/` | [SRGilang21/AlightM-](https://github.com/SRGilang21/AlightM-) | 0 | JavaScript | 未声明 |  |
 | `ssddi456/fis-postpackager-autojspack/` | [ssddi456/fis-postpackager-autojspack](https://github.com/ssddi456/fis-postpackager-autojspack) | 0 | JavaScript | 未声明 | make additon aio |
 | `Stareven233/autojs/` | [Stareven233/autojs](https://github.com/Stareven233/autojs) | 0 | JavaScript | 未声明 | 一些练习用的小脚本 |
+| `starfish85/personal-projects/` | [starfish85/personal-projects](https://github.com/starfish85/personal-projects) | 0 | JavaScript | 未声明 | 个人项目合集：大夫山导览等自己做的产品 |
 | `StarkEspada/border-radius-js/` | [StarkEspada/border-radius-js](https://github.com/StarkEspada/border-radius-js) | 0 | CSS | 未声明 | border-radius auto js |
 | `steelan9199/autojs-mobile-automation-yashu-public/` | [steelan9199/autojs-mobile-automation-yashu-public](https://github.com/steelan9199/autojs-mobile-automation-yashu-public) | 0 | JavaScript | MIT | Android phone AI automation. 安卓手机 AI 自动化 |
 | `stella-dust/autoxeo-agent-codex-plugin/` | [stella-dust/autoxeo-agent-codex-plugin](https://github.com/stella-dust/autoxeo-agent-codex-plugin) | 0 | TypeScript | Apache-2.0 | Public AutoXEO GEO operations plugin for Codex: skills, local MCP brid… |
 | `stella-dust/autoxeo-marketplace/` | [stella-dust/autoxeo-marketplace](https://github.com/stella-dust/autoxeo-marketplace) | 0 | JavaScript | MIT | Open-source GEO/AEO/SEO agent skills and plugins for the AutoXEO China… |
 | `stex/autoJS/` | [stex/autoJS](https://github.com/stex/autoJS) | 0 | CoffeeScript | 未声明 |  |
 | `Still-her/autojson/` | [Still-her/autojson](https://github.com/Still-her/autojson) | 0 | C++ | MIT | json 和 c 结构体 |
+| `stoicatom/demos/` | [stoicatom/demos](https://github.com/stoicatom/demos) | 0 | JavaScript | 未声明 | My Study Demos And Others Mini Projects |
 | `stonewang111/auto-checkin/` | [stonewang111/auto-checkin](https://github.com/stonewang111/auto-checkin) | 0 | Python | 未声明 | 自动签到工具 |
 | `StringManolo/ctfr.js/` | [StringManolo/ctfr.js](https://github.com/StringManolo/ctfr.js) | 0 | JavaScript | 未声明 | Port of the ctfr.py |
 | `SuCicada/bible-youversion-autojs/` | [SuCicada/bible-youversion-autojs](https://github.com/SuCicada/bible-youversion-autojs) | 0 | JavaScript | 未声明 |  |
@@ -2608,12 +2877,15 @@
 | `sunnyswag/ant_forest_robot/` | [sunnyswag/ant_forest_robot](https://github.com/sunnyswag/ant_forest_robot) | 0 | JavaScript | GPL-3.0 | 蚂蚁森林，能量收集器 |
 | `superboyiii/Oracle-auto/` | [superboyiii/Oracle-auto](https://github.com/superboyiii/Oracle-auto) | 0 | JavaScript | 未声明 | JS for  building daily tx to check oracle |
 | `Superhaoye/Idle-Slayer-Auto-Script/` | [Superhaoye/Idle-Slayer-Auto-Script](https://github.com/Superhaoye/Idle-Slayer-Auto-Script) | 0 | JavaScript | 未声明 | A Game Script Of Idle Slayer |
+| `SuperMonster003/Auto.js-SDK-Plugins-Garage/` | [SuperMonster003/Auto.js-SDK-Plugins-Garage](https://github.com/SuperMonster003/Auto.js-SDK-Plugins-Garage) | 0 | Python | MIT | A garage for Auto.js SDK/In-Process plugins (no longer maintained) |
 | `SuperMonster003/AutoJs4-Documentation/` | [SuperMonster003/AutoJs4-Documentation](https://github.com/SuperMonster003/AutoJs4-Documentation) | 0 | JavaScript | Apache-2.0 | Replica of Auto.js 4.1.0 documentation (Auto.js 4.1.0 文档复刻) (已停止维护 / n… |
 | `SuperMonster003/AutoJs6-Codegen-Distribution-Test/` | [SuperMonster003/AutoJs6-Codegen-Distribution-Test](https://github.com/SuperMonster003/AutoJs6-Codegen-Distribution-Test) | 0 | Python | 未声明 | Acceptance test of the AutoJs6 code-generation model release workflow … |
 | `SuperMonster003/AutoJs6-Companion-CLI/` | [SuperMonster003/AutoJs6-Companion-CLI](https://github.com/SuperMonster003/AutoJs6-Companion-CLI) | 0 | TypeScript | MPL-2.0 | Command line for AutoJs6 companion packs (.aj6pack) on the computer (n… |
 | `SuperMonster003/AutoJs6-JetBrains-Plugin/` | [SuperMonster003/AutoJs6-JetBrains-Plugin](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin) | 0 | Kotlin | GPL-3.0 | AutoJs6 development plugin for JetBrains IDEs (no longer maintained) |
 | `SuperMonster003/AutoJs6-MCP-Bridge/` | [SuperMonster003/AutoJs6-MCP-Bridge](https://github.com/SuperMonster003/AutoJs6-MCP-Bridge) | 0 | TypeScript | MPL-2.0 | stdio to Streamable HTTP bridge for the AutoJs6 MCP Server plugin (no … |
+| `SuperMonster003/AutoJs6-Plugin-Ace-Editor/` | [SuperMonster003/AutoJs6-Plugin-Ace-Editor](https://github.com/SuperMonster003/AutoJs6-Plugin-Ace-Editor) | 0 | JavaScript | MPL-2.0 | Ace Editor plugin for AutoJs6 (no longer maintained) |
 | `SuperMonster003/AutoJs6-Plugin-APK-Inspector/` | [SuperMonster003/AutoJs6-Plugin-APK-Inspector](https://github.com/SuperMonster003/AutoJs6-Plugin-APK-Inspector) | 0 | Kotlin | MPL-2.0 | APK Inspector plugin for AutoJs6 (no longer maintained) |
+| `SuperMonster003/AutoJs6-Plugin-AutoJs4-Runtime/` | [SuperMonster003/AutoJs6-Plugin-AutoJs4-Runtime](https://github.com/SuperMonster003/AutoJs6-Plugin-AutoJs4-Runtime) | 0 | Kotlin | MPL-2.0 | AutoJs4 Runtime plugin for AutoJs6 (no longer maintained) |
 | `SuperMonster003/AutoJs6-Plugin-Batch-Rename/` | [SuperMonster003/AutoJs6-Plugin-Batch-Rename](https://github.com/SuperMonster003/AutoJs6-Plugin-Batch-Rename) | 0 | Kotlin | MPL-2.0 | Batch Rename plugin for AutoJs6 (no longer maintained) |
 | `SuperMonster003/AutoJs6-Plugin-Bun-Runtime/` | [SuperMonster003/AutoJs6-Plugin-Bun-Runtime](https://github.com/SuperMonster003/AutoJs6-Plugin-Bun-Runtime) | 0 | JavaScript | MPL-2.0 | Standalone Bun Runtime plugin for AutoJs6 (no longer maintained) |
 | `SuperMonster003/AutoJs6-Plugin-Bundled-Libraries/` | [SuperMonster003/AutoJs6-Plugin-Bundled-Libraries](https://github.com/SuperMonster003/AutoJs6-Plugin-Bundled-Libraries) | 0 | JavaScript | MPL-2.0 | JavaScript libraries and Node compatibility shims for require in AutoJ… |
@@ -2627,8 +2899,12 @@
 | `SuperMonster003/AutoJs6-Plugin-Kotlin-Runtime/` | [SuperMonster003/AutoJs6-Plugin-Kotlin-Runtime](https://github.com/SuperMonster003/AutoJs6-Plugin-Kotlin-Runtime) | 0 | Kotlin | MPL-2.0 | AutoJs6 Kotlin JVM source runtime plugin (no longer maintained) |
 | `SuperMonster003/AutoJs6-Plugin-Lua-Runtime/` | [SuperMonster003/AutoJs6-Plugin-Lua-Runtime](https://github.com/SuperMonster003/AutoJs6-Plugin-Lua-Runtime) | 0 | Kotlin | MIT | Lua Runtime plugin for AutoJs6 (no longer maintained) |
 | `SuperMonster003/AutoJs6-Plugin-Markdown-Previewer/` | [SuperMonster003/AutoJs6-Plugin-Markdown-Previewer](https://github.com/SuperMonster003/AutoJs6-Plugin-Markdown-Previewer) | 0 | Kotlin | MPL-2.0 | Secure read-only Markdown preview plugin for the AutoJs6 file manager … |
+| `SuperMonster003/AutoJs6-Plugin-MediaInfo/` | [SuperMonster003/AutoJs6-Plugin-MediaInfo](https://github.com/SuperMonster003/AutoJs6-Plugin-MediaInfo) | 0 | Kotlin | MPL-2.0 | MediaInfo plugin for reading media file information (no longer maintained) |
 | `SuperMonster003/AutoJs6-Plugin-MLKit-Barcode/` | [SuperMonster003/AutoJs6-Plugin-MLKit-Barcode](https://github.com/SuperMonster003/AutoJs6-Plugin-MLKit-Barcode) | 0 | Kotlin | MPL-2.0 | Google ML Kit on-device barcode scanner for AutoJs6 (no longer maintai… |
 | `SuperMonster003/AutoJs6-Plugin-MLKit-OCR/` | [SuperMonster003/AutoJs6-Plugin-MLKit-OCR](https://github.com/SuperMonster003/AutoJs6-Plugin-MLKit-OCR) | 0 | Python | MPL-2.0 | ML Kit Plugin for Chinese OCR (no longer maintained) |
+| `SuperMonster003/AutoJs6-Plugin-Offline-Docs/` | [SuperMonster003/AutoJs6-Plugin-Offline-Docs](https://github.com/SuperMonster003/AutoJs6-Plugin-Offline-Docs) | 0 | HTML | MPL-2.0 | Offline Docs plugin for AutoJs6 (no longer maintained) |
+| `SuperMonster003/AutoJs6-Plugin-Paddle-OCR-PP-OCRv3-Paddle-Lite/` | [SuperMonster003/AutoJs6-Plugin-Paddle-OCR-PP-OCRv3-Paddle-Lite](https://github.com/SuperMonster003/AutoJs6-Plugin-Paddle-OCR-PP-OCRv3-Paddle-Lite) | 0 | C++ | MPL-2.0 | Paddle OCR PP-OCRv3 Paddle Lite text recognition plugin for AutoJs6 (no longer maintained) |
+| `SuperMonster003/AutoJs6-Plugin-Paddle-OCR-PP-OCRv4/` | [SuperMonster003/AutoJs6-Plugin-Paddle-OCR-PP-OCRv4](https://github.com/SuperMonster003/AutoJs6-Plugin-Paddle-OCR-PP-OCRv4) | 0 | Kotlin | MPL-2.0 | Paddle OCR plugin for text recognition based on Baidu PaddlePaddle (no longer maintained) |
 | `SuperMonster003/AutoJs6-Plugin-Pinyin/` | [SuperMonster003/AutoJs6-Plugin-Pinyin](https://github.com/SuperMonster003/AutoJs6-Plugin-Pinyin) | 0 | Python | MPL-2.0 | Pinyin plugin for Chinese pronunciation conversion (no longer maintain… |
 | `SuperMonster003/AutoJs6-Plugin-Pinyin4j/` | [SuperMonster003/AutoJs6-Plugin-Pinyin4j](https://github.com/SuperMonster003/AutoJs6-Plugin-Pinyin4j) | 0 | Python | MPL-2.0 | Pinyin4j plugin for Chinese to Hanyu Pinyin conversion (no longer main… |
 | `SuperMonster003/AutoJs6-Plugin-Python-Runtime/` | [SuperMonster003/AutoJs6-Plugin-Python-Runtime](https://github.com/SuperMonster003/AutoJs6-Plugin-Python-Runtime) | 0 | Python | MPL-2.0 | Python Runtime plugin for AutoJs6 (no longer maintained) |
@@ -2639,14 +2915,20 @@
 | `SuperMonster003/AutoJs6-Plugin-Three-Color-Picker/` | [SuperMonster003/AutoJs6-Plugin-Three-Color-Picker](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Color-Picker) | 0 | Kotlin | MPL-2.0 | Touch-friendly floating screen color picker with magnification, coordi… |
 | `SuperMonster003/AutoJs6-Plugin-Three-Folio-EPUB/` | [SuperMonster003/AutoJs6-Plugin-Three-Folio-EPUB](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Folio-EPUB) | 0 | Kotlin | MPL-2.0 | EPUB reading, annotations and host-controlled reading sessions for Aut… |
 | `SuperMonster003/AutoJs6-Plugin-Three-Hanzi-CC/` | [SuperMonster003/AutoJs6-Plugin-Three-Hanzi-CC](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Hanzi-CC) | 0 | Kotlin | MPL-2.0 | Offline Chinese text conversion powered by OpenCC, available as an And… |
+| `SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech/` | [SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech) | 0 | Kotlin | MPL-2.0 | Offline speech recognition, wake word detection and neural text-to-speech for AutoJs6 scripts (no longer maintained) |
+| `SuperMonster003/AutoJs6-Plugin-Three-Maple-Image/` | [SuperMonster003/AutoJs6-Plugin-Three-Maple-Image](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Maple-Image) | 0 | Kotlin | MPL-2.0 | Standalone image viewing, editing and format conversion with AutoJs6 integration (no longer maintained) |
 | `SuperMonster003/AutoJs6-Plugin-Three-Paper-PDF/` | [SuperMonster003/AutoJs6-Plugin-Three-Paper-PDF](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Paper-PDF) | 0 | Kotlin | MPL-2.0 | PDF reading, rendering, page operations, generation, encryption and a … |
 | `SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/` | [SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera) | 0 | Kotlin | MPL-2.0 | Camera photos, continuous analysis frames and live preview for AutoJs6… |
 | `SuperMonster003/AutoJs6-Plugin-Three-Probe-Debugger/` | [SuperMonster003/AutoJs6-Plugin-Three-Probe-Debugger](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Probe-Debugger) | 0 | Kotlin | MPL-2.0 | Remote debugging plugin for AutoJs6 scripts from VS Code, JetBrains ID… |
 | `SuperMonster003/AutoJs6-Plugin-Three-Shell-Terminal/` | [SuperMonster003/AutoJs6-Plugin-Three-Shell-Terminal](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Shell-Terminal) | 0 | Kotlin | MPL-2.0 | Terminal sessions and Node.js CLI integration for AutoJs6 (no longer m… |
 | `SuperMonster003/AutoJs6-Plugin-Three-Slate-Studio/` | [SuperMonster003/AutoJs6-Plugin-Three-Slate-Studio](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Slate-Studio) | 0 | Kotlin | MPL-2.0 | Video and audio processing, multi-track timeline editing and screen re… |
 | `SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail/` | [SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stamp-Mail) | 0 | Kotlin | MPL-2.0 | Send, receive, search and watch email from AutoJs6 scripts over IMAP, … |
+| `SuperMonster003/AutoJs6-Plugin-Three-Stone-AI/` | [SuperMonster003/AutoJs6-Plugin-Three-Stone-AI](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stone-AI) | 0 | Kotlin | MPL-2.0 | Three Stone AI plugin for AutoJs6 (no longer maintained) |
+| `SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/` | [SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent) | 0 | Kotlin | MPL-2.0 | Natural-language Android automation through AutoJs6 host capabilities and AI providers (no longer maintained) |
+| `SuperMonster003/AutoJs6-Plugin-Three-Tally-Sheet/` | [SuperMonster003/AutoJs6-Plugin-Three-Tally-Sheet](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Tally-Sheet) | 0 | Kotlin | MPL-2.0 | Spreadsheet reading, writing, viewing and editing (XLSX / XLS / CSV) for AutoJs6 scripts (no longer maintained) |
 | `SuperMonster003/AutoJs6-Plugin-TypeScript-Engine/` | [SuperMonster003/AutoJs6-Plugin-TypeScript-Engine](https://github.com/SuperMonster003/AutoJs6-Plugin-TypeScript-Engine) | 0 | Kotlin | MPL-2.0 | TypeScript Engine plugin for AutoJs6 (no longer maintained) |
 | `SuperMonster003/AutoJs6-Runtime-Kits/` | [SuperMonster003/AutoJs6-Runtime-Kits](https://github.com/SuperMonster003/AutoJs6-Runtime-Kits) | 0 |  | MPL-2.0 | Build inputs for AutoJs6-Plugin-APK-Builder-Template. Not an app: down… |
+| `SuperMonster003/AutoJs6-Shared-Assets/` | [SuperMonster003/AutoJs6-Shared-Assets](https://github.com/SuperMonster003/AutoJs6-Shared-Assets) | 0 | Python | MPL-2.0 | The reviewed distribution source for large or independently released AutoJs6 assets (no longer maintained) |
 | `SuperMonster003/AutoJs6-Third-Party-Tool-Sample/` | [SuperMonster003/AutoJs6-Third-Party-Tool-Sample](https://github.com/SuperMonster003/AutoJs6-Third-Party-Tool-Sample) | 0 | Java | MIT | Kotlin and Java samples for adding third-party tools to AutoJs6 script… |
 | `supernets-zz/TMallHouseKeeper/` | [supernets-zz/TMallHouseKeeper](https://github.com/supernets-zz/TMallHouseKeeper) | 0 | JavaScript | 未声明 | 天猫猫享花园定时领取，需要AutoJS Pro |
 | `SuperQxx/Jdup/` | [SuperQxx/Jdup](https://github.com/SuperQxx/Jdup) | 0 | JavaScript | 未声明 |  |
@@ -2660,6 +2942,7 @@
 | `suyi8/xy/` | [suyi8/xy](https://github.com/suyi8/xy) | 0 | JavaScript | LGPL-2.1 |  |
 | `SvenStarfury/gradient-collector/` | [SvenStarfury/gradient-collector](https://github.com/SvenStarfury/gradient-collector) | 0 | JavaScript | 未声明 |  |
 | `swaresh-710/AutoX/` | [swaresh-710/AutoX](https://github.com/swaresh-710/AutoX) | 0 | TypeScript | 未声明 |  |
+| `SWEqazwqsx/1/` | [SWEqazwqsx/1](https://github.com/SWEqazwqsx/1) | 0 | TypeScript | MIT |  |
 | `syedIbrahim99/autox-2.0-executor/` | [syedIbrahim99/autox-2.0-executor](https://github.com/syedIbrahim99/autox-2.0-executor) | 0 | Python | 未声明 |  |
 | `syedIbrahim99/autox-deployment-document/` | [syedIbrahim99/autox-deployment-document](https://github.com/syedIbrahim99/autox-deployment-document) | 0 |  | 未声明 |  |
 | `syedIbrahim99/autox-devops/` | [syedIbrahim99/autox-devops](https://github.com/syedIbrahim99/autox-devops) | 0 | Dockerfile | 未声明 |  |
@@ -2676,6 +2959,7 @@
 |---|---|---:|---|---|---|
 | `timschneeb/awesome-shizuku/` | [timschneeb/awesome-shizuku](https://github.com/timschneeb/awesome-shizuku) | 11347 | Python | 其他/未声明 | Curated list of awesome Android apps making use of Shizuku |
 | `tofsjonas/sortable/` | [tofsjonas/sortable](https://github.com/tofsjonas/sortable) | 502 | TypeScript | Unlicense | Vanilla JavaScript table sort |
+| `TonyJiangWJ/Ant-Manor/` | [TonyJiangWJ/Ant-Manor](https://github.com/TonyJiangWJ/Ant-Manor) | 395 | JavaScript | 未声明 | 蚂蚁庄园自动喂养，定时检测 AutoJS |
 | `TritonDataCenter/node-panic/` | [TritonDataCenter/node-panic](https://github.com/TritonDataCenter/node-panic) | 120 | JavaScript | MIT | Postmortem debugging facility for Node.js |
 | `tmkook/vchat/` | [tmkook/vchat](https://github.com/tmkook/vchat) | 116 | JavaScript | 未声明 | vchat is a chat ui automation testing framework. |
 | `tinajs/mina-webpack/` | [tinajs/mina-webpack](https://github.com/tinajs/mina-webpack) | 91 | JavaScript | 未声明 | :bento: Mina single-file-component meets Webpack |
@@ -2686,8 +2970,10 @@
 | `TonyJiangWJ/JingDongBeans/` | [TonyJiangWJ/JingDongBeans](https://github.com/TonyJiangWJ/JingDongBeans) | 40 | JavaScript | GPL-2.0 | 京豆签到 |
 | `TonyJiangWJ/AutoScriptWB/` | [TonyJiangWJ/AutoScriptWB](https://github.com/TonyJiangWJ/AutoScriptWB) | 32 | JavaScript | GPL-2.0 | webpack方式打包编译AutoJS脚本的基础框架，用于快速编写混淆加密的代码 |
 | `tuyucheng7/awesome-java/` | [tuyucheng7/awesome-java](https://github.com/tuyucheng7/awesome-java) | 30 |  | 未声明 | Java Library Collections |
+| `tzz2015/AutoApp/` | [tzz2015/AutoApp](https://github.com/tzz2015/AutoApp) | 24 | Java | 其他/未声明 | 自动抢微信红包 自动刷抖音 自动刷快手 |
 | `TroyeFryant/zygiskNodeInfo/` | [TroyeFryant/zygiskNodeInfo](https://github.com/TroyeFryant/zygiskNodeInfo) | 21 | Java | MIT | 不开无障碍：用 Zygisk 从目标进程内部直读 View 树的自动化取数方案 |
 | `terwer/autojs6-dev-tools/` | [terwer/autojs6-dev-tools](https://github.com/terwer/autojs6-dev-tools) | 18 | C# | MIT | 🎯 A development toolkit for AutoJS6 script developers, with visual scr… |
+| `TonyJiangWJ/Auto.js-ApkBuilder/` | [TonyJiangWJ/Auto.js-ApkBuilder](https://github.com/TonyJiangWJ/Auto.js-ApkBuilder) | 17 | Java | Apache-2.0 |  |
 | `touchren/meituanmaicai/` | [touchren/meituanmaicai](https://github.com/touchren/meituanmaicai) | 15 | JavaScript | 未声明 | 美团买菜Autojs,在自动下单的基础上,增加捡漏的功能 |
 | `The-Stray-Moon/InformationEra/` | [The-Stray-Moon/InformationEra](https://github.com/The-Stray-Moon/InformationEra) | 14 | Java | GPL-3.0 |  |
 | `TonyBomb/AutoJs-RootAutomator/` | [TonyBomb/AutoJs-RootAutomator](https://github.com/TonyBomb/AutoJs-RootAutomator) | 13 | C | Apache-2.0 | Android native project for Auto.js to repleace sendevent command |
@@ -2698,6 +2984,7 @@
 | `TSASYK/autojs-taojinbi/` | [TSASYK/autojs-taojinbi](https://github.com/TSASYK/autojs-taojinbi) | 9 | JavaScript | GPL-3.0 | 淘宝/淘金币 Autojs 自动刷取脚本 |
 | `TonyJiangWJ/websocketplugin/` | [TonyJiangWJ/websocketplugin](https://github.com/TonyJiangWJ/websocketplugin) | 6 | Java | MIT | AutoJS websocket插件 |
 | `Tower-of-Sighs/SighsTemple/` | [Tower-of-Sighs/SighsTemple](https://github.com/Tower-of-Sighs/SighsTemple) | 6 | PowerShell | MIT |  |
+| `tietiezhi-1216/auto-js-pro/` | [tietiezhi-1216/auto-js-pro](https://github.com/tietiezhi-1216/auto-js-pro) | 5 | JavaScript | 未声明 |  |
 | `TAIS3/LearningPower/` | [TAIS3/LearningPower](https://github.com/TAIS3/LearningPower) | 4 | JavaScript | GPL-3.0 | auto.js脚本自动完成学习强国文章阅读与视频播放任务 |
 | `TimFinnigan/oyster-bot/` | [TimFinnigan/oyster-bot](https://github.com/TimFinnigan/oyster-bot) | 4 | JavaScript | MIT | AI assistant for your phone, powered by Claude Code |
 | `txurtxil/termux-ia-local/` | [txurtxil/termux-ia-local](https://github.com/txurtxil/termux-ia-local) | 4 | Shell | 未声明 |  |
@@ -2713,6 +3000,10 @@
 | `tiaod/autojs-watch/` | [tiaod/autojs-watch](https://github.com/tiaod/autojs-watch) | 2 | JavaScript | MIT |  |
 | `tietiezhi-1216/AutoXrayRSH/` | [tietiezhi-1216/AutoXrayRSH](https://github.com/tietiezhi-1216/AutoXrayRSH) | 2 | Shell | 未声明 | 一键部署节点服务器 |
 | `TiForward/HAL/` | [TiForward/HAL](https://github.com/TiForward/HAL) | 2 | C++ | 其他/未声明 | Hyperloop® Abstract Layer |
+| `tnyi/AutoJs6/` | [tnyi/AutoJs6](https://github.com/tnyi/AutoJs6) | 2 | Kotlin | MPL-2.0 | Android platform support for accessibility services JavaScript automation tools |
+| `todo2016/auto-agent-bz/` | [todo2016/auto-agent-bz](https://github.com/todo2016/auto-agent-bz) | 2 | JavaScript | 未声明 | 传奇霸主微信小游戏AutoJS自动化脚本 |
+| `Toni-Stark/autoProStatic/` | [Toni-Stark/autoProStatic](https://github.com/Toni-Stark/autoProStatic) | 2 | JavaScript | 未声明 | autojs 开源工具 勿转载 |
+| `TonyJiangWJ/DingDongPurchasing/` | [TonyJiangWJ/DingDongPurchasing](https://github.com/TonyJiangWJ/DingDongPurchasing) | 2 | JavaScript | GPL-2.0 |  |
 | `TrumanDu/trumandu-stars/` | [TrumanDu/trumandu-stars](https://github.com/TrumanDu/trumandu-stars) | 2 |  | CC0-1.0 |  |
 | `TSASYK/autojs-netease-music-password-crack/` | [TSASYK/autojs-netease-music-password-crack](https://github.com/TSASYK/autojs-netease-music-password-crack) | 2 | JavaScript | 未声明 | 网易云音乐 青少年模式 密码 暴力破解 |
 | `tsgimai/Auto-Bookkeeping-Script/` | [tsgimai/Auto-Bookkeeping-Script](https://github.com/tsgimai/Auto-Bookkeeping-Script) | 2 | JavaScript | 未声明 | 安卓自动记账脚本，结合autojs使用。 |
@@ -2752,12 +3043,14 @@
 | `tawsif76/AutoX-Java/` | [tawsif76/AutoX-Java](https://github.com/tawsif76/AutoX-Java) | 0 | Java | 未声明 |  |
 | `TeamZelmo/GmailzelmoBot/` | [TeamZelmo/GmailzelmoBot](https://github.com/TeamZelmo/GmailzelmoBot) | 0 | JavaScript | 未声明 |  |
 | `TechDocsStudio/glueforms-core/` | [TechDocsStudio/glueforms-core](https://github.com/TechDocsStudio/glueforms-core) | 0 | JavaScript | MIT | Accessible date fields and calendars for ordinary HTML forms |
+| `techio-dev/autox/` | [techio-dev/autox](https://github.com/techio-dev/autox) | 0 | Java | 其他/未声明 |  |
 | `telenexus-admin/voucher/` | [telenexus-admin/voucher](https://github.com/telenexus-admin/voucher) | 0 | JavaScript | 未声明 |  |
 | `terwer/autojs6-dev-tools-plus/` | [terwer/autojs6-dev-tools-plus](https://github.com/terwer/autojs6-dev-tools-plus) | 0 | C# | MIT | ⚠️ Under Active Development -🎯 A cross-platform development toolkit fo… |
 | `terwer/qq-login-demo/` | [terwer/qq-login-demo](https://github.com/terwer/qq-login-demo) | 0 | JavaScript | 未声明 | demo for autojs6 dev tools |
 | `terwer/rxcs/` | [terwer/rxcs](https://github.com/terwer/rxcs) | 0 | JavaScript | 未声明 | rxcs |
 | `Tesla0916/FarmFree/` | [Tesla0916/FarmFree](https://github.com/Tesla0916/FarmFree) | 0 | JavaScript | MIT | FarmFree autojs script |
 | `testbotapp5/Autoxabar/` | [testbotapp5/Autoxabar](https://github.com/testbotapp5/Autoxabar) | 0 | JavaScript | 未声明 |  |
+| `testumyser0009/autojs/` | [testumyser0009/autojs](https://github.com/testumyser0009/autojs) | 0 | Java | 其他/未声明 |  |
 | `tfhfegijn-ctrl/AutoX.js/` | [tfhfegijn-ctrl/AutoX.js](https://github.com/tfhfegijn-ctrl/AutoX.js) | 0 |  | NOASSERTION | 它是开源项目 Auto.js 的后续版本 |
 | `tfnmdmx/Autojs/` | [tfnmdmx/Autojs](https://github.com/tfnmdmx/Autojs) | 0 |  | 未声明 | js脚本 |
 | `TGWU1K/jigang-helper/` | [TGWU1K/jigang-helper](https://github.com/TGWU1K/jigang-helper) | 0 | Java | MIT |  |
@@ -2778,10 +3071,12 @@
 | `theRubberDuckiee/Figma_MCP_Braintrust/` | [theRubberDuckiee/Figma_MCP_Braintrust](https://github.com/theRubberDuckiee/Figma_MCP_Braintrust) | 0 | JavaScript | 未声明 |  |
 | `thethr0ne7/KBKS/` | [thethr0ne7/KBKS](https://github.com/thethr0ne7/KBKS) | 0 |  | 其他/未声明 | clicker, mini-games |
 | `thiago3846291-creator/web-escaneoautomotriz/` | [thiago3846291-creator/web-escaneoautomotriz](https://github.com/thiago3846291-creator/web-escaneoautomotriz) | 0 | JavaScript | 未声明 | primera web |
+| `Thor-jelly/AutoJs/` | [Thor-jelly/AutoJs](https://github.com/Thor-jelly/AutoJs) | 0 | JavaScript | 未声明 | AutoJs 自用脚本 |
 | `Thrashu/Migu-automatic-check-in/` | [Thrashu/Migu-automatic-check-in](https://github.com/Thrashu/Migu-automatic-check-in) | 0 | JavaScript | MIT | Using autoJS to complete Migu reading automatic check-in |
 | `thuongtamduy/autoxide-web/` | [thuongtamduy/autoxide-web](https://github.com/thuongtamduy/autoxide-web) | 0 | TypeScript | Apache-2.0 | Admin interface and public storefront for Autoxide, built with Next.js… |
 | `tian-jie/autojs/` | [tian-jie/autojs](https://github.com/tian-jie/autojs) | 0 | JavaScript | 未声明 |  |
 | `tianhub/auto-js/` | [tianhub/auto-js](https://github.com/tianhub/auto-js) | 0 | JavaScript | 未声明 | autojs脚本 |
+| `tianyu-00/apk_autojs_backup/` | [tianyu-00/apk_autojs_backup](https://github.com/tianyu-00/apk_autojs_backup) | 0 |  | 未声明 |  |
 | `TinyBeer/big_deal/` | [TinyBeer/big_deal](https://github.com/TinyBeer/big_deal) | 0 | Python | 未声明 |  |
 | `tiokiy/111/` | [tiokiy/111](https://github.com/tiokiy/111) | 0 | JavaScript | 未声明 |  |
 | `tiokiy/abc/` | [tiokiy/abc](https://github.com/tiokiy/abc) | 0 | JavaScript | 未声明 |  |
@@ -2803,9 +3098,11 @@
 | `ttupup/autojs/` | [ttupup/autojs](https://github.com/ttupup/autojs) | 0 | JavaScript | 未声明 |  |
 | `tubinha/Auto-jss/` | [tubinha/Auto-jss](https://github.com/tubinha/Auto-jss) | 0 |  | 未声明 |  |
 | `tuean/avoid_hungry_auto._js/` | [tuean/avoid_hungry_auto._js](https://github.com/tuean/avoid_hungry_auto._js) | 0 | JavaScript | 未声明 |  |
+| `Turnip1202/AutoXjs6/` | [Turnip1202/AutoXjs6](https://github.com/Turnip1202/AutoXjs6) | 0 | JavaScript | 其他/未声明 |  |
 | `tvkitua/lampa/` | [tvkitua/lampa](https://github.com/tvkitua/lampa) | 0 | JavaScript | 未声明 |  |
 | `twinpharm1-sudo/autoxabarchi-N1/` | [twinpharm1-sudo/autoxabarchi-N1](https://github.com/twinpharm1-sudo/autoxabarchi-N1) | 0 | Python | 未声明 |  |
 | `tzagim/autojson/` | [tzagim/autojson](https://github.com/tzagim/autojson) | 0 | Shell | GPL-2.0 |  |
+| `tzz2015/FollowApp/` | [tzz2015/FollowApp](https://github.com/tzz2015/FollowApp) | 0 | JavaScript | 其他/未声明 |  |
 
 ## U
 
@@ -2817,9 +3114,11 @@
 | `unlimitbladeworks/douyin-autojs/` | [unlimitbladeworks/douyin-autojs](https://github.com/unlimitbladeworks/douyin-autojs) | 104 | JavaScript | 未声明 | 抖音自动关注，自动取关，自动养号 autojs 脚本 |
 | `umgbhalla/starred/` | [umgbhalla/starred](https://github.com/umgbhalla/starred) | 16 |  | 未声明 | ⭐ A curated list of my GitHub starred repos, daily updates |
 | `ujthrgree/Autojs-Control/` | [ujthrgree/Autojs-Control](https://github.com/ujthrgree/Autojs-Control) | 8 |  | 未声明 | Auto.js开发的远程控制程序,支持网页端控制安卓手机，安卓手机控制安卓手机，支持群控。The remote control progra… |
+| `UnaAtadura-Eris/AutoX.js-Ai-huayi-/` | [UnaAtadura-Eris/AutoX.js-Ai-huayi-](https://github.com/UnaAtadura-Eris/AutoX.js-Ai-huayi-) | 7 | JavaScript | Apache-2.0 | 这是一款基于 AutoX.js 开发的掌上华医全自动学习脚本，无需手动操作，自动完成视频播放、课堂思考答题、课程遍历学习，解放双手，高效完成学习任务。 |
 | `ujthrgree/Auto.js-Xml/` | [ujthrgree/Auto.js-Xml](https://github.com/ujthrgree/Auto.js-Xml) | 4 | JavaScript | 未声明 | 因为autojs的找元素会找到界面外的节点，所以自写了xml根据属性找Id模块(需要root权限)，或者判断坐标(不好控制不适合所有手机) |
 | `udinvoldigoad/Isi-Kusioner-SIAKAD-Otomatis/` | [udinvoldigoad/Isi-Kusioner-SIAKAD-Otomatis](https://github.com/udinvoldigoad/Isi-Kusioner-SIAKAD-Otomatis) | 3 | JavaScript | 未声明 | Auto Kuisioner SIAKAD – script browser dengan panel kontrol untuk scan link kuisioner, membuka form satu per satu, dan mengisi jawaban serta saran secara otomat |
 | `univers629/sleepy/` | [univers629/sleepy](https://github.com/univers629/sleepy) | 3 | Python | MIT |  |
+| `updata7/autox-script-market/` | [updata7/autox-script-market](https://github.com/updata7/autox-script-market) | 3 | JavaScript | 其他/未声明 | autox 脚本超市 |
 | `u2ui/u2/` | [u2ui/u2](https://github.com/u2ui/u2) | 1 | JavaScript | MIT | HTML Advanced: More Capabilities, Same Feel, Same Simplicity |
 | `ujthrgree/autojs-ip/` | [ujthrgree/autojs-ip](https://github.com/ujthrgree/autojs-ip) | 1 | JavaScript | 未声明 | autojs通过正则获取局域网ip |
 | `UltraG33k/AutoX/` | [UltraG33k/AutoX](https://github.com/UltraG33k/AutoX) | 1 |  | MIT | A little program that makes nginx vhosts easier to setup |
@@ -2841,7 +3140,9 @@
 | 文件夹 | 原仓库 | ⭐ | 语言 | 协议 | 简介 |
 |---|---|---:|---|---|---|
 | `Vincentlz/taojinbi-js/` | [Vincentlz/taojinbi-js](https://github.com/Vincentlz/taojinbi-js) | 21 | JavaScript | 未声明 | 淘宝 淘金币Autojs自动刷取脚本，自动执行脚本，包含蚂蚁森林收取能量，芭芭农场全任务，解放你的双手 |
+| `vaginessa/Auto.js-ApkBuilder/` | [vaginessa/Auto.js-ApkBuilder](https://github.com/vaginessa/Auto.js-ApkBuilder) | 13 | Java | Apache-2.0 | Building apk from JavaScript file of Auto.js |
 | `victory-volunteer/Spider_Toutiao/` | [victory-volunteer/Spider_Toutiao](https://github.com/victory-volunteer/Spider_Toutiao) | 8 | Python | 未声明 | 今日头条网页端及APP端信息爬取（含逆向js） |
+| `vail-xjl/auto.js_apk/` | [vail-xjl/auto.js_apk](https://github.com/vail-xjl/auto.js_apk) | 6 |  | 未声明 | auto.js安装包【4.1.1版】 |
 | `VG31OP/shizuku-apps/` | [VG31OP/shizuku-apps](https://github.com/VG31OP/shizuku-apps) | 6 |  | 未声明 |  |
 | `vanekpenek228/autox/` | [vanekpenek228/autox](https://github.com/vanekpenek228/autox) | 4 | HTML | 未声明 | Сайт бибик |
 | `veilair/javascript-development/` | [veilair/javascript-development](https://github.com/veilair/javascript-development) | 4 | JavaScript | MIT | An ongoing curated list of frameworks, books, articles, talks, screencasts, recordings, libraries, learning tutorials and shiny resources about Javascript Devel |
@@ -2893,21 +3194,30 @@
 | 文件夹 | 原仓库 | ⭐ | 语言 | 协议 | 简介 |
 |---|---|---:|---|---|---|
 | `webVueBlog/Leetcode/` | [webVueBlog/Leetcode](https://github.com/webVueBlog/Leetcode) | 397 | JavaScript | 未声明 | 🎲【每日更新 question & answers】一个 ☝️ 正经的前端学习，每天进步一点点！手写源码，api，算法；包含JavaScript / Vue / React /  TypeScript /HTML / CSS / Nodejs / Leetcode……Suggest 👍 |
+| `wengzhenquan/autojs6/` | [wengzhenquan/autojs6](https://github.com/wengzhenquan/autojs6) | 103 | JavaScript | 未声明 | 小米社区自动签到脚本（手机上使用） |
 | `wangrongding/github-university/` | [wangrongding/github-university](https://github.com/wangrongding/github-university) | 99 | JavaScript | MIT | Aggregate quality learning resources, useful tools, interesting projects in github... Updated every Monday. |
 | `wpc2333/AutoWatch/` | [wpc2333/AutoWatch](https://github.com/wpc2333/AutoWatch) | 88 | JavaScript | 未声明 | 基于Auto.js的自动刷看短视频脚本 |
 | `walkingsky/autojs_credit/` | [walkingsky/autojs_credit](https://github.com/walkingsky/autojs_credit) | 58 | JavaScript | 未声明 | 基于autojs，自动领取支付宝会员积分，以及“芭芭农场”（后续会添加更多）的js脚本程序 |
 | `wanghuisenior/tiku/` | [wanghuisenior/tiku](https://github.com/wanghuisenior/tiku) | 45 | Python | 未声明 | 题库服务器，部署后可进行题库的增删改查，配合autojs刷题库可建设自己的题库服务器 |
+| `westinyang/WiFiProxyAutoSet/` | [westinyang/WiFiProxyAutoSet](https://github.com/westinyang/WiFiProxyAutoSet) | 42 | JavaScript | Apache-2.0 | 安卓端一键自动设置WiFi代理的APP，配合Fiddler、Burp、Charles等抓包工具使用，懒人必备！ |
 | `wulu17/Vegetables/` | [wulu17/Vegetables](https://github.com/wulu17/Vegetables) | 31 |  | 未声明 | 疫情时自用的抢菜脚本，基于autojs pro |
 | `wanghuisenior/auto_xxqg/` | [wanghuisenior/auto_xxqg](https://github.com/wanghuisenior/auto_xxqg) | 26 | JavaScript | GPL-2.0 |  |
+| `wjixiang/ykb_copyer/` | [wjixiang/ykb_copyer](https://github.com/wjixiang/ykb_copyer) | 25 | Python | 未声明 | 医考帮爬虫（已收录医考帮试题） |
+| `wenfree/auto.js/` | [wenfree/auto.js](https://github.com/wenfree/auto.js) | 19 | JavaScript | MIT | wenfree autojs代码测试 |
 | `wuhao1477/Autojs-/` | [wuhao1477/Autojs-](https://github.com/wuhao1477/Autojs-) | 18 | JavaScript | 未声明 | 利用autojs自动完成腾讯视频会员的每日任务 |
 | `wlt233/ArcaeaAutoJSAutoplay/` | [wlt233/ArcaeaAutoJSAutoplay](https://github.com/wlt233/ArcaeaAutoJSAutoplay) | 16 |  | Apache-2.0 | A Python script that transcript Arcaea chart file (.aff file) into Aut… |
+| `wilinz/autoxjs-tessocr/` | [wilinz/autoxjs-tessocr](https://github.com/wilinz/autoxjs-tessocr) | 15 | JavaScript | MIT | autoxjs-tessocr |
 | `wanZzz6/autoX-webpack-template/` | [wanZzz6/autoX-webpack-template](https://github.com/wanZzz6/autoX-webpack-template) | 14 | JavaScript | MIT | webpack工程化开发 autoX.js，自动部署运行 |
+| `wildbooks/StudyNotes/` | [wildbooks/StudyNotes](https://github.com/wildbooks/StudyNotes) | 13 | C | 未声明 |  |
+| `wilinz/AutoX.js/` | [wilinz/AutoX.js](https://github.com/wilinz/AutoX.js) | 13 | JavaScript | 其他/未声明 |  |
 | `Wandering-dog/Learning-makes-me-happy/` | [Wandering-dog/Learning-makes-me-happy](https://github.com/Wandering-dog/Learning-makes-me-happy) | 12 | JavaScript | 未声明 | 基于Auto.js的安卓端自动学习辅助脚本， Learning makes me happy |
 | `wangzhen-CHN/ScriptGraphicHelper-For-Mac/` | [wangzhen-CHN/ScriptGraphicHelper-For-Mac](https://github.com/wangzhen-CHN/ScriptGraphicHelper-For-Mac) | 11 | C# | MIT | 综合图色助手 For Mac |
 | `weikx/Automatic-answer/` | [weikx/Automatic-answer](https://github.com/weikx/Automatic-answer) | 10 | JavaScript | 未声明 | 百万英雄自动答题脚本 |
 | `wpc2333/transfer/` | [wpc2333/transfer](https://github.com/wpc2333/transfer) | 10 | JavaScript | 未声明 |  |
 | `waynetoo/autojsdemo/` | [waynetoo/autojsdemo](https://github.com/waynetoo/autojsdemo) | 9 | Java | 未声明 | 一个可以直接运行autojs脚本的app |
 | `withwz/autoTasker/` | [withwz/autoTasker](https://github.com/withwz/autoTasker) | 9 | JavaScript | 未声明 | 抖音快手点淘uc等极速版火山版褥羊毛自动签到 |
+| `wu737/function_toolbox/` | [wu737/function_toolbox](https://github.com/wu737/function_toolbox) | 9 | JavaScript | MIT | 多功能工具箱是一款类似于一个木函的多应用集成软件，这里我们集合了一些常用到的功能。 |
+| `wojianishanghaojiugoujia/autojs/` | [wojianishanghaojiugoujia/autojs](https://github.com/wojianishanghaojiugoujia/autojs) | 8 | Java | 其他/未声明 | 魔改 auto.js |
 | `WayneGongCN/autojs/` | [WayneGongCN/autojs](https://github.com/WayneGongCN/autojs) | 7 | JavaScript | 未声明 | 一些 Auto.js 脚本 |
 | `webmcpx/webmcpx/` | [webmcpx/webmcpx](https://github.com/webmcpx/webmcpx) | 7 | TypeScript | MIT | Make your site agent-ready: one script tag gives every page WebMCP tools; one MCP server gives your agent WebMCP on every site. Linter, site scanner, and a publ |
 | `wangwenxi-handsome/hema_AutoJS/` | [wangwenxi-handsome/hema_AutoJS](https://github.com/wangwenxi-handsome/hema_AutoJS) | 6 | JavaScript | MIT | 盒马抢菜 |
@@ -2919,35 +3229,44 @@
 | `wenjuanwang/wenjuan-survey-skill/` | [wenjuanwang/wenjuan-survey-skill](https://github.com/wenjuanwang/wenjuan-survey-skill) | 3 | JavaScript | 未声明 | 一句话创建问卷，像聊天一样改题，随时随地看数据 |
 | `Willie169/AutoJs6-scripts/` | [Willie169/AutoJs6-scripts](https://github.com/Willie169/AutoJs6-scripts) | 3 | JavaScript | 未声明 |  |
 | `witleo/AutoJs-Wespy-Gather/` | [witleo/AutoJs-Wespy-Gather](https://github.com/witleo/AutoJs-Wespy-Gather) | 3 | JavaScript | MIT | 基于auto.js的工具类集合 |
+| `wkmyws/Taobao_618_coin/` | [wkmyws/Taobao_618_coin](https://github.com/wkmyws/Taobao_618_coin) | 3 | JavaScript | 未声明 | auto.js 淘宝618 |
 | `wlor0623/URLS/` | [wlor0623/URLS](https://github.com/wlor0623/URLS) | 3 |  | 未声明 | 个人收藏网址 |
+| `wonanut/2020-taobao-double11/` | [wonanut/2020-taobao-double11](https://github.com/wonanut/2020-taobao-double11) | 3 | JavaScript | 未声明 | 2020淘宝双11自动刷喵币脚本 |
 | `wxh1018/autojs-image-tools/` | [wxh1018/autojs-image-tools](https://github.com/wxh1018/autojs-image-tools) | 3 | JavaScript | 未声明 | autojs 图色工具箱 |
 | `wan984/clash-of-clans-auto-script/` | [wan984/clash-of-clans-auto-script](https://github.com/wan984/clash-of-clans-auto-script) | 2 | JavaScript | Apache-2.0 | 基于 AutoJs6 的部落冲突(COC) 自动化捐兵脚本。通过图像识别定位求援信息，自动完成部落援兵捐赠。 |
 | `weidingxing/qqAndWx/` | [weidingxing/qqAndWx](https://github.com/weidingxing/qqAndWx) | 2 | JavaScript | 未声明 | qqWX脚本 |
 | `wenbei421/vueload/` | [wenbei421/vueload](https://github.com/wenbei421/vueload) | 2 | JavaScript | MIT | load .vue file use ajax and return vue componet of promise |
+| `wlmxenl/AutoJsLite/` | [wlmxenl/AutoJsLite](https://github.com/wlmxenl/AutoJsLite) | 2 | Java | 其他/未声明 |  |
 | `wlor0623/my-article/` | [wlor0623/my-article](https://github.com/wlor0623/my-article) | 2 | JavaScript | 未声明 | 代码简单说文章合集 列表 csdn地址:https://blog.csdn.net/weixin_41961749?type=blog |
 | `wudision0416/double11/` | [wudision0416/double11](https://github.com/wudision0416/double11) | 2 | JavaScript | 未声明 | 2020年淘宝双11的撸猫助手 |
 | `walkingsky/termux_smart_plus/` | [walkingsky/termux_smart_plus](https://github.com/walkingsky/termux_smart_plus) | 1 | JavaScript | 未声明 | 手机+智能插座：不间断电源Linux服务器解决方案 |
 | `wearzdk/wxbcnm/` | [wearzdk/wxbcnm](https://github.com/wearzdk/wxbcnm) | 1 | JavaScript | 未声明 | 无限宝滑动签到脚本 |
 | `Wenmoux/dora.js-Wen/` | [Wenmoux/dora.js-Wen](https://github.com/Wenmoux/dora.js-Wen) | 1 |  | 未声明 |  |
 | `whr810012/autojs/` | [whr810012/autojs](https://github.com/whr810012/autojs) | 1 | JavaScript | 未声明 |  |
+| `Willie169/Willie169-AutoJs6-release-assets/` | [Willie169/Willie169-AutoJs6-release-assets](https://github.com/Willie169/Willie169-AutoJs6-release-assets) | 1 |  | 未声明 |  |
 | `Wisdoverse/minecraft-client/` | [Wisdoverse/minecraft-client](https://github.com/Wisdoverse/minecraft-client) | 1 | JavaScript | 未声明 | Minecraft bot skill with observer platform integration |
 | `wlor0623/wlor0623.github.io/` | [wlor0623/wlor0623.github.io](https://github.com/wlor0623/wlor0623.github.io) | 1 | HTML | 未声明 | 个人博客 |
+| `wmy2468/auto.js_code/` | [wmy2468/auto.js_code](https://github.com/wmy2468/auto.js_code) | 1 |  | 未声明 |  |
 | `wsp971/wxhb/` | [wsp971/wxhb](https://github.com/wsp971/wxhb) | 1 | TypeScript | 未声明 | 基于autojs 的微信红包助手 |
 | `wxh1018/autojs-ocr/` | [wxh1018/autojs-ocr](https://github.com/wxh1018/autojs-ocr) | 1 |  | GPL-3.0 | 适用与autojs的ocr识别以及翻译小程序 |
 | `wyf9/autoxjs/` | [wyf9/autoxjs](https://github.com/wyf9/autoxjs) | 1 | JavaScript | 未声明 | [自用] 一些 Autox.js 的脚本/项目存储 |
 | `W0nd3r1ng/OmadaWifi/` | [W0nd3r1ng/OmadaWifi](https://github.com/W0nd3r1ng/OmadaWifi) | 0 | HTML | 未声明 |  |
+| `w8s3suimin/ROR_JS/` | [w8s3suimin/ROR_JS](https://github.com/w8s3suimin/ROR_JS) | 0 | JavaScript | 未声明 | ROR_AutoJS |
 | `waleed05577/autoxpress_website/` | [waleed05577/autoxpress_website](https://github.com/waleed05577/autoxpress_website) | 0 | HTML | 未声明 |  |
 | `Wambosa/hey_come_back/` | [Wambosa/hey_come_back](https://github.com/Wambosa/hey_come_back) | 0 | JavaScript | 未声明 | a fun way to get vistors attention when they tab out of my page ❤ |
 | `wanasummer/autojs_demo/` | [wanasummer/autojs_demo](https://github.com/wanasummer/autojs_demo) | 0 | JavaScript | 未声明 | autojs 写的一些自动化脚本 |
 | `Wang-37/123-/` | [Wang-37/123-](https://github.com/Wang-37/123-) | 0 | JavaScript | 未声明 |  |
 | `wang12o3/jd/` | [wang12o3/jd](https://github.com/wang12o3/jd) | 0 | JavaScript | 未声明 |  |
+| `wangfei1733907250/Autox/` | [wangfei1733907250/Autox](https://github.com/wangfei1733907250/Autox) | 0 | JavaScript | 其他/未声明 |  |
 | `WangJiaQi233/Auto-delivery/` | [WangJiaQi233/Auto-delivery](https://github.com/WangJiaQi233/Auto-delivery) | 0 |  | 未声明 | 一个用autox.js写的boss自动投递脚本 |
 | `wangjiujiu/wangyxjd/` | [wangjiujiu/wangyxjd](https://github.com/wangjiujiu/wangyxjd) | 0 | JavaScript | 未声明 |  |
+| `wangjunyan96/red/` | [wangjunyan96/red](https://github.com/wangjunyan96/red) | 0 | JavaScript | 未声明 |  |
 | `wanglaixiaokeai/autoXRAY-lite/` | [wanglaixiaokeai/autoXRAY-lite](https://github.com/wanglaixiaokeai/autoXRAY-lite) | 0 | Shell | GPL-3.0 |  |
 | `wasd52030/LINE_NOTEPAD_AUTOJS/` | [wasd52030/LINE_NOTEPAD_AUTOJS](https://github.com/wasd52030/LINE_NOTEPAD_AUTOJS) | 0 | JavaScript | 未声明 |  |
 | `websitedesignidn-dot/fishing-game/` | [websitedesignidn-dot/fishing-game](https://github.com/websitedesignidn-dot/fishing-game) | 0 | JavaScript | 其他/未声明 | Duskwater: One Last Cast — original dusk fishing game built for the make.fun best-fishing-game bounty ($100 in USDC) |
 | `webspaceit/AutoXpertCMS/` | [webspaceit/AutoXpertCMS](https://github.com/webspaceit/AutoXpertCMS) | 0 | JavaScript | 未声明 |  |
 | `webspaceit/wp_autoxpert/` | [webspaceit/wp_autoxpert](https://github.com/webspaceit/wp_autoxpert) | 0 | PHP | 未声明 | AutoXpert car servicing WordPress site |
+| `wedone/autojs/` | [wedone/autojs](https://github.com/wedone/autojs) | 0 |  | 未声明 | vscode工具箱 |
 | `WeiSanJin/AutoXuexiQiangGuo/` | [WeiSanJin/AutoXuexiQiangGuo](https://github.com/WeiSanJin/AutoXuexiQiangGuo) | 0 |  | MIT | 学习强国自动化 1.0版本已制作完毕待上传 |
 | `weisun23/autoxjs-scripts/` | [weisun23/autoxjs-scripts](https://github.com/weisun23/autoxjs-scripts) | 0 | JavaScript | MIT | Android 自动化脚本合集（AutoX.js / Auto.js）—— 真机实测通过才收录 |
 | `weiyie/auto-js/` | [weiyie/auto-js](https://github.com/weiyie/auto-js) | 0 | JavaScript | 未声明 | 手机脚本自动化仓库 |
@@ -2975,14 +3294,17 @@
 | `Wojciech-Rebisz/autox-pr-reminders/` | [Wojciech-Rebisz/autox-pr-reminders](https://github.com/Wojciech-Rebisz/autox-pr-reminders) | 0 |  | 未声明 |  |
 | `wojiaoyishang/awdjq-Auto/` | [wojiaoyishang/awdjq-Auto](https://github.com/wojiaoyishang/awdjq-Auto) | 0 | JavaScript | 其他/未声明 |  |
 | `womumstudio/womumstudio.github.io/` | [womumstudio/womumstudio.github.io](https://github.com/womumstudio/womumstudio.github.io) | 0 | HTML | 未声明 |  |
+| `woniuJie/happyJs/` | [woniuJie/happyJs](https://github.com/woniuJie/happyJs) | 0 | Java | 其他/未声明 |  |
 | `Worcy-ai/AutoX-Sentinel-V1/` | [Worcy-ai/AutoX-Sentinel-V1](https://github.com/Worcy-ai/AutoX-Sentinel-V1) | 0 |  | MIT | Advanced Windows AI Optimizer & Hardware Health Monitor |
 | `Wottajotta/auto_json_demo/` | [Wottajotta/auto_json_demo](https://github.com/Wottajotta/auto_json_demo) | 0 | Dart | 未声明 |  |
 | `wrpys/coc-auto/` | [wrpys/coc-auto](https://github.com/wrpys/coc-auto) | 0 | JavaScript | 未声明 | 基于 Auto.js 的部落冲突自动化工具，支持自动登录、抢资源、升级和捐赠。 |
 | `ws0407/flappybird_autojs/` | [ws0407/flappybird_autojs](https://github.com/ws0407/flappybird_autojs) | 0 | JavaScript | 未声明 | an automatic script to play flappybird using autojs |
+| `ws0407/qqsweetfarm_autojs/` | [ws0407/qqsweetfarm_autojs](https://github.com/ws0407/qqsweetfarm_autojs) | 0 | JavaScript | 未声明 | an automatic script to harvest, sow and sell wheat in qqsweetfarm. |
 | `wshhren/autojs/` | [wshhren/autojs](https://github.com/wshhren/autojs) | 0 | JavaScript | 未声明 |  |
 | `wufake70/myAutojs/` | [wufake70/myAutojs](https://github.com/wufake70/myAutojs) | 0 |  | 未声明 | Android自动化脚本 |
 | `Wukaipeng/SAOIF/` | [Wukaipeng/SAOIF](https://github.com/Wukaipeng/SAOIF) | 0 | JavaScript | 未声明 | SAOIF 钓鱼 Fishing script for SAOIF by AutoJS |
 | `wukuk/AutojsPro_Rhino_Template/` | [wukuk/AutojsPro_Rhino_Template](https://github.com/wukuk/AutojsPro_Rhino_Template) | 0 | JavaScript | 未声明 | 基于Rhino引擎的一个AutojsPro项目初始化模板 |
+| `wul1655188/myAutoJs6/` | [wul1655188/myAutoJs6](https://github.com/wul1655188/myAutoJs6) | 0 | Java | MPL-2.0 |  |
 | `wuming-hero/auto-buy/` | [wuming-hero/auto-buy](https://github.com/wuming-hero/auto-buy) | 0 | JavaScript | 未声明 |  |
 | `wuyazhong2022/HenanYSW-autox-gxkm/` | [wuyazhong2022/HenanYSW-autox-gxkm](https://github.com/wuyazhong2022/HenanYSW-autox-gxkm) | 0 | JavaScript | 未声明 |  |
 | `WuYoTing/Microsoft-Forms-Semi-auto-submit/` | [WuYoTing/Microsoft-Forms-Semi-auto-submit](https://github.com/WuYoTing/Microsoft-Forms-Semi-auto-submit) | 0 | JavaScript | 未声明 | submit 30 days i can get iphone13(maybe |
@@ -2991,6 +3313,7 @@
 | `wy-z/origin-template/` | [wy-z/origin-template](https://github.com/wy-z/origin-template) | 0 | JavaScript | Apache-2.0 | JS Template engine. |
 | `wyuee912-ops/sai-poster-studio/` | [wyuee912-ops/sai-poster-studio](https://github.com/wyuee912-ops/sai-poster-studio) | 0 | JavaScript | 未声明 | Generate a finished, on-brand poster in seconds — describe it in plain English, get print-ready PNG/SVG. A local studio + keyless Claude Skill. |
 | `wzj1991/slide_auto_js/` | [wzj1991/slide_auto_js](https://github.com/wzj1991/slide_auto_js) | 0 |  | 未声明 | 自由切换的幻灯片代码 |
+| `wznpp1/AutoX/` | [wznpp1/AutoX](https://github.com/wznpp1/AutoX) | 0 | Java | 其他/未声明 |  |
 
 ## X
 
@@ -2999,6 +3322,7 @@
 | `xVRVx/autoXRAY/` | [xVRVx/autoXRAY](https://github.com/xVRVx/autoXRAY) | 1047 | Shell | GPL-3.0 | Bash-скрипт для автоматической настройки ядра Xray. Скрипт настроит ли… |
 | `Xixiaier/Dk/` | [Xixiaier/Dk](https://github.com/Xixiaier/Dk) | 71 | JavaScript | 未声明 | Deeke是一款运行在安卓手机上的抖音/小红书/快手/视频号等平台自动化人工智能营销黑科技软件，主要通过在抖音/小红书平台自动点赞、评论、私信增加曝光量从而实现精准引流获客增加粉丝的功能。 |
 | `xsk666/Autojs-teaching/` | [xsk666/Autojs-teaching](https://github.com/xsk666/Autojs-teaching) | 70 | JavaScript | 未声明 | 这是Autojs的新手教程 |
+| `xiaopalu/Autojs_xxqg/` | [xiaopalu/Autojs_xxqg](https://github.com/xiaopalu/Autojs_xxqg) | 65 | JavaScript | 未声明 | 自动化学习强国应用，适配最新版本，全自动答题 |
 | `xiaou61/XiaoYuanKousuan/` | [xiaou61/XiaoYuanKousuan](https://github.com/xiaou61/XiaoYuanKousuan) | 60 |  | 未声明 | 小猿口算-冲榜/刷排名/专用思路-分数一分钟40w分+ 附带0s教程（pk和训练都可用） |
 | `xindoo/autojs/` | [xindoo/autojs](https://github.com/xindoo/autojs) | 32 | JavaScript | 未声明 | 一些autojs脚本 |
 | `xsk666/Autojs-hot-update/` | [xsk666/Autojs-hot-update](https://github.com/xsk666/Autojs-hot-update) | 22 | JavaScript | 未声明 | Auto.js的脚本热更新demo |
@@ -3014,8 +3338,10 @@
 | `xiaowang0715/DYAutoSpark/` | [xiaowang0715/DYAutoSpark](https://github.com/xiaowang0715/DYAutoSpark) | 4 | JavaScript | 未声明 | 一个基于 Auto.js 的自动化脚本，用于定时向抖音好友发送消息以维持“火花”标识，发送后自动强制停止抖音、返回桌面并锁屏，保护隐私的同时… |
 | `xvvn/Autojs-bmob-sdk/` | [xvvn/Autojs-bmob-sdk](https://github.com/xvvn/Autojs-bmob-sdk) | 4 | JavaScript | 未声明 |  |
 | `Xxx-Bin/autojs-webview-demo/` | [Xxx-Bin/autojs-webview-demo](https://github.com/Xxx-Bin/autojs-webview-demo) | 4 | JavaScript | 未声明 | autojs webview demo，for Android_call_webview_js and webview_call_Andro… |
+| `xxxily/AutoJs6/` | [xxxily/AutoJs6](https://github.com/xxxily/AutoJs6) | 4 | Java | MPL-2.0 |  |
 | `xzj19940819/autoxhs/` | [xzj19940819/autoxhs](https://github.com/xzj19940819/autoxhs) | 4 | Python | Apache-2.0 |  |
 | `x-dr/zns_jd/` | [x-dr/zns_jd](https://github.com/x-dr/zns_jd) | 3 | JavaScript | 未声明 | AUTOJS-JD-炸年兽 |
+| `X-kuro/AutoScriptForWF/` | [X-kuro/AutoScriptForWF](https://github.com/X-kuro/AutoScriptForWF) | 3 | JavaScript | 未声明 | A script for WF auto open bell quest etc |
 | `xiangge/app-assistant/` | [xiangge/app-assistant](https://github.com/xiangge/app-assistant) | 3 | JavaScript | Apache-2.0 | interesting app helper |
 | `xiaoer-every/qingshuxuetang/` | [xiaoer-every/qingshuxuetang](https://github.com/xiaoer-every/qingshuxuetang) | 3 | JavaScript | 未声明 | 青书学堂 -油猴辅助插件，能自动观看课件、自动评论、半自动完成作业 |
 | `xiaopengand/mole/` | [xiaopengand/mole](https://github.com/xiaopengand/mole) | 3 | JavaScript | 未声明 | 摩尔庄园钢琴脚本 |
@@ -3039,9 +3365,11 @@
 | `xiaozy24/love_vibrate/` | [xiaozy24/love_vibrate](https://github.com/xiaozy24/love_vibrate) | 1 | JavaScript | 未声明 |  |
 | `xingyunjohn1/AutoXTXSPOC/` | [xingyunjohn1/AutoXTXSPOC](https://github.com/xingyunjohn1/AutoXTXSPOC) | 1 | Python | GPL-3.0 | automatically finish the video assignments on spoc.xuetangx.com |
 | `xjohjrdy/Auto.js-VSCodeExt/` | [xjohjrdy/Auto.js-VSCodeExt](https://github.com/xjohjrdy/Auto.js-VSCodeExt) | 1 |  | 未声明 |  |
+| `xqzfd1/autojs-snapshot-decrypt/` | [xqzfd1/autojs-snapshot-decrypt](https://github.com/xqzfd1/autojs-snapshot-decrypt) | 1 |  | 未声明 | Universal Auto.js snapshot decrypt Android tool, with sample APK and signed release APK. |
 | `XuanRanDev/Auto-JSU-Course/` | [XuanRanDev/Auto-JSU-Course](https://github.com/XuanRanDev/Auto-JSU-Course) | 1 | Java | GPL-2.0 | 吉首大学自动抢课脚本 |
 | `xx-ll/Unify-Sign/` | [xx-ll/Unify-Sign](https://github.com/xx-ll/Unify-Sign) | 1 | JavaScript | GPL-2.0 | Independent clone of TonyJiangWJ/Unify-Sign - 聚合签到 |
 | `xxnuo/easy-pubgm/` | [xxnuo/easy-pubgm](https://github.com/xxnuo/easy-pubgm) | 1 | JavaScript | 未声明 |  |
+| `xxxily/AutoJs6-Documentation/` | [xxxily/AutoJs6-Documentation](https://github.com/xxxily/AutoJs6-Documentation) | 1 | JavaScript | Apache-2.0 |  |
 | `xyazh/xya-nikki-diary/` | [xyazh/xya-nikki-diary](https://github.com/xyazh/xya-nikki-diary) | 1 | JavaScript | GPL-2.0 | 基于autox.js的简约日记软件 |
 | `xyazh/xya-nikki-diary-uniapp/` | [xyazh/xya-nikki-diary-uniapp](https://github.com/xyazh/xya-nikki-diary-uniapp) | 1 | Vue | GPL-2.0 | 基于uniapp的简约日记软件，由基于autox.js的xya-nikki-diary移植而来 |
 | `xyazh/xyazhServer-auto.js-a-web-framework/` | [xyazh/xyazhServer-auto.js-a-web-framework](https://github.com/xyazh/xyazhServer-auto.js-a-web-framework) | 1 | JavaScript | 未声明 |  |
@@ -3058,6 +3386,7 @@
 | `xiaolizi67/-wechat-jump-auto-/` | [xiaolizi67/-wechat-jump-auto-](https://github.com/xiaolizi67/-wechat-jump-auto-) | 0 | Python | MIT | 微信跳一跳自动跳助手 |
 | `XiaoLop/autojs-cli/` | [XiaoLop/autojs-cli](https://github.com/XiaoLop/autojs-cli) | 0 | JavaScript | 未声明 | 基于autojs开发的脚手架工具 |
 | `xiaoming12123/auto-jd/` | [xiaoming12123/auto-jd](https://github.com/xiaoming12123/auto-jd) | 0 | JavaScript | 未声明 |  |
+| `xiaoweihg/AutoX/` | [xiaoweihg/AutoX](https://github.com/xiaoweihg/AutoX) | 0 | Java | 其他/未声明 |  |
 | `xiaoyunge/autox.js-doc/` | [xiaoyunge/autox.js-doc](https://github.com/xiaoyunge/autox.js-doc) | 0 |  | Apache-2.0 | AutoX.js 文档 |
 | `xiejinhong/auto-jskeleton/` | [xiejinhong/auto-jskeleton](https://github.com/xiejinhong/auto-jskeleton) | 0 | Java | 未声明 |  |
 | `xieleiailyw/AUTOjs/` | [xieleiailyw/AUTOjs](https://github.com/xieleiailyw/AUTOjs) | 0 |  | 未声明 | QuantumultX JS Converter |
@@ -3087,11 +3416,13 @@
 | `xu1416/beifen/` | [xu1416/beifen](https://github.com/xu1416/beifen) | 0 | HTML | Apache-2.0 | 教程备份方式原作者删除后找到不到 |
 | `xuanu/no-end-for-learning/` | [xuanu/no-end-for-learning](https://github.com/xuanu/no-end-for-learning) | 0 | Python | 未声明 | 活到老，学到老 |
 | `xuanyuanaosheng/auto-markets/` | [xuanyuanaosheng/auto-markets](https://github.com/xuanyuanaosheng/auto-markets) | 0 |  | 未声明 |  |
+| `xuehn/auto_base/` | [xuehn/auto_base](https://github.com/xuehn/auto_base) | 0 | JavaScript | GPL-2.0 |  |
 | `xuiasik/AutoXyecoc/` | [xuiasik/AutoXyecoc](https://github.com/xuiasik/AutoXyecoc) | 0 | Python | 未声明 |  |
 | `xunxuntj/AutoXPost/` | [xunxuntj/AutoXPost](https://github.com/xunxuntj/AutoXPost) | 0 | Python | 未声明 |  |
 | `xuxinzhi007/autojs6_dy/` | [xuxinzhi007/autojs6_dy](https://github.com/xuxinzhi007/autojs6_dy) | 0 |  | 未声明 |  |
 | `xw5/autojspro/` | [xw5/autojspro](https://github.com/xw5/autojspro) | 0 | JavaScript | 未声明 | autojsdome |
 | `XWGGG/MRFZ/` | [XWGGG/MRFZ](https://github.com/XWGGG/MRFZ) | 0 | JavaScript | 未声明 | 明日方舟脚本autojs |
+| `xxg-droid/autox-clean/` | [xxg-droid/autox-clean](https://github.com/xxg-droid/autox-clean) | 0 | JavaScript | 其他/未声明 |  |
 | `Xxin12/autojs6-bridge/` | [Xxin12/autojs6-bridge](https://github.com/Xxin12/autojs6-bridge) | 0 | JavaScript | 未声明 | AutoJs6 桥接管理控制台 |
 | `xyyhot/autoxuexitong/` | [xyyhot/autoxuexitong](https://github.com/xyyhot/autoxuexitong) | 0 | JavaScript | 未声明 | 学习通自动刷课 |
 
@@ -3099,9 +3430,12 @@
 
 | 文件夹 | 原仓库 | ⭐ | 语言 | 协议 | 简介 |
 |---|---|---:|---|---|---|
+| `yooge/robot/` | [yooge/robot](https://github.com/yooge/robot) | 268 | Vue | 未声明 |  |
+| `Yihua666666/dafeiyu-phone/` | [Yihua666666/dafeiyu-phone](https://github.com/Yihua666666/dafeiyu-phone) | 91 | JavaScript | MIT | A tiny autonomous whale-girl living on an idle Android phone. DeepSeek + AutoX.js + ntfy. |
 | `Yashvendra/AutoXploit/` | [Yashvendra/AutoXploit](https://github.com/Yashvendra/AutoXploit) | 76 | Shell | BSD-3-Clause | Fast exploitation based on metasploit. |
 | `yongjhih/AutoJson/` | [yongjhih/AutoJson](https://github.com/yongjhih/AutoJson) | 28 | Java | Apache-2.0 | AutoLoganSquare = AutoValue + LoganSquare |
 | `yuer01/shortVideoCommentAndAgents/` | [yuer01/shortVideoCommentAndAgents](https://github.com/yuer01/shortVideoCommentAndAgents) | 28 | JavaScript | 未声明 | 短视频评论和智能体的结合的一个项目，目的是通过大语言模型，更智能、更自动的回复短视频评论。 |
+| `yaldabaoth444/Asphalt9/` | [yaldabaoth444/Asphalt9](https://github.com/yaldabaoth444/Asphalt9) | 23 | JavaScript | 未声明 | Asphalt 9 smart clicker based on auto.js |
 | `yooge/robot-tools/` | [yooge/robot-tools](https://github.com/yooge/robot-tools) | 18 | JavaScript | 未声明 |  |
 | `yyt666666/AutoJS_DailyAppTask/` | [yyt666666/AutoJS_DailyAppTask](https://github.com/yyt666666/AutoJS_DailyAppTask) | 15 | JavaScript | Apache-2.0 | 主要发布一些练手的AutoJS脚本，基于AutoJS 4.1版本编写，不确保所有人都能用。 |
 | `yooge/autojs-vue-mini/` | [yooge/autojs-vue-mini](https://github.com/yooge/autojs-vue-mini) | 12 | JavaScript | 未声明 | autojs-vue 的最小化项目 |
@@ -3125,11 +3459,15 @@
 | `yxf18/robVeg-meituan/` | [yxf18/robVeg-meituan](https://github.com/yxf18/robVeg-meituan) | 3 | JavaScript | 未声明 | 美团买菜，autojs |
 | `Yaoxizzz/AutoJs6-UI-sampler/` | [Yaoxizzz/AutoJs6-UI-sampler](https://github.com/Yaoxizzz/AutoJs6-UI-sampler) | 2 | JavaScript | 未声明 |  |
 | `yizhibeibei/book/` | [yizhibeibei/book](https://github.com/yizhibeibei/book) | 2 | HTML | 未声明 |  |
+| `yml2213/auto.js-yml/` | [yml2213/auto.js-yml](https://github.com/yml2213/auto.js-yml) | 2 | JavaScript | 未声明 |  |
+| `yufan666/AutoJs6/` | [yufan666/AutoJs6](https://github.com/yufan666/AutoJs6) | 2 | Java | MPL-2.0 |  |
 | `YuziO2/GZHU_Clockin/` | [YuziO2/GZHU_Clockin](https://github.com/YuziO2/GZHU_Clockin) | 2 | JavaScript | 未声明 |  |
 | `YYDS25273/ai-evolution-timeline/` | [YYDS25273/ai-evolution-timeline](https://github.com/YYDS25273/ai-evolution-timeline) | 2 | HTML | MIT | 1943—2026 人工智能发展史横向时间线：156 个可交互节点，含 2026 前沿模型、OpenAI 722 篇数学论文与产业结果 |
 | `yaldabaoth444/Asphalt9A/` | [yaldabaoth444/Asphalt9A](https://github.com/yaldabaoth444/Asphalt9A) | 1 | JavaScript | 未声明 | Configurable bot |
 | `yaldabaoth444/Simple-clicker/` | [yaldabaoth444/Simple-clicker](https://github.com/yaldabaoth444/Simple-clicker) | 1 | JavaScript | 未声明 |  |
 | `yanbo92/afk-arena-auto-retry/` | [yanbo92/afk-arena-auto-retry](https://github.com/yanbo92/afk-arena-auto-retry) | 1 | JavaScript | MIT | 基于Auto.JS实现的剑与远征自动挂机刷图工具，支持游戏闪退后自动回到战斗界面Re图。 |
+| `yangleisb123/dingDingTicketPrintingScales/` | [yangleisb123/dingDingTicketPrintingScales](https://github.com/yangleisb123/dingDingTicketPrintingScales) | 1 | JavaScript | 未声明 | 基于auto.js 的钉钉自动打卡脚本 |
+| `yangxiaoge/autojs_demo/` | [yangxiaoge/autojs_demo](https://github.com/yangxiaoge/autojs_demo) | 1 | JavaScript | 未声明 | autojs学习过程 |
 | `YanQuan-dozzy/SkyScript/` | [YanQuan-dozzy/SkyScript](https://github.com/YanQuan-dozzy/SkyScript) | 1 | PHP | Apache-2.0 | 一个将 SkyStudio 乐谱文件（.txt）批量转换为 AutoJS 自动化脚本（.js）的本地化 Web 工具，同时支持 JS 模板互… |
 | `yazan-alnugnugh/dom-effects/` | [yazan-alnugnugh/dom-effects](https://github.com/yazan-alnugnugh/dom-effects) | 1 | JavaScript | MIT | Declarative UI interactions in HTML with a dependency-free JavaScript runtime |
 | `yelianjie/mh/` | [yelianjie/mh](https://github.com/yelianjie/mh) | 1 | JavaScript | 未声明 |  |
@@ -3160,6 +3498,7 @@
 | `yayafrzk/Auto.js/` | [yayafrzk/Auto.js](https://github.com/yayafrzk/Auto.js) | 0 |  | 未声明 | auto.js练习 |
 | `yayayahahaha/Syncer/` | [yayayahahaha/Syncer](https://github.com/yayayahahaha/Syncer) | 0 | JavaScript | 未声明 | 檢查 Google 相簿有沒有遺漏的、沒有同步到的圖片 |
 | `Yc9801-code/ppocrv3-plugin/` | [Yc9801-code/ppocrv3-plugin](https://github.com/Yc9801-code/ppocrv3-plugin) | 0 | Java | 未声明 |  |
+| `yelinqian5917/AutoJsNote/` | [yelinqian5917/AutoJsNote](https://github.com/yelinqian5917/AutoJsNote) | 0 |  | 未声明 | 主要是记录自己，做autojs脚本的笔记心得，以及相关软件配套 |
 | `yemingxu/AutoXCSetting/` | [yemingxu/AutoXCSetting](https://github.com/yemingxu/AutoXCSetting) | 0 | Python | MIT | 自动配置Xcode工程框架(pod 打包、工程目录添加) |
 | `yh0s/tt-auto-js/` | [yh0s/tt-auto-js](https://github.com/yh0s/tt-auto-js) | 0 | JavaScript | Unlicense | TypingTube の自動化とシミュレーション |
 | `yhq-yibo/AutoxDeployWebpackPlugin/` | [yhq-yibo/AutoxDeployWebpackPlugin](https://github.com/yhq-yibo/AutoxDeployWebpackPlugin) | 0 | JavaScript | Apache-2.0 | auto.js运行状态 |
@@ -3189,6 +3528,7 @@
 | `yuanyiwei/toys/` | [yuanyiwei/toys](https://github.com/yuanyiwei/toys) | 0 | Python | Apache-2.0 | 玩具们 |
 | `yuchunbai/autoXidianDaily_Demo/` | [yuchunbai/autoXidianDaily_Demo](https://github.com/yuchunbai/autoXidianDaily_Demo) | 0 |  | 未声明 | 自动填写晨午晚检及疫情通程序模板 |
 | `yufan666/Auto.js-VSCode-Extension/` | [yufan666/Auto.js-VSCode-Extension](https://github.com/yufan666/Auto.js-VSCode-Extension) | 0 | TypeScript | 未声明 |  |
+| `yufan666/AutoX/` | [yufan666/AutoX](https://github.com/yufan666/AutoX) | 0 | Java | 其他/未声明 |  |
 | `yufan666/taojinbi1/` | [yufan666/taojinbi1](https://github.com/yufan666/taojinbi1) | 0 | JavaScript | GPL-3.0 |  |
 | `Yugle/sispark_permission/` | [Yugle/sispark_permission](https://github.com/Yugle/sispark_permission) | 0 | JavaScript | 未声明 |  |
 | `yunlongn/qunkong/` | [yunlongn/qunkong](https://github.com/yunlongn/qunkong) | 0 | JavaScript | EPL-1.0 |  |
@@ -3197,6 +3537,7 @@
 | `yutar21/autoXdame/` | [yutar21/autoXdame](https://github.com/yutar21/autoXdame) | 0 | CMake | 未声明 |  |
 | `yuxhuang/auto.js/` | [yuxhuang/auto.js](https://github.com/yuxhuang/auto.js) | 0 |  | Apache-2.0 | JavaScript DI utility. |
 | `yuyedaidao/StarsSearch/` | [yuyedaidao/StarsSearch](https://github.com/yuyedaidao/StarsSearch) | 0 |  | MIT |  |
+| `yuyin333/AutoJs6/` | [yuyin333/AutoJs6](https://github.com/yuyin333/AutoJs6) | 0 | Java | MPL-2.0 | 安卓平台 JavaScript 自动化工具 (Auto.js 二次开发项目) |
 | `yuzhuow03-web/shanbay-focus/` | [yuzhuow03-web/shanbay-focus](https://github.com/yuzhuow03-web/shanbay-focus) | 0 | JavaScript | 未声明 | AutoJs6 study focus guard for Shanbay: blocks selected entertainment a… |
 | `yx0x/ffbe/` | [yx0x/ffbe](https://github.com/yx0x/ffbe) | 0 | JavaScript | 未声明 | 使用auto.js开发的ffbe挂土脚本 |
 | `yxj0304/autoXieCheng/` | [yxj0304/autoXieCheng](https://github.com/yxj0304/autoXieCheng) | 0 | Java | 未声明 |  |
@@ -3209,6 +3550,7 @@
 
 | 文件夹 | 原仓库 | ⭐ | 语言 | 协议 | 简介 |
 |---|---|---:|---|---|---|
+| `zzliux/assttyys_autojs/` | [zzliux/assttyys_autojs](https://github.com/zzliux/assttyys_autojs) | 504 | TypeScript | MIT | 痒痒鼠安卓辅助，基于Auto.js Pro开发。支持御魂、御灵、业原火、突破、狗粮、百鬼夜行、抽厕纸、逢魔日常、地鬼日常、妖气自动排队、斗技、喂蛋、合结界卡、六道之门、定时寄养等 |
 | `Zebartin/autoxjs-scripts/` | [Zebartin/autoxjs-scripts](https://github.com/Zebartin/autoxjs-scripts) | 311 | JavaScript | 未声明 | 一些自用的autox.js脚本 |
 | `zhflow-com/zhflow/` | [zhflow-com/zhflow](https://github.com/zhflow-com/zhflow) | 142 |  | MIT | Zhiliu (zhflow) - web script editor + AI script generation + control-t… |
 | `zhaoyuelight/DouYin_autoJs/` | [zhaoyuelight/DouYin_autoJs](https://github.com/zhaoyuelight/DouYin_autoJs) | 113 | JavaScript | 未声明 | 手机自动操作抖音脚本 |
@@ -3234,14 +3576,18 @@
 | `Zydragon-x/NCU-Health-punch/` | [Zydragon-x/NCU-Health-punch](https://github.com/Zydragon-x/NCU-Health-punch) | 6 | JavaScript | MIT | 基于autojs的NCU企业微信健康打卡自动化 |
 | `zeeshux7860/auto_json_to_dart_converter/` | [zeeshux7860/auto_json_to_dart_converter](https://github.com/zeeshux7860/auto_json_to_dart_converter) | 5 | Dart | MIT |  |
 | `Zhwt/2019taobao618auto/` | [Zhwt/2019taobao618auto](https://github.com/Zhwt/2019taobao618auto) | 5 | JavaScript | MIT | 2019年淘宝618自动领取喵币, 仅限安卓系统且需配合 Auto.js 使用 |
+| `zlaiyyf/AutoSign/` | [zlaiyyf/AutoSign](https://github.com/zlaiyyf/AutoSign) | 5 | JavaScript | MPL-2.0 | 基于Auto.js企业微信自动疫情打卡 |
 | `zc3hd/cli-gulp-epr/` | [zc3hd/cli-gulp-epr](https://github.com/zc3hd/cli-gulp-epr) | 4 | JavaScript | 未声明 | 【gulp+express】MPA多页面应用cli |
 | `zhaotoday/auto/` | [zhaotoday/auto](https://github.com/zhaotoday/auto) | 4 |  | 未声明 | 自动化相关笔记 |
 | `zzliux/auto-template-vue/` | [zzliux/auto-template-vue](https://github.com/zzliux/auto-template-vue) | 4 | JavaScript | MIT | @auto.pro的vue模板 |
+| `ZeroShiro/timeClick/` | [ZeroShiro/timeClick](https://github.com/ZeroShiro/timeClick) | 3 | JavaScript | 未声明 | 定时点击指定位置 手机开启无障碍服务 autojsPro |
 | `zhibi717/maoyan-ticket-workbench/` | [zhibi717/maoyan-ticket-workbench](https://github.com/zhibi717/maoyan-ticket-workbench) | 3 | JavaScript | 未声明 | 猫眼 AutoX 手机脚本与 Windows 工作台，含选场次、票档、观演人核对及离线测试。 |
 | `zhuxuedefeng/Ai-XiaoDian/` | [zhuxuedefeng/Ai-XiaoDian](https://github.com/zhuxuedefeng/Ai-XiaoDian) | 3 |  | Apache-2.0 | AiXiaoDian Ai小店助手 基于Autojs实现的社区小商超店铺商品进销存管理工具，适配安卓 |
 | `zimoyin/autojs_kotlin_sdk/` | [zimoyin/autojs_kotlin_sdk](https://github.com/zimoyin/autojs_kotlin_sdk) | 3 | Kotlin | 未声明 | Kotlin/Js 项目用于编译 AutoJSX 的脚本 |
+| `zimoyin/autojsx_builder/` | [zimoyin/autojsx_builder](https://github.com/zimoyin/autojsx_builder) | 3 | Kotlin | 未声明 | 测试库请忽略 |
 | `zxkmm/JrxySignInForSDAU/` | [zxkmm/JrxySignInForSDAU](https://github.com/zxkmm/JrxySignInForSDAU) | 3 | JavaScript | Apache-2.0 | Auto sign in tool for "Daily Campus" for SDAU, written with Auto.JS |
 | `ZzzzzzzSkyward/PKUElectEnhancement/` | [ZzzzzzzSkyward/PKUElectEnhancement](https://github.com/ZzzzzzzSkyward/PKUElectEnhancement) | 3 | JavaScript | 未声明 | 为刷课（不）提供更加良好的体验 |
+| `z960112559/autojs_apk/` | [z960112559/autojs_apk](https://github.com/z960112559/autojs_apk) | 2 |  | 未声明 | AutoJS APK 备份 |
 | `zc3hd/cli-wpkEpr-mpa/` | [zc3hd/cli-wpkEpr-mpa](https://github.com/zc3hd/cli-wpkEpr-mpa) | 2 | JavaScript | 未声明 | 【webpack+express】MPA多页面应用cli |
 | `Zephyrrro/Bonus-Hunter/` | [Zephyrrro/Bonus-Hunter](https://github.com/Zephyrrro/Bonus-Hunter) | 2 | JavaScript | 未声明 | 薅羊毛🐑 |
 | `zerolyj/autoJS1688--/` | [zerolyj/autoJS1688--](https://github.com/zerolyj/autoJS1688--) | 2 | JavaScript | 未声明 |  |
@@ -3249,6 +3595,7 @@
 | `zhangkn/taobi4js/` | [zhangkn/taobi4js](https://github.com/zhangkn/taobi4js) | 2 | JavaScript | 未声明 |  |
 | `zhanhgao/shuabao/` | [zhanhgao/shuabao](https://github.com/zhanhgao/shuabao) | 2 | JavaScript | 未声明 | 刷宝短视频-auto.js-自动翻页脚本 |
 | `zhaotoday/skills/` | [zhaotoday/skills](https://github.com/zhaotoday/skills) | 2 |  | 未声明 |  |
+| `zhoubowen-sky/AntCollect/` | [zhoubowen-sky/AntCollect](https://github.com/zhoubowen-sky/AntCollect) | 2 | JavaScript | 未声明 | 一键收集蚂蚁森林能量 |
 | `zhulinbin/mobile-helper-by-autojs/` | [zhulinbin/mobile-helper-by-autojs](https://github.com/zhulinbin/mobile-helper-by-autojs) | 2 |  | 未声明 | Here is a guide for how to build a android mobile plugin by Autojs |
 | `zjc1772665101-source/coloros-breeno-to-chatgpt/` | [zjc1772665101-source/coloros-breeno-to-chatgpt](https://github.com/zjc1772665101-source/coloros-breeno-to-chatgpt) | 2 | Java | MIT | 免 Root、100% 源码透明的 ColorOS（OPPO/一加/真我）语音唤醒与电源键直达 ChatGPT / Gemini 原生锁屏语音方案 |
 | `zycalone/dsh-termux-oneclick/` | [zycalone/dsh-termux-oneclick](https://github.com/zycalone/dsh-termux-oneclick) | 2 | Python | MIT | 把安卓手机变成能自己干活的 AI：dsh 装进 Termux（免 root），靠本机 adb 自己控制自己 —— 识图答题、操作 App、扒论文写综述、多模型投票核查、网课截帧出笔记、一键出 PPT/Word/PDF。44 个文件 + 10 篇中文文档，踩坑与实测状态全公开。 |
@@ -3269,13 +3616,16 @@
 | `zhaotoday/mobile-automation-guide/` | [zhaotoday/mobile-automation-guide](https://github.com/zhaotoday/mobile-automation-guide) | 1 | Python | MIT | 移动端自动化技术与平台检测机制深度解析 |
 | `zhengbangbo/autojs-lux-light-meter/` | [zhengbangbo/autojs-lux-light-meter](https://github.com/zhengbangbo/autojs-lux-light-meter) | 1 | JavaScript | 未声明 | Lux light meter made with autojs |
 | `zhengchuan/monkey/` | [zhengchuan/monkey](https://github.com/zhengchuan/monkey) | 1 | JavaScript | MIT | 油猴脚本 |
+| `zhiyaunhe-ops/MAAskullgirls/` | [zhiyaunhe-ops/MAAskullgirls](https://github.com/zhiyaunhe-ops/MAAskullgirls) | 1 | Java | MIT | 为 Skullgirls Mobile（小众宝藏格斗游戏）打造的 Prize Fight 全自动循环刷本脚本 · MAAFramework + MuMu 12 |
 | `zhoujianjian/taojinbi/` | [zhoujianjian/taojinbi](https://github.com/zhoujianjian/taojinbi) | 1 | Python | 未声明 | 淘金币自动领取，京东 |
 | `zhuang-HE/Hermes-WorkBuddy-Fusion-Bridge/` | [zhuang-HE/Hermes-WorkBuddy-Fusion-Bridge](https://github.com/zhuang-HE/Hermes-WorkBuddy-Fusion-Bridge) | 1 | JavaScript | 未声明 | WorkBuddy和Hermes的深度融合共用项目（实验尝试） |
 | `zhuang-HE/workbuddy-loop-engineering/` | [zhuang-HE/workbuddy-loop-engineering](https://github.com/zhuang-HE/workbuddy-loop-engineering) | 1 | JavaScript | 未声明 |  |
 | `zhuwei12/jdscript/` | [zhuwei12/jdscript](https://github.com/zhuwei12/jdscript) | 1 | JavaScript | 未声明 |  |
+| `zhzhch335/taobao2020autojs/` | [zhzhch335/taobao2020autojs](https://github.com/zhzhch335/taobao2020autojs) | 1 | JavaScript | MIT | 淘宝2020活动autojs脚本，自动浏览广告刷积分 |
 | `ziyuw-Plank/Jev_chat_overlay/` | [ziyuw-Plank/Jev_chat_overlay](https://github.com/ziyuw-Plank/Jev_chat_overlay) | 1 | JavaScript | 未声明 | Use jev in wechat/TIM/QQ/Telegram/Whatsapp |
 | `ziyuw-Plank/red_packet_js/` | [ziyuw-Plank/red_packet_js](https://github.com/ziyuw-Plank/red_packet_js) | 1 | JavaScript | 未声明 | 基于autojs6的抢红包脚本 |
 | `zjm0406/tkbot/` | [zjm0406/tkbot](https://github.com/zjm0406/tkbot) | 1 | JavaScript | 未声明 | 模拟思考智能体 |
+| `zlj520/ZZY/` | [zlj520/ZZY](https://github.com/zlj520/ZZY) | 1 | JavaScript | GPL-2.0 | 开发空间 |
 | `zryyoung/AutoJsDocument/` | [zryyoung/AutoJsDocument](https://github.com/zryyoung/AutoJsDocument) | 1 | HTML | 未声明 |  |
 | `zyz-0414/douyin-autox-swipe/` | [zyz-0414/douyin-autox-swipe](https://github.com/zyz-0414/douyin-autox-swipe) | 1 | JavaScript | MIT | AutoX.js Douyin auto-swipe tool for Android (no ADB required) |
 | `zzliux/assttyhd/` | [zzliux/assttyhd](https://github.com/zzliux/assttyhd) | 1 | TypeScript | MIT | fork from zzliux/assttyys_autojs and auto script for 永恒岛 |
@@ -3297,6 +3647,7 @@
 | `zdu2022/2022xx/` | [zdu2022/2022xx](https://github.com/zdu2022/2022xx) | 0 | JavaScript | GPL-2.0 |  |
 | `Zeppyrz/AutoJs-Docs/` | [Zeppyrz/AutoJs-Docs](https://github.com/Zeppyrz/AutoJs-Docs) | 0 | JavaScript | Apache-2.0 |  |
 | `Zeta-lime/autoJs/` | [Zeta-lime/autoJs](https://github.com/Zeta-lime/autoJs) | 0 |  | 未声明 |  |
+| `zfj201/dldl/` | [zfj201/dldl](https://github.com/zfj201/dldl) | 0 | Lua | 未声明 |  |
 | `zfvv/autoXBT/` | [zfvv/autoXBT](https://github.com/zfvv/autoXBT) | 0 |  | 未声明 | something about auto XBT |
 | `zhang202203/autojs6-docs/` | [zhang202203/autojs6-docs](https://github.com/zhang202203/autojs6-docs) | 0 |  | 未声明 | autojs6 |
 | `zhang673101454/autoJs/` | [zhang673101454/autoJs](https://github.com/zhang673101454/autoJs) | 0 | JavaScript | 未声明 |  |
@@ -3308,6 +3659,7 @@
 | `zhangyanlin2022/AutoBKLS/` | [zhangyanlin2022/AutoBKLS](https://github.com/zhangyanlin2022/AutoBKLS) | 0 |  | GPL-3.0 |  |
 | `ZhangYe1992/autojs-bridge/` | [ZhangYe1992/autojs-bridge](https://github.com/ZhangYe1992/autojs-bridge) | 0 | JavaScript | 未声明 | Auto.js HTTP Bridge - Low latency UI automation for PRoot |
 | `zhangyuehanzhong/autojs6Nuclear/` | [zhangyuehanzhong/autojs6Nuclear](https://github.com/zhangyuehanzhong/autojs6Nuclear) | 0 | JavaScript | 未声明 | automatic AnHuan plat |
+| `zhangzewenking/autojs/` | [zhangzewenking/autojs](https://github.com/zhangzewenking/autojs) | 0 | Java | 其他/未声明 | 学习autojs |
 | `zhannianfan/auto.js-skip-stupid/` | [zhannianfan/auto.js-skip-stupid](https://github.com/zhannianfan/auto.js-skip-stupid) | 0 | JavaScript | MIT | 。。。 |
 | `zhaoleijack-cn/lms/` | [zhaoleijack-cn/lms](https://github.com/zhaoleijack-cn/lms) | 0 | JavaScript | 未声明 | lms视频刷课 |
 | `zhaopenghui0/auto-js-mobile-input/` | [zhaopenghui0/auto-js-mobile-input](https://github.com/zhaopenghui0/auto-js-mobile-input) | 0 | JavaScript | 未声明 | 基于auto.js的自动点击脚本 |
@@ -3322,9 +3674,11 @@
 | `zhum79837-byte/-/` | [zhum79837-byte/-](https://github.com/zhum79837-byte/-) | 0 | JavaScript | 未声明 | 这是一个能够每天自动帮你领取微信现金提现卷的脚本，可以自己选择任意时间设置定时任务 |
 | `zilongwang-mai/autojs-demo/` | [zilongwang-mai/autojs-demo](https://github.com/zilongwang-mai/autojs-demo) | 0 | JavaScript | 未声明 |  |
 | `zimoyin/autojsx_kotlin_js_map_tool/` | [zimoyin/autojsx_kotlin_js_map_tool](https://github.com/zimoyin/autojsx_kotlin_js_map_tool) | 0 | JavaScript | 未声明 | Autojsx.WIFI 插件的附属工具，用于将编译后的 js 文件中的行号映射回 kotlin 文件。需要手动下载部署 |
+| `zjh1934/cyber-hand-autojs6/` | [zjh1934/cyber-hand-autojs6](https://github.com/zjh1934/cyber-hand-autojs6) | 0 | JavaScript | 未声明 | Cyber Hand v1.3 · 一个软件：AutoJs6 底座 + 自动抓指令/排队/回执/日志/保活，CI 出唯一 universal APK（含 arm64-v8a） |
 | `zjxs1997/octopath_hasha/` | [zjxs1997/octopath_hasha](https://github.com/zjxs1997/octopath_hasha) | 0 | JavaScript | 未声明 |  |
 | `zjy1004/auto-js/` | [zjy1004/auto-js](https://github.com/zjy1004/auto-js) | 0 | JavaScript | 未声明 |  |
 | `zlj520/HHXX/` | [zlj520/HHXX](https://github.com/zlj520/HHXX) | 0 | JavaScript | GPL-2.0 |  |
+| `zmjjcghome/myAutoX/` | [zmjjcghome/myAutoX](https://github.com/zmjjcghome/myAutoX) | 0 | Java | 其他/未声明 |  |
 | `ZOSU-MAX/autojskhd/` | [ZOSU-MAX/autojskhd](https://github.com/ZOSU-MAX/autojskhd) | 0 | JavaScript | 未声明 |  |
 | `ztianming/AutoJS/` | [ztianming/AutoJS](https://github.com/ztianming/AutoJS) | 0 | JavaScript | 未声明 |  |
 | `ztr2006JIIR/running/` | [ztr2006JIIR/running](https://github.com/ztr2006JIIR/running) | 0 | JavaScript | 未声明 | 手机用来模拟虚拟位置的代码 |
@@ -3336,8 +3690,10 @@
 | `Zusheki/new-autox2/` | [Zusheki/new-autox2](https://github.com/Zusheki/new-autox2) | 0 | TypeScript | 未声明 |  |
 | `Zusheki/new-autox3/` | [Zusheki/new-autox3](https://github.com/Zusheki/new-autox3) | 0 | TypeScript | 未声明 |  |
 | `zwisus/Reflow/` | [zwisus/Reflow](https://github.com/zwisus/Reflow) | 0 | Kotlin | 未声明 | Reflow — 原生 Android 文本整理与朗读应用（Kotlin + Jetpack Compose，无 AutoJS 依赖） |
+| `zxcvbnm9426498/XYB_auto/` | [zxcvbnm9426498/XYB_auto](https://github.com/zxcvbnm9426498/XYB_auto) | 0 | JavaScript | 未声明 |  |
 | `zxvzxv/android_env_detect/` | [zxvzxv/android_env_detect](https://github.com/zxvzxv/android_env_detect) | 0 | Java | 未声明 |  |
 | `ZyberPE/AutoXP/` | [ZyberPE/AutoXP](https://github.com/ZyberPE/AutoXP) | 0 | PHP | 未声明 |  |
+| `Zz8zZA/AutoSign_AutoJs6/` | [Zz8zZA/AutoSign_AutoJs6](https://github.com/Zz8zZA/AutoSign_AutoJs6) | 0 | JavaScript | 未声明 | AutoSign in AutoJs6 |
 | `zzerding/auto-ts-template/` | [zzerding/auto-ts-template](https://github.com/zzerding/auto-ts-template) | 0 | TypeScript | MIT |  |
 | `zzliux/assttyys-vscode-ext/` | [zzliux/assttyys-vscode-ext](https://github.com/zzliux/assttyys-vscode-ext) | 0 | TypeScript | MIT | assttyys_autojs的vscode插件，用于自动匹配并预览匹配成功的图片 |
 | `zzzly3/Questionnaire-Autocompleter/` | [zzzly3/Questionnaire-Autocompleter](https://github.com/zzzly3/Questionnaire-Autocompleter) | 0 | JavaScript | GPL-3.0 | Complete annoying questionnaires in one click |
