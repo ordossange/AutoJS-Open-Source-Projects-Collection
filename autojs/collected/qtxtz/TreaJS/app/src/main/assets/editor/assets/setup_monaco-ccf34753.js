@@ -1,0 +1,1 @@
+import{lq as e}from"./monaco-editor-1e42b383.js";import"./vscode-9ebdb96b.js";const i={lineNumbersMinChars:3};e.onDidCreateEditor(t=>{console.log("Editor created");const o=t.getRawOptions();setTimeout(()=>{t.updateOptions(Object.assign(o,i))},500)});

@@ -1,0 +1,121 @@
+{
+  "$name": "English",
+  "text_current_lowercase": "current",
+  "text_plugin_synopsis": "Node.js 26.13.0 native runtime plugin for AutoJs6",
+  "h3_languages_with_ascii": "Languages",
+  "p_languages_all_supported_for_readme": "The current README.md supports the following languages",
+  "h3_introduction": "Introduction",
+  "p_introduction": "The AutoJs6 Node.js Runtime Plugin provides an embedded Node.js 26.13.0 native runtime for AutoJs6 scripts and plugin runtime tasks. On Android 17 or later, allow Nearby devices before enabling this plugin in the AutoJs6 plugin center. You can also manage this permission from the Settings page for this plugin. Without permission, the plugin stays disabled and automatic startup is skipped silently. The grant belongs to this plugin, independently of AutoJs6.",
+  "h3_functions": "Features",
+  "features": [
+    "Provides the `nodejs` plugin service with plugin ID `nodejs` and engine `nodejs`.",
+    "Exposes synchronous script execution and runtime prewarm to the host through `org.autojs.plugin.nodejs.RUNTIME`.",
+    "Added script timeouts covering queueing and execution, returning `ERR_AUTOJS6_SCRIPT_TIMEOUT`; scripts without a timeout can still run indefinitely",
+    "Returns every Node.js builtin as Node exports it, straight from Node's own `module.builtinModules` inventory (`dgram`, `http2`, `trace_events`, `wasi`, `cluster`, `repl` and the rest); only `worker_threads`, `child_process`, `inspector` and the raw network modules keep a request-level gate (since 1.6.0).",
+    "Local Inspector debugging works in Debug and Release after an explicit host request, using localhost and ADB forwarding",
+    "Supports CommonJS/ESM source, module sources, working directory, sandbox root, environment variables, and stdout/stderr result payloads.",
+    "Runs modules through Node.js's own CommonJS / ESM loaders (`require`, `import()`, `import.meta`, `require(esm)`, package exports / imports are native); the runtime only registers `module.registerHooks` for the `autojs6:*` runtime modules, host-provided module sources and the request-level builtin gate (since 1.6.0).",
+    "Uses Node.js's own fs module; file reachability is decided solely by the plugin app's Android permissions, with no runtime-owned denial of `/proc`, `/sys` or `/dev` (since 1.6.0).",
+    "Executes host-supplied TypeScript compiler output and can request provider-v3 compilation for runtime-created project `.ts`/`.mts`/`.cts`; direct raw dispatch always fails closed because no runtime erasure fallback or compatibility switch remains.",
+    "Provides host capability broker and live bridge support with runtime modules such as `autojs6:host-app-info`, `autojs6:device-info`, `autojs6:engine-info`, `autojs6:lifecycle-config`, and `autojs6:bridge-permissions`.",
+    "Includes `sample/nodejs` projects and the `docs/HOST-API.md` host API capability inventory.",
+    "Plugin metadata, usage instructions, README, and CHANGELOG are localized for Spanish, French, Russian, Arabic, Japanese, Korean, English, Simplified Chinese, Hong Kong Traditional Chinese, and Taiwan Traditional Chinese.",
+    "Ships the multi-call terminal launcher `libnodexe.so` and an npm / corepack asset archive declared through `NODE_CLI_*` manifest meta-data, so the AutoJs6 terminal (host 6.8.0+) can run `node`, `npm`, `npx`, `corepack`, `yarn` and `pnpm` in a shell of its own uid.",
+    "The plugin settings page provides 1-8 parallel execution slots (default 2) and a queue limit (unlimited by default); surplus scripts wait in FIFO order, settings take effect without interrupting accepted work, and idleExitMs releases idle runtime processes",
+    "Faster script startup by preserving native Web API initialization and enabling Node's portable module compile cache for workspaces and Workers by default; cache entries survive workspace copies and Node invalidates changed sources",
+    "Host database/sqlite APIs for Bun and Node.js Workers with parameterized queries, transactions and persistence.",
+    "Sensor sampling and subscriptions for Bun and Node.js Workers with cancellation and automatic listener cleanup.",
+    "Host Shell streaming, Shizuku authorization and process cleanup for Bun, Node.js and Workers."
+  ],
+  "h3_usage": "Usage",
+  "p_usage_note": "Install and enable the plugin in the AutoJs6 plugin center, then start Node.js scripts with the `\"nodejs\";` directive. More examples are available in `sample/nodejs`.",
+  "h3_quick_start": "Quick Start",
+  "quick_start_install_title": "Install",
+  "quick_start_install": "Download the APK for your ABI from [Releases]({{ repo_url }}/releases) (pick `universal` when unsure) and install it, or build locally with `.\\gradlew.bat :app:assembleDebug` and install from `app/build/outputs/apk/debug/`. Then enable this plugin in the AutoJs6 plugin center. On Android 11+, grant this plugin All files access in system settings when scripts need shared storage; `EACCES` is expected without that grant.",
+  "quick_start_run_title": "Run",
+  "quick_start_run": "Create a script in the AutoJs6 editor whose first line is `\"nodejs\";` and write the rest like desktop Node.js (CommonJS/ESM, pure-JS npm packages, and network builtins are supported). Hit run; output streams live and the script can be stopped at any time. Raw `.ts`/`.mts`/`.cts` currently must be compiled to JavaScript by the host first; the plugin does not bundle `tsc`.",
+  "quick_start_debug_title": "When something fails",
+  "quick_start_debug": "Script failures print the JS stack plus a one-line error code (such as `ERR_AUTOJS6_NODE_SCRIPT_CANCELLED`) to the console; for more detail inspect the plugin process log with `adb logcat -s AutoJs6NodeBridge NodeJsRuntimePlugin`. Host API availability is documented in `docs/HOST-API.md`.",
+  "h3_runtime_profile": "Runtime Profile",
+  "runtime_capabilities": [
+    "Runtime slot: `node26_13`.",
+    "Plugin ID: `nodejs`, engine: `nodejs`.",
+    "Runtime service action: `org.autojs.plugin.nodejs.RUNTIME`.",
+    "Native runtime libraries: `libnode.so`, `libautojs6-node.so` and `libnodexe.so`.",
+    "Intl: ICU 78 with full locale data (`--with-intl=full-icu` since 1.6.0; 1.5.1 to 1.5.7 shipped English-only small-icu); `Intl`, locale formatting, Unicode property escapes in regular expressions and Node's own error output on stderr match desktop Node, with no `NODE_ICU_DATA` needed.",
+    "Temporal: since 2.0.0 the built-in `Temporal` global of Node.js 26 handles dates, times, time zones and calendars without extra libraries.",
+    "ABIs: `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `universal`.",
+    "Filesystem: Node.js's own fs module; any device path allowed by Android permissions is reachable and the runtime keeps no denial of its own.",
+    "TypeScript: accepts host output, maps precompiled snapshots and can request provider-v3 compilation; raw TypeScript modules on disk load through Node's own type stripping, while a raw TypeScript entry dispatched directly still returns `ERR_AUTOJS6_TYPESCRIPT_COMPILER_REQUIRED`.",
+    "ESM: Node.js's own loader with `module.registerHooks`; live bindings, cyclic dependencies, `import.meta`, `data:` URLs and `require(esm)` as on desktop.",
+    "Capabilities: sync script execution, bundle transport, native embedded runtime, host capability broker, host capability live bridge.",
+    "File streams, gzip/deflate/Brotli streams and basic VM execution are stable plugin capabilities; the explicitly enabled Inspector (Debug/Release) is stable within its localhost scope.",
+    "Embedded execution no longer prints ExperimentalWarning notices; warning events, ordinary warnings, deprecations and errors remain available. Upstream Node API stability and terminal defaults are unchanged.",
+    "Native Worker threads support nesting, MessagePort APIs, stdio, argv, execArgv and inherited preloads; plugin worker-count and startup-timeout limits are removed, request resourceLimits are overridable defaults, and WorkerPool has no default queue limit or task timeout; Inspector sessions follow the execution request and current build support",
+    "Android native addons load through Node in main scripts and Workers: process.dlopen and the .node extension are native, with no plugin-specific signature or hash allowlist; native-addon provides Node-API binaries for three ABIs with 16 KB alignment and an offline NDK/CMake build; wrong ABI or invalid binaries report Node errors such as ERR_DLOPEN_FAILED, while a device NDK/Python build toolchain is not bundled",
+    "Inspector supports Debug and Release builds after an explicit host request; inspector and inspector/promises keep native module identity, sessions work in root scripts and Workers, listeners bind only to 127.0.0.1 and blocking waits are unavailable; without permission url() returns undefined while activation and Session creation remain disabled",
+    "package_manager install/update/remove accept npm package specs and run the bundled npm in the workspace; npm.cli/exec/runScript/pack use the real CLI, registry/proxy/lifecycle options follow npm and project .npmrc, output streams back and failures retain npm codes; CLI assets are prepared only on first use, while object requests keep the existing host local-store contract",
+    "Node.js 24 line: the source of plugin 1.x (Node.js 24.21.0) is on the `release/1.x` branch. The project is no longer maintained; neither 1.x nor 2.x will receive further updates."
+  ],
+  "h3_release_history": "Release History",
+  "h5_for_more_release_history": "For more release history",
+  "h3_build": "Build",
+  "text_release_build": "Release build",
+  "p_build_params": "Build parameters come from `version.properties`, the current minimum SDK is 24 and target SDK is 37",
+  "p_build_libnode": "The Node.js runtime library `libnode.so` (one per ABI) is not stored in Git. It is published as gzip archives (`.so.gz`) in the GitHub Release [libnode-26.13.0]({{ libnode_release_url }}), and the file names, sizes and SHA-256 digests of the archives and of the decompressed files are listed in `app/libnode.lock.json`",
+  "li_build_libnode_auto": "Automatic download: before the native build, the Gradle task `:app:prepareNodeLibraries` checks `app/src/main/jniLibs/<abi>/libnode.so`. For a missing or mismatching file it downloads the archive from that Release, verifies it, decompresses it and verifies the result, and the build fails if a digest does not match. Matching files need no network access",
+  "li_build_libnode_manual": "Manual placement: where the build cannot reach the network, download the `.so.gz` file for each ABI from that Release, decompress it, rename it to `libnode.so` and put it in `app/src/main/jniLibs/<abi>/`; the build verifies it the same way",
+  "li_build_libnode_mirror": "Other download locations: set the Gradle property `-Pautojs6.libnode.baseUrl=<url>` or the environment variable `AUTOJS6_LIBNODE_BASE_URL` to a directory holding these archives under their Release names; `https://`, `http://` and `file:///` addresses are supported",
+  "h3_resource_layout": "Resource Layout",
+  "p_resource_layout": "`strings.xml` contains localized plugin descriptions; `plugin_instruction.md` contains usage instructions displayed by the host. README and CHANGELOG files are generated from JSON sources by `.python/generate_markdown.py`",
+  "h3_links": "Links",
+  "text_link_autojs6_docs": "AutoJs6 documentation",
+  "text_link_nodejs_official": "Node.js official project",
+  "text_link_runtime_build_plan": "Node.js runtime build plan",
+  "instruction_p_what": "AutoJs6 Node.js Runtime provides a Node.js 26 runtime for AutoJs6: scripts that start with `\"nodejs\";` and Node.js projects run in this plugin and can use Node.js built-in modules, npm packages and the scripting capabilities of AutoJs6. It also provides `node`, `npm` and related commands to the AutoJs6 terminal.",
+  "instruction_h3_start": "Getting started",
+  "instruction_start_steps": [
+    "Make sure this plugin is enabled in the AutoJs6 Plugin Center.",
+    "Create a script in AutoJs6, write `\"nodejs\";` on the first line, write the rest as Node.js code, then run it.",
+    "To read or write shared storage (such as `/sdcard`), grant this plugin the storage permission in the system settings (all files access on Android 11 and later)."
+  ],
+  "instruction_h3_features": "Main features",
+  "instruction_features": [
+    "**Node.js 26**: built-in modules, CommonJS and ESM, Worker, `Temporal` and more behave as in desktop Node.js, and `Intl` has the full locale data.",
+    "**npm packages**: pure JavaScript npm packages work directly, and native addons (`.node`) built for Android can be loaded too.",
+    "**AutoJs6 modules**: use the console window, files, images, ui, toast and other AutoJs6 modules through `require()`; their methods return Promises.",
+    "**AutoJs6 terminal**: run `node`, `npm`, `npx`, `corepack`, `yarn` and `pnpm` in the AutoJs6 terminal.",
+    "**Runtime settings**: open this plugin's settings page from the AutoJs6 Plugin Center (\"Open plugin settings\") to adjust \"Parallel execution slots\" (1 - 8, 2 by default) and \"Queue limit\" (unlimited by default)."
+  ],
+  "instruction_h3_script": "Using it in scripts",
+  "instruction_p_script": "The `\"nodejs\";` on the first line makes this plugin run the script; the rest is the same as desktop Node.js:",
+  "instruction_p_script_host": "Methods of AutoJs6 modules return Promises and need `await` (showing the console window needs the floating window permission of AutoJs6):",
+  "instruction_script_notes": [
+    "`.cjs` and `.mjs` files, and projects whose `type` is `\"node\"` in `project.json`, also run in this plugin.",
+    "When a project declares capabilities in `node.permissions` of `project.json`, it must list every AutoJs6 capability the script uses (such as `files` and `ui`).",
+    "Scripts have no time limit by default and can be stopped at any time; a project can set one in milliseconds with `node.timeoutMs`."
+  ],
+  "instruction_h3_requirements": "Requirements",
+  "instruction_requirements": [
+    "Android 7.0 or later and AutoJs6 6.8.0 or later; arm64-v8a, armeabi-v7a and x86_64 devices are supported.",
+    "Modules such as camera, pdf, xlsx and video need AutoJs6 6.8.1 or later, and some also need the plugin that provides the feature.",
+    "Reading or writing shared storage needs the storage permission for this plugin (all files access on Android 11 and later). The permission belongs to this plugin and is independent of the grants of AutoJs6.",
+    "On Android 17 and later, allow nearby devices for this plugin in the \"Local network access\" prompt before enabling it."
+  ],
+  "instruction_h3_faq": "FAQ",
+  "instruction_faq": [
+    {
+      "q": "Why a script does not run in Node.js",
+      "a": "The first statement of the script must be `\"nodejs\";`, or the file must end with `.cjs` or `.mjs`. A plain `.js` file without that line runs in the Rhino engine built into AutoJs6."
+    },
+    {
+      "q": "Why EACCES occurs when reading or writing files",
+      "a": "This plugin has no access to shared storage. Grant AutoJs6 Node.js Runtime all files access in the system settings and run the script again; files that the script creates itself in public folders such as `Download` and `Documents` do not need it."
+    },
+    {
+      "q": "Why scripts wait when several run at once",
+      "a": "The number of Node.js scripts running at the same time is limited by \"Parallel execution slots\" (2 by default), and further scripts wait in the queue. It can be adjusted on this plugin's settings page."
+    }
+  ],
+  "instruction_p_more": "See [AutoJs6 documentation > Runtime APIs]({{ docs_autojs6_url }}/#/runtimeApis) for the AutoJs6 modules available to Node.js scripts, [Project Config]({{ docs_autojs6_url }}/#/projectConfig) for project settings, and the [project homepage]({{ repo_url }}) for more information."
+}

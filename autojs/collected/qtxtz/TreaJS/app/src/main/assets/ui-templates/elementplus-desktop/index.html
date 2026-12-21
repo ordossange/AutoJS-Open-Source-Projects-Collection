@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TreaJs · Element Plus 控制台</title>
+
+  <!--
+    Element Plus 是饿了么团队开源的 Vue 3 组件库，专为桌面端设计
+    文档: https://element-plus.org/zh-CN/
+    本模板通过 CDN 加载，开箱即用
+  -->
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://unpkg.com/element-plus"></script>
+  <script src="https://unpkg.com/element-plus/dist/locale/zh-cn.js"></script>
+
+  <style>
+    :root {
+      --ep-bg: #f5f7fa;
+      --ep-surface: #ffffff;
+      --ep-border: #e4e7ed;
+      --ep-text: #303133;
+      --ep-text-2: #606266;
+      --ep-text-3: #909399;
+      --ep-primary: #409eff;
+      --ep-success: #67c23a;
+      --ep-warn: #e6a23c;
+      --ep-danger: #f56c6c;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--ep-bg);
+      color: var(--ep-text);
+      font-size: 14px;
+    }
+
+    #app { height: 100vh; display: flex; flex-direction: column; }
+
+    .topbar {
+      background: var(--ep-surface);
+      border-bottom: 1px solid var(--ep-border);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      height: 56px;
+      flex-shrink: 0;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .topbar .brand {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ep-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .topbar .brand-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--ep-success);
+      box-shadow: 0 0 0 3px rgba(103,194,58,0.2);
+    }
+    .topbar .spacer { flex: 1; }
+    .topbar .meta {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      font-size: 12px;
+      color: var(--ep-text-2);
+    }
+    .topbar .meta .item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .topbar .meta .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+    }
+    .topbar .meta .dot.on { background: var(--ep-success); }
+    .topbar .meta .dot.off { background: var(--ep-text-3); }
+
+    .main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+    .sidebar {
+      width: 220px;
+      background: var(--ep-surface);
+      border-right: 1px solid var(--ep-border);
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+    .sidebar-group {
+      padding: 12px 0;
+    }
+    .sidebar-group-title {
+      font-size: 11px;
+      color: var(--ep-text-3);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 4px 20px 8px;
+    }
+    .sidebar-item {
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--ep-text-2);
+      border-left: 3px solid transparent;
+      transition: 0.15s;
+    }
+    .sidebar-item:hover { background: #f5f7fa; color: var(--ep-primary); }
+    .sidebar-item.active {
+      background: #ecf5ff;
+      color: var(--ep-primary);
+      border-left-color: var(--ep-primary);
+      font-weight: 500;
+    }
+    .sidebar-item .icon {
+      width: 18px;
+      text-align: center;
+      font-size: 16px;
+    }
+
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px;
+    }
+    .page-title {
+      font-size: 20px;
+      font-weight: 600;
+      margin: 0 0 4px;
+    }
+    .page-subtitle {
+      font-size: 13px;
+      color: var(--ep-text-3);
+      margin-bottom: 20px;
+    }
+
+    /* 卡片 */
+    .ep-card {
+      background: var(--ep-surface);
+      border-radius: 6px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .ep-card-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 统计 */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--ep-surface);
+      border-radius: 6px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .stat-label {
+      font-size: 12px;
+      color: var(--ep-text-3);
+      margin-bottom: 6px;
+    }
+    .stat-value {
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--ep-text);
+    }
+    .stat-value .unit {
+      font-size: 12px;
+      color: var(--ep-text-3);
+      font-weight: 400;
+      margin-left: 4px;
+    }
+    .stat-trend {
+      font-size: 12px;
+      margin-top: 4px;
+    }
+    .stat-trend.up { color: var(--ep-success); }
+    .stat-trend.down { color: var(--ep-danger); }
+
+    /* 双栏 */
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 900px) {
+      .row { grid-template-columns: 1fr; }
+      .sidebar { width: 180px; }
+    }
+
+    /* 日志区 */
+    .log-area {
+      background: #1e1e1e;
+      color: #ddd;
+      font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      padding: 12px;
+      border-radius: 4px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+    .log-line { white-space: pre-wrap; word-break: break-all; }
+    .log-INFO { color: #67c23a; }
+    .log-ERROR { color: #f56c6c; }
+    .log-WARN { color: #e6a23c; }
+    .log-LOG { color: #909399; }
+    .log-empty { color: #555; font-style: italic; text-align: center; padding: 30px; }
+
+    .task-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .task-card {
+      background: var(--ep-surface);
+      border: 1px solid var(--ep-border);
+      border-radius: 6px;
+      padding: 14px;
+      transition: 0.15s;
+      cursor: pointer;
+    }
+    .task-card:hover { border-color: var(--ep-primary); box-shadow: 0 2px 8px rgba(64,158,255,0.1); }
+    .task-card h4 { margin: 0 0 6px; font-size: 14px; }
+    .task-card p { margin: 0; font-size: 12px; color: var(--ep-text-3); }
+
+    .form-row { display: flex; gap: 12px; margin-bottom: 12px; }
+    .form-row .el-form-item { flex: 1; margin-bottom: 0; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- 顶部栏 -->
+  <div class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      TreaJs · Element Plus
+    </div>
+    <div class="spacer"></div>
+    <div class="meta">
+      <div class="item">
+        <span class="dot" :class="runtime.isRunning ? 'on' : 'off'"></span>
+        <span>{{ runtime.isRunning ? '运行中' : '已停止' }}</span>
+      </div>
+      <div class="item">📱 {{ device.brand }} {{ device.model }}</div>
+      <div class="item">v{{ runtime.version }}</div>
+    </div>
+  </div>
+
+  <div class="main">
+    <!-- 侧边栏 -->
+    <div class="sidebar">
+      <div class="sidebar-group">
+        <div class="sidebar-group-title">主面板</div>
+        <div class="sidebar-item" :class="{ active: view === 'dashboard' }" @click="view = 'dashboard'">
+          <span class="icon">📊</span> 概览
+        </div>
+        <div class="sidebar-item" :class="{ active: view === 'tasks' }" @click="view = 'tasks'">
+          <span class="icon">📋</span> 任务
+        </div>
+        <div class="sidebar-item" :class="{ active: view === 'logs' }" @click="view = 'logs'">
+          <span class="icon">📜</span> 日志
+        </div>
+        <div class="sidebar-item" :class="{ active: view === 'models' }" @click="view = 'models'">
+          <span class="icon">🤖</span> 模型
+        </div>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-group-title">设置</div>
+        <div class="sidebar-item" :class="{ active: view === 'settings' }" @click="view = 'settings'">
+          <span class="icon">⚙</span> 系统设置
+        </div>
+        <div class="sidebar-item" :class="{ active: view === 'about' }" @click="view = 'about'">
+          <span class="icon">ℹ</span> 关于
+        </div>
+      </div>
+    </div>
+
+    <!-- 内容区 -->
+    <div class="content">
+      <!-- 概览 -->
+      <template v-if="view === 'dashboard'">
+        <h1 class="page-title">概览</h1>
+        <div class="page-subtitle">TreaJs 引擎运行状态总览</div>
+
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-label">设备</div>
+            <div class="stat-value">{{ device.brand }} {{ device.model }}</div>
+            <div class="stat-trend">Android {{ device.release }} (SDK {{ device.sdkInt }})</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">屏幕分辨率</div>
+            <div class="stat-value">{{ device.screenWidth }}<span class="unit">×</span>{{ device.screenHeight }}</div>
+            <div class="stat-trend">{{ device.densityDpi }} DPI</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">电量</div>
+            <div class="stat-value">{{ device.battery }}<span class="unit">%</span></div>
+            <div class="stat-trend" :class="device.battery > 20 ? 'up' : 'down'">
+              {{ device.battery > 20 ? '充足' : '低电量' }}
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">已加载模型</div>
+            <div class="stat-value">{{ models.length }}<span class="unit">个</span></div>
+            <div class="stat-trend">支持 YOLO / PPOCR</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">任务总数</div>
+            <div class="stat-value">{{ tasks.length }}<span class="unit">个</span></div>
+            <div class="stat-trend up">+{{ Math.floor(tasks.length * 0.3) }} 本周</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">运行日志</div>
+            <div class="stat-value">{{ logs.length }}<span class="unit">条</span></div>
+            <div class="stat-trend">最近: {{ lastLogTime }}</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="ep-card">
+            <div class="ep-card-title">⚡ 快速操作</div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <el-button type="primary" @click="runCurrent">▶ 运行脚本</el-button>
+              <el-button type="danger" @click="stopScript">■ 停止</el-button>
+              <el-button @click="takeScreenshot">📷 截屏</el-button>
+              <el-button @click="loadDevice">🔄 刷新设备信息</el-button>
+              <el-button type="success" @click="showDialog = true">⚙ 新建任务</el-button>
+            </div>
+          </div>
+          <div class="ep-card">
+            <div class="ep-card-title">📡 设备权限</div>
+            <el-descriptions :column="1" border size="small">
+              <el-descriptions-item label="无障碍服务">
+                <el-tag :type="permissions.accessibility ? 'success' : 'danger'" size="small">
+                  {{ permissions.accessibility ? '已开启' : '未开启' }}
+                </el-tag>
+              </el-descriptions-item>
+              <el-descriptions-item label="悬浮窗">
+                <el-tag :type="permissions.overlay ? 'success' : 'danger'" size="small">
+                  {{ permissions.overlay ? '已授权' : '未授权' }}
+                </el-tag>
+              </el-descriptions-item>
+              <el-descriptions-item label="存储">
+                <el-tag :type="permissions.storage ? 'success' : 'warning'" size="small">
+                  {{ permissions.storage ? '已授权' : '部分授权' }}
+                </el-tag>
+              </el-descriptions-item>
+              <el-descriptions-item label="Root">
+                <el-tag :type="device.isRooted ? 'warning' : 'info'" size="small">
+                  {{ device.isRooted ? '已 Root' : '未 Root' }}
+                </el-tag>
+              </el-descriptions-item>
+            </el-descriptions>
+          </div>
+        </div>
+      </template>
+
+      <!-- 任务 -->
+      <template v-else-if="view === 'tasks'">
+        <h1 class="page-title">任务管理</h1>
+        <div class="page-subtitle">创建和管理自动化任务</div>
+
+        <div class="ep-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <strong>任务列表</strong>
+            <el-button type="primary" size="small" @click="showDialog = true">+ 新建任务</el-button>
+          </div>
+          <div class="task-grid">
+            <div class="task-card" v-for="t in tasks" :key="t.id" @click="runTask(t)">
+              <h4>{{ t.name }}</h4>
+              <p>{{ t.desc || '暂无描述' }}</p>
+              <div style="margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap;">
+                <el-tag size="small" :type="t.enabled ? 'success' : 'info'">
+                  {{ t.enabled ? '启用' : '禁用' }}
+                </el-tag>
+                <el-tag size="small">循环 {{ t.loop }} 次</el-tag>
+                <el-tag size="small" type="warning">{{ t.interval }}s</el-tag>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <!-- 日志 -->
+      <template v-else-if="view === 'logs'">
+        <h1 class="page-title">运行日志</h1>
+        <div class="page-subtitle">实时日志输出，最多保留最近 500 条</div>
+
+        <div class="ep-card">
+          <div class="form-row" style="margin-bottom: 12px;">
+            <el-select v-model="logFilter.level" placeholder="日志级别" clearable style="width: 140px;">
+              <el-option label="全部" value="" />
+              <el-option label="INFO" value="INFO" />
+              <el-option label="WARN" value="WARN" />
+              <el-option label="ERROR" value="ERROR" />
+              <el-option label="LOG" value="LOG" />
+            </el-select>
+            <el-input v-model="logFilter.keyword" placeholder="搜索关键字..." clearable />
+            <el-button @click="logs = []">清空</el-button>
+            <el-button type="primary" @click="autoScroll = !autoScroll">
+              {{ autoScroll ? '⏸ 暂停' : '▶ 自动滚动' }}
+            </el-button>
+          </div>
+
+          <div class="log-area" ref="logRef">
+            <div v-if="filteredLogs.length === 0" class="log-empty">暂无日志</div>
+            <div v-for="(l, i) in filteredLogs" :key="i" class="log-line" :class="'log-' + l.level">
+              [{{ formatTime(l.ts) }}] [{{ l.level }}] {{ l.message }}
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <!-- 模型 -->
+      <template v-else-if="view === 'models'">
+        <h1 class="page-title">AI 模型</h1>
+        <div class="page-subtitle">YOLO26 / PPOCR 等 AI 模型管理</div>
+
+        <div class="ep-card">
+          <el-table :data="models" stripe size="small" empty-text="尚未加载任何模型">
+            <el-table-column prop="id" label="ID" width="140" />
+            <el-table-column prop="type" label="类型" width="100">
+              <template #default="{ row }">
+                <el-tag size="small">{{ row.type }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="task" label="任务" width="100" />
+            <el-table-column prop="path" label="路径" />
+            <el-table-column prop="inputSize" label="输入" width="80" />
+            <el-table-column label="操作" width="160">
+              <template #default="{ row }">
+                <el-button size="small" @click="runModelDetection(row)">检测</el-button>
+                <el-button size="small" type="danger" @click="unloadModel(row)">卸载</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+
+        <div class="ep-card">
+          <div class="ep-card-title">📦 加载新模型</div>
+          <el-form :model="newModel" label-width="100px" size="small">
+            <div class="form-row">
+              <el-form-item label="模型 ID">
+                <el-input v-model="newModel.id" placeholder="例如 yolo26-main" />
+              </el-form-item>
+              <el-form-item label="任务类型">
+                <el-select v-model="newModel.task">
+                  <el-option label="目标检测" value="detect" />
+                  <el-option label="图像分类" value="classify" />
+                  <el-option label="文字识别" value="ocr" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="输入尺寸">
+                <el-input-number v-model="newModel.inputSize" :min="64" :step="32" />
+              </el-form-item>
+            </div>
+            <el-form-item label="模型路径">
+              <el-input v-model="newModel.path" placeholder="/sdcard/models/..." />
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" @click="loadModel">加载模型</el-button>
+            </el-form-item>
+          </el-form>
+        </div>
+      </template>
+
+      <!-- 设置 -->
+      <template v-else-if="view === 'settings'">
+        <h1 class="page-title">系统设置</h1>
+        <div class="page-subtitle">配置 TreaJs 引擎参数</div>
+
+        <div class="ep-card">
+          <div class="ep-card-title">⚙ 引擎配置</div>
+          <el-form :model="settings" label-width="160px" size="small">
+            <el-form-item label="日志级别">
+              <el-select v-model="settings.logLevel">
+                <el-option label="DEBUG" value="debug" />
+                <el-option label="INFO" value="info" />
+                <el-option label="WARN" value="warn" />
+                <el-option label="ERROR" value="error" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="截图质量">
+              <el-slider v-model="settings.screenshotQuality" :min="50" :max="100" show-input />
+            </el-form-item>
+            <el-form-item label="匹配阈值">
+              <el-slider v-model="settings.matchThreshold" :min="0.5" :max="1" :step="0.05" show-input />
+            </el-form-item>
+            <el-form-item label="OCR 语言">
+              <el-checkbox-group v-model="settings.ocrLangs">
+                <el-checkbox label="zh">中文</el-checkbox>
+                <el-checkbox label="en">英文</el-checkbox>
+                <el-checkbox label="jp">日文</el-checkbox>
+              </el-checkbox-group>
+            </el-form-item>
+            <el-form-item label="调试模式">
+              <el-switch v-model="settings.debugMode" />
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" @click="saveSettings">保存设置</el-button>
+              <el-button @click="resetSettings">重置默认</el-button>
+            </el-form-item>
+          </el-form>
+        </div>
+      </template>
+
+      <!-- 关于 -->
+      <template v-else-if="view === 'about'">
+        <h1 class="page-title">关于</h1>
+        <div class="page-subtitle">TreaJs 引擎 & UI 模板信息</div>
+
+        <div class="ep-card">
+          <div class="ep-card-title">📦 TreaJs</div>
+          <el-descriptions :column="2" border size="small">
+            <el-descriptions-item label="版本">v{{ runtime.version }}</el-descriptions-item>
+            <el-descriptions-item label="构建时间">2026-06-15</el-descriptions-item>
+            <el-descriptions-item label="JS 引擎">V8 (Node.js 集成)</el-descriptions-item>
+            <el-descriptions-item label="UI 框架">Vue 3 + Element Plus</el-descriptions-item>
+            <el-descriptions-item label="移动 UI">Vue 3 + FrozenUI</el-descriptions-item>
+            <el-descriptions-item label="核心语言">Kotlin / JNI / C++</el-descriptions-item>
+          </el-descriptions>
+        </div>
+
+        <div class="ep-card">
+          <div class="ep-card-title">🧩 集成的 UI 库</div>
+          <div style="line-height: 2; font-size: 13px; color: var(--ep-text-2);">
+            · <strong>Element Plus</strong> - 桌面端组件库（饿了么团队 / Vue 3）<br>
+            · <strong>FrozenUI</strong> - 移动端组件库（腾讯 / Vue 兼容）<br>
+            · <strong>Vue 3</strong> - 渐进式 JS 框架<br>
+            · 全部通过 CDN 加载，零打包
+          </div>
+        </div>
+      </template>
+
+    </div>
+  </div>
+
+  <!-- 新建任务对话框 -->
+  <el-dialog v-model="showDialog" title="新建任务" width="420px">
+    <el-form :model="taskForm" label-width="80px" size="default">
+      <el-form-item label="任务名">
+        <el-input v-model="taskForm.name" placeholder="给任务起个名字" />
+      </el-form-item>
+      <el-form-item label="描述">
+        <el-input v-model="taskForm.desc" type="textarea" :rows="3" />
+      </el-form-item>
+      <el-form-item label="循环次数">
+        <el-input-number v-model="taskForm.loop" :min="1" />
+      </el-form-item>
+      <el-form-item label="间隔(秒)">
+        <el-input-number v-model="taskForm.interval" :min="0" :step="1" />
+      </el-form-item>
+      <el-form-item label="启用">
+        <el-switch v-model="taskForm.enabled" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="showDialog = false">取消</el-button>
+      <el-button type="primary" @click="createTask">确定</el-button>
+    </template>
+  </el-dialog>
+</div>
+
+<script>
+const { createApp, ref, computed, onMounted, watch, nextTick, reactive } = Vue;
+
+createApp({
+  setup() {
+    const view = ref('dashboard');
+    const showDialog = ref(false);
+    const autoScroll = ref(true);
+    const logRef = ref(null);
+
+    const device = reactive({
+      brand: '...', model: '...', release: '', sdkInt: 0,
+      screenWidth: 0, screenHeight: 0, densityDpi: 0,
+      battery: 0, networkType: '', isRooted: false
+    });
+
+    const runtime = reactive({
+      isRunning: false,
+      version: '1.0.0'
+    });
+
+    const permissions = reactive({
+      accessibility: false, overlay: false, storage: false
+    });
+
+    const tasks = ref([
+      { id: 1, name: '示例任务 - 自动签到', desc: '每天 9:00 自动签到', loop: 1, interval: 60, enabled: true },
+      { id: 2, name: '示例任务 - 截图识别', desc: '截屏后 OCR 提取文字', loop: 5, interval: 10, enabled: true },
+      { id: 3, name: '示例任务 - 滑动浏览', desc: '自动滑动抖音视频', loop: 999, interval: 5, enabled: false }
+    ]);
+
+    const taskForm = reactive({
+      name: '', desc: '', loop: 1, interval: 5, enabled: true
+    });
+
+    const models = ref([
+      { id: 'yolo26-main', type: 'NCNN', task: 'detect', path: '/sdcard/yolo26/model.ncnn.bin', inputSize: 640 },
+      { id: 'ppocr-mobile', type: 'NCNN', task: 'ocr', path: '/sdcard/ppocr/model.ncnn.bin', inputSize: 224 }
+    ]);
+
+    const newModel = reactive({
+      id: '', task: 'detect', path: '', inputSize: 640
+    });
+
+    const logs = ref([
+      { ts: Date.now() - 5000, level: 'INFO', message: 'TreaJs 引擎启动完成' },
+      { ts: Date.now() - 3000, level: 'INFO', message: '已加载 UI 模板: Element Plus' },
+      { ts: Date.now() - 1000, level: 'LOG',  message: '等待用户操作...' }
+    ]);
+
+    const logFilter = reactive({ level: '', keyword: '' });
+
+    const settings = reactive({
+      logLevel: 'info',
+      screenshotQuality: 85,
+      matchThreshold: 0.9,
+      ocrLangs: ['zh', 'en'],
+      debugMode: false
+    });
+
+    const filteredLogs = computed(() => {
+      return logs.value.filter(l => {
+        if (logFilter.level && l.level !== logFilter.level) return false;
+        if (logFilter.keyword && !l.message.toLowerCase().includes(logFilter.keyword.toLowerCase())) return false;
+        return true;
+      });
+    });
+
+    const lastLogTime = computed(() => {
+      const last = logs.value[logs.value.length - 1];
+      if (!last) return '无';
+      return new Date(last.ts).toLocaleTimeString('zh-CN');
+    });
+
+    function callNative(method, params) {
+      try {
+        if (window.TreaJsBridge && window.TreaJsBridge.callNative) {
+          return window.TreaJsBridge.callNative(method, params);
+        }
+      } catch (e) {}
+    }
+
+    function addLog(level, message) {
+      const now = Date.now();
+      logs.value.push({ ts: now, level, message });
+      if (logs.value.length > 500) logs.value.shift();
+      if (autoScroll.value) {
+        nextTick(() => {
+          if (logRef.value) logRef.value.scrollTop = logRef.value.scrollHeight;
+        });
+      }
+    }
+
+    function formatTime(ts) {
+      const d = new Date(ts);
+      return d.toTimeString().slice(0, 8);
+    }
+
+    function runCurrent() {
+      runtime.isRunning = true;
+      addLog('INFO', '运行当前脚本');
+      callNative('runScript', 'current');
+    }
+
+    function stopScript() {
+      runtime.isRunning = false;
+      addLog('WARN', '脚本已停止');
+      callNative('stopScript', '');
+    }
+
+    function takeScreenshot() {
+      const p = callNative('captureScreen', '');
+      addLog('INFO', '截屏: ' + (p || '失败'));
+    }
+
+    function runTask(t) {
+      addLog('INFO', '运行任务: ' + t.name);
+      callNative('runTask', JSON.stringify(t));
+    }
+
+    function createTask() {
+      const t = Object.assign({}, taskForm, { id: Date.now() });
+      tasks.value.push(t);
+      showDialog.value = false;
+      addLog('INFO', '已创建任务: ' + t.name);
+      taskForm.name = ''; taskForm.desc = '';
+    }
+
+    function loadModel() {
+      if (!newModel.id || !newModel.path) {
+        ElementPlus.ElMessage.warning('请填写模型 ID 和路径');
+        return;
+      }
+      const r = callNative('loadModel', JSON.stringify(newModel));
+      if (r !== 'false') {
+        models.value.push(Object.assign({}, newModel));
+        ElementPlus.ElMessage.success('模型已加载: ' + newModel.id);
+        addLog('INFO', '已加载模型: ' + newModel.id);
+      }
+    }
+
+    function unloadModel(row) {
+      models.value = models.value.filter(m => m.id !== row.id);
+      callNative('unloadModel', row.id);
+      addLog('INFO', '已卸载模型: ' + row.id);
+    }
+
+    function runModelDetection(row) {
+      addLog('INFO', '运行模型: ' + row.id);
+      callNative('runModel', row.id);
+    }
+
+    function saveSettings() {
+      callNative('saveSettings', JSON.stringify(settings));
+      ElementPlus.ElMessage.success('设置已保存');
+      addLog('INFO', '系统设置已更新');
+    }
+
+    function resetSettings() {
+      settings.logLevel = 'info';
+      settings.screenshotQuality = 85;
+      settings.matchThreshold = 0.9;
+      settings.ocrLangs = ['zh', 'en'];
+      settings.debugMode = false;
+      addLog('WARN', '设置已重置');
+    }
+
+    function loadDevice() {
+      const info = callNative('getDeviceInfo', '');
+      if (info) {
+        try { Object.assign(device, JSON.parse(info)); } catch (e) {}
+      }
+      addLog('INFO', '已刷新设备信息');
+    }
+
+    onMounted(() => {
+      // 设置 Element Plus 中文
+      if (window.ElementPlus && window.ElementPlus.locale) {
+        // 已在全局加载
+      }
+      loadDevice();
+      addLog('INFO', 'Element Plus 控制台已就绪');
+
+      window._onNativeLog = function(level, message) {
+        addLog(level, message);
+      };
+    });
+
+    return {
+      view, showDialog, autoScroll, logRef,
+      device, runtime, permissions, tasks, taskForm, models, newModel,
+      logs, logFilter, settings,
+      filteredLogs, lastLogTime,
+      runCurrent, stopScript, takeScreenshot, runTask, createTask,
+      loadModel, unloadModel, runModelDetection,
+      saveSettings, resetSettings, loadDevice, addLog, formatTime
+    };
+  }
+}).use(window.ElementPlus, { locale: window.ElementPlusLocaleZhCn }).mount('#app');
+</script>
+</body>
+</html>

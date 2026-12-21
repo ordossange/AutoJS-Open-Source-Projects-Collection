@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>TreaJs - 自动化脚本平台</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    :root {
+      --bg: #121212;
+      --surface: #1e1e1e;
+      --surface-variant: #2a2a2a;
+      --primary: #00bcd4;
+      --primary-dark: #0097a7;
+      --secondary: #009688;
+      --accent: #8bc34a;
+      --error: #ef5350;
+      --text: #ffffff;
+      --text-secondary: #bdbdbd;
+      --border: #333333;
+      --monospace: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', 'Consolas', monospace;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    /* 顶部导航 */
+    .topbar {
+      background: var(--surface);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      -webkit-app-region: drag;
+    }
+
+    .topbar h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: 1px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+      -webkit-app-region: no-drag;
+    }
+
+    .btn-icon {
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 50%;
+      background: var(--surface-variant);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.2s;
+    }
+
+    .btn-icon:hover { background: var(--primary); }
+
+    /* 标签栏 */
+    .tabs {
+      display: flex;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab {
+      flex: 1;
+      padding: 12px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: 0.2s;
+    }
+
+    .tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    /* 主内容区 */
+    .main-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    /* 脚本编辑器 */
+    .editor-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .code-editor {
+      background: var(--surface-variant);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .code-editor textarea {
+      width: 100%;
+      min-height: 180px;
+      max-height: 300px;
+      padding: 16px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--monospace);
+      font-size: 13px;
+      line-height: 1.6;
+      resize: vertical;
+      outline: none;
+      tab-size: 2;
+    }
+
+    .code-editor textarea::placeholder {
+      color: #555;
+    }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      padding: 4px 12px;
+      background: var(--surface-variant);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      font-size: 11px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .chip:hover {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: 0.2s;
+    }
+
+    .btn-run {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-run:hover { background: var(--primary-dark); }
+
+    .btn-run:disabled {
+      background: #444;
+      color: #888;
+      cursor: not-allowed;
+    }
+
+    .btn-stop {
+      background: transparent;
+      color: var(--error);
+      border: 1px solid var(--error);
+    }
+
+    .btn-stop:hover {
+      background: var(--error);
+      color: white;
+    }
+
+    .btn-secondary {
+      background: var(--surface-variant);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    /* 输出区 */
+    .output-area {
+      background: #0a0a0a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      min-height: 120px;
+      max-height: 250px;
+      overflow-y: auto;
+      font-family: var(--monospace);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .log-line {
+      padding: 2px 0;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .log-INFO { color: #42a5f5; }
+    .log-ERROR { color: var(--error); }
+    .log-WARN { color: #ffa726; }
+    .log-DEBUG { color: #ab47bc; }
+    .log-LOG { color: var(--text-secondary); }
+
+    .output-empty {
+      color: #444;
+      font-style: italic;
+      text-align: center;
+      padding: 40px;
+    }
+
+    /* 脚本列表 */
+    .script-item {
+      background: var(--surface-variant);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: 0.15s;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .script-item:hover { border-color: var(--primary); }
+
+    .script-name {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .script-time {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .script-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .badge-running { background: var(--accent); color: #000; }
+    .badge-stopped { background: var(--error); color: white; }
+    .badge-idle { background: #444; color: var(--text-secondary); }
+
+    /* 示例卡片 */
+    .sample-card {
+      background: var(--surface-variant);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .sample-card:hover { border-color: var(--primary); }
+
+    .sample-title {
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .sample-code {
+      font-family: var(--monospace);
+      font-size: 11px;
+      color: #80cbc4;
+      background: rgba(0,0,0,0.3);
+      padding: 8px;
+      border-radius: 4px;
+      white-space: pre-wrap;
+    }
+
+    .category-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--primary);
+      margin: 16px 0 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* 设置 */
+    .setting-item {
+      background: var(--surface-variant);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .setting-info { flex: 1; }
+    .setting-label { font-size: 14px; font-weight: 500; }
+    .setting-desc { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    .status-dot.active { background: var(--accent); }
+    .status-dot.inactive { background: var(--error); }
+
+    /* Loading spinner */
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 滚动条 */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #444;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- 顶部栏 -->
+  <div class="topbar">
+    <h1>TreaJs</h1>
+    <div class="topbar-actions">
+      <button class="btn-icon" @click="toggleFloaty" title="悬浮窗">⚙</button>
+      <button class="btn-icon" @click="openConsole" title="控制台">📋</button>
+    </div>
+  </div>
+
+  <!-- 标签栏 -->
+  <div class="tabs">
+    <div class="tab" :class="{ active: currentTab === 'editor' }" @click="currentTab = 'editor'">编辑器</div>
+    <div class="tab" :class="{ active: currentTab === 'scripts' }" @click="currentTab = 'scripts'">脚本</div>
+    <div class="tab" :class="{ active: currentTab === 'samples' }" @click="currentTab = 'samples'">示例</div>
+    <div class="tab" :class="{ active: currentTab === 'settings' }" @click="currentTab = 'settings'">设置</div>
+  </div>
+
+  <!-- 主内容 -->
+  <div class="main-content">
+    <!-- 编辑器 -->
+    <div v-if="currentTab === 'editor'" class="editor-section">
+      <div class="code-editor">
+        <textarea
+          v-model="scriptCode"
+          placeholder="// 输入 JavaScript 代码 (ES2022+)
+// 内置对象: app, device, files, events, ui, console, floaty, shell, $
+//
+// 示例:
+// console.log('Hello TreaJs!');
+// let info = device.info();
+// shell('input tap 500 1000');
+// floaty.show();"
+          spellcheck="false"
+        ></textarea>
+      </div>
+      <div class="quick-chips">
+        <span class="chip" @click="insertCode('console.log(\\'Hello TreaJs!\\');')">console.log</span>
+        <span class="chip" @click="insertCode('device.info()')">设备信息</span>
+        <span class="chip" @click="insertCode('shell(\\'input tap '+500+' '+1000)')">模拟点击</span>
+        <span class="chip" @click="insertCode('floaty.show()')">悬浮窗</span>
+        <span class="chip" @click="insertCode('device.capture()')">截图</span>
+        <span class="chip" @click="insertCode('files.write(\\'/sdcard/test.txt\\', \\'Hello\\')')">写文件</span>
+        <span class="chip" @click="insertCode('app.toast(\\'消息\\')')">Toast</span>
+        <span class="chip" @click="insertCode('let info = device.info();\\nconsole.log(JSON.stringify(info, null, 2));')">JSON设备信息</span>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-run" :disabled="isRunning || !scriptCode.trim()" @click="runScript">
+          <span v-if="isRunning" class="spinner"></span>
+          <span v-else>▶</span>
+          {{ isRunning ? '运行中...' : '运行' }}
+        </button>
+        <button class="btn btn-stop" @click="stopScript">■ 停止</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-secondary" @click="saveScript">💾 保存脚本</button>
+        <button class="btn btn-secondary" @click="loadScripts">📂 加载脚本</button>
+      </div>
+      <div class="output-area">
+        <div v-if="outputs.length === 0" class="output-empty">输出区域 - 脚本运行结果将显示在这里</div>
+        <div v-for="(line, idx) in outputs" :key="idx" class="log-line" :class="'log-' + line.level">
+          [{{ line.level }}] {{ line.message }}
+        </div>
+      </div>
+    </div>
+
+    <!-- 脚本列表 -->
+    <div v-if="currentTab === 'scripts'">
+      <div v-if="scriptFiles.length === 0" class="output-empty">暂无脚本文件</div>
+      <div v-for="file in scriptFiles" :key="file.path" class="script-item" @click="editScript(file)">
+        <div>
+          <div class="script-name">{{ file.name }}</div>
+          <div class="script-time">{{ formatSize(file.size) }} | {{ formatTime(file.lastModified) }}</div>
+        </div>
+        <div class="script-actions">
+          <button class="btn-icon" style="width:28px;height:28px;font-size:13px" @click.stop="editScript(file)" title="编辑">✎</button>
+          <button class="btn-icon" style="width:28px;height:28px;font-size:13px" @click.stop="deleteScript(file)" title="删除">✕</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 示例 -->
+    <div v-if="currentTab === 'samples'">
+      <div v-for="group in samples" :key="group.category">
+        <div class="category-title">{{ group.category }}</div>
+        <div v-for="item in group.items" :key="item.code" class="sample-card" @click="runSample(item)">
+          <div class="sample-title">{{ item.desc }}</div>
+          <div class="sample-code">{{ item.code }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 设置 -->
+    <div v-if="currentTab === 'settings'">
+      <div class="category-title">权限状态</div>
+      <div class="setting-item">
+        <div class="setting-info">
+          <div class="setting-label">悬浮窗权限</div>
+          <div class="setting-desc">允许显示悬浮窗控制面板</div>
+        </div>
+        <span class="badge" :class="permissions.overlay ? 'badge-running' : 'badge-stopped'">
+          {{ permissions.overlay ? '已授权' : '未授权' }}
+        </span>
+      </div>
+      <div class="setting-item">
+        <div class="setting-info">
+          <div class="setting-label">无障碍服务</div>
+          <div class="setting-desc">自动化操作核心服务</div>
+        </div>
+        <span class="badge" :class="permissions.accessibility ? 'badge-running' : 'badge-stopped'">
+          {{ permissions.accessibility ? '已开启' : '未开启' }}
+        </span>
+      </div>
+      <div class="category-title">设备信息</div>
+      <div class="setting-item" v-if="deviceInfo">
+        <div class="setting-info">
+          <div class="setting-label">{{ deviceInfo.brand }} {{ deviceInfo.model }}</div>
+          <div class="setting-desc">Android {{ deviceInfo.release }} (SDK {{ deviceInfo.sdkInt }})</div>
+          <div class="setting-desc">CPU: {{ deviceInfo.cpuAbi }}</div>
+          <div class="setting-desc">屏幕: {{ deviceInfo.screenWidth }}x{{ deviceInfo.screenHeight }}</div>
+        </div>
+        <span class="badge" :class="deviceInfo.isRooted ? 'badge-running' : 'badge-idle'">
+          {{ deviceInfo.isRooted ? 'Root' : '无Root' }}
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const { createApp, ref, computed, onMounted } = Vue;
+
+createApp({
+  setup() {
+    const currentTab = ref('editor');
+    const scriptCode = ref('');
+    const outputs = ref([]);
+    const isRunning = ref(false);
+    const scriptFiles = ref([]);
+    const permissions = ref({
+      overlay: false,
+      accessibility: false,
+      notification: false,
+      storage: false
+    });
+    const deviceInfo = ref(null);
+
+    const samples = [
+      {
+        category: '基础功能',
+        items: [
+          { desc: '控制台输出', code: "console.log('Hello TreaJs!');" },
+          { desc: '弹出Toast', code: "app.toast('Hello World!');" },
+          { desc: '设备信息', code: "let info = device.info();\nconsole.log(JSON.stringify(info, null, 2));" },
+          { desc: '获取屏幕尺寸', code: "console.log('屏幕: ' + device.width() + 'x' + device.height());" },
+        ]
+      },
+      {
+        category: 'Shell命令',
+        items: [
+          { desc: '模拟点击', code: "let result = shell('input tap 500 1000');\nconsole.log(result.output);" },
+          { desc: '模拟滑动', code: "shell('input swipe 500 1500 500 500 300');" },
+          { desc: '打开设置', code: "shell('am start com.android.settings');" },
+          { desc: '截图保存', code: "let path = device.capture();\nconsole.log('截图: ' + path);" },
+        ]
+      },
+      {
+        category: '文件操作',
+        items: [
+          { desc: '写入文件', code: "files.write('/sdcard/TreaJs/test.txt', 'Hello TreaJs!');\nconsole.log('文件已写入');" },
+          { desc: '读取文件', code: "let content = files.read('/sdcard/TreaJs/test.txt');\nconsole.log(content);" },
+          { desc: '列出SD卡文件', code: "let list = files.list('/sdcard/');\nconsole.log(JSON.stringify(list.slice(0, 10), null, 2));" },
+        ]
+      },
+      {
+        category: '自动化操作',
+        items: [
+          { desc: '打开应用', code: "app.launch('com.android.settings');" },
+          { desc: '强制停止应用', code: "shell('am force-stop com.android.settings');" },
+          { desc: '返回键', code: "shell('input keyevent 4');" },
+          { desc: 'Home键', code: "shell('input keyevent 3');" },
+        ]
+      }
+    ];
+
+    // 原生桥接
+    function callNative(method, params) {
+      try {
+        if (window.TreaJsBridge) {
+          return window.TreaJsBridge.callNative(method, params);
+        }
+      } catch (e) { /* ignore */ }
+    }
+
+    function insertCode(code) {
+      scriptCode.value = code + '\n';
+    }
+
+    function runScript() {
+      if (!scriptCode.value.trim() || isRunning.value) return;
+      isRunning.value = true;
+      outputs.value = [];
+      addOutput('INFO', '开始执行脚本...');
+
+      // 通过原生桥接执行
+      try {
+        callNative('executeScript', JSON.stringify({
+          id: 'web_script_' + Date.now(),
+          code: scriptCode.value
+        }));
+        setTimeout(() => {
+          addOutput('INFO', '脚本已提交执行');
+          isRunning.value = false;
+        }, 200);
+      } catch (e) {
+        addOutput('ERROR', '执行失败: ' + e.message);
+        isRunning.value = false;
+      }
+    }
+
+    function stopScript() {
+      callNative('stopScript', '');
+      isRunning.value = false;
+      addOutput('WARN', '脚本已停止');
+    }
+
+    function runSample(item) {
+      scriptCode.value = item.code;
+      currentTab.value = 'editor';
+      setTimeout(runScript, 200);
+    }
+
+    function addOutput(level, message) {
+      outputs.value.push({ level, message });
+    }
+
+    function saveScript() {
+      if (!scriptCode.value.trim()) return;
+      const name = 'script_' + new Date().toISOString().replace(/[:.]/g, '-') + '.js';
+      const path = '/sdcard/TreaJs/scripts/' + name;
+      callNative('writeFile', JSON.stringify({ path, content: scriptCode.value }));
+      addOutput('INFO', '脚本已保存: ' + path);
+    }
+
+    function loadScripts() {
+      try {
+        if (window.TreaJsBridge) {
+          const files = JSON.parse(window.TreaJsBridge.listScripts());
+          scriptFiles.value = files;
+        }
+      } catch (e) { /* ignore */ }
+    }
+
+    function editScript(file) {
+      try {
+        if (window.TreaJsBridge) {
+          const content = window.TreaJsBridge.readFile(file.path);
+          scriptCode.value = content;
+          currentTab.value = 'editor';
+        }
+      } catch (e) {
+        addOutput('ERROR', '读取文件失败: ' + e.message);
+      }
+    }
+
+    function deleteScript(file) {
+      callNative('removeFile', JSON.stringify({ path: file.path }));
+      loadScripts();
+    }
+
+    function toggleFloaty() {
+      callNative('toggleFloaty', '');
+    }
+
+    function openConsole() {
+      callNative('navigate', 'console');
+    }
+
+    function refreshPermissions() {
+      try {
+        if (window.TreaJsBridge) {
+          permissions.value.overlay = window.TreaJsBridge.callNative('hasPermission', 'overlay') === 'true';
+          permissions.value.accessibility = window.TreaJsBridge.callNative('hasPermission', 'accessibility') === 'true';
+        }
+      } catch (e) { /* ignore */ }
+    }
+
+    function loadDeviceInfo() {
+      try {
+        if (window.TreaJsBridge) {
+          deviceInfo.value = JSON.parse(window.TreaJsBridge.getDeviceInfo());
+        }
+      } catch (e) { /* ignore */ }
+    }
+
+    function formatSize(bytes) {
+      if (!bytes || bytes === 0) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(1024));
+      return (bytes / Math.pow(1024, i)).toFixed(1) + ' ' + units[i];
+    }
+
+    function formatTime(ts) {
+      if (!ts) return '';
+      return new Date(ts).toLocaleString('zh-CN');
+    }
+
+    // 暴露全局回调
+    window._treaJsCallback = function(id, data) {
+      addOutput('INFO', '原生回调: ' + data);
+    };
+
+    onMounted(() => {
+      refreshPermissions();
+      loadDeviceInfo();
+      loadScripts();
+
+      // 定时刷新权限状态
+      setInterval(refreshPermissions, 3000);
+    });
+
+    return {
+      currentTab,
+      scriptCode,
+      outputs,
+      isRunning,
+      scriptFiles,
+      permissions,
+      deviceInfo,
+      samples,
+      insertCode,
+      runScript,
+      stopScript,
+      runSample,
+      saveScript,
+      loadScripts,
+      editScript,
+      deleteScript,
+      toggleFloaty,
+      openConsole,
+      formatSize,
+      formatTime
+    };
+  }
+}).mount('#app');
+</script>
+</body>
+</html>

@@ -1,0 +1,1239 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="msapplication-tap-highlight" content="no" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <title>TreaJs Editor</title>
+    <link rel="stylesheet" href="./assets/monaco-editor-a15c4159.css" />
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #1E1E1E;
+        -webkit-user-select: text;
+        user-select: text;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-touch-callout: none;
+        touch-action: none;
+      }
+      #editor {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        top: 0;
+        left: 0;
+        background: #1E1E1E;
+      }
+      #loading {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: #888;
+        font-family: monospace;
+        font-size: 14px;
+        z-index: 999;
+        text-align: center;
+        pointer-events: none;
+      }
+      #loading .spinner {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 2px solid #444;
+        border-top-color: #5C6BC0;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-right: 8px;
+        vertical-align: middle;
+      }
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+
+      /* 关键：让 Monaco 的输入框在移动端正确接收键盘输入
+         注意：我们不能把 textarea 设成 100% 覆盖，因为这会干扰光标/选择定位。
+         只需要确保它可见、可点击、有正确的 z-index，并且 contenteditable 行为正常 */
+      .monaco-editor textarea.inputarea,
+      .monaco-editor .inputarea {
+        -webkit-appearance: none !important;
+        -webkit-user-select: text !important;
+        user-select: text !important;
+        -webkit-touch-callout: default !important;
+        caret-color: #AEAFAD !important;
+        outline: none !important;
+      }
+      /* 确保点击编辑器主体能激活输入框 */
+      .monaco-editor,
+      .monaco-editor .margin,
+      .monaco-editor .monaco-editor-background {
+        -webkit-user-select: text;
+        user-select: text;
+      }
+      .monaco-editor .margin-view-overlays .current-line-margin {
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      /* 回退编辑器样式 */
+      #fallback-editor {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        padding: 12px;
+        margin: 0;
+        background: #1E1E1E;
+        color: #D4D4D4;
+        font-family: Menlo, Monaco, Consolas, 'Courier New', monospace;
+        font-size: 14px;
+        line-height: 1.6;
+        border: none;
+        outline: none;
+        resize: none;
+        white-space: pre;
+        word-wrap: normal;
+        overflow: auto;
+        -webkit-appearance: none;
+        -webkit-user-select: text;
+        user-select: text;
+        caret-color: #AEAFAD;
+        box-sizing: border-box;
+        display: block;
+      }
+      /* 查找/跳转 UI */
+      .editor-float-panel {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        z-index: 2000;
+        background: #252526;
+        border: 1px solid #3C3C3C;
+        border-radius: 4px;
+        padding: 6px;
+        display: none;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      }
+      .editor-float-panel.active {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+      }
+      .editor-float-panel input {
+        background: #3C3C3C;
+        color: #DDD;
+        border: 1px solid #555;
+        border-radius: 3px;
+        padding: 4px 8px;
+        font-size: 13px;
+        outline: none;
+      }
+      .editor-float-panel input:focus {
+        border-color: #5C6BC0;
+      }
+      .editor-float-panel button {
+        background: #5C6BC0;
+        color: white;
+        border: none;
+        border-radius: 3px;
+        padding: 4px 10px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .editor-float-panel button.close {
+        background: transparent;
+        color: #888;
+        font-size: 16px;
+        padding: 0 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="loading"><span class="spinner"></span>正在加载编辑器...</div>
+    <div id="editor"></div>
+
+    <!-- 查找/跳转浮层 -->
+    <div class="editor-float-panel" id="findPanel">
+      <input type="text" id="findInput" placeholder="查找..." />
+      <button onclick="doFind()">查找</button>
+      <button onclick="closePanel('findPanel')" class="close">×</button>
+    </div>
+    <div class="editor-float-panel" id="gotoPanel">
+      <input type="number" id="gotoInput" placeholder="行号" />
+      <button onclick="doGoto()">跳转</button>
+      <button onclick="closePanel('gotoPanel')" class="close">×</button>
+    </div>
+
+    <script type="module" src="./assets/index-a741d907.js"></script>
+    <script>
+      // ============================================================
+      // TreaJs 脚本运行时 API 类型声明 - 用于 Monaco 编辑器代码提示
+      // 注意：类型名称必须与 main.js 中 createSandbox() 暴露的实际 API 一致
+      // ============================================================
+      var TREAJS_TYPES = [
+        '/** TreaJs 自动化脚本运行时环境声明 (与 main.js 沙盒完全一致) */',
+        '',
+        '// ====== JavaScript 标准库类型提示 ======',
+        'declare const JSON: {',
+        '  stringify(value: any, replacer?: (key: string, value: any) => any, space?: number): string;',
+        '  parse(text: string, reviver?: (key: string, value: any) => any): any;',
+        '};',
+        'declare const Math: {',
+        '  readonly PI: number; readonly E: number;',
+        '  abs(x: number): number; ceil(x: number): number; floor(x: number): number;',
+        '  round(x: number): number; max(...values: number[]): number; min(...values: number[]): number;',
+        '  random(): number; pow(x: number, y: number): number; sqrt(x: number): number;',
+        '};',
+        'declare const Date: {',
+        '  new(): Date; new(value: number | string): Date;',
+        '  new(y: number, m: number, d?: number, h?: number, mi?: number, s?: number, ms?: number): Date;',
+        '  now(): number; parse(s: string): number;',
+        '};',
+        'interface Date {',
+        '  getTime(): number; getFullYear(): number; getMonth(): number; getDate(): number;',
+        '  getHours(): number; getMinutes(): number; getSeconds(): number;',
+        '  toString(): string; toISOString(): string;',
+        '}',
+        'interface String {',
+        '  length: number;',
+        '  charAt(pos: number): string; charCodeAt(index: number): number;',
+        '  indexOf(search: string, pos?: number): number; lastIndexOf(search: string, pos?: number): number;',
+        '  includes(search: string, pos?: number): boolean; startsWith(search: string, pos?: number): boolean;',
+        '  endsWith(search: string, pos?: number): boolean;',
+        '  slice(start: number, end?: number): string; substring(start: number, end?: number): string;',
+        '  substr(from: number, length?: number): string;',
+        '  replace(search: string | RegExp, replace: string | ((substring: string, ...args: any[]) => string)): string;',
+        '  replaceAll(search: string | RegExp, replace: string): string;',
+        '  split(separator: string | RegExp, limit?: number): string[];',
+        '  toLowerCase(): string; toUpperCase(): string;',
+        '  trim(): string; trimStart(): string; trimEnd(): string;',
+        '  match(regexp: RegExp): RegExpMatchArray | null;',
+        '  padStart(maxLength: number, fillString?: string): string; padEnd(maxLength: number, fillString?: string): string;',
+        '}',
+        'interface Array<T> {',
+        '  length: number;',
+        '  push(...items: T[]): number; pop(): T | undefined;',
+        '  shift(): T | undefined; unshift(...items: T[]): number;',
+        '  forEach(callback: (value: T, index: number, array: T[]) => void): void;',
+        '  map<U>(callback: (value: T, index: number, array: T[]) => U): U[];',
+        '  filter(callback: (value: T, index: number, array: T[]) => boolean): T[];',
+        '  find(callback: (value: T, index: number, array: T[]) => boolean): T | undefined;',
+        '  findIndex(callback: (value: T, index: number, array: T[]) => boolean): number;',
+        '  includes(item: T, fromIndex?: number): boolean;',
+        '  indexOf(item: T, fromIndex?: number): number; lastIndexOf(item: T, fromIndex?: number): number;',
+        '  join(separator?: string): string;',
+        '  slice(start: number, end?: number): T[]; splice(start: number, deleteCount?: number, ...items: T[]): T[];',
+        '  sort(compareFn?: (a: T, b: T) => number): T[]; reverse(): T[];',
+        '  reduce<U>(callback: (acc: U, value: T, index: number, array: T[]) => U, initial: U): U;',
+        '  some(callback: (value: T, index: number, array: T[]) => boolean): boolean;',
+        '  every(callback: (value: T, index: number, array: T[]) => boolean): boolean;',
+        '  concat(...items: (T | T[])[]): T[];',
+        '}',
+        'declare const RegExp: { new(pattern: string, flags?: string): RegExp; };',
+        'interface RegExp { test(s: string): boolean; exec(s: string): RegExpExecArray | null; }',
+        'interface RegExpMatchArray extends Array<string> { index?: number; input?: string; }',
+        'interface RegExpExecArray extends Array<string> { index: number; input: string; }',
+        'declare const parseInt: (s: string, radix?: number) => number;',
+        'declare const parseFloat: (s: string) => number;',
+        'declare const isNaN: (value: any) => boolean;',
+        'declare const isFinite: (value: any) => boolean;',
+        'declare const encodeURIComponent: (uri: string) => string;',
+        'declare const decodeURIComponent: (uri: string) => string;',
+        '',
+        '// ====== 控制台输出 ======',
+        'declare const console: {',
+        '  log(...args: any[]): void;',
+        '  info(...args: any[]): void;',
+        '  warn(...args: any[]): void;',
+        '  error(...args: any[]): void;',
+        '  debug(...args: any[]): void;',
+        '  verbose(...args: any[]): void;',
+        '  assert(test: boolean, ...args: any[]): void;',
+        '  print(...args: any[]): void;',
+        '  show(): void;',
+        '  hide(): void;',
+        '  clear(): void;',
+        '  rawInput(): string;',
+        '  setTitle(title: string): void;',
+        '  setSize(width: number, height: number): void;',
+        '  setPosition(x: number, y: number): void;',
+        '  getSize(): { width: number; height: number; };',
+        '  getPosition(): { x: number; y: number; };',
+        '  time(label: string): void;',
+        '  timeEnd(label: string): void;',
+        '};',
+        '',
+        '// ====== 定时器 (Node.js 原生) ======',
+        'declare function setTimeout(callback: () => void, delay: number, ...args: any[]): number;',
+        'declare function setInterval(callback: () => void, delay: number, ...args: any[]): number;',
+        'declare function clearTimeout(id: number): void;',
+        'declare function clearInterval(id: number): void;',
+        '',
+        '// ====== 自动化控制 (auto.*) ======',
+        '/** 自动化控制模块 - 模拟用户手势操作 */',
+        'declare const auto: {',
+        '  /** 点击包含指定文本的控件 */',
+        '  click(text: string): any;',
+        '  /** 长按指定坐标 */',
+        '  longClick(x: number, y: number, duration?: number): any;',
+        '  /** 滑动操作 (x1,y1)->(x2,y2) */',
+        '  swipe(x1: number, y1: number, x2: number, y2: number, duration?: number): any;',
+        '  /** 手势路径 */',
+        '  gesture(...points: number[]): any;',
+        '  /** 等待指定条件 */',
+        '  waitFor(condition: string | (() => boolean), timeout?: number): any;',
+        '  /** 在当前焦点输入框输入文本 */',
+        '  input(text: string): any;',
+        '};',
+        '',
+        '// ====== 应用管理 (app.*) ======',
+        'declare const app: {',
+        '  /** 通过包名启动应用 */',
+        '  launch(pkg: string): any;',
+        '  /** 同 launch */',
+        '  launchPackage(pkg: string): any;',
+        '  /** 卸载应用 */',
+        '  uninstall(pkg: string): any;',
+        '  /** 打开应用详情设置页 */',
+        '  openAppSetting(pkg: string): any;',
+        '  /** 根据应用名称获取包名 */',
+        '  getPackageName(appName: string): any;',
+        '  /** 检查应用是否已安装 */',
+        '  isInstalled(pkg: string): boolean;',
+        '  /** 弹出 Toast */',
+        '  toast(message: string): void;',
+        '};',
+        '',
+        '// ====== 设备信息 (device.*) ======',
+        'declare const device: {',
+        '  /** 屏幕宽度(像素) */',
+        '  width(): number;',
+        '  /** 屏幕高度(像素) */',
+        '  height(): number;',
+        '  /** Android 版本号 */',
+        '  release(): string;',
+        '  /** Android SDK 版本 */',
+        '  sdkInt(): number;',
+        '  /** 设备品牌 */',
+        '  brand(): string;',
+        '  /** 设备型号 */',
+        '  model(): string;',
+        '  /** 屏幕是否点亮 */',
+        '  isScreenOn(): boolean;',
+        '  /** 点亮屏幕 */',
+        '  wakeUp(): void;',
+        '  /** 振动 (默认 500ms) */',
+        '  vibrate(ms?: number): void;',
+        '  /** 截图 */',
+        '  captureScreen(): string;',
+        '  /** 设备信息字符串 */',
+        '  info(): string;',
+        '};',
+        '',
+        '// ====== 文件操作 (files.*) ======',
+        'declare const files: {',
+        '  /** 读取文本文件 */',
+        '  read(path: string): string;',
+        '  /** 写入文本到文件 */',
+        '  write(path: string, content: string): void;',
+        '  /** 文件是否存在 */',
+        '  exists(path: string): boolean;',
+        '  /** 列出目录内容 */',
+        '  list(path: string): string[];',
+        '  /** 删除文件/目录 */',
+        '  remove(path: string): void;',
+        '};',
+        '',
+        '// ====== Shell 命令 (shell.*) ======',
+        'declare const shell: {',
+        '  /** 执行 shell 命令 */',
+        '  exec(cmd: string): string;',
+        '  /** 是否有 Root 权限 */',
+        '  isRootAvailable(): boolean;',
+        '};',
+        '',
+        '// ====== UI 相关 (ui.*) ======',
+        'declare const ui: {',
+        '  /** 弹出 Toast 提示 */',
+        '  toast(message: string): void;',
+        '  /** 关闭 UI */',
+        '  close(): void;',
+        '};',
+        '',
+        '// ====== 悬浮窗 (floaty.*) ======',
+        'declare const floaty: {',
+        '  /** 显示悬浮窗 */',
+        '  show(): void;',
+        '  /** 隐藏悬浮窗 */',
+        '  hide(): void;',
+        '  /** 关闭悬浮窗 */',
+        '  close(): void;',
+        '};',
+        '',
+        '// ====== 事件 (events.*) ======',
+        'declare const events: {',
+        '  /** 触发事件 */',
+        '  emit(event: string, data?: any): void;',
+        '};',
+        '',
+        '// ====== Auto.js 风格全局快捷函数 ======',
+        '/** 点击 (参数为文本或坐标) */',
+        'declare function click(text: string): any;',
+        'declare function click(x: number, y: number): any;',
+        '/** 长按指定坐标 */',
+        'declare function longClick(x: number, y: number, duration?: number): any;',
+        '/** 滑动操作 */',
+        'declare function swipe(x1: number, y1: number, x2: number, y2: number, duration?: number): any;',
+        '/** 手势路径 */',
+        'declare function gesture(...points: number[]): any;',
+        '/** 等待指定文本出现 */',
+        'declare function waitFor(condition: string, timeout?: number): any;',
+        '/** 输入文本到当前焦点输入框 */',
+        'declare function input(text: string): any;',
+        '/** 同 input - 输入文本 */',
+        'declare function inputText(text: string): any;',
+        '/** 同步阻塞等待 (毫秒) */',
+        'declare function sleep(ms: number): void;',
+        '/** 弹出 Toast */',
+        'declare function toast(message: string): void;',
+        '/** 打印日志到控制台 */',
+        'declare function log(...args: any[]): void;',
+        '/** 打印日志到控制台 (同 log) */',
+        'declare function print(...args: any[]): void;',
+        '/** 启动应用 */',
+        'declare function launchApp(pkg: string): any;',
+        '/** 打开应用详情设置页 */',
+        'declare function openAppSetting(pkg: string): any;',
+        '/** 卸载应用 */',
+        'declare function uninstall(pkg: string): any;',
+        '/** 获取已安装应用 */',
+        'declare function getInstalledApps(includeSystem?: boolean): any;',
+        '/** 获取当前前台应用包名 */',
+        'declare function currentPackage(): string;',
+        '/** 返回桌面 */',
+        'declare function home(): any;',
+        '/** 返回上一页 */',
+        'declare function back(): any;',
+        '/** 最近任务 */',
+        'declare function recents(): any;',
+        '/** 打开通知栏 */',
+        'declare function notifications(): any;',
+        '/** 打开快捷设置 */',
+        'declare function quickSettings(): any;',
+        '/** 锁屏 */',
+        'declare function lockScreen(): any;',
+        '/** 向下滚动 */',
+        'declare function scrollDown(): any;',
+        '/** 向上滚动 */',
+        'declare function scrollUp(): any;',
+        '/** 向前滚动 */',
+        'declare function scrollForward(): any;',
+        '/** 向后滚动 */',
+        'declare function scrollBackward(): any;',
+        '/** 按文本查找节点 */',
+        'declare function findOne(text: string): any;',
+        '/** 检查节点是否存在 */',
+        'declare function exists(text: string): boolean;',
+        '/** 按压指定坐标 */',
+        'declare function press(x: number, y: number, duration?: number): any;',
+        '/** 创建目录 */',
+        'declare function mkdirs(path: string): void;',
+        '/** SD卡路径 */',
+        'declare function sdcardPath(): string;',
+        '/** 获取屏幕宽度(像素) */',
+        'declare function getScreenWidth(): number;',
+        '/** 获取屏幕高度(像素) */',
+        'declare function getScreenHeight(): number;',
+        '/** 截图 */',
+        'declare function captureScreen(): string;',
+        '/** 屏幕是否点亮 */',
+        'declare function isScreenOn(): boolean;',
+        '/** 点亮屏幕 */',
+        'declare function wakeUp(): void;',
+        '/** 振动 */',
+        'declare function vibrate(ms?: number): void;',
+        '/** 执行 Shell 命令 */',
+        'declare function exec(cmd: string): string;',
+        '/** 执行 Shell 命令 (同 exec) */',
+        'declare function shell(cmd: string): string;',
+        '/** 是否有 Root 权限 */',
+        'declare function isRootAvailable(): boolean;',
+        '/** 读取文件 */',
+        'declare function readFile(path: string): string;',
+        '/** 写入文件 */',
+        'declare function writeFile(path: string, content: string): void;',
+        '/** 文件是否存在 */',
+        'declare function fileExists(path: string): boolean;',
+        '/** 列出目录 */',
+        'declare function listDir(path: string): string[];',
+        '/** 删除文件/目录 */',
+        'declare function removeFile(path: string): void;',
+        '/** 脚本退出 */',
+        'declare function exit(code?: number): void;',
+        '/** 停止脚本 */',
+        'declare function stop(): void;',
+        '',
+        '// ====== 基础 JS 运行时 ======',
+        'declare const process: {',
+        '  versions: { node: string; v8: string; };',
+        '  arch: string;',
+        '  platform: string;',
+        '  env: { [key: string]: string };',
+        '  cwd(): string;',
+        '  exit(code?: number): void;',
+        '};',
+        'declare function require(module: string): any;',
+        ''
+      ].join('\n');
+
+      // ============================================================
+      // 编辑器初始化
+      // ============================================================
+      var editor = null;
+      var monacoReady = false;
+      var fallbackEditor = null;
+      var initialContent = '';
+      var debounceTimer = null;
+      var cursorDebounceTimer = null;
+      // 缓存在编辑器真正就绪后要设置的初始内容（避免 Android 端轮询）
+      var pendingContent = null;
+
+      function isMonacoAvailable() {
+        return typeof window.monaco !== 'undefined' && window.monaco && window.monaco.editor;
+      }
+
+      function notifyAndroid(content, line, col) {
+        if (window.AndroidBridge && typeof window.AndroidBridge.onContentChanged === 'function') {
+          try { window.AndroidBridge.onContentChanged(content || '', line || 1, col || 1); } catch(e) {}
+        }
+      }
+
+      function notifyCursor(line, col) {
+        if (window.AndroidBridge && typeof window.AndroidBridge.onCursorChanged === 'function') {
+          try { window.AndroidBridge.onCursorChanged(line, col); } catch(e) {}
+        }
+      }
+
+      function notifyReady() {
+        if (window.AndroidBridge && typeof window.AndroidBridge.onEditorReady === 'function') {
+          try { window.AndroidBridge.onEditorReady(); } catch(e) {}
+        }
+        document.getElementById('loading').style.display = 'none';
+      }
+
+      // ========== 回退编辑器（Monaco 不可用时启用） ==========
+      function setupFallbackEditor() {
+        try {
+          document.getElementById('loading').style.display = 'none';
+        } catch(e) {}
+        fallbackEditor = document.createElement('textarea');
+        fallbackEditor.id = 'fallback-editor';
+        fallbackEditor.spellcheck = false;
+        fallbackEditor.autocomplete = 'off';
+        fallbackEditor.autocapitalize = 'off';
+        fallbackEditor.autocorrect = 'off';
+        fallbackEditor.value = initialContent;
+        document.body.appendChild(fallbackEditor);
+
+        fallbackEditor.addEventListener('input', function() {
+          if (debounceTimer) clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(function() {
+            notifyAndroid(fallbackEditor.value, 1, 1);
+          }, 250);
+        });
+
+        // 点击后立即获得焦点并弹出键盘
+        fallbackEditor.addEventListener('touchstart', function() {
+          try { fallbackEditor.focus(); } catch(e) {}
+        }, { passive: true });
+
+        window.editorAPI = {
+          setValue: function(v) { fallbackEditor.value = v || ''; },
+          getValue: function() { return fallbackEditor.value; },
+          undo: function() { try { fallbackEditor.focus(); document.execCommand('undo'); } catch(e) {} },
+          redo: function() { try { fallbackEditor.focus(); document.execCommand('redo'); } catch(e) {} },
+          format: function() { alert('格式化功能需要 Monaco 编辑器'); },
+          insertTab: function() {
+            try {
+              fallbackEditor.focus();
+              var s = fallbackEditor.selectionStart, e = fallbackEditor.selectionEnd;
+              var v = fallbackEditor.value;
+              if (s === e) {
+                // 单点：插入 4 空格
+                fallbackEditor.value = v.substring(0, s) + '    ' + v.substring(e);
+                fallbackEditor.selectionStart = fallbackEditor.selectionEnd = s + 4;
+              } else {
+                // 多行选择：每行行首加 4 空格
+                var lineStart = v.lastIndexOf('\n', s - 1) + 1;
+                var before = v.substring(0, lineStart);
+                var sel = v.substring(lineStart, e);
+                var after = v.substring(e);
+                sel = sel.split('\n').join('\n    ');
+                fallbackEditor.value = before + '    ' + sel + after;
+                fallbackEditor.selectionStart = lineStart;
+                fallbackEditor.selectionEnd = e + 4 * (sel.split('\n').length);
+              }
+            } catch(e) {}
+          },
+          gotoLine: function() {
+            var n = prompt('跳转到第几行?', '1');
+            if (!n) return;
+            var lines = fallbackEditor.value.split('\n');
+            var target = Math.min(Math.max(1, parseInt(n) || 1), lines.length);
+            var pos = 0;
+            for (var i = 0; i < target - 1; i++) pos += lines[i].length + 1;
+            fallbackEditor.focus();
+            try { fallbackEditor.setSelectionRange(pos, pos); } catch(e) {}
+          },
+          find: function() {
+            var q = prompt('查找文本?', '');
+            if (!q) return;
+            var idx = fallbackEditor.value.indexOf(q, fallbackEditor.selectionStart);
+            if (idx === -1) idx = fallbackEditor.value.indexOf(q);
+            if (idx !== -1) {
+              fallbackEditor.focus();
+              try { fallbackEditor.setSelectionRange(idx, idx + q.length); } catch(e) {}
+            } else {
+              alert('未找到');
+            }
+          },
+          selectAll: function() {
+            try { fallbackEditor.focus(); fallbackEditor.select(); } catch(e) {}
+          },
+          commentLine: function() {
+            try {
+              fallbackEditor.focus();
+              var v = fallbackEditor.value;
+              var s = fallbackEditor.selectionStart, e = fallbackEditor.selectionEnd;
+              var lineStart = v.lastIndexOf('\n', s - 1) + 1;
+              var lineEnd = v.indexOf('\n', e);
+              if (lineEnd === -1) lineEnd = v.length;
+              var block = v.substring(lineStart, lineEnd);
+              if (block.indexOf('//') === 0) {
+                block = block.replace(/^\/\/ ?/, '');
+                fallbackEditor.value = v.substring(0, lineStart) + block + v.substring(lineEnd);
+                fallbackEditor.selectionStart = lineStart;
+                fallbackEditor.selectionEnd = lineStart + block.length;
+              } else {
+                block = '// ' + block;
+                fallbackEditor.value = v.substring(0, lineStart) + block + v.substring(lineEnd);
+                fallbackEditor.selectionStart = lineStart;
+                fallbackEditor.selectionEnd = lineStart + block.length;
+              }
+            } catch(e) {}
+          },
+          focus: function() { try { fallbackEditor.focus(); } catch(e) {} },
+          resize: function() {},
+          isFallback: true
+        };
+
+        notifyReady();
+      }
+
+      // ========== Monaco 编辑器 ==========
+      function setupMonaco() {
+        if (!isMonacoAvailable()) {
+          console.warn('Monaco not available, using fallback editor');
+          setupFallbackEditor();
+          return;
+        }
+        monacoReady = true;
+
+        try {
+          // ===== 1. 注册 TreaJs API 类型声明 - 用于代码智能提示 =====
+          try {
+            var monaco = window.monaco;
+            // 注册类型声明库（让 Monaco 提供 API 补全）
+            monaco.languages.typescript.javascriptDefaults.addExtraLib(
+              TREAJS_TYPES,
+              'file:///treajs-runtime.d.ts'
+            );
+            monaco.languages.typescript.typescriptDefaults.addExtraLib(
+              TREAJS_TYPES,
+              'file:///treajs-runtime.d.ts'
+            );
+
+            // 配置编译器选项 - 让 JavaScript 模式有更精准的智能提示
+            monaco.languages.typescript.javascriptDefaults.setCompilerOptions({
+              target: monaco.languages.typescript.ScriptTarget.ES2020,
+              allowNonTsExtensions: true,
+              allowJs: true,
+              checkJs: false,
+              noEmit: true,
+              strict: false,
+              noImplicitAny: false,
+              module: monaco.languages.typescript.ModuleKind.CommonJS,
+              moduleResolution: monaco.languages.typescript.ModuleResolutionKind.NodeJs,
+              lib: ['es2020', 'dom']
+            });
+
+            // 关闭不必要的诊断（避免误报）
+            monaco.languages.typescript.javascriptDefaults.setDiagnosticsOptions({
+              noSemanticValidation: true,
+              noSyntaxValidation: false,
+              noSuggestionDiagnostics: true,
+              diagnosticCodesToIgnore: [
+                1108, // Return statement expected
+                1005, // Expected
+                7027, // Unreachable code detected
+                80001, // File is a CommonJS module
+                80002  // File is an ES module
+              ]
+            });
+
+            // 禁用 JSON 检查，避免编辑器内部报错影响提示
+            if (monaco.languages.json && monaco.languages.json.jsonDefaults) {
+              monaco.languages.json.jsonDefaults.setDiagnosticsOptions({
+                validate: false,
+                allowComments: true
+              });
+            }
+          } catch(libErr) {
+            console.warn('Type registration warning:', libErr);
+          }
+
+          // ===== 2. 创建编辑器 - 针对移动端深度优化 =====
+          editor = window.monaco.editor.create(document.getElementById('editor'), {
+            value: initialContent,
+            language: 'javascript',
+            theme: 'vs-dark',
+            fontSize: 14,
+            fontFamily: 'Menlo, Monaco, Consolas, "Courier New", monospace',
+            fontLigatures: false,
+            lineNumbers: 'on',
+            automaticLayout: true,
+            // 空间配置
+            minimap: { enabled: false },
+            scrollBeyondLastLine: false,
+            // 关键修复1: 关闭wordWrap防止横向滚动 - 保持默认不换行（更适合代码）
+            wordWrap: 'off',
+            wrappingIndent: 'same',
+            // 缩进配置
+            tabSize: 4,
+            insertSpaces: false,
+            detectIndentation: false,
+            // 外观
+            renderLineHighlight: 'line',
+            cursorBlinking: 'smooth',
+            cursorSmoothCaretAnimation: 'off',
+            cursorWidth: 2,
+            // 滚动条
+            scrollbar: {
+              vertical: 'visible',
+              horizontal: 'visible',
+              useShadows: false,
+              verticalScrollbarSize: 8,
+              horizontalScrollbarSize: 8,
+              handleMouseWheel: true,
+              alwaysConsumeMouseWheel: false,
+              arrowSize: 0
+            },
+            folding: false,
+            renderWhitespace: 'none',
+            bracketPairColorization: { enabled: true },
+            guides: { bracketPairs: true, indentation: true, highlightActiveIndentation: true },
+            // ============ 智能提示配置 - 核心修复 ============
+            acceptSuggestionOnEnter: 'smart',
+            quickSuggestions: { other: true, comments: false, strings: true },
+            quickSuggestionsDelay: 150,
+            suggestOnTriggerCharacters: true,
+            snippetSuggestions: 'bottom',
+            tabCompletion: 'on',
+            wordBasedSuggestions: 'on',
+            suggestSelection: 'first',
+            suggestFontSize: 13,
+            suggestLineHeight: 22,
+            // 悬停提示
+            hover: { enabled: true, delay: 300, sticky: false },
+            // 参数提示
+            parameterHints: { enabled: true, cycle: false },
+            // 自动补全
+            autoClosingBrackets: 'always',
+            autoClosingQuotes: 'always',
+            autoSurround: 'never',
+            autoIndent: 'advanced',
+            formatOnPaste: false,
+            formatOnType: true,
+            // ============ 关键配置 - 保证移动端可输入 ============
+            // 修复2: accessibilitySupport 必须为 'on' 或 'auto'
+            // 'off' 会完全禁用 textarea，导致键盘输入无法进入编辑器
+            // 'auto' 由 Monaco 根据环境自动管理
+            accessibilitySupport: 'on',
+            readOnly: false,
+            // 性能优化
+            renderControlCharacters: false,
+            renderValidationDecorations: 'on',
+            unicodeHighlight: { ambiguousCharacters: false },
+            selectionClipboard: false,
+            dragAndDrop: false,
+            occurrencesHighlight: true,
+            colorDecorators: false,
+            linkedEditing: false,
+            codeLens: false,
+            lightbulb: { enabled: false },
+            inlayHints: { enabled: 'off' },
+            // 触摸优化 - 禁用右键菜单和粘性滚动（移动端不需要）
+            contextmenu: false,
+            stickyScroll: { enabled: false },
+            find: {
+              seedSearchStringFromSelection: 'never',
+              autoFindInSelection: 'never',
+              addExtraSpaceOnTop: false
+            },
+            renderOverviewRuler: false,
+            smoothScrolling: false,
+            // 增加内边距，改善触摸体验
+            padding: { top: 8, bottom: 8 },
+            // 滚动动画
+            scrollPredominantAxis: true,
+            mouseWheelScrollSensitivity: 1,
+            fastScrollSensitivity: 3,
+            // 确保可滚动选择不会被意外收起
+            fixedOverflowWidgets: true
+          });
+
+          // ===== 3. 内容/光标变更通知 =====
+          editor.onDidChangeModelContent(function() {
+            if (debounceTimer) clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(function() {
+              try {
+                var pos = editor.getPosition();
+                notifyAndroid(editor.getValue(), pos ? pos.lineNumber : 1, pos ? pos.column : 1);
+              } catch(e) {}
+            }, 300);
+          });
+
+          editor.onDidChangeCursorPosition(function(e) {
+            if (cursorDebounceTimer) clearTimeout(cursorDebounceTimer);
+            cursorDebounceTimer = setTimeout(function() {
+              notifyCursor(e.position.lineNumber, e.position.column);
+            }, 120);
+          });
+
+          // 编辑器获得焦点时，强制弹出键盘（辅助）
+          editor.onDidFocusEditorText(function() {
+            // 让底层 textarea 获得真实焦点
+            try {
+              var domNode = editor.getDomNode();
+              if (domNode) {
+                var ta = domNode.querySelector('textarea.inputarea');
+                if (ta) ta.focus();
+              }
+            } catch(e) {}
+            // 延迟通知 Android 端辅助弹出键盘
+            setTimeout(function() {
+              if (window.AndroidBridge && window.AndroidBridge.showKeyboard) {
+                try { window.AndroidBridge.showKeyboard(); } catch(kb) {}
+              }
+            }, 50);
+          });
+
+          // ===== 4. 暴露统一 API 给 Android 调用 =====
+          window.editorAPI = {
+            // 通用入口：若编辑器尚未就绪则缓存，命中时立即应用
+            setValue: function(v) {
+              pendingContent = v || '';
+              try {
+                if (editor && monacoReady) {
+                  editor.setValue(pendingContent);
+                  pendingContent = null;
+                  setTimeout(function() { try { editor.focus(); } catch(e) {} }, 30);
+                }
+              } catch(e) { /* 等就绪后再应用 */ }
+            },
+            getValue: function() {
+              try { return editor.getValue(); } catch(e) { return ''; }
+            },
+            undo: function() {
+              try { editor.focus(); editor.trigger('api', 'undo'); } catch(e) {}
+            },
+            redo: function() {
+              try { editor.focus(); editor.trigger('api', 'redo'); } catch(e) {}
+            },
+            format: function() {
+              try {
+                editor.focus();
+                var action = editor.getAction('editor.action.formatDocument');
+                if (action && action.run) {
+                  action.run();
+                } else {
+                  var action2 = editor.getAction('editor.action.formatDocument.none');
+                  if (action2 && action2.run) action2.run();
+                }
+              } catch(e) {}
+            },
+            insertTab: function() {
+              try {
+                editor.focus();
+                editor.trigger('keyboard', 'type', { text: '\t' });
+              } catch(e) {}
+            },
+            gotoLine: function() {
+              try {
+                editor.focus();
+                var act = editor.getAction('editor.action.gotoLine');
+                if (act && act.run) {
+                  act.run();
+                } else {
+                  openPanel('gotoPanel');
+                }
+              } catch(e) {
+                openPanel('gotoPanel');
+              }
+            },
+            find: function() {
+              try {
+                editor.focus();
+                editor.getAction('actions.find').run();
+              } catch(e) {
+                openPanel('findPanel');
+              }
+            },
+            selectAll: function() {
+              try {
+                editor.focus();
+                var model = editor.getModel();
+                if (model) editor.setSelection(model.getFullModelRange());
+              } catch(e) {}
+            },
+            copy: function() {
+              try {
+                var sel = editor.getSelection();
+                if (sel && !sel.isEmpty()) {
+                  var text = editor.getModel().getValueInRange(sel);
+                  if (text && window.AndroidBridge && window.AndroidBridge.copyText) {
+                    window.AndroidBridge.copyText(text);
+                  }
+                }
+              } catch(e) {}
+            },
+            paste: function() {
+              try {
+                editor.focus();
+                if (window.AndroidBridge && typeof window.AndroidBridge.pasteText === 'function') {
+                  var pasted = window.AndroidBridge.pasteText();
+                  if (pasted) {
+                    editor.trigger('keyboard', 'type', { text: pasted });
+                    return;
+                  }
+                }
+              } catch(e) {}
+            },
+            commentLine: function() {
+              try {
+                editor.focus();
+                editor.trigger('api', 'editor.action.commentLine');
+              } catch(e) {}
+            },
+            focus: function() {
+              try {
+                editor.focus();
+                var domNode = editor.getDomNode();
+                if (domNode) {
+                  var ta = domNode.querySelector('textarea.inputarea');
+                  if (ta) ta.focus();
+                }
+              } catch(e) {}
+            },
+            layout: function(dims) {
+              try { editor.layout(dims); } catch(e) {}
+            },
+            resize: function() {
+              try { editor.layout(); } catch(e) {}
+            },
+            getCursorPosition: function() {
+              try {
+                var p = editor.getPosition();
+                return p ? { line: p.lineNumber, column: p.column } : { line: 1, column: 1 };
+              } catch(e) { return { line: 1, column: 1 }; }
+            },
+            getLineCount: function() {
+              try { return editor.getModel().getLineCount(); } catch(e) { return 0; }
+            }
+          };
+
+          // ===== 5. 视图尺寸变化时重新布局 =====
+          var resizeDebounce = null;
+          window.addEventListener('resize', function() {
+            if (resizeDebounce) clearTimeout(resizeDebounce);
+            resizeDebounce = setTimeout(function() {
+              try { editor.layout(); } catch(e) {}
+            }, 100);
+          });
+
+          // 键盘弹出/收起时重新布局（Android WebView 典型问题）
+          var originalHeight = window.innerHeight;
+          window.addEventListener('resize', function() {
+            var newHeight = window.innerHeight;
+            if (Math.abs(newHeight - originalHeight) > 100) {
+              originalHeight = newHeight;
+              try { editor.layout(); } catch(e) {}
+            }
+          });
+
+          // ===== 5.5 编辑器就绪：把缓存的初始内容应用进去并通知 Android =====
+          try {
+            if (pendingContent != null) {
+              editor.setValue(pendingContent);
+              pendingContent = null;
+            }
+          } catch(e) {}
+          try { editor.focus(); } catch(e) {}
+          // 通知 Android 端编辑器已就绪
+          notifyReady();
+
+          // ===== 6. 移动端 textarea 可用性增强 =====
+          function ensureTextareaAccessible() {
+            try {
+              var domNode = editor && editor.getDomNode ? editor.getDomNode() : null;
+              if (!domNode) return;
+
+              domNode.setAttribute('tabindex', '0');
+              domNode.setAttribute('role', 'textbox');
+              domNode.setAttribute('aria-multiline', 'true');
+
+              // 找到 Monaco 的 textarea 并保证它可输入
+              var textareas = domNode.querySelectorAll('textarea.inputarea');
+              textareas.forEach(function(ta) {
+                ta.removeAttribute('readonly');
+                ta.removeAttribute('disabled');
+                ta.setAttribute('autocapitalize', 'off');
+                ta.setAttribute('autocorrect', 'off');
+                ta.setAttribute('spellcheck', 'false');
+                ta.setAttribute('autocomplete', 'off');
+                // 使用较大的不可见区域确保 IME 兼容（1px 会导致部分输入法失效）
+                ta.style.setProperty('width', '100%', 'important');
+                ta.style.setProperty('height', '100%', 'important');
+                ta.style.setProperty('min-width', '2px', 'important');
+                ta.style.setProperty('min-height', '2px', 'important');
+                ta.style.setProperty('position', 'absolute', 'important');
+                ta.style.setProperty('top', '0', 'important');
+                ta.style.setProperty('left', '0', 'important');
+                ta.style.setProperty('opacity', '0.02', 'important');
+                ta.style.setProperty('color', 'transparent', 'important');
+                ta.style.setProperty('caret-color', 'transparent', 'important');
+                ta.style.setProperty('background', 'transparent', 'important');
+                ta.style.setProperty('border', 'none', 'important');
+                ta.style.setProperty('outline', 'none', 'important');
+                ta.style.setProperty('resize', 'none', 'important');
+                ta.style.setProperty('overflow', 'hidden', 'important');
+                ta.style.setProperty('pointer-events', 'auto', 'important');
+                ta.style.setProperty('z-index', '100', 'important');
+                ta.style.setProperty('-webkit-user-select', 'text', 'important');
+                ta.style.setProperty('user-select', 'text', 'important');
+                ta.tabIndex = 0;
+              });
+            } catch(e) {}
+          }
+
+          // ===== 7. 触摸/点击事件处理 - 确保编辑器获得焦点 =====
+          function attachMobileInputListeners() {
+            try {
+              var domNode = editor && editor.getDomNode ? editor.getDomNode() : null;
+              if (!domNode) return;
+
+              // 触摸开始 - 立即请求焦点（捕获阶段执行，先于 Monaco 内部处理）
+              domNode.addEventListener('touchstart', function(e) {
+                try {
+                  editor.focus();
+                  var ta = domNode.querySelector('textarea.inputarea');
+                  if (ta) {
+                    ta.focus();
+                    ta.click();
+                  }
+                } catch(err) {}
+              }, true);
+
+              // 点击事件 - 再次确保焦点
+              domNode.addEventListener('click', function(e) {
+                try {
+                  editor.focus();
+                  var ta = domNode.querySelector('textarea.inputarea');
+                  if (ta) ta.focus();
+                } catch(err) {}
+              }, true);
+
+              // 全局键盘监听 - 如果焦点不在编辑器，强制移过去
+              window.addEventListener('keydown', function(e) {
+                try {
+                  var active = document.activeElement;
+                  var isEditorTarget = active && (
+                    active.tagName === 'TEXTAREA' ||
+                    (active.classList && active.classList.contains('inputarea'))
+                  );
+                  // 如果用户正在输入（有可见字符或控制键），确保编辑器获得焦点
+                  if (!isEditorTarget && e.key && e.key.length <= 1) {
+                    editor.focus();
+                    var ta = domNode.querySelector('textarea.inputarea');
+                    if (ta) ta.focus();
+                  }
+                } catch(err) {}
+              }, true);
+            } catch(e) {}
+          }
+
+          // ===== 8. 初始化 + 多次重试 =====
+          ensureTextareaAccessible();
+          attachMobileInputListeners();
+          // 多次重试，确保 Monaco 内部 DOM 完全构建好
+          setTimeout(ensureTextareaAccessible, 200);
+          setTimeout(ensureTextareaAccessible, 800);
+          setTimeout(ensureTextareaAccessible, 2000);
+
+          // 注意：notifyReady() 已在第 5.5 节同步调用，此处不再重复
+
+          setTimeout(function() {
+            try {
+              editor.focus();
+              var domNode = editor.getDomNode();
+              if (domNode) {
+                var ta = domNode.querySelector('textarea.inputarea');
+                if (ta) {
+                  ta.focus();
+                  if (window.AndroidBridge && window.AndroidBridge.showKeyboard) {
+                    try { window.AndroidBridge.showKeyboard(); } catch(kb) {}
+                  }
+                }
+              }
+            } catch(e) {}
+          }, 300);
+
+        } catch(err) {
+          console.error('Monaco init error:', err);
+          setupFallbackEditor();
+        }
+      }
+
+      // ============================================================
+      // 浮层面板 (查找/跳转)
+      // ============================================================
+      function openPanel(id) {
+        document.querySelectorAll('.editor-float-panel').forEach(function(p) {
+          p.classList.remove('active');
+        });
+        var panel = document.getElementById(id);
+        if (panel) {
+          panel.classList.add('active');
+          var input = panel.querySelector('input');
+          if (input) setTimeout(function() { try { input.focus(); } catch(e) {} }, 50);
+        }
+      }
+      function closePanel(id) {
+        var panel = document.getElementById(id);
+        if (panel) panel.classList.remove('active');
+      }
+      function doFind() {
+        var val = document.getElementById('findInput').value;
+        if (!val || !editor) return;
+        var model = editor.getModel();
+        var matches = model.findMatches(val, false, false, false, null, true);
+        if (matches.length > 0) {
+          editor.setSelection(matches[0].range);
+          editor.revealRange(matches[0].range);
+          try { editor.focus(); } catch(e) {}
+        } else {
+          try { alert('未找到'); } catch(e) {}
+        }
+        closePanel('findPanel');
+      }
+      function doGoto() {
+        var val = parseInt(document.getElementById('gotoInput').value);
+        if (!val || !editor) return;
+        var max = editor.getModel().getLineCount();
+        var target = Math.min(Math.max(1, val), max);
+        editor.revealLine(target);
+        editor.setPosition({ lineNumber: target, column: 1 });
+        try { editor.focus(); } catch(e) {}
+        closePanel('gotoPanel');
+      }
+
+      // ============================================================
+      // 启动逻辑
+      // ============================================================
+      // 轮询等待 Monaco 加载完成（index-a741d907.js 会在加载完设置 window.monaco）
+      var _pollAttempts = 0;
+      var _pollInterval = setInterval(function() {
+        _pollAttempts++;
+        if (isMonacoAvailable()) {
+          clearInterval(_pollInterval);
+          setupMonaco();
+        } else if (_pollAttempts >= 120) {
+          // 6 秒超时 - 回退到简易编辑器
+          clearInterval(_pollInterval);
+          setupFallbackEditor();
+        }
+      }, 50);
+
+      // ============================================================
+      // 兼容旧 API（方便 Kotlin 端多种调用方式）
+      // ============================================================
+      function setValue(v) {
+        if (window.editorAPI) window.editorAPI.setValue(v);
+      }
+      function getValue() {
+        return window.editorAPI ? window.editorAPI.getValue() : (window._initialContent || '');
+      }
+      window.setValue = setValue;
+      window.getValue = getValue;
+      window.undo = function() { if (window.editorAPI) window.editorAPI.undo(); };
+      window.redo = function() { if (window.editorAPI) window.editorAPI.redo(); };
+      window.formatSelection = function() { if (window.editorAPI) window.editorAPI.format(); };
+      window.selectAllEditor = function() { if (window.editorAPI && window.editorAPI.selectAll) window.editorAPI.selectAll(); };
+      window.insertTab = function() { if (window.editorAPI) window.editorAPI.insertTab(); };
+      window.findEditor = function() { if (window.editorAPI) window.editorAPI.find(); };
+      window.gotoLineEditor = function() { if (window.editorAPI) window.editorAPI.gotoLine(); };
+
+      // 防止双指缩放页面（可能破坏编辑器布局）
+      document.addEventListener('gesturestart', function(e) { e.preventDefault(); });
+      var lastTouchEnd = 0;
+      document.addEventListener('touchend', function(e) {
+        var now = Date.now();
+        if (now - lastTouchEnd <= 300) e.preventDefault();
+        lastTouchEnd = now;
+      }, false);
+
+      // 键盘弹起/收起后重新布局编辑器（避免 WebView 尺寸变化时编辑器不更新）
+      window.addEventListener('focusin', function() {
+        setTimeout(function() {
+          if (window.editorAPI && window.editorAPI.resize) {
+            window.editorAPI.resize();
+          }
+        }, 300);
+      }, true);
+      window.addEventListener('focusout', function() {
+        setTimeout(function() {
+          if (window.editorAPI && window.editorAPI.resize) {
+            window.editorAPI.resize();
+          }
+        }, 300);
+      }, true);
+
+      // 方向键 / 软键盘事件
+      document.addEventListener('keydown', function(e) {
+        // Escape 键关闭浮层
+        if (e.key === 'Escape') {
+          document.querySelectorAll('.editor-float-panel.active').forEach(function(p) {
+            p.classList.remove('active');
+          });
+        }
+        // 回车在浮层输入框里触发对应操作
+        if (e.key === 'Enter') {
+          if (document.activeElement && document.activeElement.id === 'findInput') {
+            doFind();
+            e.preventDefault();
+          } else if (document.activeElement && document.activeElement.id === 'gotoInput') {
+            doGoto();
+            e.preventDefault();
+          }
+        }
+      });
+    </script>
+  </body>
+</html>

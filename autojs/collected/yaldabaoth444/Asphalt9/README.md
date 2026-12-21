@@ -1,0 +1,41 @@
+:boom: ALU Android Bot powered by AutoJs6 +profile 2340x1080
+
+Auto.js v6.3.3 [Downloads](https://drive.google.com/file/d/1xS-VaeyOzDAXF32NAkXiTDNLmf3r3BVE/view?usp=sharing)
+
+This project is being tested on the Xiaomi Mi 9T smartphone with a resolution of 2340x1080.  
+
+Already done: \ō͡≡o˞̶
+- multiplayer MP1-2-3 +downgrade
+- DE
+- SE + showroom
+- options for choosing cars in the garage
+- restart app when stuck or after sleep
+- route selection by image recognition or navigation instructions
+
+TODO:  
+ ¯\\_(ツ)_/¯  
+
+💥navigation
+__actions__:
+- *route* - change the directory with navigation signs  
+- *drift* - pressing the brake with a specified duration  
+- *flash* - double-tap on the gas  
+- *360* - double-tap on the brake  
+- *drift-flash* - pressing the brake with a specified duration then double-tap on the gas  
+- *360-flash* - double-tap on the brake then double-tap on the gas  
+- ...
+
+  ![image](https://github.com/user-attachments/assets/591aed82-3d94-4003-a8f7-340f24b42e43)
+
+__format__: {time|*action*|option}  
+- P%D: where P - percent of track, D (optional) - delta in ms
+- *action*: see actions above
+- option: parameter depends on the command  
+
+<hr>
+
+___
+**Donation**  
+If you think my bot is helpful for you, you can donate me, your donation is the best encouragement to me.  
+###### <a href = "https://payeer.com/" target = "_blank">Payeer account: P1073238462</a>  
+###### <a href = "http://boosty.to/a9bot/" target = "_blank">Boosty donation page</a>  

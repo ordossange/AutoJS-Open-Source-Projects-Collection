@@ -1,0 +1,121 @@
+{
+  "$name": "简体中文",
+  "text_current_lowercase": "当前",
+  "text_plugin_synopsis": "用于 AutoJs6 的 Node.js 26.13.0 原生运行时插件",
+  "h3_languages_with_ascii": "语言 (Languages)",
+  "p_languages_all_supported_for_readme": "当前 README.md 支持以下语言",
+  "h3_introduction": "简介",
+  "p_introduction": "AutoJs6 Node.js Runtime 插件为 AutoJs6 提供内嵌 Node.js 26.13.0 原生运行时, 用于执行 Node.js 脚本和插件化运行时任务. 在 Android 17 及以上, 在 AutoJs6 插件中心开启此插件前需允许访问附近的设备. 也可在此插件的设置页面中管理本地网络权限. 未获授权时插件保持关闭, 自动启动将静默跳过. 此权限属于插件自身, 与 AutoJs6 的授权相互独立.",
+  "h3_functions": "功能",
+  "features": [
+    "提供 `nodejs` 插件服务, 插件 ID 为 `nodejs`, 引擎为 `nodejs`.",
+    "通过 `org.autojs.plugin.nodejs.RUNTIME` 为宿主提供同步脚本执行和运行时预热.",
+    "支持覆盖排队与执行全过程的脚本超时, 超时返回 `ERR_AUTOJS6_SCRIPT_TIMEOUT`; 未指定超时时仍可无限运行",
+    "全部 Node.js 内建模块按 Node 自身的 `module.builtinModules` 清单直接返回原生导出 (含 `dgram`, `http2`, `trace_events`, `wasi`, `cluster`, `repl` 等), 仅保留 `worker_threads`, `child_process`, `inspector` 与原生网络模块的请求级门禁 (1.6.0 起).",
+    "本地 Inspector 调试支持 Debug 和 Release, 由宿主显式请求启用, 使用 localhost 与 ADB 转发",
+    "支持 CommonJS/ESM 源码, 模块源码, 工作目录, 沙盒根目录, 环境变量, stdout/stderr 结果回传.",
+    "模块加载由 Node.js 自身的 CommonJS / ESM loader 承担 (`require`, `import()`, `import.meta`, `require(esm)`, package exports / imports 均为原生); 运行时只注册 `module.registerHooks` 提供 `autojs6:*` 运行时模块、宿主提供的模块源码与请求级 builtin 门禁 (1.6.0 起).",
+    "文件系统使用 Node.js 原生 fs 模块, 文件可达性完全由插件自身的 Android 权限决定; 运行时不再保留 `/proc`, `/sys`, `/dev` 等拒绝边界 (1.6.0 起).",
+    "执行宿主提供的 TypeScript 编译产物, 并可通过 provider v3 请求按需编译运行中创建的项目 `.ts`/`.mts`/`.cts`; 运行时类型剥离 fallback 与兼容开关已删除, direct raw dispatch 始终 fail-closed.",
+    "提供宿主能力代理与 live bridge, 可注入 `autojs6:host-app-info`, `autojs6:device-info`, `autojs6:engine-info`, `autojs6:lifecycle-config`, `autojs6:bridge-permissions` 等运行时模块.",
+    "附带 `sample/nodejs` 示例项目与 `docs/HOST-API.md` 宿主 API 能力清单.",
+    "插件信息, 使用说明, README 与 CHANGELOG 均支持西班牙语/法语/俄语/阿拉伯语/日语/韩语/英语/简体中文/香港繁体/台湾繁体.",
+    "附带多入口终端启动器 `libnodexe.so` 与 npm / corepack 资产, 通过 `NODE_CLI_*` manifest meta-data 声明, 使 AutoJs6 终端 (宿主 6.8.0+) 能在自身 uid 的 shell 中运行 `node`, `npm`, `npx`, `corepack`, `yarn` 与 `pnpm`.",
+    "插件设置页支持 1-8 个并行执行槽 (默认 2) 与排队上限 (默认不限), 超额脚本按 FIFO 等待, 设置调整保留已接受的任务, idleExitMs 可回收空闲运行进程",
+    "减少脚本启动时不必要的 Web API 初始化, 工作区与 Worker 默认启用 Node 原生可移植模块编译缓存, 缓存可跨工作区副本复用并由 Node 自动使变更源码失效",
+    "Node.js Worker 与 Bun 的 database/sqlite API, 支持参数化查询, 事务和数据库持久化.",
+    "Bun 与 Node.js Worker 的传感器采样及订阅 API, 支持取消和监听器自动释放.",
+    "Bun, Node.js 及 Worker 的宿主 Shell API, 支持流式输入输出, Shizuku 授权与进程清理."
+  ],
+  "h3_usage": "使用示例",
+  "p_usage_note": "将插件安装并在 AutoJs6 插件中心启用后, 以 `\"nodejs\";` 指令启动 Node.js 脚本. 更多示例位于 `sample/nodejs`.",
+  "h3_quick_start": "快速上手",
+  "quick_start_install_title": "怎么装",
+  "quick_start_install": "从 [Releases]({{ repo_url }}/releases) 下载对应 ABI 的 APK (不确定就选 `universal`) 并安装; 或本地构建 `.\\gradlew.bat :app:assembleDebug` 后安装 `app/build/outputs/apk/debug/` 下的产物. 然后在 AutoJs6 的插件中心启用本插件. Android 11+ 如需访问共享存储, 还要在系统设置中为本插件授予“所有文件访问”; 未授予时出现 `EACCES` 属预期行为.",
+  "quick_start_run_title": "怎么跑",
+  "quick_start_run": "在 AutoJs6 编辑器中新建脚本, 首行写 `\"nodejs\";`, 其余按桌面 Node.js 写法编写 (支持 CommonJS/ESM/npm 纯 JS 包/网络内建模块), 点击运行即可. 运行中即时输出, 可随时手动停止. raw `.ts`/`.mts`/`.cts` 当前必须先由宿主编译为 JavaScript; 插件不内置 `tsc`.",
+  "quick_start_debug_title": "出错了看哪里",
+  "quick_start_debug": "脚本报错时控制台显示 JS 栈与一行错误码 (如 `ERR_AUTOJS6_NODE_SCRIPT_CANCELLED`); 更多细节用 `adb logcat -s AutoJs6NodeBridge NodeJsRuntimePlugin` 查看插件进程日志. 宿主 API 可用性以 `docs/HOST-API.md` 为准.",
+  "h3_runtime_profile": "运行时资料",
+  "runtime_capabilities": [
+    "运行时槽位: `node26_13`.",
+    "插件 ID: `nodejs`, 引擎: `nodejs`.",
+    "运行时服务动作: `org.autojs.plugin.nodejs.RUNTIME`.",
+    "原生运行库: `libnode.so`, `libautojs6-node.so` 和 `libnodexe.so`.",
+    "Intl: ICU 78 完整区域数据 (`--with-intl=full-icu`, 1.6.0 起; 1.5.1 至 1.5.7 为仅含英文数据的 small-icu); `Intl`, 区域格式化, 正则表达式的 Unicode 属性转义以及 Node 自身写到 stderr 的错误输出均与桌面版一致, 无需 `NODE_ICU_DATA`.",
+    "Temporal: 2.0.0 起提供 Node.js 26 内置的 `Temporal` 全局对象, 可直接处理日期, 时间, 时区与日历, 不需要额外安装库.",
+    "ABI: `arm64-v8a`, `armeabi-v7a`, `x86_64`, 以及 `universal`.",
+    "文件系统: Node.js 原生 fs 模块, Android 权限允许范围内可访问任意设备路径, 运行时自身不保留拒绝边界.",
+    "TypeScript: 接受宿主编译产物, 映射预编译快照并可请求 provider v3 按需编译; 磁盘上的 raw TypeScript 模块经 Node 自身的类型剥离加载, 直接派发的 raw TypeScript 入口仍返回 `ERR_AUTOJS6_TYPESCRIPT_COMPILER_REQUIRED`.",
+    "ESM: Node.js 原生 loader + `module.registerHooks`; live binding, 循环依赖, `import.meta`, `data:` URL 与 `require(esm)` 与桌面一致.",
+    "能力: 同步脚本执行, bundle transport, 原生内嵌运行时, 宿主能力代理, host capability live bridge.",
+    "文件流、gzip/deflate/Brotli 压缩流和基础 VM 执行正式化; 显式启用的 Inspector (Debug/Release) 在 localhost 范围内正式支持.",
+    "嵌入执行不再输出 ExperimentalWarning 提示, 保留 warning 事件、普通警告、弃用警告和错误; Node 上游 API 稳定性与终端默认行为不变.",
+    "原生 Worker 支持嵌套, MessagePort API, stdio, argv, execArgv 与预加载继承; 删除插件自设的 Worker 数量和启动时限, 请求 resourceLimits 仅作可覆盖的默认值, WorkerPool 默认不限制排队数量或任务时长; Inspector 会话遵循执行请求与当前构建支持",
+    "主脚本与 Worker 可通过 Node 加载 Android native addon, process.dlopen 与 .node 扩展恢复原生行为, 不设插件自有签名或哈希白名单; native-addon 示例提供三 ABI 的 16 KB 对齐 Node-API 产物和离线 NDK/CMake 构建; 错 ABI 或损坏二进制返回 ERR_DLOPEN_FAILED 等 Node 错误, 设备端不随包提供 NDK 或 Python",
+    "Inspector 在宿主显式允许后支持 Debug 和 Release 构建; inspector 与 inspector/promises 保留 Node 原生模块对象, 主脚本和 Worker 可使用 Session, 监听仅绑定 127.0.0.1 且不支持阻塞等待; 未开启时 url() 返回 undefined, 激活和 Session 创建保持关闭",
+    "package_manager 的 install/update/remove 支持 npm 包规格, 在工作区调用随包 npm; npm.cli/exec/runScript/pack 使用真实命令行, registry/代理/生命周期选项遵循 npm 与项目 .npmrc, 输出流式回传并保留 npm 错误码; CLI 资产仅在首次调用时准备, 对象请求保留原宿主本地库契约",
+    "Node.js 24 版本线: 插件 1.x (Node.js 24.21.0) 的源码在 `release/1.x` 分支. 项目已停止维护, 1.x 与 2.x 都不再更新."
+  ],
+  "h3_release_history": "发行历史",
+  "h5_for_more_release_history": "更多发行历史可参阅",
+  "h3_build": "构建",
+  "text_release_build": "Release 构建",
+  "p_build_params": "构建参数来自 `version.properties`, 当前最低 SDK 为 24, 目标 SDK 为 37",
+  "p_build_libnode": "Node.js 运行库 `libnode.so` (每个 ABI 一个) 不在 Git 仓库中, 以 gzip 压缩包 (`.so.gz`) 发布在 GitHub Release [libnode-26.13.0]({{ libnode_release_url }}), 压缩包与解压后文件的文件名, 大小与 SHA-256 记录在 `app/libnode.lock.json`",
+  "li_build_libnode_auto": "自动下载: 构建原生代码之前, Gradle 任务 `:app:prepareNodeLibraries` 核对 `app/src/main/jniLibs/<abi>/libnode.so`, 文件缺失或 SHA-256 不符时从上述 Release 下载压缩包, 校验后解压并再次校验, 校验失败则构建失败; 文件相符时不联网",
+  "li_build_libnode_manual": "手动放置: 无法在构建时联网的环境, 可以先从上述 Release 下载对应 ABI 的 `.so.gz` 文件, 解压后改名为 `libnode.so` 放到 `app/src/main/jniLibs/<abi>/`, 构建时同样会校验",
+  "li_build_libnode_mirror": "其他下载地址: 用 Gradle 属性 `-Pautojs6.libnode.baseUrl=<地址>` 或环境变量 `AUTOJS6_LIBNODE_BASE_URL` 指定存放这些压缩包的目录, 支持 `https://`, `http://` 与 `file:///` 地址, 文件名与 Release 中的相同",
+  "h3_resource_layout": "资源结构",
+  "p_resource_layout": "`strings.xml` 提供插件描述本地化; `plugin_instruction.md` 提供宿主侧展示的插件使用说明. README 与 CHANGELOG 由 `.python/generate_markdown.py` 根据 JSON 源文件生成",
+  "h3_links": "相关链接",
+  "text_link_autojs6_docs": "AutoJs6 文档",
+  "text_link_nodejs_official": "Node.js 官方项目",
+  "text_link_runtime_build_plan": "Node.js 运行时构建计划",
+  "instruction_p_what": "AutoJs6 Node.js Runtime 为 AutoJs6 提供 Node.js 26 运行时: 以 `\"nodejs\";` 开头的脚本与 Node.js 项目由本插件执行, 可以使用 Node.js 内建模块, npm 包与 AutoJs6 的脚本能力. 本插件同时为 AutoJs6 的终端提供 `node`, `npm` 等命令.",
+  "instruction_h3_start": "开始使用",
+  "instruction_start_steps": [
+    "确认 AutoJs6 插件中心里本插件已启用.",
+    "在 AutoJs6 中新建脚本, 第一行写 `\"nodejs\";`, 其余按 Node.js 的写法编写, 然后运行.",
+    "需要读写共享存储 (例如 `/sdcard`) 时, 在系统设置中为本插件授予存储权限 (Android 11 及以上为所有文件访问权限)."
+  ],
+  "instruction_h3_features": "主要功能",
+  "instruction_features": [
+    "**Node.js 26**: 内建模块, CommonJS 与 ESM, Worker, `Temporal` 等与桌面版 Node.js 一致, `Intl` 带完整的区域数据.",
+    "**npm 包**: 可以直接使用纯 JavaScript 的 npm 包, 也可以加载为 Android 编译的原生扩展 (`.node`).",
+    "**AutoJs6 模块**: 通过 `require()` 使用 AutoJs6 的 console 窗口, files, images, ui, toast 等模块, 方法返回 Promise.",
+    "**AutoJs6 终端**: 在 AutoJs6 的终端中运行 `node`, `npm`, `npx`, `corepack`, `yarn` 与 `pnpm`.",
+    "**运行设置**: 在 AutoJs6 插件中心打开本插件的设置页 (\"打开插件设置页\"), 可以调整 \"并行执行槽数\" (1 - 8, 默认 2) 与 \"排队上限\" (默认不限)."
+  ],
+  "instruction_h3_script": "在脚本中使用",
+  "instruction_p_script": "第一行的 `\"nodejs\";` 表示由本插件执行, 其余与桌面版 Node.js 相同:",
+  "instruction_p_script_host": "使用 AutoJs6 的模块时, 方法返回 Promise, 需要 `await` (显示控制台窗口需要 AutoJs6 的悬浮窗权限):",
+  "instruction_script_notes": [
+    "`.cjs` 与 `.mjs` 文件, 以及 `project.json` 中 `type` 为 `\"node\"` 的项目, 同样由本插件执行.",
+    "项目在 `project.json` 的 `node.permissions` 中声明能力时, 须列出脚本用到的全部 AutoJs6 能力 (例如 `files`, `ui`).",
+    "脚本默认不限执行时长, 可随时停止; 项目可以用 `node.timeoutMs` (毫秒) 设置执行时限."
+  ],
+  "instruction_h3_requirements": "运行要求",
+  "instruction_requirements": [
+    "Android 7.0 或更高版本, AutoJs6 6.8.0 或更高版本; 支持 arm64-v8a, armeabi-v7a 与 x86_64 设备.",
+    "camera, pdf, xlsx, video 等模块需要 AutoJs6 6.8.1 或更高版本, 部分模块还需要安装提供该功能的插件.",
+    "读写共享存储需要为本插件授予存储权限 (Android 11 及以上为所有文件访问权限). 此权限属于本插件自身, 与 AutoJs6 的授权相互独立.",
+    "Android 17 及以上, 启用本插件前需要在 \"本地网络访问\" 提示中为本插件允许附近的设备."
+  ],
+  "instruction_h3_faq": "常见问题",
+  "instruction_faq": [
+    {
+      "q": "脚本没有由 Node.js 执行的原因",
+      "a": "脚本的第一条语句须为 `\"nodejs\";`, 或使用 `.cjs`, `.mjs` 后缀. 没有这一行的普通 `.js` 文件由 AutoJs6 自带的 Rhino 引擎执行."
+    },
+    {
+      "q": "读写文件时出现 EACCES 的原因",
+      "a": "本插件没有获得共享存储的访问权限. 在系统设置中为 AutoJs6 Node.js Runtime 授予所有文件访问权限后重新运行; 在 `Download`, `Documents` 等公共目录中读写自己创建的文件不需要该权限."
+    },
+    {
+      "q": "多个脚本同时运行时需要等待的原因",
+      "a": "同时运行的 Node.js 脚本数受 \"并行执行槽数\" 限制 (默认 2), 超出的脚本依次排队. 可以在本插件的设置页中调整."
+    }
+  ],
+  "instruction_p_more": "Node.js 脚本可以使用的 AutoJs6 模块与写法见 [AutoJs6 文档 > 运行时 API (Runtime APIs)]({{ docs_autojs6_url }}/#/runtimeApis), 项目配置见 [项目配置 (Project Config)]({{ docs_autojs6_url }}/#/projectConfig), 其他信息见 [项目主页]({{ repo_url }})."
+}

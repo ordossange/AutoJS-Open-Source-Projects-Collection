@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>TreaJs · FrozenUI 移动端</title>
+
+  <!--
+    FrozenUI 是腾讯开源的移动端 UI 库，专为触屏优化
+    文档: https://frozenui.github.io/components/components
+    本模板通过 CDN 加载，无需打包
+  -->
+  <link rel="stylesheet" href="https://unpkg.com/frozenui@1.3.1/css/frozen.css">
+  <link rel="stylesheet" href="https://unpkg.com/frozenui@1.3.1/css/font.css">
+
+  <style>
+    :root {
+      --fzn-primary: #00bcd4;
+      --fzn-bg: #f4f4f4;
+      --fzn-card: #ffffff;
+      --fzn-text: #222;
+      --fzn-text-2: #888;
+      --fzn-border: #e8e8e8;
+      --fzn-success: #4caf50;
+      --fzn-warn: #ff9800;
+      --fzn-danger: #f44336;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--fzn-bg);
+      color: var(--fzn-text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-width: 480px;
+      margin: 0 auto;
+      background: var(--fzn-bg);
+      box-shadow: 0 0 32px rgba(0,0,0,0.08);
+    }
+
+    /* 顶部栏 - FrozenUI ui-header */
+    .ui-header {
+      background: var(--fzn-primary);
+      color: #fff;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 10;
+    }
+    .ui-header .ui-btn {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 14px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+    .ui-header .ui-title {
+      flex: 1;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+    .ui-header .ui-icon {
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 18px;
+    }
+
+    /* 标签栏 - FrozenUI ui-tab */
+    .ui-tab {
+      display: flex;
+      background: #fff;
+      border-bottom: 1px solid var(--fzn-border);
+      flex-shrink: 0;
+    }
+    .ui-tab-item {
+      flex: 1;
+      padding: 10px 0;
+      text-align: center;
+      font-size: 13px;
+      color: var(--fzn-text-2);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: 0.15s;
+    }
+    .ui-tab-item.active {
+      color: var(--fzn-primary);
+      border-bottom-color: var(--fzn-primary);
+    }
+
+    /* 主体内容 */
+    .ui-content {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* 卡片 */
+    .ui-card {
+      background: var(--fzn-card);
+      border-radius: 8px;
+      margin: 8px;
+      padding: 14px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .ui-card-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--fzn-text);
+    }
+    .ui-card-subtitle {
+      font-size: 12px;
+      color: var(--fzn-text-2);
+      margin-bottom: 10px;
+    }
+
+    /* 列表 - FrozenUI ui-list */
+    .ui-list {
+      background: #fff;
+      margin: 8px;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .ui-list-item {
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--fzn-border);
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+    .ui-list-item:last-child { border-bottom: none; }
+    .ui-list-item:active { background: #f0f0f0; }
+    .ui-list-item .icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .ui-list-item .body { flex: 1; min-width: 0; }
+    .ui-list-item .title { font-size: 14px; font-weight: 500; }
+    .ui-list-item .desc { font-size: 12px; color: var(--fzn-text-2); margin-top: 2px; }
+    .ui-list-item .arrow { color: #ccc; font-size: 16px; }
+
+    /* 按钮 - FrozenUI ui-btn */
+    .ui-btn {
+      display: inline-block;
+      padding: 8px 18px;
+      border: 1px solid var(--fzn-primary);
+      background: #fff;
+      color: var(--fzn-primary);
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+      text-align: center;
+      transition: 0.15s;
+    }
+    .ui-btn:active { opacity: 0.7; }
+    .ui-btn-primary { background: var(--fzn-primary); color: #fff; }
+    .ui-btn-danger { background: var(--fzn-danger); border-color: var(--fzn-danger); color: #fff; }
+    .ui-btn-warn { background: var(--fzn-warn); border-color: var(--fzn-warn); color: #fff; }
+    .ui-btn-success { background: var(--fzn-success); border-color: var(--fzn-success); color: #fff; }
+    .ui-btn-block { display: block; width: 100%; padding: 12px; font-size: 15px; }
+    .ui-btn-group { display: flex; gap: 8px; padding: 8px; }
+    .ui-btn-group .ui-btn { flex: 1; }
+
+    /* 表单 - FrozenUI ui-form */
+    .ui-form {
+      background: #fff;
+      margin: 8px;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .ui-form-item {
+      display: flex;
+      align-items: center;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--fzn-border);
+    }
+    .ui-form-item:last-child { border-bottom: none; }
+    .ui-form-label {
+      width: 80px;
+      font-size: 13px;
+      color: var(--fzn-text);
+    }
+    .ui-form-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-size: 14px;
+      padding: 4px 0;
+      background: transparent;
+      color: var(--fzn-text);
+    }
+    .ui-form-textarea {
+      width: 100%;
+      border: none;
+      outline: none;
+      font-size: 13px;
+      min-height: 80px;
+      padding: 8px 0;
+      resize: none;
+      background: transparent;
+      font-family: inherit;
+    }
+
+    /* 开关 */
+    .ui-switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      background: #ccc;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: 0.2s;
+      flex-shrink: 0;
+    }
+    .ui-switch.on { background: var(--fzn-primary); }
+    .ui-switch::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background: #fff;
+      border-radius: 50%;
+      top: 2px;
+      left: 2px;
+      transition: 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .ui-switch.on::after { left: 22px; }
+
+    /* 徽标 */
+    .ui-badge {
+      display: inline-block;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      background: var(--fzn-danger);
+      color: #fff;
+      border-radius: 9px;
+      font-size: 11px;
+      line-height: 18px;
+      text-align: center;
+    }
+    .ui-badge-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--fzn-danger);
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* 进度条 */
+    .ui-progress {
+      height: 4px;
+      background: #e0e0e0;
+      border-radius: 2px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .ui-progress-bar {
+      height: 100%;
+      background: var(--fzn-primary);
+      transition: width 0.3s;
+    }
+
+    /* Toast */
+    .ui-toast {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0,0,0,0.78);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 4px;
+      font-size: 13px;
+      z-index: 9999;
+      max-width: 70%;
+      text-align: center;
+      pointer-events: none;
+      animation: fzn-fade 0.2s;
+    }
+    @keyframes fzn-fade { from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); } to { opacity: 1; } }
+
+    /* 操作面板 */
+    .ui-actionsheet {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: #fff;
+      z-index: 1000;
+      border-radius: 12px 12px 0 0;
+      transform: translateY(100%);
+      transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .ui-actionsheet.show { transform: translateY(0); }
+    .ui-actionsheet-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .ui-actionsheet-mask.show { opacity: 1; pointer-events: auto; }
+    .ui-actionsheet-item {
+      padding: 14px;
+      text-align: center;
+      font-size: 15px;
+      border-bottom: 1px solid var(--fzn-border);
+      cursor: pointer;
+    }
+    .ui-actionsheet-item:active { background: #f0f0f0; }
+    .ui-actionsheet-item.danger { color: var(--fzn-danger); }
+    .ui-actionsheet-item.cancel { border-top: 6px solid var(--fzn-bg); font-weight: 500; }
+
+    /* 状态点 */
+    .status-online { color: var(--fzn-success); }
+    .status-offline { color: var(--fzn-text-2); }
+    .status-error { color: var(--fzn-danger); }
+
+    /* 日志行 */
+    .log-line {
+      font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Consolas, monospace;
+      font-size: 12px;
+      padding: 2px 0;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .log-INFO { color: #1976d2; }
+    .log-ERROR { color: var(--fzn-danger); }
+    .log-WARN { color: var(--fzn-warn); }
+    .log-LOG { color: var(--fzn-text-2); }
+
+    /* Empty */
+    .empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--fzn-text-2);
+    }
+    .empty-icon {
+      font-size: 48px;
+      margin-bottom: 10px;
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- 顶部栏 -->
+  <div class="ui-header">
+    <span class="ui-icon" @click="goBack">‹</span>
+    <div class="ui-title">{{ title }}</div>
+    <span class="ui-icon" @click="showMenu">⋯</span>
+  </div>
+
+  <!-- 标签栏 -->
+  <div class="ui-tab">
+    <div class="ui-tab-item" :class="{ active: tab === 'home' }" @click="tab = 'home'">主页</div>
+    <div class="ui-tab-item" :class="{ active: tab === 'task' }" @click="tab = 'task'">任务</div>
+    <div class="ui-tab-item" :class="{ active: tab === 'log' }" @click="tab = 'log'">日志</div>
+    <div class="ui-tab-item" :class="{ active: tab === 'me' }" @click="tab = 'me'">我</div>
+  </div>
+
+  <!-- 内容区 -->
+  <div class="ui-content">
+
+    <!-- HOME -->
+    <div v-show="tab === 'home'">
+      <div class="ui-card" style="background: linear-gradient(135deg, #00bcd4 0%, #00acc1 100%); color: #fff;">
+        <div style="font-size: 13px; opacity: 0.9;">{{ greeting }}</div>
+        <div style="font-size: 22px; font-weight: 600; margin: 4px 0 10px;">{{ user.name }}</div>
+        <div style="display: flex; gap: 12px; font-size: 12px;">
+          <span>📱 {{ device.brand }} {{ device.model }}</span>
+          <span v-if="runtime.isRunning" class="status-online">● 运行中</span>
+          <span v-else class="status-offline">● 已停止</span>
+        </div>
+      </div>
+
+      <div class="ui-list">
+        <div class="ui-list-item" @click="startTask">
+          <div class="icon" style="background: #4caf50;">▶</div>
+          <div class="body">
+            <div class="title">开始任务</div>
+            <div class="desc">运行当前脚本</div>
+          </div>
+          <span class="arrow">›</span>
+        </div>
+        <div class="ui-list-item" @click="stopTask">
+          <div class="icon" style="background: #f44336;">■</div>
+          <div class="body">
+            <div class="title">停止任务</div>
+            <div class="desc">终止正在运行的脚本</div>
+          </div>
+          <span class="arrow">›</span>
+        </div>
+        <div class="ui-list-item" @click="takeScreenshot">
+          <div class="icon" style="background: #2196f3;">📷</div>
+          <div class="body">
+            <div class="title">截屏</div>
+            <div class="desc">捕获当前屏幕</div>
+          </div>
+          <span class="arrow">›</span>
+        </div>
+      </div>
+
+      <div class="ui-card">
+        <div class="ui-card-title">快速操作</div>
+        <div class="ui-btn-group">
+          <button class="ui-btn ui-btn-primary" @click="toast('你点击了确定')">确定</button>
+          <button class="ui-btn" @click="showActions = true">更多</button>
+        </div>
+      </div>
+
+      <div class="ui-card" v-if="screenshot">
+        <div class="ui-card-title">最近截屏</div>
+        <div class="ui-card-subtitle">{{ screenshot }}</div>
+        <div class="ui-progress">
+          <div class="ui-progress-bar" :style="{ width: progress + '%' }"></div>
+        </div>
+        <div style="font-size: 12px; color: var(--fzn-text-2); text-align: center;">{{ progress }}%</div>
+      </div>
+    </div>
+
+    <!-- TASK -->
+    <div v-show="tab === 'task'">
+      <div class="ui-form">
+        <div class="ui-form-item">
+          <div class="ui-form-label">任务名称</div>
+          <input class="ui-form-input" v-model="task.name" placeholder="请输入任务名" />
+        </div>
+        <div class="ui-form-item">
+          <div class="ui-form-label">循环次数</div>
+          <input class="ui-form-input" type="number" v-model.number="task.loop" />
+        </div>
+        <div class="ui-form-item">
+          <div class="ui-form-label">间隔(秒)</div>
+          <input class="ui-form-input" type="number" v-model.number="task.interval" />
+        </div>
+        <div class="ui-form-item">
+          <div class="ui-form-label">通知</div>
+          <div style="flex: 1; text-align: right;">
+            <div class="ui-switch" :class="{ on: task.notify }" @click="task.notify = !task.notify"></div>
+          </div>
+        </div>
+        <div class="ui-form-item">
+          <div class="ui-form-label">日志</div>
+          <div style="flex: 1; text-align: right;">
+            <div class="ui-switch" :class="{ on: task.verbose }" @click="task.verbose = !task.verbose"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ui-form">
+        <div class="ui-form-item" style="flex-direction: column; align-items: stretch;">
+          <div class="ui-form-label" style="margin-bottom: 6px;">任务描述</div>
+          <textarea class="ui-form-textarea" v-model="task.desc" placeholder="描述任务内容..."></textarea>
+        </div>
+      </div>
+
+      <div class="ui-btn-group">
+        <button class="ui-btn ui-btn-block ui-btn-primary" @click="saveTask">保存任务</button>
+      </div>
+    </div>
+
+    <!-- LOG -->
+    <div v-show="tab === 'log'">
+      <div class="ui-card" v-if="logs.length === 0">
+        <div class="empty">
+          <div class="empty-icon">📋</div>
+          <div>暂无日志</div>
+        </div>
+      </div>
+      <div class="ui-card" v-else>
+        <div class="ui-card-title">运行日志 <span class="ui-badge">{{ logs.length }}</span></div>
+        <div v-for="(l, i) in logs" :key="i" class="log-line" :class="'log-' + l.level">
+          [{{ l.level }}] {{ l.message }}
+        </div>
+      </div>
+    </div>
+
+    <!-- ME -->
+    <div v-show="tab === 'me'">
+      <div class="ui-list">
+        <div class="ui-list-item">
+          <div class="icon" style="background: #00bcd4;">📱</div>
+          <div class="body">
+            <div class="title">设备信息</div>
+            <div class="desc">{{ device.brand }} {{ device.model }} · Android {{ device.release }}</div>
+          </div>
+        </div>
+        <div class="ui-list-item">
+          <div class="icon" style="background: #9c27b0;">⚙</div>
+          <div class="body">
+            <div class="title">引擎版本</div>
+            <div class="desc">TreaJs v{{ runtime.version }}</div>
+          </div>
+        </div>
+        <div class="ui-list-item">
+          <div class="icon" style="background: #4caf50;">🌐</div>
+          <div class="body">
+            <div class="title">网络</div>
+            <div class="desc">{{ device.networkType }} · 电量 {{ device.battery }}%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ui-card">
+        <div class="ui-card-title">关于 FrozenUI</div>
+        <div class="ui-card-subtitle">腾讯开源移动端 UI 组件库，专为触屏优化</div>
+        <div style="font-size: 12px; color: var(--fzn-text-2); line-height: 1.7;">
+          · ui-header / ui-tab / ui-list / ui-form / ui-btn<br>
+          · ui-switch / ui-badge / ui-progress / ui-actionsheet<br>
+          · 全部 CDN 加载，无需打包即可使用
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 操作面板 -->
+  <div class="ui-actionsheet-mask" :class="{ show: showActions }" @click="showActions = false"></div>
+  <div class="ui-actionsheet" :class="{ show: showActions }">
+    <div class="ui-actionsheet-item" @click="doAction('拍照')">📷 拍照</div>
+    <div class="ui-actionsheet-item" @click="doAction('相册')">🖼 从相册选择</div>
+    <div class="ui-actionsheet-item" @click="doAction('文件')">📁 从文件选择</div>
+    <div class="ui-actionsheet-item cancel" @click="showActions = false">取消</div>
+  </div>
+</div>
+
+<script>
+const { createApp, ref, computed, onMounted, onUnmounted } = Vue;
+
+createApp({
+  setup() {
+    const title = ref('TreaJs');
+    const tab = ref('home');
+    const showActions = ref(false);
+    const progress = ref(72);
+    const screenshot = ref('');
+
+    const device = ref({
+      brand: '...',
+      model: '...',
+      release: '',
+      networkType: '',
+      battery: 0
+    });
+
+    const user = ref({ name: '脚本用户' });
+
+    const runtime = ref({
+      isRunning: false,
+      version: '1.0.0'
+    });
+
+    const task = ref({
+      name: '示例任务',
+      loop: 1,
+      interval: 5,
+      notify: true,
+      verbose: false,
+      desc: ''
+    });
+
+    const logs = ref([]);
+
+    const greeting = computed(() => {
+      const h = new Date().getHours();
+      if (h < 6) return '凌晨好';
+      if (h < 12) return '上午好';
+      if (h < 18) return '下午好';
+      return '晚上好';
+    });
+
+    function callNative(method, params) {
+      try {
+        if (window.TreaJsBridge && window.TreaJsBridge.callNative) {
+          return window.TreaJsBridge.callNative(method, params);
+        }
+      } catch (e) {}
+    }
+
+    function toast(msg) {
+      const t = document.createElement('div');
+      t.className = 'ui-toast';
+      t.textContent = msg;
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 1600);
+    }
+
+    function addLog(level, message) {
+      logs.value.push({ level, message });
+    }
+
+    function goBack() {
+      toast('返回');
+      try { history.back(); } catch (e) {}
+    }
+
+    function showMenu() {
+      showActions.value = true;
+    }
+
+    function doAction(name) {
+      showActions.value = false;
+      toast('已选择: ' + name);
+    }
+
+    function startTask() {
+      runtime.value.isRunning = true;
+      addLog('INFO', '开始执行任务: ' + task.value.name);
+      callNative('runScript', task.value.name);
+    }
+
+    function stopTask() {
+      runtime.value.isRunning = false;
+      addLog('WARN', '任务已停止');
+      callNative('stopScript', '');
+    }
+
+    function takeScreenshot() {
+      const p = callNative('captureScreen', '');
+      if (p) {
+        screenshot.value = p;
+        addLog('INFO', '截屏: ' + p);
+        toast('截屏已保存');
+      } else {
+        toast('截屏失败');
+      }
+    }
+
+    function saveTask() {
+      const data = JSON.stringify(task.value);
+      callNative('saveTask', data);
+      toast('任务已保存');
+      addLog('INFO', '保存任务配置: ' + data);
+    }
+
+    function loadDeviceInfo() {
+      const info = callNative('getDeviceInfo', '');
+      if (info) {
+        try {
+          const d = JSON.parse(info);
+          Object.assign(device.value, d);
+          title.value = d.brand + ' ' + d.model;
+        } catch (e) {}
+      }
+    }
+
+    onMounted(() => {
+      loadDeviceInfo();
+      addLog('INFO', 'TreaJs FrozenUI 模板就绪');
+
+      // 暴露回调
+      window._onNativeLog = function(level, message) {
+        addLog(level, message);
+      };
+      window._onScriptState = function(running) {
+        runtime.value.isRunning = running;
+      };
+    });
+
+    return {
+      title, tab, showActions, progress, screenshot,
+      device, user, runtime, task, logs, greeting,
+      goBack, showMenu, doAction,
+      startTask, stopTask, takeScreenshot, saveTask,
+      loadDeviceInfo, toast, addLog
+    };
+  }
+}).mount('#app');
+</script>
+</body>
+</html>
