@@ -1,0 +1,171 @@
+{
+  "$name": "Français",
+  "text_current_lowercase": "actuel",
+  "text_plugin_synopsis": "Lecture, écriture, conversion et modification de feuilles de calcul XLSX / XLS / CSV / ODS, avec graphiques, remplissage de modèles et rendu de feuilles en images, une visionneuse intégrée et des entrées dans le gestionnaire de fichiers",
+  "h3_languages_with_ascii": "Langues (Languages)",
+  "p_languages_all_supported_for_readme": "Le README.md actuel prend en charge les langues suivantes",
+  "h3_introduction": "Introduction",
+  "h3_features": "Points Forts",
+  "h3_usage": "Utilisation",
+  "h3_compatibility": "Compatibilité",
+  "h3_script_api": "API De Script",
+  "h3_faq": "FAQ",
+  "h3_security": "Permissions Et Sécurité",
+  "h3_engine": "Moteur Et Dépendances",
+  "h3_plugin_interface": "Interface Du Plugin",
+  "p_plugin_interface": "Les informations suivantes s'adressent aux développeurs de l'hôte AutoJs6 et de plugins; l'hôte utilise ces identifiants pour découvrir le plugin et négocier les capacités",
+  "h3_roadmap": "Feuille De Route",
+  "text_link_roadmap": "Voir ROADMAP.md",
+  "h3_release_history": "Historique Des Versions",
+  "h5_for_more_release_history": "Pour plus d'historique des versions",
+  "h3_build": "Compilation",
+  "p_build_intro": "Cette section s'adresse aux développeurs souhaitant compiler le plugin depuis les sources.",
+  "h3_license": "Licence",
+  "h3_links": "Liens",
+  "text_link_autojs6": "Projet AutoJs6",
+  "p_roadmap": "Les plans, décisions de conception et l'avancement sont consignés sous forme de liste à cocher dans ROADMAP.md. Les éléments non cochés n'ont pas été implémentés.",
+  "p_introduction_what": "3-Tally Sheet est le plugin de feuilles de calcul d'AutoJs6 et aussi un outil de feuilles de calcul utilisable sans AutoJs6. Il lit et écrit les fichiers XLSX / XLSM, XLS, CSV / TSV et ODS, avec les styles, les formules, les cellules fusionnées, la mise en forme conditionnelle, la validation des données, les images, les graphiques et les classeurs chiffrés, et il convertit, fusionne, scinde et dédoublonne entre ces formats, remplit des modèles avec des données pour générer des rapports, ou dessine les feuilles de calcul en images; la visionneuse et l'éditeur intégrés ouvrent directement les feuilles de calcul de l'appareil.",
+  "p_introduction_how": "Les feuilles de calcul sont traitées dans le plugin avec Apache POI {{ poi_version }}, et les fichiers ODS sont lus et écrits par SODS {{ sods_version }}, ce qui garde l'hôte AutoJs6 léger. Les scripts AutoJs6 lisent et écrivent les feuilles de calcul via le module global `xlsx`; les données circulent par blocs de lignes et les gros fichiers peuvent être lus et écrits en flux. La visionneuse s'ouvre depuis le gestionnaire de fichiers d'AutoJs6, depuis \"Ouvrir avec\" dans d'autres applications ou depuis l'écran d'accueil du plugin.",
+  "p_status_note": "Le module `xlsx` des scripts AutoJs6 et les entrées du gestionnaire de fichiers nécessitent AutoJs6 {{ required_host_version_name }} (version interne {{ required_host_version_code }}) ou ultérieur; les versions plus anciennes d'AutoJs6 affichent le plugin comme incompatible dans le centre des plugins. La visionneuse, l'éditeur et la boîte à outils ne dépendent pas d'AutoJs6 et fonctionnent seuls.",
+  "features": [
+    "Lecture: XLSX / XLSM, XLS, CSV / TSV et ODS; renvoie des tableaux de lignes ou des lignes objets indexées par la première ligne, conserve le type des nombres, textes, booléens, dates et cellules vides, et peut aussi renvoyer les formules, les styles et le texte affiché selon le format numérique.",
+    "Écriture et styles: polices, remplissages, bordures, alignement et retour à la ligne, formats de nombre et de date, largeurs de colonne et hauteurs de ligne, cellules fusionnées, volets figés, filtres automatiques, liens hypertexte, commentaires et images.",
+    "Formules: les résultats des formules écrites sont calculés à l'enregistrement, et le classeur entier peut être recalculé; la lecture renvoie par défaut les résultats calculés des formules.",
+    "Mise en forme conditionnelle et validation des données: valeur de cellule, expression, N premiers, doublons, échelles de couleurs, barres de données et jeux d'icônes (ces trois derniers ne sont pas pris en charge dans les fichiers XLS); listes déroulantes, règles de nombre, de date, de longueur de texte et de formule personnalisée.",
+    "Grandes feuilles: au-delà de 1 million de cellules, la lecture en flux (rappels par lots) et l'écriture en flux (sans limite de lignes) prennent le relais.",
+    "CSV: détecte automatiquement l'encodage (y compris GBK / GB18030 et UTF-16) et le séparateur, et utilise l'encodage de lecture par défaut de l'écran des paramètres (GB18030 au départ) quand l'encodage ne peut pas être déterminé, par exemple pour un fichier très court; écrit par défaut de l'UTF-8 avec BOM, pour qu'Excel ouvre le fichier sans caractères illisibles.",
+    "Chiffrement: ouvre et écrit des classeurs XLSX (Agile AES-256) et XLS (RC4) protégés par mot de passe, et peut ajouter ou retirer le mot de passe d'un fichier existant.",
+    "ODS (depuis la 1.1.0): lit et écrit les fichiers ODS utilisés par LibreOffice et d'autres suites bureautiques, y compris les fichiers chiffrés et leurs graphiques, et passe automatiquement à la lecture en flux pour les fichiers volumineux; les fonctionnalités d'ODS et de XLSX ne se correspondent pas entièrement, et le contenu perdu à l'écriture est signalé par des avertissements `ODS_LOSSY` (voir \"Formats Pris En Charge\" ci-dessous).",
+    "Graphiques (depuis la 1.1.0): histogrammes, graphiques en barres, en courbes, en secteurs, en anneau, en aires, en nuage de points, en radar et en bulles, les histogrammes et les graphiques en barres pouvant être empilés ou empilés à 100%; les scripts peuvent ajouter, lire, modifier et supprimer les graphiques des fichiers XLSX / XLSM et ODS, et le rédacteur en flux peut aussi ajouter des graphiques.",
+    "Remplissage de modèles (depuis la 1.1.0): dans un modèle XLSX / XLSM, XLS ou ODS, des espaces réservés entourés de `{{` et `}}` marquent les emplacements à remplir, et il suffit de passer les données pour générer un rapport; prend en charge la copie de lignes pour chaque élément d'un tableau (les formules du bloc s'étendent en conséquence), les boucles imbriquées, la copie horizontale de groupes de colonnes pour former des tableaux croisés, la conservation de contenu selon une condition, une feuille par élément et les espaces réservés d'image.",
+    "Rendu de feuilles en images (depuis la 1.1.0): dessine en images PNG, JPG ou WebP les feuilles ou les plages d'un fichier, les tableaux de lignes d'un script ou un classeur ouvert mais pas encore enregistré, avec les styles, les cellules fusionnées, les images et les graphiques dessinés comme dans la visionneuse; une feuille trop grande est automatiquement découpée en pages et produit plusieurs images.",
+    "Visionneuse et éditeur: affichage des styles, de la mise en forme conditionnelle, des liens hypertexte, des commentaires, des images et des graphiques, ligne d'en-tête et première colonne figées, défilement dans les deux sens, changement de feuille, tri et recherche, export de la plage utilisée ou de la sélection en image (depuis la 1.1.0); modification des valeurs, des formules, des lignes et colonnes, des feuilles, des styles, de la largeur des colonnes et de la hauteur des lignes, copier-coller de cellules avec leurs styles (les formules suivent la nouvelle position), insertion de graphiques sur une sélection et modification ou suppression de graphiques (depuis la 1.1.0), avec annulation et rétablissement; les fichiers s'ouvrent directement modifiables, \"Mode lecture seule\" dans le menu en haut à droite passe en consultation seule, et le menu latéral en haut à gauche permet d'enregistrer sous, d'ouvrir une autre feuille de calcul ou un fichier récent (depuis la 1.1.0).",
+    "Boîte à outils et entrées du gestionnaire de fichiers: sept outils pour la conversion de format, la fusion de fichiers ou de feuilles, la scission de feuilles, le réencodage CSV, le dédoublonnage, le remplissage de modèles et le rendu en images (les deux derniers depuis la 1.1.0), les tâches longues s'exécutant en arrière-plan avec la progression affichée dans une notification, et les assistants pouvant fournir le code de script équivalent (depuis la 1.1.0); le gestionnaire de fichiers d'AutoJs6 ouvre directement les feuilles de calcul avec le plugin et propose les outils de conversion (y compris en ODS et en image depuis la 1.1.0), de fusion, de scission et de réencodage CSV. Sans l'accès à tous les fichiers, leurs résultats s'ouvrent en copie.",
+    "Paramètres: dossier de sortie de la boîte à outils, encodages par défaut pour lire et écrire les CSV et BOM, icône du lanceur, langue et thème de l'interface, vérification des mises à jour."
+  ],
+  "h4_formats": "Formats Pris En Charge",
+  "p_formats_intro": "La prise en charge de chaque format est la suivante. Le remplissage de modèles accepte les modèles XLSX / XLSM, XLS et ODS, et le format de sortie suit l'extension du fichier de sortie; le rendu en images accepte tous les formats du tableau ci-dessous",
+  "formats_table": "| Format | Lecture / écriture par script | Affichage et modification | Graphiques | Remarques |\n| --- | --- | --- | --- | --- |\n| XLSX / XLSM | Oui | Oui | Oui | Les macros des XLSM sont conservées telles quelles et jamais exécutées |\n| XLS | Oui | Oui | Non | Pas d'échelles de couleurs, de barres de données ni de jeux d'icônes; chiffrement RC4 |\n| CSV / TSV | Oui | Oui | Non | Valeurs seulement, sans styles ni formules; encodage et séparateur détectés automatiquement |\n| ODS | Oui (depuis la 1.1.0) | Oui (depuis la 1.1.0) | Oui (depuis la 1.1.0) | Lecture et écriture parfois avec pertes, voir la remarque ci-dessous; le rédacteur en flux ne prend pas en charge ODS |",
+  "p_formats_ods_note": "Les fichiers ODS sont convertis pour être traités dans le plugin, et leurs fonctionnalités ne correspondent pas une à une à celles de XLSX. Les valeurs, les formules, les styles courants (police, couleur, bordures, alignement et retour à la ligne), les cellules fusionnées, la largeur des colonnes et la hauteur des lignes, les volets figés, les commentaires, les images et les graphiques peuvent être conservés; les formats de nombre personnalisés, les liens hypertexte, la validation des données, les filtres automatiques, les plages nommées, la protection des feuilles, la mise en forme d'une partie du texte d'une cellule, une partie de la mise en forme conditionnelle et des détails des graphiques peuvent être perdus à la lecture ou à l'écriture d'un ODS. Quand un script écrit ou enregistre un ODS, le contenu perdu est listé par catégorie dans `warnings` du résultat sous `ODS_LOSSY`; avant que l'éditeur écrase un fichier ODS pour la première fois, il liste le contenu qui sera perdu, et le bouton par défaut est \"Enregistrer sous\". Les ODS chiffrés peuvent être lus (les trois méthodes de chiffrement des différentes versions de LibreOffice) et écrits (LibreOffice les ouvre; Excel ne peut ouvrir aucun ODS protégé par mot de passe); les ODS qui dépassent la limite de chargement complet (la moitié de la limite XLSX sur le même appareil) passent automatiquement à la lecture en flux.",
+  "usage_steps": [
+    "Téléchargez l'APK depuis [Releases]({{ repo_url }}/releases) et installez-le. Il n'existe qu'un seul paquet pour toutes les ABI.",
+    "Lorsque vous ouvrez le plugin depuis le lanceur, accordez l'accès à tous les fichiers quand il est demandé, afin que la visionneuse et la boîte à outils puissent lire et écrire les fichiers que vous choisissez; les scripts n'ont pas besoin de cette autorisation pour traiter des fichiers.",
+    "Pour l'utiliser dans les scripts AutoJs6 ou le gestionnaire de fichiers, mettez à jour AutoJs6 vers {{ required_host_version_name }} (version interne {{ required_host_version_code }}) ou ultérieur et vérifiez que le plugin est activé dans le centre des plugins."
+  ],
+  "p_usage_note": "Le plugin prend en charge les appareils sous Android {{ min_android_version }} (API {{ android_min_sdk }}) ou ultérieur. Sa seule bibliothèque native provient de Jetpack Compose et est alignée sur des pages mémoire de 16 KB, si bien qu'un seul paquet sert toutes les ABI.",
+  "compatibility_points": [
+    "Android {{ min_android_version }} (API {{ android_min_sdk }}) ou ultérieur, un seul paquet pour toutes les ABI (environ {{ apk_size_mib }} Mio; environ {{ apk_size_mib_1_0_0 }} Mio pour la 1.0.0, l'augmentation venant surtout du moteur ODS et des fonctions de graphiques, de remplissage de modèles et de rendu en images); la visionneuse, l'éditeur et la boîte à outils ne dépendent pas d'AutoJs6.",
+    "Scripts AutoJs6 et gestionnaire de fichiers: nécessitent AutoJs6 {{ required_host_version_name }} (version interne {{ required_host_version_code }}) ou ultérieur.",
+    "Les méthodes de script ajoutées dans la 1.1.0 (fichiers ODS, `xlsx.fill`, `renderImage` et méthodes de graphiques) nécessitent la même version d'AutoJs6 que ci-dessus; avec une version récente d'AutoJs6 et la version 1.0.0 de ce plugin, ces méthodes signalent `UNSUPPORTED` et invitent à mettre à jour le plugin.",
+    "Applications empaquetées par AutoJs6: doivent être empaquetées par AutoJs6 {{ required_host_version_name }} (version interne {{ required_host_version_code }}) ou ultérieur, et ce plugin doit être installé sur l'appareil qui les exécute. L'empaquetage ajoute automatiquement l'autorisation `org.autojs.plugin.xlsx.permission.RUNTIME`: toujours aux projets Rhino, ainsi qu'aux projets Node.js (qui déclarent `files` ou ne restreignent pas les capacités) et aux projets Bun (qui déclarent `xlsx.control`); inutile de l'ajouter à la main dans `project.json`.",
+    "Node.js: nécessite le plugin Node.js Runtime 2.2.0 ou ultérieur, chargé avec `require('autojs6:xlsx')`; le projet déclare `files` dans `node.permissions` de `project.json`, ainsi que `files.write` pour écrire des fichiers et `ui` pour ouvrir la visionneuse.",
+    "Bun: nécessite le plugin Bun Runtime 0.23.0 ou ultérieur (Android 13 ou ultérieur), utilisé via `host.xlsx`; activez `xlsx.control` dans l'écran des paramètres de Bun Runtime.",
+    "Appareils testés: émulateur Android 7.0 (API 24), Sony G8441 (Android 9), Sony XQ-AT72 (Android 12), Sony XQ-DQ72 et émulateur Android 13, Xiaomi Pad 23046RP50C (HyperOS, Android 15), OnePlus OPD2413 (ColorOS 15, Android 15)."
+  ],
+  "p_script_api_intro": "Les scripts utilisent ces fonctions via le module global `xlsx` (également disponible sous le nom `$xlsx`) (référence complète: [module xlsx](https://supermonster003.github.io/AutoJs6-Documentation/#/xlsx) dans la documentation d'AutoJs6)",
+  "api_points": [
+    "La couche pratique (`read`, `write`, `append`, `convert`, `merge`, `split`, `dedupe`, `recalc`, `encrypt`, `decrypt`, etc.) ouvre et ferme le fichier à chaque appel; la couche objet `xlsx.open`, `xlsx.create` et `xlsx.createWriter` renvoie des classeurs ou des rédacteurs en flux réutilisables, avec au plus 16 ouverts en même temps par script.",
+    "Chaque méthode existe sous une forme bloquante et sous une forme `xxxAsync` qui renvoie une Promise; la forme Async accepte `onProgress` et peut être annulée avec `cancel()`, et l'hôte ferme tous les classeurs ouverts par un script quand celui-ci s'arrête.",
+    "Les chemins sont résolus par rapport au répertoire de travail du script et ouverts par AutoJs6 avant d'atteindre le plugin, si bien que les scripts n'ont pas besoin de l'autorisation de stockage du plugin; les opérations d'outil sans chemin de sortie écrivent dans `/sdcard/Documents/3-Tally Sheet/`.",
+    "`xlsx.view(pathOrRows, options)` ouvre la visionneuse et renvoie un objet de session qui signale la sélection de lignes et la fermeture, et dont `update(rows)` actualise le contenu.",
+    "Nouveautés de la 1.1.0: `xlsx.fill(template, output, data, options)` génère un fichier à partir d'un modèle; `xlsx.renderImage(source, output, options)` et `sheet.renderImage(output, options)` dessinent des feuilles de calcul en images et renvoient un objet `Image` quand aucun chemin de sortie n'est donné; `sheet.addChart`, `sheet.charts`, `sheet.updateChart`, `sheet.removeChart` et `writer.addChart` gèrent les graphiques. À l'écriture d'un ODS, le contenu perdu est listé dans `warnings` du résultat sous `ODS_LOSSY`.",
+    "Les échecs lèvent `XlsxError`, dont le `code` est un code d'erreur stable, par exemple `PASSWORD_REQUIRED`, `WRONG_PASSWORD` ou `LIMIT_EXCEEDED`."
+  ],
+  "faq": [
+    {
+      "q": "Puis-je l'utiliser sans AutoJs6?",
+      "a": "Oui. La visionneuse, l'éditeur et la boîte à outils fonctionnent seuls. AutoJs6 n'est nécessaire que lorsque des scripts lisent ou écrivent des feuilles de calcul."
+    },
+    {
+      "q": "Quelle taille de feuille de calcul peut-on ouvrir?",
+      "a": "Le chargement complet (visionneuse, éditeur et couche pratique) est limité à 1 million de cellules et signale `LIMIT_EXCEEDED` au-delà; la lecture et l'écriture en flux ne sont pas soumises à cette limite, utilisez donc `xlsx.open(path, { mode: \"stream\" })` et `xlsx.createWriter` pour les fichiers plus volumineux."
+    },
+    {
+      "q": "Les macros (VBA) sont-elles exécutées?",
+      "a": "Non. Les fichiers XLSM peuvent être lus, et l'enregistrement conserve leurs macros telles quelles, mais le plugin n'exécute ni ne modifie les macros."
+    },
+    {
+      "q": "Les fichiers ODS perdent-ils du contenu?",
+      "a": "C'est possible. Les fonctionnalités d'ODS et de XLSX ne se correspondent pas entièrement: les formats de nombre personnalisés, les liens hypertexte, la validation des données et d'autres contenus sont perdus à l'enregistrement en ODS, et la liste complète figure dans \"Formats Pris En Charge\". Avant d'écraser un fichier ODS pour la première fois, l'éditeur liste ces contenus; pour les conserver, enregistrez plutôt en XLSX."
+    },
+    {
+      "q": "Que faire si le rendu en image signale `LIMIT_EXCEEDED`?",
+      "a": "Une image compte au plus 16 millions de pixels et au plus 16384 pixels de côté. Vous pouvez réduire `scale`, ne dessiner que la zone utile avec `range`, ou indiquer `pages` pour découper automatiquement en pages (200 pages au plus); le message d'erreur indique le plus grand `scale` qui tient."
+    },
+    {
+      "q": "Pourquoi un résultat d'un outil du gestionnaire de fichiers s'ouvre-t-il en \"Copie\"?",
+      "a": "Sans l'accès à tous les fichiers, le plugin ne peut pas ouvrir directement le fichier de résultat dans le gestionnaire de fichiers; il en fait donc une copie et ouvre celle-ci. La copie s'ouvre prête à être modifiée comme tout autre fichier, mais ses modifications ne peuvent être enregistrées que dans un nouveau fichier avec \"Enregistrer sous\" dans le menu latéral, et le résultat d'origine n'est jamais réécrit. Une fois l'accès à tous les fichiers accordé dans le plugin, les résultats s'ouvrent directement et \"Enregistrer\" écrit dans le fichier de résultat lui-même."
+    }
+  ],
+  "p_security_intro": "Le plugin réduit autant que possible ses autorisations:",
+  "security_points": [
+    "Entrées protégées: le service de capacité, le service d'entrée du gestionnaire de fichiers et l'entrée d'activation exigent l'autorisation de plugin d'AutoJs6 (`org.autojs.permission.PLUGIN`), les autres applications ne peuvent donc pas les appeler directement.",
+    "Stockage: les fichiers traités par les scripts sont ouverts par AutoJs6 et transmis au plugin sous forme de descripteurs de fichier; l'accès à tous les fichiers ne sert qu'aux fichiers que vous ouvrez ou enregistrez dans les écrans du plugin.",
+    "Macros et contenu externe: les macros VBA ne sont jamais exécutées, et les liens externes et données externes ne sont jamais actualisés; l'ouverture d'un fichier vérifie les taux de compression et la taille des entrées pour que les bombes de décompression ne puissent pas épuiser la mémoire.",
+    "Réseau: utilisé uniquement pour vérifier les mises à jour; les fonctions ajoutées dans la 1.1.0 s'exécutent toutes sur l'appareil."
+  ],
+  "p_engine_intro": "Le moteur de feuilles de calcul est Apache POI {{ poi_version }} (avec XMLBeans, Apache Commons et aalto-xml), et les fichiers ODS sont lus et écrits par SODS {{ sods_version }}, le tout intégré à l'APK du plugin:",
+  "engine_points": [
+    "Relocalisation: Android ne fournit pas `javax.xml.stream` (StAX), la compilation relocalise donc avec Shadow l'API StAX dont dépend POI vers `io.github.supermonster003.shaded.javax.xml.stream`, implémentée par aalto-xml; l'artefact `libs/poi-shaded-{{ poi_version }}.jar` peut être recompilé depuis le module `poi-shaded` et comparé octet par octet. Les références StAX de SODS sont réécrites vers le même nom de paquet, et l'artefact `libs/sods-shaded-{{ sods_version }}.jar` est recompilé depuis le module `sods-shaded` et comparé.",
+    "Bibliothèques natives: POI, SODS et leurs dépendances sont en Java pur, sans bibliothèque native; la seule bibliothèque native de l'APK provient de Jetpack Compose.",
+    "Chiffrement ODS: lit les trois chiffrements écrits par LibreOffice (AES-256-CBC ou Blowfish avec PBKDF2, et AES-256-GCM du paquet entier avec Argon2id) et écrit en AES-256-CBC avec PBKDF2; quand l'appareil ne dispose pas d'un algorithme, il signale `UNSUPPORTED` en indiquant le nom de l'algorithme.",
+    "Taille du paquet: R8 ne conserve que les classes POI et les schémas OOXML utilisés par les feuilles de calcul, et POI ajoute environ {{ poi_apk_increment_mib }} MB à l'APK release (les mesures figurent à l'annexe F de la feuille de route).",
+    "Journaux et fichiers temporaires: seuls les messages de POI de niveau warn et supérieur vont dans le journal Android; les fichiers temporaires des écritures en flux restent dans le répertoire de cache du plugin et sont supprimés à la fin de l'écriture."
+  ],
+  "p_license": "Le code du projet est distribué sous [Mozilla Public License 2.0]({{ license_url }}). Les composants et données tiers sont répertoriés dans les mentions tierces.",
+  "text_link_third_party": "Mentions tierces (THIRD_PARTY_NOTICES.md)",
+  "instruction_p_what": "3-Tally Sheet est le plugin de feuilles de calcul d'AutoJs6 : les scripts peuvent lire et écrire des fichiers XLSX / XLSM, XLS, CSV / TSV et ODS, styles, formules, graphiques et classeurs chiffrés compris, et aussi générer des rapports à partir de modèles ou dessiner des feuilles de calcul en images. C'est aussi un outil de feuilles de calcul utilisable sans AutoJs6, avec une visionneuse, un éditeur et des outils comme la conversion de format.",
+  "instruction_h3_start": "Prise en main",
+  "instruction_start_steps": [
+    "Ouvrez 3-Tally Sheet depuis le lanceur et, sur la carte \"Accès aux fichiers\" de l'accueil, touchez \"Accorder l'accès\" pour que le plugin puisse lire et écrire les fichiers que vous choisissez.",
+    "Touchez \"Ouvrir une feuille de calcul\", choisissez un fichier, parcourez-le et modifiez-le dans la visionneuse, puis touchez \"Enregistrer\" ; pour seulement le consulter, cochez \"Mode lecture seule\" dans le menu en haut à droite.",
+    "Activez ce plugin dans le \"Centre des plugins\" d'AutoJs6.",
+    "Appelez le module `xlsx` dans vos scripts pour lire et écrire des feuilles de calcul ; voir les exemples ci-dessous."
+  ],
+  "instruction_h3_features": "Fonctionnalités principales",
+  "instruction_features": [
+    "**Visionneuse** : affiche les styles, la mise en forme conditionnelle, les liens hypertexte, les commentaires, les images et les graphiques, avec la ligne d'en-tête et la première colonne figées ; change de feuille, trie, propose \"Rechercher\" et ouvre les classeurs chiffrés et les fichiers ODS ; un appui long sur une image propose \"Enregistrer l'image\", \"Exporter en image\" dans le menu latéral en haut à gauche enregistre ou partage en image la plage utilisée ou la sélection, et \"Mode lecture seule\" dans le menu en haut à droite garde la feuille en consultation seule tout en permettant de sélectionner des plages et de copier.",
+    "**Éditeur** : les fichiers s'ouvrent directement pour modifier les valeurs et les formules, les lignes, les colonnes et les feuilles, les styles, la largeur des colonnes et la hauteur des lignes ; copie et colle les cellules avec leurs styles (les formules suivent la nouvelle position), propose \"Insérer un graphique\" sur une plage sélectionnée, avec \"Annuler\" et \"Rétablir\" ; s'il reste des modifications non enregistrées, revenir en arrière ou quitter demande d'abord s'il faut les enregistrer.",
+    "**ODS** : ouvre et enregistre les fichiers ODS utilisés par LibreOffice et d'autres logiciels ; le contenu qu'ODS ne peut pas stocker (par exemple les liens hypertexte et la validation des données) est listé avant le premier écrasement du fichier, et le bouton par défaut est \"Enregistrer sous\".",
+    "**Boîte à outils** : \"Convertir le format\", \"Fusionner des fichiers\", \"Diviser un fichier\", \"Changer l'encodage du csv\", \"Supprimer les lignes en double\", \"Remplir un modèle\" et \"Convertir en image\" s'exécutent en arrière-plan avec leur progression dans une notification, et \"Tâches\" sur l'accueil les liste ; \"Code de script\" sur les pages de confirmation et de résultat fournit l'appel `xlsx` équivalent, que l'on peut copier ou ouvrir avec \"Nouveau script dans AutoJs6\".",
+    "**Chiffrement** : la visionneuse et la boîte à outils ouvrent les XLSX et XLS protégés par mot de passe ; quand la boîte à outils écrit un résultat, elle peut garder le mot de passe d'origine, en définir un nouveau ou n'en mettre aucun.",
+    "**CSV** : détecte l'encodage (GBK et UTF-16 compris) et le séparateur, et se rabat sur \"Encodage de lecture par défaut\" ; écrit par défaut en UTF-8 avec BOM, pour qu'Excel n'affiche pas de caractères illisibles.",
+    "**Entrées du gestionnaire de fichiers** : le gestionnaire de fichiers d'AutoJs6 ouvre directement les feuilles de calcul avec ce plugin et lance la conversion de format (y compris \"Convertir en ods\" et \"Convertir en image\"), la fusion, la division et le changement d'encodage csv sur les fichiers sélectionnés.",
+    "**Paramètres** : le \"Dossier de sortie\" de la boîte à outils (Documents/3-Tally Sheet par défaut), les encodages csv par défaut en lecture et en écriture, l'\"Indicateur d'ordre des octets (BOM)\" et \"Rechercher les mises à jour\".",
+    "**Apparence** : \"Langue\", \"Mode nuit\" et \"Couleur du thème\" suivent AutoJs6 par défaut et peuvent être réglés séparément ; l'\"Icône du lanceur\" peut aussi être changée."
+  ],
+  "instruction_h3_script": "Utilisation dans les scripts",
+  "instruction_p_script": "Dans les scripts Rhino d'AutoJs6, lisez et écrivez les feuilles de calcul avec le module global `xlsx` (alias `$xlsx`). L'exemple ci-dessous écrit report.xlsx, avec des formules et une ligne d'en-tête figée, dans le répertoire de travail du script, puis le relit avec l'en-tête comme clés :",
+  "instruction_p_script_view": "L'exemple ci-dessous ouvre report.xlsx dans la visionneuse ; quand l'utilisateur touche une ligne, il affiche les valeurs de cette ligne et ferme la visionneuse. AutoJs6 doit être au premier plan pour ouvrir la visionneuse :",
+  "instruction_script_notes": [
+    "Les méthodes simplifiées comme `read` et `write` ouvrent et ferment le fichier à chaque appel ; pour plusieurs opérations sur un même fichier, ouvrez le classeur avec `xlsx.open` et appelez `close()` à la fin.",
+    "Les méthodes synchrones bloquent le thread courant ; dans les rappels d'interface des scripts ui, utilisez plutôt la méthode `Async` correspondante, qui renvoie une Promise, rapporte la progression avec `onProgress` et peut être annulée.",
+    "Dans Node.js, chargez-le avec `require('autojs6:xlsx')` ; dans Bun, utilisez `host.xlsx`. Les méthodes sont les mêmes et renvoient toutes des Promise.",
+    "L'utilisation complète et les codes d'erreur sont décrits dans [Documentation AutoJs6 > Xlsx](https://supermonster003.github.io/AutoJs6-Documentation/#/xlsx)."
+  ],
+  "instruction_h3_requirements": "Prérequis",
+  "instruction_requirements": [
+    "Android {{ min_android_version }} ou ultérieur. La visionneuse, l'éditeur et la boîte à outils n'ont pas besoin d'AutoJs6.",
+    "Le module `xlsx` et les entrées du gestionnaire de fichiers nécessitent AutoJs6 {{ required_host_version_name }} ou ultérieur, avec ce plugin activé dans le \"Centre des plugins\".",
+    "Les applications empaquetées par AutoJs6 peuvent aussi utiliser le module `xlsx` : elles doivent être empaquetées par AutoJs6 {{ required_host_version_name }} ou ultérieur, et ce plugin doit être installé sur l'appareil qui les exécute.",
+    "Les scripts Node.js nécessitent Node.js Runtime 2.2.0 ou ultérieur et doivent déclarer `files` et les autres capacités utiles dans `node.permissions` de `project.json`.",
+    "Les scripts Bun nécessitent Bun Runtime 0.23.0 ou ultérieur (Android 13 et ultérieur), avec `xlsx.control` activé dans ses paramètres.",
+    "L'autorisation \"Accès à tous les fichiers\" sert uniquement à ouvrir et enregistrer des fichiers dans les écrans du plugin, et les fichiers des scripts n'en ont pas besoin ; l'autorisation des notifications (Android 13 et ultérieur) affiche la progression des tâches de la boîte à outils."
+  ],
+  "instruction_h3_faq": "Questions fréquentes",
+  "instruction_faq": [
+    {
+      "q": "Ouverture des grandes feuilles de calcul",
+      "a": "Les classeurs jusqu'à 1 million de cellules sont chargés entièrement ; au-delà, ils sont lus automatiquement en flux, avec une mémoire indépendante de la taille, et la visionneuse affiche alors les valeurs sans les styles. Les scripts traitent les grandes feuilles par lots avec `sheet.eachRow` et les écrivent ligne par ligne avec `xlsx.createWriter`."
+    },
+    {
+      "q": "Pourquoi le résultat d'un outil du gestionnaire de fichiers est marqué \"Copie\"",
+      "a": "Sans l'autorisation \"Accès à tous les fichiers\", le plugin ne peut pas ouvrir directement le fichier de résultat et en ouvre une copie. La copie peut être modifiée tout de suite, mais les modifications ne peuvent être gardées qu'avec \"Enregistrer sous\" dans un nouveau fichier ; une fois l'autorisation accordée dans le plugin, les résultats s'ouvrent directement."
+    },
+    {
+      "q": "Traitement des macros (VBA)",
+      "a": "Le plugin n'exécute ni ne modifie les macros. Les fichiers XLSM peuvent être lus et gardent leurs macros intactes à l'enregistrement."
+    }
+  ],
+  "instruction_p_more": "La compatibilité, les autorisations et la sécurité sont décrites sur la [page du projet]({{ repo_url }})."
+}

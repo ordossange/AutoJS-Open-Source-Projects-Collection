@@ -1,0 +1,338 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="org.autojs.permission.PLUGIN" />
+
+    <!--
+        The packaged-app entry (roadmap Q20 (b), D60): packaged script apps declare this normal permission and reach
+        the packaged service and the packaged viewer alias below; CallerGuard binds every handle to its calling uid.
+    -->
+    <permission
+        android:name="org.autojs.plugin.xlsx.permission.RUNTIME"
+        android:protectionLevel="normal" />
+
+    <!--
+        Roadmap D11: script operations receive file descriptors from the host and need no storage permission of the
+        plugin; only the standalone toolbox and the viewer opened from other apps read and write the paths you choose,
+        so they ask for all files access on Android 11+ and for the legacy storage permissions below.
+    -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
+
+    <!--
+        Long toolbox tasks run in a data sync foreground service with a progress notification (roadmap D41, P4.2,
+        ui.toolbox.ToolTaskService).
+    -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+    <!-- The update check (roadmap D41). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- The host (the script module of roadmap D4 and its bindings). -->
+    <queries>
+        <package android:name="org.autojs.autojs6" />
+    </queries>
+
+    <application
+        android:name=".ThreeTallySheetApplication"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:enableOnBackInvokedCallback="true"
+        android:fullBackupContent="false"
+        android:label="@string/app_name"
+        android:largeHeap="true"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:requestLegacyExternalStorage="true"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.ThreeTallySheet"
+        tools:targetApi="33"
+        android:icon="@mipmap/ic_icon_studio_application"
+        android:roundIcon="@mipmap/ic_icon_studio_application">
+
+        <!--
+            The only native library is libandroidx.graphics.path.so of Compose, aligned to 16 KB pages and checked by
+            the native alignment gate of the build (roadmap D3, D48).
+        -->
+        <meta-data
+            android:name="org.autojs.plugin.contract.NATIVE_PAGE_ALIGNMENT"
+            android:value="16384" />
+
+        <meta-data
+            android:name="org.autojs.plugin.WAKE_ACTIVITY"
+            android:value=".WakeActivity" />
+
+        <meta-data
+            android:name="org.autojs.plugin.info.AUTHOR"
+            android:value="@string/plugin_author" />
+
+        <activity
+            android:name=".WakeActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:finishOnTaskLaunch="true"
+            android:permission="org.autojs.permission.PLUGIN"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="org.autojs.plugin.action.WAKE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.home.HomeActivity"
+            android:exported="false"
+            android:launchMode="singleTask" />
+
+        <!--
+            The settings opened from the viewer's drawer (roadmap P12.6, D458): the same settings and release history as the
+            toolbox home, in a standard Activity, so Back returns to the viewer.
+        -->
+        <activity
+            android:name=".ui.home.SettingsActivity"
+            android:exported="false" />
+
+        <!--
+            The toolbox tasks (roadmap D41, P4.2): format conversion, merge, split, csv transcoding and dedupe started
+            in the wizards run in this data sync foreground service with a progress notification (ui.toolbox.ToolTasks).
+        -->
+        <service
+            android:name=".ui.toolbox.ToolTaskService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!--
+            Files the toolbox hands to other apps (roadmap D41, P4.1, P4.2): results on the primary shared storage in place,
+            the others as copies in the cache (ui.toolbox.ToolboxFiles).
+        -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.toolbox.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/toolbox_file_paths" />
+        </provider>
+
+        <!--
+            Launcher icon modes (roadmap D23, D41, P0.3): exactly one alias is enabled at a time; the settings screen of
+            roadmap P4.1 switches them through ui.appearance.LauncherIcons. The adaptive automatic mode is the default.
+        -->
+        <activity-alias
+            android:name=".launcher.AdaptiveLightIconAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_system_light"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_system_light"
+            android:targetActivity=".ui.home.HomeActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".launcher.AdaptiveDarkIconAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_system"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_system"
+            android:targetActivity=".ui.home.HomeActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".launcher.AdaptiveAutoIconAlias"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_system_auto"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_system_auto"
+            android:targetActivity=".ui.home.HomeActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".launcher.TransparentIconAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher"
+            android:targetActivity=".ui.home.HomeActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!--
+            The viewer (roadmap 5.5, D10, D32): the host starts it with an explicit component, the XLSX_VIEWER_OPEN action
+            and the session token as the only extra (two-step launch); file managers and other apps open csv, tsv, xls,
+            xlsx, xlsm and ods files through ACTION_VIEW, by MIME type or, for the generic types some file managers send, by
+            file name extension (pathPattern stops at the first dot, hence the patterns with one and two extra dots).
+        -->
+        <activity
+            android:name=".viewer.ThreeTallySheetViewerActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.autojs.plugin.XLSX_VIEWER_OPEN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.EDIT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="text/csv" />
+                <data android:mimeType="text/comma-separated-values" />
+                <data android:mimeType="text/tab-separated-values" />
+                <data android:mimeType="application/vnd.ms-excel" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+                <!-- xlsm in lower case: matching is case sensitive and the framework hands out lower-case types (roadmap D51). -->
+                <!-- zh-CN: xlsm 写成小写: 匹配区分大小写, 框架给出的类型是小写 (路线图 D51). -->
+                <data android:mimeType="application/vnd.ms-excel.sheet.macroenabled.12" />
+                <!-- ods since 1.1.0 (roadmap P7.5, D240). zh-CN: ods 自 1.1.0 起 (路线图 P7.5, D240). -->
+                <data android:mimeType="application/vnd.oasis.opendocument.spreadsheet" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.EDIT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="text/plain" />
+                <data android:pathPattern=".*\\.csv" />
+                <data android:pathPattern=".*\\..*\\.csv" />
+                <data android:pathPattern=".*\\..*\\..*\\.csv" />
+                <data android:pathPattern=".*\\.tsv" />
+                <data android:pathPattern=".*\\..*\\.tsv" />
+                <data android:pathPattern=".*\\..*\\..*\\.tsv" />
+                <data android:pathPattern=".*\\.xls" />
+                <data android:pathPattern=".*\\..*\\.xls" />
+                <data android:pathPattern=".*\\..*\\..*\\.xls" />
+                <data android:pathPattern=".*\\.xlsx" />
+                <data android:pathPattern=".*\\..*\\.xlsx" />
+                <data android:pathPattern=".*\\..*\\..*\\.xlsx" />
+                <data android:pathPattern=".*\\.xlsm" />
+                <data android:pathPattern=".*\\..*\\.xlsm" />
+                <data android:pathPattern=".*\\..*\\..*\\.xlsm" />
+                <data android:pathPattern=".*\\.ods" />
+                <data android:pathPattern=".*\\..*\\.ods" />
+                <data android:pathPattern=".*\\..*\\..*\\.ods" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".service.ThreeTallySheetInfoService"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN">
+            <meta-data
+                android:name="requiresHostVersion"
+                android:value="@string/plugin_requires_host_version" />
+            <intent-filter>
+                <action android:name="org.autojs.plugin.INFO" />
+                <category android:name="three-tally-sheet" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".service.ThreeTallySheetService"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN">
+            <meta-data
+                android:name="requiresHostVersion"
+                android:value="@string/plugin_requires_host_version" />
+            <intent-filter>
+                <action android:name="org.autojs.plugin.XLSX" />
+                <category android:name="xlsx" />
+            </intent-filter>
+        </service>
+
+        <!--
+            The packaged-app entry (roadmap Q20 (b), D60): the same engine behind the normal permission
+            org.autojs.plugin.xlsx.permission.RUNTIME. The host picks it when the caller is not AutoJs6 holding
+            org.autojs.permission.PLUGIN (a packaged script app); the signed entry above additionally requires the
+            AutoJs6 package signed like the plugin (CallerGuard).
+        -->
+        <service
+            android:name=".service.ThreeTallySheetPackagedService"
+            android:exported="true"
+            android:permission="org.autojs.plugin.xlsx.permission.RUNTIME">
+            <meta-data
+                android:name="requiresHostVersion"
+                android:value="@string/plugin_requires_host_version" />
+            <intent-filter>
+                <action android:name="org.autojs.plugin.XLSX_PACKAGED" />
+                <category android:name="xlsx" />
+            </intent-filter>
+        </service>
+
+        <activity-alias
+            android:name=".PackagedXlsxViewerActivity"
+            android:exported="true"
+            android:permission="org.autojs.plugin.xlsx.permission.RUNTIME"
+            android:targetActivity=".viewer.ThreeTallySheetViewerActivity">
+            <intent-filter>
+                <action android:name="org.autojs.plugin.XLSX_PACKAGED_VIEWER_OPEN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
+        <!--
+            The file manager tools of roadmap P3.5 (convert to xlsx / csv, merge selected, split sheets, change csv
+            encoding). The host starts it for the actions of ThreeTallySheetExplorerActionService with an explicit
+            component and the EXECUTE action; it shows the options and the progress and writes the results next to the
+            selected files through the host session (appendix D Q2 (a)).
+        -->
+        <activity
+            android:name=".explorer.ExplorerToolActivity"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="org.autojs.plugin.EXPLORER_ACTION_EXECUTE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".ThreeTallySheetExplorerActionService"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN">
+            <meta-data
+                android:name="requiresHostVersion"
+                android:value="@string/plugin_requires_host_version" />
+            <intent-filter>
+                <action android:name="org.autojs.plugin.EXPLORER_ACTION" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+
+    </application>
+
+</manifest>
