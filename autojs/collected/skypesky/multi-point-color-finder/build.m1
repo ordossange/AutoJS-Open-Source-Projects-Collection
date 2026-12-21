@@ -1,0 +1,32 @@
+#!/bin/bash
+set -e
+
+echo "=== Building 七七多点找色助手 (Apple Silicon M1) ==="
+
+# 1. 构建前端（Vite 缓存可靠，无需清理）
+echo "[1/4] 构建前端..."
+npm run build
+
+# 2. 打包 (tauri build 内部会调用 cargo build)
+echo "[2/4] 打包应用..."
+npm run tauri build -- --target aarch64-apple-darwin --bundles app,dmg
+
+# 3. ad-hoc 签名（用于本地测试）
+echo "[3/4] 应用签名..."
+find src-tauri/target/aarch64-apple-darwin/release/bundle -name "*.app" -type d -exec codesign --force --deep --sign - {} \; 2>/dev/null || true
+
+# 4. 复制 bundles 到 releases/
+echo "[4/4] 复制 bundles 到 releases/..."
+# 清理临时挂载文件
+find src-tauri/target -name "rw.*.dmg" -type f -delete 2>/dev/null || true
+npm run copy-bundles
+
+echo "=== 构建完成 ==="
+
+echo ""
+echo "输出目录: releases/"
+ls -la releases/ 2>/dev/null || echo "  (empty - run npm run copy-bundles manually)"
+
+echo ""
+echo "提示：如遇构建异常，请运行以下命令清理缓存后重试："
+echo "  npm run clean:cache"

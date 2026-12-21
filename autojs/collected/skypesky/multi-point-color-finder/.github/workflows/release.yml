@@ -1,0 +1,208 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - release
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  create-release:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    outputs:
+      release_id: ${{ steps.create-release.outputs.id }}
+      version: ${{ steps.get-version.outputs.version }}
+      should_release: ${{ steps.version-check.outputs.should_release }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Get version
+        id: get-version
+        run: |
+          VERSION=$(node -e "console.log(require('./src-tauri/tauri.conf.json').version)")
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Check if version upgraded
+        id: version-check
+        run: |
+          CURRENT_VERSION=${{ steps.get-version.outputs.version }}
+          echo "Current version: $CURRENT_VERSION"
+
+          # 获取上一个版本的 tag
+          LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+          if [ -n "$LAST_TAG" ]; then
+            LAST_VERSION=${LAST_TAG#v}
+            echo "Last version: $LAST_VERSION"
+
+            # 比较版本（使用 sort -V）
+            if [ "$CURRENT_VERSION" = "$(echo -e "$CURRENT_VERSION\n$LAST_VERSION" | sort -V | tail -n1)" ] && [ "$CURRENT_VERSION" != "$LAST_VERSION" ]; then
+              echo "should_release=true" >> $GITHUB_OUTPUT
+            else
+              echo "should_release=false" >> $GITHUB_OUTPUT
+            fi
+          else
+            # 没有任何 tag，这是新项目，直接发布
+            echo "should_release=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Generate changelog
+        if: steps.version-check.outputs.should_release == 'true'
+        id: changelog
+        run: |
+          VERSION=${{ steps.get-version.outputs.version }}
+
+          # 获取上一个版本的 tag
+          PREV_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+
+          # 生成变更日志
+          if [ -n "$PREV_TAG" ]; then
+            CHANGELOG=$(git log ${PREV_TAG}..HEAD --oneline --format='- %s' 2>/dev/null | sed 's/#\([0-9]*\)/[#\1](https:\/\/github.com\/skypesky\/multi-point-color-finder\/pull\/\1)/g')
+          else
+            CHANGELOG=$(git log --oneline -20 --format='- %s' 2>/dev/null | sed 's/#\([0-9]*\)/[#\1](https:\/\/github.com\/skypesky\/multi-point-color-finder\/pull\/\1)/g')
+          fi
+
+          # 写入 GITHUB_OUTPUT
+          {
+            echo "body<<EOF"
+
+            # 如果有变更日志，输出变更内容
+            if [ -n "$CHANGELOG" ]; then
+              echo "## 📋 变更内容"
+              echo ""
+              echo "$CHANGELOG"
+              echo ""
+            fi
+
+            # 输出安装说明
+            echo "## 📥 安装说明"
+            echo ""
+            echo "### macOS"
+            echo "下载 \`77MultiPointColorFinder_${VERSION}_aarch64.dmg\` 文件，打开并拖动到 Applications 文件夹即可。"
+            echo ""
+            echo "### Windows"
+            echo "下载 \`77MultiPointColorFinder_${VERSION}_x64_setup.exe\` 文件，运行安装程序即可。"
+            echo "EOF"
+          } >> $GITHUB_OUTPUT
+
+      - name: Create GitHub Release
+        if: steps.version-check.outputs.should_release == 'true'
+        id: create-release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.get-version.outputs.version }}
+          name: v${{ steps.get-version.outputs.version }}
+          body: ${{ steps.changelog.outputs.body }}
+          draft: false
+          prerelease: false
+          files: ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Skip release (version not upgraded)
+        if: steps.version-check.outputs.should_release == 'false'
+        run: |
+          echo "Version not upgraded, skipping release"
+
+  build-macos:
+    permissions:
+      contents: write
+    needs: create-release
+    if: github.ref == 'refs/heads/release' && needs.create-release.outputs.should_release == 'true'
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: latest
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install frontend dependencies
+        run: bun install
+
+      - name: Build Tauri app
+        run: |
+          bun run tauri build --target aarch64-apple-darwin --bundles dmg
+
+      - name: Rename and upload macOS artifacts
+        env:
+          VERSION: ${{ needs.create-release.outputs.version }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Find the dmg file (check both normal and target-specific paths)
+          DMG_PATH=$(find src-tauri/target -name "*.dmg" -path "*/bundle/dmg/*" | head -1)
+          echo "Found DMG: $DMG_PATH"
+
+          # Rename with proper name (use ASCII to avoid GitHub encoding issues)
+          NEW_NAME="77MultiPointColorFinder_${VERSION}_aarch64.dmg"
+          cp "$DMG_PATH" "./$NEW_NAME"
+          ls -la "./$NEW_NAME"
+
+          # Upload to release (use tag name, not release ID)
+          gh release upload v$VERSION "./$NEW_NAME" --clobber
+
+  build-windows:
+    permissions:
+      contents: write
+    needs: create-release
+    if: github.ref == 'refs/heads/release'
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: latest
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install frontend dependencies
+        run: bun install
+
+      - name: Build Tauri app
+        run: |
+          bun run tauri build --bundles nsis
+
+      - name: Rename and upload Windows artifacts
+        env:
+          VERSION: ${{ needs.create-release.outputs.version }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          # Find the nsis exe file
+          EXE_PATH=$(find src-tauri/target -name "*.exe" -path "*/bundle/nsis/*" | head -1)
+          echo "Found EXE: $EXE_PATH"
+
+          # Rename with proper name (use ASCII to avoid GitHub encoding issues)
+          NEW_NAME="77MultiPointColorFinder_${VERSION}_x64_setup.exe"
+          cp "$EXE_PATH" "./$NEW_NAME"
+          ls -la "./$NEW_NAME"
+
+          # Upload to release (use tag name, not release ID)
+          gh release upload v$VERSION "./$NEW_NAME" --clobber
