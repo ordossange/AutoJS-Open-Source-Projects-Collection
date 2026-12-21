@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>UI 界面 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>UI 界面 API</h1><br>
+<p>UI 模块提供创建图形用户界面的功能, 支持 XML 布局和动态控件.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 创建简单界面 </em>/<br>
+ui.layout(<br>
+    &lt;vertical&gt;<br>
+        &lt;text text="Hello World" textSize="24sp" /&gt;<br>
+        &lt;button id="btn" text="点击我" /&gt;<br>
+    &lt;/vertical&gt;<br>
+);<br>
+<p>/<em> 绑定事件 </em>/<br>
+ui.btn.on("click", function() {<br>
+    toast("按钮被点击");<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>ui 对象方法</h2><br>
+<h3>layout</h3><br>
+<h4>ui.layout(xml)</h4><br>
+<ul><br>
+<li><strong>xml</strong> { XML } - XML 布局</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>设置界面布局.</p><br>
+<pre><code class="language-js">/<em> 基本布局 </em>/<br>
+ui.layout(<br>
+    &lt;vertical&gt;<br>
+        &lt;text text="标题" /&gt;<br>
+        &lt;button text="按钮" /&gt;<br>
+    &lt;/vertical&gt;<br>
+);<br>
+<p>/<em> 包含 ID 的布局 </em>/<br>
+ui.layout(<br>
+    &lt;vertical&gt;<br>
+        &lt;text id="title" text="标题" /&gt;<br>
+        &lt;button id="myButton" text="点击" /&gt;<br>
+        &lt;input id="input" hint="输入内容" /&gt;<br>
+    &lt;/vertical&gt;<br>
+);</p><br>
+<p>/<em> 访问控件 </em>/<br>
+ui.title.setText("新标题");<br>
+ui.myButton.on("click", function() {<br>
+    let text = ui.input.getText();<br>
+    toast(text);<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>layoutFile</h3><br>
+<h4>ui.layoutFile(path)</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - XML 文件路径</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>从文件加载布局.</p><br>
+<pre><code class="language-js">ui.layoutFile("/sdcard/layout.xml");<br>
+</code></pre><br>
+<hr><br>
+<h3>inflate</h3><br>
+<h4>ui.inflate(xml[, parent][, attachToParent])</h4><br>
+<ul><br>
+<li><strong>xml</strong> { XML } - XML 布局</li><br>
+<li><strong>parent</strong> { View } - 父视图, 可选</li><br>
+<li><strong>attachToParent</strong> { boolean } - 是否附加到父视图, 默认 false</li><br>
+<li><strong>返回</strong> { View } - 视图对象</li><br>
+</ul><br>
+<p>解析 XML 为视图对象.</p><br>
+<pre><code class="language-js">let view = ui.inflate(<br>
+    &lt;vertical&gt;<br>
+        &lt;text text="动态视图" /&gt;<br>
+    &lt;/vertical&gt;<br>
+);<br>
+</code></pre><br>
+<hr><br>
+<h3>run</h3><br>
+<h4>ui.run(callback)</h4><br>
+<ul><br>
+<li><strong>callback</strong> { function } - 回调函数</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>在 UI 线程执行代码.</p><br>
+<pre><code class="language-js">/<em> 在 UI 线程更新界面 </em>/<br>
+threads.start(function() {<br>
+    sleep(2000);<br>
+    <br>
+    ui.run(function() {<br>
+        ui.title.setText("更新后的标题");<br>
+    });<br>
+});<br>
+</code></pre><br>
+<hr><br>
+<h3>post</h3><br>
+<h4>ui.post(callback[, delay])</h4><br>
+<ul><br>
+<li><strong>callback</strong> { function } - 回调函数</li><br>
+<li><strong>delay</strong> { number } - 延迟时间(毫秒), 可选</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>延迟在 UI 线程执行.</p><br>
+<pre><code class="language-js">ui.post(function() {<br>
+    toast("延迟执行");<br>
+}, 1000);<br>
+</code></pre><br>
+<hr><br>
+<h3>findView</h3><br>
+<h4>ui.findView(id)</h4><br>
+<ul><br>
+<li><strong>id</strong> { string } - 控件 ID</li><br>
+<li><strong>返回</strong> { View | null } - 视图对象</li><br>
+</ul><br>
+<p>根据 ID 查找控件.</p><br>
+<pre><code class="language-js">let button = ui.findView("myButton");<br>
+if (button) {<br>
+    button.setText("找到了");<br>
+}<br>
+</code></pre><br>
+<hr><br>
+<h3>finish</h3><br>
+<h4>ui.finish()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>关闭当前界面.</p><br>
+<pre><code class="language-js">ui.finish();<br>
+</code></pre><br>
+<hr><br>
+<h3>statusBarColor</h3><br>
+<h4>ui.statusBarColor(color)</h4><br>
+<ul><br>
+<li><strong>color</strong> { string | number } - 颜色值</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>设置状态栏颜色.</p><br>
+<pre><code class="language-js">ui.statusBarColor("#FF0000");<br>
+</code></pre><br>
+<hr><br>
+<h3>backgroundColor</h3><br>
+<h4>ui.backgroundColor(color)</h4><br>
+<ul><br>
+<li><strong>color</strong> { string | number } - 颜色值</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>设置背景颜色.</p><br>
+<pre><code class="language-js">ui.backgroundColor("#FFFFFF");<br>
+</code></pre><br>
+<hr><br>
+<h2>常用控件</h2><br>
+<h3>vertical / horizontal</h3><br>
+<p>垂直/水平布局容器.</p><br>
+<pre><code class="language-xml">&lt;vertical&gt;<br>
+    &lt;text text="垂直排列" /&gt;<br>
+    &lt;button text="按钮1" /&gt;<br>
+    &lt;button text="按钮2" /&gt;<br>
+&lt;/vertical&gt;<br>
+<p>&lt;horizontal&gt;<br>
+    &lt;text text="水平排列" /&gt;<br>
+    &lt;button text="按钮1" /&gt;<br>
+    &lt;button text="按钮2" /&gt;<br>
+&lt;/horizontal&gt;<br>
+</code></pre></p><br>
+<hr><br>
+<h3>frame</h3><br>
+<p>帧布局, 子控件重叠.</p><br>
+<pre><code class="language-xml">&lt;frame&gt;<br>
+    &lt;img src="file:///sdcard/bg.png" /&gt;<br>
+    &lt;text text="覆盖文字" /&gt;<br>
+&lt;/frame&gt;<br>
+</code></pre><br>
+<hr><br>
+<h3>text</h3><br>
+<p>文本控件.</p><br>
+<pre><code class="language-xml">&lt;text <br>
+    text="文本内容"<br>
+    textSize="16sp"<br>
+    textColor="#000000"<br>
+    gravity="center" /&gt;<br>
+</code></pre><br>
+<hr><br>
+<h3>button</h3><br>
+<p>按钮控件.</p><br>
+<pre><code class="language-xml">&lt;button <br>
+    id="btn"<br>
+    text="点击我"<br>
+    textSize="14sp"<br>
+    bg="#FF0000" /&gt;<br>
+</code></pre><br>
+<hr><br>
+<h3>input</h3><br>
+<p>输入框控件.</p><br>
+<pre><code class="language-xml">&lt;input <br>
+    id="input"<br>
+    hint="请输入内容"<br>
+    inputType="text"<br>
+    lines="1" /&gt;<br>
+</code></pre><br>
+<hr><br>
+<h3>img</h3><br>
+<p>图片控件.</p><br>
+<pre><code class="language-xml">&lt;img <br>
+    src="file:///sdcard/photo.png"<br>
+    w="100"<br>
+    h="100"<br>
+    scaleType="fitXY" /&gt;<br>
+</code></pre><br>
+<hr><br>
+<h3>checkbox</h3><br>
+<p>复选框.</p><br>
+<pre><code class="language-xml">&lt;checkbox <br>
+    id="cb"<br>
+    text="同意协议"<br>
+    checked="false" /&gt;<br>
+</code></pre><br>
+<hr><br>
+<h3>switch</h3><br>
+<p>开关控件.</p><br>
+<pre><code class="language-xml">&lt;switch <br>
+    id="sw"<br>
+    text="启用功能"<br>
+    checked="true" /&gt;<br>
+</code></pre><br>
+<hr><br>
+<h3>spinner</h3><br>
+<p>下拉选择框.</p><br>
+<pre><code class="language-xml">&lt;spinner <br>
+    id="spinner"<br>
+    entries="选项1|选项2|选项3" /&gt;<br>
+</code></pre><br>
+<hr><br>
+<h3>progressbar</h3><br>
+<p>进度条.</p><br>
+<pre><code class="language-xml">&lt;progressbar <br>
+    id="progress"<br>
+    max="100"<br>
+    progress="50" /&gt;<br>
+</code></pre><br>
+<hr><br>
+<h3>seekbar</h3><br>
+<p>滑动条.</p><br>
+<pre><code class="language-xml">&lt;seekbar <br>
+    id="seekbar"<br>
+    max="100"<br>
+    progress="30" /&gt;<br>
+</code></pre><br>
+<hr><br>
+<h3>webview</h3><br>
+<p>网页视图.</p><br>
+<pre><code class="language-xml">&lt;webview <br>
+    id="web"<br>
+    url="https://www.baidu.com" /&gt;<br>
+</code></pre><br>
+<hr><br>
+<h3>list</h3><br>
+<p>列表控件.</p><br>
+<pre><code class="language-xml">&lt;list id="list"&gt;<br>
+    &lt;vertical&gt;<br>
+        &lt;text id="title" /&gt;<br>
+        &lt;text id="desc" /&gt;<br>
+    &lt;/vertical&gt;<br>
+&lt;/list&gt;<br>
+</code></pre><br>
+<hr><br>
+<h2>控件属性</h2><br>
+<h3>通用属性</h3><br>
+<pre><code class="language-xml">&lt;button<br>
+    id="btn"              &lt;!-- ID --&gt;<br>
+    w="100"              &lt;!-- 宽度 --&gt;<br>
+    h="50"               &lt;!-- 高度 --&gt;<br>
+    margin="10"          &lt;!-- 外边距 --&gt;<br>
+    padding="5"          &lt;!-- 内边距 --&gt;<br>
+    bg="#FF0000"         &lt;!-- 背景颜色 --&gt;<br>
+    alpha="0.5"          &lt;!-- 透明度 --&gt;<br>
+    visibility="visible" &lt;!-- 可见性 --&gt;<br>
+    gravity="center"     &lt;!-- 对齐方式 --&gt;<br>
+/&gt;<br>
+</code></pre><br>
+<hr><br>
+<h3>文本属性</h3><br>
+<pre><code class="language-xml">&lt;text<br>
+    text="内容"<br>
+    textSize="16sp"<br>
+    textColor="#000000"<br>
+    textStyle="bold"<br>
+    lines="1"<br>
+    ellipsize="end"<br>
+/&gt;<br>
+</code></pre><br>
+<hr><br>
+<h3>布局属性</h3><br>
+<pre><code class="language-xml">&lt;button<br>
+    layout_weight="1"<br>
+    layout_gravity="center"<br>
+    layout_marginLeft="10"<br>
+    layout_marginTop="5"<br>
+/&gt;<br>
+</code></pre><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>登录界面</h3><br>
+<pre><code class="language-js">ui.layout(<br>
+    &lt;vertical padding="16"&gt;<br>
+        &lt;text text="用户登录" textSize="24sp" gravity="center" /&gt;<br>
+        <br>
+        &lt;card margin="16" cardElevation="4dp"&gt;<br>
+            &lt;vertical padding="16"&gt;<br>
+                &lt;text text="用户名" textSize="14sp" /&gt;<br>
+                &lt;input id="username" hint="请输入用户名" /&gt;<br>
+                <br>
+                &lt;text text="密码" textSize="14sp" marginTop="16" /&gt;<br>
+                &lt;input id="password" hint="请输入密码" inputType="textPassword" /&gt;<br>
+            &lt;/vertical&gt;<br>
+        &lt;/card&gt;<br>
+        <br>
+        &lt;button id="login" text="登录" bg="#2196F3" textColor="#FFFFFF" /&gt;<br>
+    &lt;/vertical&gt;<br>
+);<br>
+<p>ui.login.on("click", function() {<br>
+    let username = ui.username.getText().toString();<br>
+    let password = ui.password.getText().toString();<br>
+    <br>
+    if (!username) {<br>
+        toast("请输入用户名");<br>
+        return;<br>
+    }<br>
+    <br>
+    if (!password) {<br>
+        toast("请输入密码");<br>
+        return;<br>
+    }<br>
+    <br>
+    toast("登录中...");<br>
+    <br>
+    /<em> 模拟登录 </em>/<br>
+    setTimeout(function() {<br>
+        ui.run(function() {<br>
+            toast("登录成功");<br>
+        });<br>
+    }, 1000);<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>计数器应用</h3><br>
+<pre><code class="language-js">ui.layout(<br>
+    &lt;vertical padding="16" gravity="center"&gt;<br>
+        &lt;text id="counter" text="0" textSize="48sp" gravity="center" /&gt;<br>
+        <br>
+        &lt;horizontal marginTop="16"&gt;<br>
+            &lt;button id="decrease" text="-" w="80" /&gt;<br>
+            &lt;button id="increase" text="+" w="80" marginLeft="16" /&gt;<br>
+        &lt;/horizontal&gt;<br>
+        <br>
+        &lt;button id="reset" text="重置" marginTop="16" /&gt;<br>
+    &lt;/vertical&gt;<br>
+);<br>
+<p>let count = 0;</p><br>
+<p>ui.increase.on("click", function() {<br>
+    count++;<br>
+    ui.counter.setText(count.toString());<br>
+});</p><br>
+<p>ui.decrease.on("click", function() {<br>
+    count--;<br>
+    ui.counter.setText(count.toString());<br>
+});</p><br>
+<p>ui.reset.on("click", function() {<br>
+    count = 0;<br>
+    ui.counter.setText("0");<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>列表示例</h3><br>
+<pre><code class="language-js">ui.layout(<br>
+    &lt;vertical&gt;<br>
+        &lt;text text="水果列表" textSize="20sp" padding="16" /&gt;<br>
+        &lt;list id="list"&gt;<br>
+            &lt;horizontal padding="16"&gt;<br>
+                &lt;img id="icon" w="40" h="40" /&gt;<br>
+                &lt;vertical marginLeft="16"&gt;<br>
+                    &lt;text id="name" textSize="16sp" /&gt;<br>
+                    &lt;text id="price" textSize="14sp" textColor="#666666" /&gt;<br>
+                &lt;/vertical&gt;<br>
+            &lt;/horizontal&gt;<br>
+        &lt;/list&gt;<br>
+    &lt;/vertical&gt;<br>
+);<br>
+<p>let fruits = [<br>
+    { name: "苹果", price: "¥5/斤", icon: "@drawable/ic_apple" },<br>
+    { name: "香蕉", price: "¥3/斤", icon: "@drawable/ic_banana" },<br>
+    { name: "橙子", price: "¥4/斤", icon: "@drawable/ic_orange" }<br>
+];</p><br>
+<p>ui.list.setDataSource(fruits);<br>
+ui.list.on("item_click", function(item, index) {<br>
+    toast("点击了:" + item.name);<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>设置页面</h3><br>
+<pre><code class="language-js">ui.layout(<br>
+    &lt;vertical&gt;<br>
+        &lt;appbar&gt;<br>
+            &lt;toolbar id="toolbar" title="设置" /&gt;<br>
+        &lt;/appbar&gt;<br>
+        <br>
+        &lt;ScrollView&gt;<br>
+            &lt;vertical padding="16"&gt;<br>
+                &lt;card margin="8" cardElevation="2dp"&gt;<br>
+                    &lt;vertical padding="16"&gt;<br>
+                        &lt;horizontal&gt;<br>
+                            &lt;text text="自动保存" textSize="16sp" layout_weight="1" /&gt;<br>
+                            &lt;switch id="autoSave" /&gt;<br>
+                        &lt;/horizontal&gt;<br>
+                    &lt;/vertical&gt;<br>
+                &lt;/card&gt;<br>
+                <br>
+                &lt;card margin="8" cardElevation="2dp"&gt;<br>
+                    &lt;vertical padding="16"&gt;<br>
+                        &lt;text text="主题" textSize="16sp" /&gt;<br>
+                        &lt;spinner id="theme" entries="浅色|深色|跟随系统" /&gt;<br>
+                    &lt;/vertical&gt;<br>
+                &lt;/card&gt;<br>
+                <br>
+                &lt;card margin="8" cardElevation="2dp"&gt;<br>
+                    &lt;vertical padding="16"&gt;<br>
+                        &lt;text text="字体大小" textSize="16sp" /&gt;<br>
+                        &lt;seekbar id="fontSize" max="30" progress="16" /&gt;<br>
+                        &lt;text id="fontSizeLabel" text="16" gravity="center" /&gt;<br>
+                    &lt;/vertical&gt;<br>
+                &lt;/card&gt;<br>
+            &lt;/vertical&gt;<br>
+        &lt;/ScrollView&gt;<br>
+    &lt;/vertical&gt;<br>
+);<br>
+<p>/<em> 加载设置 </em>/<br>
+let storage = storages.create("settings");<br>
+ui.autoSave.setChecked(storage.get("autoSave", true));<br>
+ui.fontSize.setProgress(storage.get("fontSize", 16));</p><br>
+<p>/<em> 监听变化 </em>/<br>
+ui.autoSave.on("check", function(checked) {<br>
+    storage.put("autoSave", checked);<br>
+    toast("自动保存:" + (checked ? "开启" : "关闭"));<br>
+});</p><br>
+<p>ui.fontSize.on("seekbar_change", function(progress) {<br>
+    ui.fontSizeLabel.setText(progress.toString());<br>
+    storage.put("fontSize", progress);<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>动态界面</h3><br>
+<pre><code class="language-js">ui.layout(<br>
+    &lt;vertical id="container" padding="16"&gt;<br>
+        &lt;button id="addButton" text="添加按钮" /&gt;<br>
+        &lt;button id="clearAll" text="清空" marginTop="16" /&gt;<br>
+    &lt;/vertical&gt;<br>
+);<br>
+<p>let buttonCount = 0;</p><br>
+<p>ui.addButton.on("click", function() {<br>
+    buttonCount++;<br>
+    <br>
+    /<em> 动态创建按钮 </em>/<br>
+    let newButton = ui.inflate(<br>
+        &lt;button <br>
+            text={"按钮" + buttonCount} <br>
+            marginTop="8"<br>
+        /&gt;<br>
+    );<br>
+    <br>
+    /<em> 添加点击事件 </em>/<br>
+    newButton.on("click", function() {<br>
+        toast("点击了按钮" + buttonCount);<br>
+    });<br>
+    <br>
+    /<em> 添加到容器 </em>/<br>
+    ui.container.addView(newButton);<br>
+});</p><br>
+<p>ui.clearAll.on("click", function() {<br>
+    /<em> 清空所有动态添加的按钮 </em>/<br>
+    ui.run(function() {<br>
+        ui.container.removeAllViews();<br>
+        ui.container.addView(ui.addButton);<br>
+        ui.container.addView(ui.clearAll);<br>
+        buttonCount = 0;<br>
+    });<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>如何在子线程更新 UI?</h3><br>
+<pre><code class="language-js">threads.start(function() {<br>
+    /<em> 执行耗时操作 </em>/<br>
+    sleep(2000);<br>
+    <br>
+    /<em> 在 UI 线程更新 </em>/<br>
+    ui.run(function() {<br>
+        ui.text.setText("更新完成");<br>
+    });<br>
+});<br>
+</code></pre><br>
+<h3>如何获取输入框的值?</h3><br>
+<pre><code class="language-js">ui.button.on("click", function() {<br>
+    let text = ui.input.getText().toString();<br>
+    console.log("输入:", text);<br>
+});<br>
+</code></pre><br>
+<h3>如何动态设置控件属性?</h3><br>
+<pre><code class="language-js">/<em> 设置文本 </em>/<br>
+ui.text.setText("新文本");<br>
+<p>/<em> 设置颜色 </em>/<br>
+ui.text.setTextColor(colors.parseColor("#FF0000"));</p><br>
+<p>/<em> 设置可见性 </em>/<br>
+ui.button.setVisibility(android.view.View.GONE);</p><br>
+<p>/<em> 设置启用/禁用 </em>/<br>
+ui.button.setEnabled(false);<br>
+</code></pre></p><br>
+<h3>如何使用自定义布局文件?</h3><br>
+<pre><code class="language-js">/<em> 保存 XML 到文件 </em>/<br>
+let xml = `<br>
+&lt;vertical&gt;<br>
+    &lt;text text="自定义布局" /&gt;<br>
+&lt;/vertical&gt;<br>
+`;<br>
+files.write("/sdcard/my_layout.xml", xml);<br>
+<p>/<em> 加载 </em>/<br>
+ui.layoutFile("/sdcard/my_layout.xml");<br>
+</code></pre></p><br>
+<h3>如何处理返回键?</h3><br>
+<pre><code class="language-js">ui.emitter.on("back_pressed", function(e) {<br>
+    if (confirm("确认", "确定要退出吗?")) {<br>
+        ui.finish();<br>
+    } else {<br>
+        e.consumed = true;  /<em> 阻止默认行为 </em>/<br>
+    }<br>
+});<br>
+</code></pre><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>UI 线程</strong>: 界面操作必须在 UI 线程执行<br>
+2. <strong>ID 唯一</strong>: 每个控件的 ID 必须唯一<br>
+3. <strong>内存</strong>: 及时释放不用的视图<br>
+4. <strong>布局</strong>: 合理使用布局嵌套, 避免过深<br>
+5. <strong>事件</strong>: 使用 on() 绑定事件<br>
+6. <strong>尺寸</strong>: 使用 dp/sp 单位适配不同屏幕<br>
+7. <strong>性能</strong>: 避免频繁更新 UI<br>
+8. <strong>兼容</strong>: 注意不同 Android 版本的差异</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://developer.android.com/reference/android/view/View">Android View</a></li><br>
+<li><a href="https://developer.android.com/guide/topics/ui/declaring-layout">Android Layouts</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

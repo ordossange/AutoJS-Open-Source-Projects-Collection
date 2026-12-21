@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>Automator 控件自动化 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>Automator 控件自动化 API</h1><br>
+<p>Automator 模块提供控件查找和自动化操作功能, 支持 UiSelector 和控件操作.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 开启无障碍服务 </em>/<br>
+auto.waitFor();<br>
+<p>/<em> 查找并点击控件 </em>/<br>
+let button = text("确定").findOne();<br>
+if (button) {<br>
+    button.click();<br>
+}</p><br>
+<p>/<em> 查找并输入 </em>/<br>
+let input = className("EditText").findOne();<br>
+if (input) {<br>
+    input.setText("Hello");<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h2>auto 对象</h2><br>
+<h3>waitFor</h3><br>
+<h4>auto.waitFor()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>等待无障碍服务启动.</p><br>
+<pre><code class="language-js">/<em> 等待用户开启无障碍服务 </em>/<br>
+auto.waitFor();<br>
+console.log("无障碍服务已启动");<br>
+<p>/<em> 继续执行脚本 </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h3>service</h3><br>
+<h4>auto.service</h4><br>
+<ul><br>
+<li><strong>类型</strong> { AccessibilityService | null }</li><br>
+<li><strong>只读</strong></li><br>
+</ul><br>
+<p>无障碍服务对象.</p><br>
+<pre><code class="language-js">if (auto.service) {<br>
+    console.log("无障碍服务已启动");<br>
+} else {<br>
+    console.log("无障碍服务未启动");<br>
+    auto.waitFor();<br>
+}<br>
+</code></pre><br>
+<hr><br>
+<h2>UiSelector 选择器</h2><br>
+<h3>text</h3><br>
+<h4>text(str)</h4><br>
+<ul><br>
+<li><strong>str</strong> { string } - 文本内容</li><br>
+<li><strong>返回</strong> { UiSelector } - 选择器对象</li><br>
+</ul><br>
+<p>通过文本查找控件.</p><br>
+<pre><code class="language-js">/<em> 查找单个 </em>/<br>
+let button = text("确定").findOne();<br>
+<p>/<em> 查找所有 </em>/<br>
+let buttons = text("确定").find();</p><br>
+<p>/<em> 查找并点击 </em>/<br>
+text("确定").findOne().click();</p><br>
+<p>/<em> 等待出现 </em>/<br>
+text("确定").waitFor();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>textContains</h3><br>
+<h4>textContains(str)</h4><br>
+<ul><br>
+<li><strong>str</strong> { string } - 包含的文本</li><br>
+<li><strong>返回</strong> { UiSelector }</li><br>
+</ul><br>
+<p>通过包含的文本查找.</p><br>
+<pre><code class="language-js">/<em> 查找包含 "确定" 的控件 </em>/<br>
+let button = textContains("确定").findOne();<br>
+</code></pre><br>
+<hr><br>
+<h3>textStartsWith</h3><br>
+<h4>textStartsWith(prefix)</h4><br>
+<ul><br>
+<li><strong>prefix</strong> { string } - 文本前缀</li><br>
+<li><strong>返回</strong> { UiSelector }</li><br>
+</ul><br>
+<p>通过文本前缀查找.</p><br>
+<pre><code class="language-js">let item = textStartsWith("选项").findOne();<br>
+</code></pre><br>
+<hr><br>
+<h3>textEndsWith</h3><br>
+<h4>textEndsWith(suffix)</h4><br>
+<ul><br>
+<li><strong>suffix</strong> { string } - 文本后缀</li><br>
+<li><strong>返回</strong> { UiSelector }</li><br>
+</ul><br>
+<p>通过文本后缀查找.</p><br>
+<pre><code class="language-js">let item = textEndsWith("已完成").findOne();<br>
+</code></pre><br>
+<hr><br>
+<h3>textMatches</h3><br>
+<h4>textMatches(regex)</h4><br>
+<ul><br>
+<li><strong>regex</strong> { string } - 正则表达式</li><br>
+<li><strong>返回</strong> { UiSelector }</li><br>
+</ul><br>
+<p>通过正则表达式匹配文本.</p><br>
+<pre><code class="language-js">/<em> 匹配数字 </em>/<br>
+let number = textMatches("\\d+").findOne();<br>
+<p>/<em> 匹配手机号 </em>/<br>
+let phone = textMatches("1[3-9]\\d{9}").findOne();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>desc</h3><br>
+<h4>desc(str)</h4><br>
+<ul><br>
+<li><strong>str</strong> { string } - 描述文本</li><br>
+<li><strong>返回</strong> { UiSelector }</li><br>
+</ul><br>
+<p>通过 contentDescription 查找.</p><br>
+<pre><code class="language-js">let icon = desc("搜索").findOne();<br>
+</code></pre><br>
+<hr><br>
+<h3>descContains / descStartsWith / descEndsWith / descMatches</h3><br>
+<p>类似 text 系列, 针对 contentDescription.</p><br>
+<pre><code class="language-js">desc("搜索").findOne();<br>
+descContains("搜").findOne();<br>
+descStartsWith("搜").findOne();<br>
+descEndsWith("索").findOne();<br>
+descMatches("搜.*").findOne();<br>
+</code></pre><br>
+<hr><br>
+<h3>id</h3><br>
+<h4>id(resId)</h4><br>
+<ul><br>
+<li><strong>resId</strong> { string } - 资源 ID</li><br>
+<li><strong>返回</strong> { UiSelector }</li><br>
+</ul><br>
+<p>通过资源 ID 查找.</p><br>
+<pre><code class="language-js">/<em> 完整 ID </em>/<br>
+let button = id("com.example:id/button").findOne();<br>
+<p>/<em> 简写 ID </em>/<br>
+let button = id("button").findOne();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>idContains / idStartsWith / idEndsWith / idMatches</h3><br>
+<p>类似 text 系列, 针对资源 ID.</p><br>
+<pre><code class="language-js">idContains("button").findOne();<br>
+idStartsWith("btn").findOne();<br>
+idEndsWith("ok").findOne();<br>
+idMatches("btn_\\d+").findOne();<br>
+</code></pre><br>
+<hr><br>
+<h3>className</h3><br>
+<h4>className(name)</h4><br>
+<ul><br>
+<li><strong>name</strong> { string } - 类名</li><br>
+<li><strong>返回</strong> { UiSelector }</li><br>
+</ul><br>
+<p>通过类名查找.</p><br>
+<pre><code class="language-js">/<em> 查找 Button </em>/<br>
+let button = className("android.widget.Button").findOne();<br>
+<p>/<em> 查找 EditText </em>/<br>
+let input = className("EditText").findOne();</p><br>
+<p>/<em> 查找 TextView </em>/<br>
+let text = className("TextView").findOne();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>classNameContains / classNameStartsWith / classNameEndsWith / classNameMatches</h3><br>
+<p>类似 text 系列, 针对类名.</p><br>
+<pre><code class="language-js">classNameContains("Button").findOne();<br>
+classNameStartsWith("android.widget").findOne();<br>
+classNameEndsWith("View").findOne();<br>
+classNameMatches(".*Button").findOne();<br>
+</code></pre><br>
+<hr><br>
+<h3>packageName</h3><br>
+<h4>packageName(name)</h4><br>
+<ul><br>
+<li><strong>name</strong> { string } - 包名</li><br>
+<li><strong>返回</strong> { UiSelector }</li><br>
+</ul><br>
+<p>通过包名查找.</p><br>
+<pre><code class="language-js">let widget = packageName("com.tencent.mm").findOne();<br>
+</code></pre><br>
+<hr><br>
+<h3>clickable / longClickable / checkable / selected / enabled / scrollable</h3><br>
+<p>通过状态属性查找.</p><br>
+<pre><code class="language-js">/<em> 可点击 </em>/<br>
+clickable(true).findOne();<br>
+<p>/<em> 可长按 </em>/<br>
+longClickable(true).findOne();</p><br>
+<p>/<em> 可选中 </em>/<br>
+checkable(true).findOne();</p><br>
+<p>/<em> 已选中 </em>/<br>
+selected(true).findOne();</p><br>
+<p>/<em> 已启用 </em>/<br>
+enabled(true).findOne();</p><br>
+<p>/<em> 可滚动 </em>/<br>
+scrollable(true).findOne();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>depth / indexInParent</h3><br>
+<p>通过层级和索引查找.</p><br>
+<pre><code class="language-js">/<em> 深度为 5 </em>/<br>
+depth(5).findOne();<br>
+<p>/<em> 在父控件中索引为 2 </em>/<br>
+indexInParent(2).findOne();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>bounds</h3><br>
+<h4>bounds(left, top, right, bottom)</h4><br>
+<ul><br>
+<li><strong>返回</strong> { UiSelector }</li><br>
+</ul><br>
+<p>通过坐标范围查找.</p><br>
+<pre><code class="language-js">let widget = bounds(100, 200, 300, 400).findOne();<br>
+</code></pre><br>
+<hr><br>
+<h3>boundsInside</h3><br>
+<h4>boundsInside(left, top, right, bottom)</h4><br>
+<p>查找在指定范围内的控件.</p><br>
+<pre><code class="language-js">let widget = boundsInside(0, 0, 500, 500).findOne();<br>
+</code></pre><br>
+<hr><br>
+<h3>boundsContains</h3><br>
+<h4>boundsContains(x, y)</h4><br>
+<p>查找包含指定坐标的控件.</p><br>
+<pre><code class="language-js">let widget = boundsContains(250, 250).findOne();<br>
+</code></pre><br>
+<hr><br>
+<h2>UiSelector 方法</h2><br>
+<h3>findOne</h3><br>
+<h4>selector.findOne([timeout])</h4><br>
+<ul><br>
+<li><strong>timeout</strong> { number } - 超时时间(毫秒), 默认 10000</li><br>
+<li><strong>返回</strong> { UiObject | null } - 找到的控件</li><br>
+</ul><br>
+<p>查找单个控件.</p><br>
+<pre><code class="language-js">/<em> 立即查找 </em>/<br>
+let button = text("确定").findOne();<br>
+<p>/<em> 等待查找 </em>/<br>
+let button = text("确定").findOne(5000);  /<em> 最多等 5 秒 </em>/</p><br>
+<p>if (button) {<br>
+    button.click();<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>find</h3><br>
+<h4>selector.find()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { Array } - 所有匹配的控件</li><br>
+</ul><br>
+<p>查找所有匹配的控件.</p><br>
+<pre><code class="language-js">let buttons = className("Button").find();<br>
+console.log("找到", buttons.length, "个按钮");<br>
+<p>buttons.forEach(function(button) {<br>
+    console.log(button.text());<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>findOnce</h3><br>
+<h4>selector.findOnce([i])</h4><br>
+<ul><br>
+<li><strong>i</strong> { number } - 索引, 默认 0</li><br>
+<li><strong>返回</strong> { UiObject | null }</li><br>
+</ul><br>
+<p>立即查找(不等待).</p><br>
+<pre><code class="language-js">/<em> 查找第一个 </em>/<br>
+let button = text("确定").findOnce();<br>
+<p>/<em> 查找第 3 个 </em>/<br>
+let button = text("确定").findOnce(2);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>waitFor</h3><br>
+<h4>selector.waitFor([timeout])</h4><br>
+<ul><br>
+<li><strong>timeout</strong> { number } - 超时时间(毫秒)</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>等待控件出现.</p><br>
+<pre><code class="language-js">/<em> 等待控件出现 </em>/<br>
+text("加载完成").waitFor();<br>
+console.log("加载完成");<br>
+</code></pre><br>
+<hr><br>
+<h3>exists</h3><br>
+<h4>selector.exists()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { boolean } - true 表示存在</li><br>
+</ul><br>
+<p>判断控件是否存在.</p><br>
+<pre><code class="language-js">if (text("确定").exists()) {<br>
+    console.log("确定按钮存在");<br>
+} else {<br>
+    console.log("确定按钮不存在");<br>
+}<br>
+</code></pre><br>
+<hr><br>
+<h3>untilFind</h3><br>
+<h4>selector.untilFind([callback])</h4><br>
+<ul><br>
+<li><strong>callback</strong> { function } - 回调函数</li><br>
+<li><strong>返回</strong> { Array } - 找到的控件数组</li><br>
+</ul><br>
+<p>循环查找直到找到.</p><br>
+<pre><code class="language-js">let buttons = text("确定").untilFind();<br>
+console.log("找到", buttons.length, "个");<br>
+</code></pre><br>
+<hr><br>
+<h2>UiObject 对象</h2><br>
+<h3>click</h3><br>
+<h4>widget.click()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { boolean } - true 表示成功</li><br>
+</ul><br>
+<p>点击控件.</p><br>
+<pre><code class="language-js">let button = text("确定").findOne();<br>
+if (button &amp;&amp; button.click()) {<br>
+    console.log("点击成功");<br>
+}<br>
+</code></pre><br>
+<hr><br>
+<h3>longClick</h3><br>
+<h4>widget.longClick()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { boolean }</li><br>
+</ul><br>
+<p>长按控件.</p><br>
+<pre><code class="language-js">let item = text("选项1").findOne();<br>
+item.longClick();<br>
+</code></pre><br>
+<hr><br>
+<h3>setText</h3><br>
+<h4>widget.setText(text)</h4><br>
+<ul><br>
+<li><strong>text</strong> { string } - 文本内容</li><br>
+<li><strong>返回</strong> { boolean }</li><br>
+</ul><br>
+<p>设置文本(仅 EditText).</p><br>
+<pre><code class="language-js">let input = className("EditText").findOne();<br>
+input.setText("Hello World");<br>
+</code></pre><br>
+<hr><br>
+<h3>getText</h3><br>
+<h4>widget.getText()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { string } - 文本内容</li><br>
+</ul><br>
+<p>获取文本.</p><br>
+<pre><code class="language-js">let text = className("TextView").findOne().getText();<br>
+console.log(text);<br>
+</code></pre><br>
+<hr><br>
+<h3>scrollForward / scrollBackward</h3><br>
+<h4>widget.scrollForward()</h4><br>
+<p>向前滚动.</p><br>
+<h4>widget.scrollBackward()</h4><br>
+<p>向后滚动.</p><br>
+<pre><code class="language-js">let list = scrollable(true).findOne();<br>
+list.scrollForward();  /<em> 向下滚动 </em>/<br>
+list.scrollBackward(); /<em> 向上滚动 </em>/<br>
+</code></pre><br>
+<hr><br>
+<h3>children / child</h3><br>
+<h4>widget.children()</h4><br>
+<p>获取所有子控件.</p><br>
+<h4>widget.child(i)</h4><br>
+<p>获取第 i 个子控件.</p><br>
+<pre><code class="language-js">let parent = id("container").findOne();<br>
+let children = parent.children();<br>
+<p>console.log("子控件数量:", children.length);</p><br>
+<p>let first = parent.child(0);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>parent</h3><br>
+<h4>widget.parent()</h4><br>
+<p>获取父控件.</p><br>
+<pre><code class="language-js">let button = text("确定").findOne();<br>
+let parent = button.parent();<br>
+</code></pre><br>
+<hr><br>
+<h3>bounds</h3><br>
+<h4>widget.bounds()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { Rect } - 坐标范围</li><br>
+</ul><br>
+<p>获取控件坐标.</p><br>
+<pre><code class="language-js">let button = text("确定").findOne();<br>
+let rect = button.bounds();<br>
+<p>console.log("左:", rect.left);<br>
+console.log("上:", rect.top);<br>
+console.log("右:", rect.right);<br>
+console.log("下:", rect.bottom);<br>
+console.log("宽:", rect.width());<br>
+console.log("高:", rect.height());<br>
+console.log("中心 X:", rect.centerX());<br>
+console.log("中心 Y:", rect.centerY());<br>
+</code></pre></p><br>
+<hr><br>
+<h3>clickable / longClickable / checkable / checked / enabled / scrollable</h3><br>
+<p>获取控件状态.</p><br>
+<pre><code class="language-js">let button = text("确定").findOne();<br>
+<p>console.log("可点击:", button.clickable());<br>
+console.log("可长按:", button.longClickable());<br>
+console.log("已选中:", button.checked());<br>
+console.log("已启用:", button.enabled());<br>
+</code></pre></p><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>自动登录</h3><br>
+<pre><code class="language-js">auto.waitFor();<br>
+<p>/<em> 打开应用 </em>/<br>
+launch("com.example.app");<br>
+sleep(2000);</p><br>
+<p>/<em> 等待登录界面 </em>/<br>
+text("登录").waitFor();</p><br>
+<p>/<em> 输入用户名 </em>/<br>
+let usernameInput = id("username").findOne();<br>
+usernameInput.setText("admin");</p><br>
+<p>/<em> 输入密码 </em>/<br>
+let passwordInput = id("password").findOne();<br>
+passwordInput.setText("123456");</p><br>
+<p>/<em> 点击登录 </em>/<br>
+text("登录").findOne().click();</p><br>
+<p>/<em> 等待登录完成 </em>/<br>
+sleep(2000);<br>
+console.log("登录完成");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>列表滚动查找</h3><br>
+<pre><code class="language-js">auto.waitFor();<br>
+<p>function findInList(targetText, maxScroll) {<br>
+    maxScroll = maxScroll || 10;<br>
+    <br>
+    for (let i = 0; i &lt; maxScroll; i++) {<br>
+        /<em> 查找目标 </em>/<br>
+        if (text(targetText).exists()) {<br>
+            let item = text(targetText).findOne();<br>
+            item.click();<br>
+            return true;<br>
+        }<br>
+        <br>
+        /<em> 向下滚动 </em>/<br>
+        let list = scrollable(true).findOne();<br>
+        if (list) {<br>
+            list.scrollForward();<br>
+            sleep(500);<br>
+        } else {<br>
+            break;<br>
+        }<br>
+    }<br>
+    <br>
+    return false;<br>
+}</p><br>
+<p>/<em> 使用 </em>/<br>
+if (findInList("目标项", 20)) {<br>
+    console.log("找到并点击");<br>
+} else {<br>
+    console.log("未找到");<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>批量操作</h3><br>
+<pre><code class="language-js">auto.waitFor();<br>
+<p>/<em> 查找所有复选框并选中 </em>/<br>
+function checkAllItems() {<br>
+    let checkboxes = className("CheckBox").find();<br>
+    <br>
+    console.log("找到", checkboxes.length, "个复选框");<br>
+    <br>
+    checkboxes.forEach(function(cb) {<br>
+        if (!cb.checked()) {<br>
+            cb.click();<br>
+            sleep(200);<br>
+        }<br>
+    });<br>
+    <br>
+    console.log("全部选中完成");<br>
+}</p><br>
+<p>checkAllItems();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>等待元素并操作</h3><br>
+<pre><code class="language-js">auto.waitFor();<br>
+<p>function waitAndClick(selector, timeout) {<br>
+    timeout = timeout || 10000;<br>
+    <br>
+    console.log("等待控件出现...");<br>
+    <br>
+    let widget = selector.findOne(timeout);<br>
+    <br>
+    if (widget) {<br>
+        console.log("找到控件");<br>
+        <br>
+        let bounds = widget.bounds();<br>
+        console.log("位置:", bounds.centerX(), bounds.centerY());<br>
+        <br>
+        if (widget.click()) {<br>
+            console.log("点击成功");<br>
+            return true;<br>
+        }<br>
+    }<br>
+    <br>
+    console.log("未找到控件或点击失败");<br>
+    return false;<br>
+}</p><br>
+<p>/<em> 使用 </em>/<br>
+waitAndClick(text("确定"), 5000);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>控件信息提取</h3><br>
+<pre><code class="language-js">auto.waitFor();<br>
+<p>function extractInfo() {<br>
+    let items = className("LinearLayout").find();<br>
+    let data = [];<br>
+    <br>
+    items.forEach(function(item) {<br>
+        let title = item.findOne(className("TextView"));<br>
+        <br>
+        if (title) {<br>
+            data.push({<br>
+                text: title.getText(),<br>
+                bounds: title.bounds(),<br>
+                clickable: title.clickable()<br>
+            });<br>
+        }<br>
+    });<br>
+    <br>
+    return data;<br>
+}</p><br>
+<p>let info = extractInfo();<br>
+console.log("提取了", info.length, "条数据");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>条件点击</h3><br>
+<pre><code class="language-js">auto.waitFor();<br>
+<p>function clickIf(selector, condition) {<br>
+    let widget = selector.findOne();<br>
+    <br>
+    if (!widget) {<br>
+        console.log("未找到控件");<br>
+        return false;<br>
+    }<br>
+    <br>
+    if (condition(widget)) {<br>
+        widget.click();<br>
+        console.log("条件满足, 已点击");<br>
+        return true;<br>
+    }<br>
+    <br>
+    console.log("条件不满足");<br>
+    return false;<br>
+}</p><br>
+<p>/<em> 使用 </em>/<br>
+clickIf(text("消息"), function(widget) {<br>
+    /<em> 只点击右上角的消息 </em>/<br>
+    let bounds = widget.bounds();<br>
+    return bounds.centerX() &gt; device.width * 0.7;<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>如何判断控件是否存在?</h3><br>
+<pre><code class="language-js">if (text("确定").exists()) {<br>
+    console.log("存在");<br>
+} else {<br>
+    console.log("不存在");<br>
+}<br>
+</code></pre><br>
+<h3>如何获取控件坐标并点击?</h3><br>
+<pre><code class="language-js">let widget = text("确定").findOne();<br>
+let bounds = widget.bounds();<br>
+<p>/<em> 点击中心 </em>/<br>
+click(bounds.centerX(), bounds.centerY());<br>
+</code></pre></p><br>
+<h3>如何查找屏幕特定区域的控件?</h3><br>
+<pre><code class="language-js">/<em> 在左上角查找 </em>/<br>
+let widget = boundsInside(0, 0, device.width / 2, device.height / 2)<br>
+    .text("确定")<br>
+    .findOne();<br>
+</code></pre><br>
+<h3>控件查找失败怎么办?</h3><br>
+<pre><code class="language-js">/<em> 增加等待时间 </em>/<br>
+let widget = text("确定").findOne(20000);  /<em> 等 20 秒 </em>/<br>
+<p>/<em> 使用 try-catch </em>/<br>
+try {<br>
+    text("确定").waitFor();<br>
+    let widget = text("确定").findOne();<br>
+} catch (e) {<br>
+    console.error("查找失败:", e.message);<br>
+}<br>
+</code></pre></p><br>
+<h3>如何处理多个相同文本的控件?</h3><br>
+<pre><code class="language-js">/<em> 获取所有 </em>/<br>
+let buttons = text("确定").find();<br>
+<p>/<em> 点击第一个 </em>/<br>
+buttons[0].click();</p><br>
+<p>/<em> 点击最后一个 </em>/<br>
+buttons[buttons.length - 1].click();</p><br>
+<p>/<em> 根据位置选择 </em>/<br>
+buttons.forEach(function(btn) {<br>
+    let bounds = btn.bounds();<br>
+    if (bounds.centerY() &gt; device.height / 2) {<br>
+        btn.click();  /<em> 点击下半屏的 </em>/<br>
+    }<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>无障碍服务</strong>: 必须开启无障碍服务<br>
+2. <strong>等待</strong>: 使用 findOne() 时设置合理的超时<br>
+3. <strong>判空</strong>: 操作前检查控件是否为 null<br>
+4. <strong>延迟</strong>: 操作间添加适当延迟<br>
+5. <strong>性能</strong>: 避免过于复杂的选择器<br>
+6. <strong>版本</strong>: 不同应用版本控件可能不同<br>
+7. <strong>稳定性</strong>: 多次尝试和异常处理<br>
+8. <strong>权限</strong>: 某些操作需要额外权限</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://developer.android.com/guide/topics/ui/accessibility">Android Accessibility</a></li><br>
+<li><a href="https://developer.android.com/training/testing/ui-automator">UiAutomator</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

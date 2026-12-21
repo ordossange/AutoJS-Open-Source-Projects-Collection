@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>Media 媒体播放 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>Media 媒体播放 API</h1><br>
+<p>Media 模块提供音频播放和媒体文件管理功能.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 播放音乐 </em>/<br>
+media.playMusic("/sdcard/music.mp3");<br>
+<p>/<em> 暂停播放 </em>/<br>
+media.pauseMusic();</p><br>
+<p>/<em> 继续播放 </em>/<br>
+media.resumeMusic();</p><br>
+<p>/<em> 停止播放 </em>/<br>
+media.stopMusic();<br>
+</code></pre></p><br>
+<hr><br>
+<h2>media 对象方法</h2><br>
+<h3>playMusic</h3><br>
+<h4>media.playMusic(path[, volume][, looping])</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 音频文件路径</li><br>
+<li><strong>volume</strong> { number } - 音量 (0.0 ~ 1.0), 可选, 默认 1.0</li><br>
+<li><strong>looping</strong> { boolean } - 是否循环播放, 可选, 默认 false</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>播放音乐文件.</p><br>
+<pre><code class="language-js">/<em> 基本播放 </em>/<br>
+media.playMusic("/sdcard/music.mp3");<br>
+<p>/<em> 指定音量 </em>/<br>
+media.playMusic("/sdcard/music.mp3", 0.5);</p><br>
+<p>/<em> 循环播放 </em>/<br>
+media.playMusic("/sdcard/music.mp3", 1.0, true);</p><br>
+<p>/<em> 播放应用资源文件 </em>/<br>
+media.playMusic("file:///android_asset/sound.mp3");<br>
+</code></pre></p><br>
+<p><strong>支持的音频格式</strong>: MP3, WAV, OGG, M4A, AAC 等</p><br>
+<hr><br>
+<h3>pauseMusic</h3><br>
+<h4>media.pauseMusic()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>暂停当前播放的音乐.</p><br>
+<pre><code class="language-js">media.playMusic("/sdcard/music.mp3");<br>
+sleep(5000);  /<em> 播放 5 秒 </em>/<br>
+media.pauseMusic();  /<em> 暂停 </em>/<br>
+</code></pre><br>
+<hr><br>
+<h3>resumeMusic</h3><br>
+<h4>media.resumeMusic()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>继续播放已暂停的音乐.</p><br>
+<pre><code class="language-js">media.pauseMusic();  /<em> 暂停 </em>/<br>
+sleep(2000);<br>
+media.resumeMusic();  /<em> 继续播放 </em>/<br>
+</code></pre><br>
+<hr><br>
+<h3>stopMusic</h3><br>
+<h4>media.stopMusic()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>停止播放并释放资源.</p><br>
+<pre><code class="language-js">media.playMusic("/sdcard/music.mp3");<br>
+sleep(10000);<br>
+media.stopMusic();  /<em> 停止播放 </em>/<br>
+</code></pre><br>
+<hr><br>
+<h3>isMusicPlaying</h3><br>
+<h4>media.isMusicPlaying()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { boolean } - true 表示正在播放</li><br>
+</ul><br>
+<p>检查是否正在播放音乐.</p><br>
+<pre><code class="language-js">media.playMusic("/sdcard/music.mp3");<br>
+console.log(media.isMusicPlaying());  // true<br>
+<p>media.pauseMusic();<br>
+console.log(media.isMusicPlaying());  // false</p><br>
+<p>media.stopMusic();<br>
+console.log(media.isMusicPlaying());  // false<br>
+</code></pre></p><br>
+<hr><br>
+<h3>musicSeekTo</h3><br>
+<h4>media.musicSeekTo(msec)</h4><br>
+<ul><br>
+<li><strong>msec</strong> { number } - 目标位置 (毫秒)</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>跳转到指定播放位置.</p><br>
+<pre><code class="language-js">media.playMusic("/sdcard/music.mp3");<br>
+<p>/<em> 跳转到 30 秒处 </em>/<br>
+media.musicSeekTo(30 * 1000);</p><br>
+<p>/<em> 跳转到 1 分 30 秒 </em>/<br>
+media.musicSeekTo(90 * 1000);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>getMusicDuration</h3><br>
+<h4>media.getMusicDuration()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { number } - 音频总时长 (毫秒), 未加载返回 0</li><br>
+</ul><br>
+<p>获取音频文件总时长.</p><br>
+<pre><code class="language-js">media.playMusic("/sdcard/music.mp3");<br>
+sleep(500);  /<em> 等待加载 </em>/<br>
+<p>let duration = media.getMusicDuration();<br>
+console.log(<code>总时长: ${Math.floor(duration / 1000)} 秒</code>);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>getMusicCurrentPosition</h3><br>
+<h4>media.getMusicCurrentPosition()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { number } - 当前播放位置 (毫秒)</li><br>
+</ul><br>
+<p>获取当前播放进度.</p><br>
+<pre><code class="language-js">media.playMusic("/sdcard/music.mp3");<br>
+<p>setInterval(function() {<br>
+    let current = media.getMusicCurrentPosition();<br>
+    let duration = media.getMusicDuration();<br>
+    let progress = (current / duration * 100).toFixed(1);<br>
+    console.log(<code>播放进度: ${progress}%</code>);<br>
+}, 1000);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>scanFile</h3><br>
+<h4>media.scanFile(path)</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 文件路径</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>扫描媒体文件, 通知系统媒体库更新.</p><br>
+<pre><code class="language-js">/<em> 下载音乐后扫描 </em>/<br>
+let response = http.get("http://example.com/music.mp3");<br>
+files.writeBytes("/sdcard/music.mp3", response.body.bytes());<br>
+media.scanFile("/sdcard/music.mp3");  /<em> 让系统媒体库识别 </em>/<br>
+<p>/<em> 批量扫描 </em>/<br>
+let musicFiles = [<br>
+    "/sdcard/music1.mp3",<br>
+    "/sdcard/music2.mp3"<br>
+];<br>
+musicFiles.forEach(function(f) { <br>
+    media.scanFile(f); <br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>音乐播放器</h3><br>
+<pre><code class="language-js">/<em> 音乐播放器控制 </em>/<br>
+function MusicPlayer() {<br>
+    this.playlist = [];<br>
+    this.currentIndex = 0;<br>
+}<br>
+<p>/<em> 添加到播放列表 </em>/<br>
+MusicPlayer.prototype.addToPlaylist = function(path) {<br>
+    this.playlist.push(path);<br>
+    console.log(<code>已添加: ${files.getName(path)}</code>);<br>
+};</p><br>
+<p>/<em> 播放当前音乐 </em>/<br>
+MusicPlayer.prototype.play = function() {<br>
+    if (this.playlist.length === 0) {<br>
+        console.log("播放列表为空");<br>
+        return;<br>
+    }<br>
+    <br>
+    let path = this.playlist[this.currentIndex];<br>
+    media.playMusic(path, 0.8, false);<br>
+    console.log(<code>正在播放: ${files.getName(path)}</code>);<br>
+};</p><br>
+<p>/<em> 下一首 </em>/<br>
+MusicPlayer.prototype.next = function() {<br>
+    this.currentIndex = (this.currentIndex + 1) % this.playlist.length;<br>
+    media.stopMusic();<br>
+    this.play();<br>
+};</p><br>
+<p>/<em> 上一首 </em>/<br>
+MusicPlayer.prototype.previous = function() {<br>
+    this.currentIndex = (this.currentIndex - 1 + this.playlist.length) <br>
+                       % this.playlist.length;<br>
+    media.stopMusic();<br>
+    this.play();<br>
+};</p><br>
+<p>/<em> 暂停/继续 </em>/<br>
+MusicPlayer.prototype.togglePause = function() {<br>
+    if (media.isMusicPlaying()) {<br>
+        media.pauseMusic();<br>
+        console.log("已暂停");<br>
+    } else {<br>
+        media.resumeMusic();<br>
+        console.log("继续播放");<br>
+    }<br>
+};</p><br>
+<p>/<em> 停止 </em>/<br>
+MusicPlayer.prototype.stop = function() {<br>
+    media.stopMusic();<br>
+    console.log("已停止");<br>
+};</p><br>
+<p>/<em> 显示播放信息 </em>/<br>
+MusicPlayer.prototype.showInfo = function() {<br>
+    let current = media.getMusicCurrentPosition();<br>
+    let duration = media.getMusicDuration();<br>
+    let currentMin = Math.floor(current / 60000);<br>
+    let currentSec = Math.floor((current % 60000) / 1000);<br>
+    let durationMin = Math.floor(duration / 60000);<br>
+    let durationSec = Math.floor((duration % 60000) / 1000);<br>
+    <br>
+    let secStr = currentSec &lt; 10 ? '0' + currentSec : currentSec.toString();<br>
+    let durSecStr = durationSec &lt; 10 ? '0' + durationSec : durationSec.toString();<br>
+    <br>
+    console.log(<code>${currentMin}:${secStr} / ${durationMin}:${durSecStr}</code>);<br>
+};</p><br>
+<p>/<em> 使用播放器 </em>/<br>
+let player = new MusicPlayer();<br>
+player.addToPlaylist("/sdcard/music1.mp3");<br>
+player.addToPlaylist("/sdcard/music2.mp3");<br>
+player.addToPlaylist("/sdcard/music3.mp3");</p><br>
+<p>player.play();</p><br>
+<p>/<em> 显示播放信息 </em>/<br>
+let infoTimer = setInterval(function() {<br>
+    if (media.isMusicPlaying()) {<br>
+        player.showInfo();<br>
+    }<br>
+}, 1000);</p><br>
+<p>/<em> 10 秒后切换下一首 </em>/<br>
+setTimeout(function() {<br>
+    player.next();<br>
+}, 10000);</p><br>
+<p>/<em> 20 秒后暂停 </em>/<br>
+setTimeout(function() {<br>
+    player.togglePause();<br>
+}, 20000);</p><br>
+<p>/<em> 30 秒后停止并清理 </em>/<br>
+setTimeout(function() {<br>
+    player.stop();<br>
+    clearInterval(infoTimer);<br>
+}, 30000);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>进度条播放</h3><br>
+<pre><code class="language-js">/<em> 带进度条的音乐播放 </em>/<br>
+function playWithProgress(musicPath) {<br>
+    media.playMusic(musicPath, 1.0, false);<br>
+    <br>
+    /<em> 等待音频加载 </em>/<br>
+    sleep(300);<br>
+    <br>
+    let duration = media.getMusicDuration();<br>
+    console.log(<code>开始播放: ${files.getName(musicPath)}</code>);<br>
+    console.log(<code>时长: ${Math.floor(duration / 1000)} 秒</code>);<br>
+    <br>
+    /<em> 显示进度条 </em>/<br>
+    let progressTimer = setInterval(function() {<br>
+        if (!media.isMusicPlaying()) {<br>
+            clearInterval(progressTimer);<br>
+            console.log("\n播放完成");<br>
+            return;<br>
+        }<br>
+        <br>
+        let current = media.getMusicCurrentPosition();<br>
+        let percent = (current / duration * 100).toFixed(1);<br>
+        let barLength = 30;<br>
+        let filled = Math.floor(barLength * current / duration);<br>
+        let bar = "█".repeat(filled) + "░".repeat(barLength - filled);<br>
+        <br>
+        console.log(<code>[${bar}] ${percent}%</code>);<br>
+    }, 1000);<br>
+}<br>
+<p>playWithProgress("/sdcard/music.mp3");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>循环播放列表</h3><br>
+<pre><code class="language-js">/<em> 自动循环播放列表 </em>/<br>
+function playPlaylist(paths, loopAll) {<br>
+    let currentIndex = 0;<br>
+    <br>
+    function playNext() {<br>
+        if (currentIndex &gt;= paths.length) {<br>
+            if (loopAll) {<br>
+                currentIndex = 0;  /<em> 循环播放 </em>/<br>
+            } else {<br>
+                console.log("播放列表已完成");<br>
+                return;<br>
+            }<br>
+        }<br>
+        <br>
+        let path = paths[currentIndex];<br>
+        console.log(<code>[${currentIndex + 1}/${paths.length}] ${files.getName(path)}</code>);<br>
+        <br>
+        media.playMusic(path, 1.0, false);<br>
+        currentIndex++;<br>
+        <br>
+        /<em> 等待当前歌曲播放完成 </em>/<br>
+        let duration = media.getMusicDuration();<br>
+        setTimeout(playNext, duration + 500);<br>
+    }<br>
+    <br>
+    playNext();<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+let myPlaylist = [<br>
+    "/sdcard/song1.mp3",<br>
+    "/sdcard/song2.mp3",<br>
+    "/sdcard/song3.mp3"<br>
+];</p><br>
+<p>playPlaylist(myPlaylist, true);  /<em> 循环播放 </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h3>音量淡入淡出</h3><br>
+<pre><code class="language-js">/<em> 音量淡入效果 </em>/<br>
+function fadeIn(path, duration) {<br>
+    duration = duration || 3000;  /<em> 默认 3 秒 </em>/<br>
+    let steps = 30;<br>
+    let stepTime = duration / steps;<br>
+    <br>
+    media.playMusic(path, 0.0, false);  /<em> 从静音开始 </em>/<br>
+    <br>
+    for (let i = 1; i &lt;= steps; i++) {<br>
+        setTimeout(function(index) {<br>
+            return function() {<br>
+                let volume = index / steps;<br>
+                media.stopMusic();<br>
+                media.playMusic(path, volume, false);<br>
+                if (index &gt; 1) {<br>
+                    media.musicSeekTo((index - 1) * stepTime);<br>
+                }<br>
+            };<br>
+        }(i), i * stepTime);<br>
+    }<br>
+}<br>
+<p>/<em> 音量淡出效果 </em>/<br>
+function fadeOut(duration, stopAfter) {<br>
+    duration = duration || 3000;<br>
+    let steps = 30;<br>
+    let stepTime = duration / steps;<br>
+    let currentPos = media.getMusicCurrentPosition();<br>
+    <br>
+    for (let i = steps; i &gt;= 0; i--) {<br>
+        setTimeout(function(index) {<br>
+            return function() {<br>
+                let volume = index / steps;<br>
+                let path = getCurrentMusicPath();  /<em> 需要保存当前路径 </em>/<br>
+                media.stopMusic();<br>
+                if (index &gt; 0) {<br>
+                    media.playMusic(path, volume, false);<br>
+                    media.musicSeekTo(currentPos + (steps - index) * stepTime);<br>
+                } else if (stopAfter) {<br>
+                    media.stopMusic();<br>
+                }<br>
+            };<br>
+        }(i), (steps - i) * stepTime);<br>
+    }<br>
+}</p><br>
+<p>fadeIn("/sdcard/music.mp3", 5000);  /<em> 5 秒淡入 </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h3>媒体文件扫描器</h3><br>
+<pre><code class="language-js">/<em> 扫描目录中的所有音频文件 </em>/<br>
+function scanMusicDirectory(dirPath) {<br>
+    let audioExts = [".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac"];<br>
+    let musicFiles = [];<br>
+    <br>
+    /<em> 递归扫描 </em>/<br>
+    function scan(dir) {<br>
+        let items = files.listDir(dir);<br>
+        items.forEach(function(item) {<br>
+            let fullPath = files.join(dir, item);<br>
+            if (files.isDir(fullPath)) {<br>
+                scan(fullPath);  /<em> 递归子目录 </em>/<br>
+            } else {<br>
+                let ext = files.getExtension(fullPath).toLowerCase();<br>
+                if (audioExts.includes(ext)) {<br>
+                    musicFiles.push(fullPath);<br>
+                }<br>
+            }<br>
+        });<br>
+    }<br>
+    <br>
+    scan(dirPath);<br>
+    <br>
+    /<em> 通知媒体库 </em>/<br>
+    console.log(<code>找到 ${musicFiles.length} 个音频文件</code>);<br>
+    musicFiles.forEach(function(file, index) {<br>
+        media.scanFile(file);<br>
+        console.log(<code>[${index + 1}/${musicFiles.length}] ${files.getName(file)}</code>);<br>
+    });<br>
+    <br>
+    console.log("媒体库扫描完成");<br>
+    return musicFiles;<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+let musicFiles = scanMusicDirectory("/sdcard/Music");<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>如何检测播放完成?</h3><br>
+<p>Media API 没有直接的播放完成回调, 可以通过定时检查实现:</p><br>
+<pre><code class="language-js">media.playMusic("/sdcard/music.mp3");<br>
+sleep(500);  /<em> 等待加载 </em>/<br>
+<p>let duration = media.getMusicDuration();</p><br>
+<p>/<em> 定时检查 </em>/<br>
+let checkTimer = setInterval(function() {<br>
+    let current = media.getMusicCurrentPosition();<br>
+    if (current &gt;= duration - 100) {  /<em> 快结束时 </em>/<br>
+        clearInterval(checkTimer);<br>
+        console.log("播放完成");<br>
+        /<em> 执行完成后的操作 </em>/<br>
+    }<br>
+}, 500);<br>
+</code></pre></p><br>
+<h3>支持哪些音频格式?</h3><br>
+<p>常见格式都支持:<br>
+<ul><br>
+<li><strong>MP3</strong> - 最常用</li><br>
+<li><strong>WAV</strong> - 无损</li><br>
+<li><strong>OGG</strong> - 开源格式</li><br>
+<li><strong>M4A / AAC</strong> - Apple 格式</li><br>
+<li><strong>FLAC</strong> - 无损压缩</li><br>
+</ul></p><br>
+<h3>如何播放应用内的音频资源?</h3><br>
+<pre><code class="language-js">/<em> assets 目录中的文件 </em>/<br>
+media.playMusic("file:///android_asset/sound.mp3");<br>
+<p>/<em> res/raw 目录中的文件 </em>/<br>
+media.playMusic("android.resource://" + context.packageName + "/raw/sound");<br>
+</code></pre></p><br>
+<h3>音量设置不生效?</h3><br>
+<p>音量参数 (0.0 ~ 1.0) 只影响播放器本身, 不会改变系统音量:</p><br>
+<pre><code class="language-js">/<em> 播放器音量 50% </em>/<br>
+media.playMusic("/sdcard/music.mp3", 0.5);<br>
+<p>/<em> 如需修改系统音量, 使用 device 模块 </em>/<br>
+device.setMusicVolume(10);  /<em> 设置系统音乐音量 </em>/<br>
+</code></pre></p><br>
+<h3>如何实现后台播放?</h3><br>
+<p>脚本停止时音乐会停止. 如需后台播放, 考虑:</p><br>
+<pre><code class="language-js">/<em> 方式 1: 使用 Service </em>/<br>
+engines.execScriptFile("/sdcard/music_service.js", {<br>
+    arguments: { musicPath: "/sdcard/music.mp3" }<br>
+});<br>
+<p>/<em> 方式 2: 保持脚本运行 </em>/<br>
+media.playMusic("/sdcard/music.mp3");<br>
+setInterval(function() {}, 1000);  /<em> 保持运行 </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>文件路径</strong>: 确保文件路径正确且有读取权限<br>
+2. <strong>音量范围</strong>: 音量参数范围是 0.0 ~ 1.0<br>
+3. <strong>播放状态</strong>: 播放前确保没有其他音频在播放, 否则会自动停止前一个<br>
+4. <strong>资源释放</strong>: 脚本结束时会自动停止播放并释放资源<br>
+5. <strong>同时播放</strong>: Media 模块同时只能播放一个音频<br>
+6. <strong>文件加载</strong>: <code>getMusicDuration()</code> 需要在音频加载后调用, 建议延迟 300-500ms<br>
+7. <strong>媒体扫描</strong>: 新下载或创建的媒体文件需要 <code>scanFile()</code> 才能被系统媒体库识别</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://developer.android.com/reference/android/media/MediaPlayer">Android MediaPlayer 文档</a></li><br>
+<li><a href="https://developer.android.com/guide/topics/media/media-formats">支持的媒体格式</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

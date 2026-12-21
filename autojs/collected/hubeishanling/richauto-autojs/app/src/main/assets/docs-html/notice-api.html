@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>Notice 通知 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>Notice 通知 API</h1><br>
+<p>Notice 模块提供系统通知功能, 可以发送和管理通知消息.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 简单通知 </em>/<br>
+notice("标题", "内容");<br>
+<p>/<em> 带图标的通知 </em>/<br>
+notice({<br>
+    title: "新消息",<br>
+    content: "您有一条新消息",<br>
+    icon: "@drawable/ic_notification"<br>
+});</p><br>
+<p>/<em> 可交互的通知 </em>/<br>
+notice({<br>
+    title: "下载完成",<br>
+    content: "文件已下载",<br>
+    autoCancel: true,<br>
+    onClick: function() {<br>
+        toast("点击了通知");<br>
+    }<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>全局函数</h2><br>
+<h3>notice</h3><br>
+<h4>notice(title, content)</h4><br>
+<ul><br>
+<li><strong>title</strong> { string } - 标题</li><br>
+<li><strong>content</strong> { string } - 内容</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>发送简单通知.</p><br>
+<h4>notice(options)</h4><br>
+<ul><br>
+<li><strong>options</strong> { Object } - 通知选项</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>发送自定义通知.</p><br>
+<pre><code class="language-js">/<em> 基本通知 </em>/<br>
+notice("提示", "操作完成");<br>
+<p>/<em> 详细选项 </em>/<br>
+notice({<br>
+    title: "标题",<br>
+    content: "内容",<br>
+    bigContent: "详细内容...",<br>
+    icon: "@drawable/ic_launcher",<br>
+    priority: "high",<br>
+    autoCancel: true,<br>
+    silent: false,<br>
+    channelId: "my_channel",<br>
+    channelName: "我的频道"<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>通知选项</h2><br>
+<h3>基本属性</h3><br>
+<ul><br>
+<li><strong>title</strong> { string } - 通知标题</li><br>
+<li><strong>content</strong> { string } - 通知内容</li><br>
+<li><strong>bigContent</strong> { string } - 展开后的详细内容</li><br>
+<li><strong>icon</strong> { string } - 图标资源</li><br>
+<li><strong>notificationId</strong> { number } - 通知 ID, 用于更新或取消</li><br>
+</ul><br>
+<h3>行为属性</h3><br>
+<ul><br>
+<li><strong>autoCancel</strong> { boolean } - 点击后自动取消, 默认 true</li><br>
+<li><strong>silent</strong> { boolean } - 静默通知, 默认 false</li><br>
+<li><strong>priority</strong> { string } - 优先级: "default" | "low" | "min" | "high" | "max"</li><br>
+</ul><br>
+<h3>频道属性</h3><br>
+<ul><br>
+<li><strong>channelId</strong> { string } - 频道 ID</li><br>
+<li><strong>channelName</strong> { string } - 频道名称</li><br>
+<li><strong>channelDescription</strong> { string } - 频道描述</li><br>
+<li><strong>importance</strong> { string } - 重要性: "default" | "low" | "high" | "max"</li><br>
+<li><strong>enableVibration</strong> { boolean } - 启用震动</li><br>
+<li><strong>vibrationPattern</strong> { Array } - 震动模式</li><br>
+<li><strong>enableLights</strong> { boolean } - 启用呼吸灯</li><br>
+<li><strong>lightColor</strong> { string } - 呼吸灯颜色</li><br>
+</ul><br>
+<h3>事件回调</h3><br>
+<ul><br>
+<li><strong>onClick</strong> { function } - 点击通知时触发</li><br>
+<li><strong>onDismiss</strong> { function } - 取消通知时触发</li><br>
+</ul><br>
+<hr><br>
+<h2>notice 对象属性</h2><br>
+<h3>config</h3><br>
+<p>通知配置对象.</p><br>
+<pre><code class="language-js">/<em> 设置默认标题 </em>/<br>
+notice.config.defaultTitle = "我的应用";<br>
+<p>/<em> 设置默认内容 </em>/<br>
+notice.config.defaultContent = "通知内容";</p><br>
+<p>/<em> 设置默认频道 </em>/<br>
+notice.config.defaultChannelId = "app_channel";<br>
+notice.config.defaultChannelName = "应用通知";</p><br>
+<p>/<em> 自动取消 </em>/<br>
+notice.config.defaultAutoCancel = true;</p><br>
+<p>/<em> 静默通知 </em>/<br>
+notice.config.defaultIsSilent = false;</p><br>
+<p>/<em> 优先级 </em>/<br>
+notice.config.defaultPriority = "high";<br>
+</code></pre></p><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>简单通知</h3><br>
+<pre><code class="language-js">/<em> 纯文本通知 </em>/<br>
+notice("提醒", "该吃饭了");<br>
+<p>/<em> 带详细内容 </em>/<br>
+notice({<br>
+    title: "下载完成",<br>
+    content: "文件已保存",<br>
+    bigContent: "文件: document.pdf\n大小: 2.5 MB\n位置: /sdcard/Download/"<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>进度通知</h3><br>
+<pre><code class="language-js">function showProgress() {<br>
+    let notificationId = 1001;<br>
+    <br>
+    for (let i = 0; i &lt;= 100; i += 10) {<br>
+        notice({<br>
+            notificationId: notificationId,<br>
+            title: "下载中...",<br>
+            content: <code>进度: ${i}%</code>,<br>
+            silent: true,<br>
+            autoCancel: false<br>
+        });<br>
+        sleep(500);<br>
+    }<br>
+    <br>
+    /<em> 完成通知 </em>/<br>
+    notice({<br>
+        notificationId: notificationId,<br>
+        title: "下载完成",<br>
+        content: "文件已保存",<br>
+        autoCancel: true<br>
+    });<br>
+}<br>
+<p>showProgress();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>可交互通知</h3><br>
+<pre><code class="language-js">notice({<br>
+    title: "任务完成",<br>
+    content: "点击查看详情",<br>
+    autoCancel: true,<br>
+    onClick: function() {<br>
+        console.log("用户点击了通知");<br>
+        <br>
+        /<em> 显示详细信息 </em>/<br>
+        alert("详情", "任务已成功完成\n用时: 5 分钟");<br>
+    }<br>
+});<br>
+</code></pre><br>
+<hr><br>
+<h3>定时提醒</h3><br>
+<pre><code class="language-js">function scheduleReminder(title, content, delayMs) {<br>
+    console.log(<code>将在 ${delayMs / 1000} 秒后提醒</code>);<br>
+    <br>
+    setTimeout(function() {<br>
+        notice({<br>
+            title: title,<br>
+            content: content,<br>
+            priority: "high",<br>
+            autoCancel: true<br>
+        });<br>
+        <br>
+        /<em> 震动提示 </em>/<br>
+        device.vibrate(500);<br>
+    }, delayMs);<br>
+}<br>
+<p>/<em> 5 分钟后提醒 </em>/<br>
+scheduleReminder("休息提醒", "您已经工作 50 分钟了", 5 <em> 60 </em> 1000);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>多频道通知</h3><br>
+<pre><code class="language-js">/<em> 创建不同频道 </em>/<br>
+function sendChannelNotice(type, title, content) {<br>
+    let channels = {<br>
+        "info": {<br>
+            channelId: "info_channel",<br>
+            channelName: "消息通知",<br>
+            importance: "default"<br>
+        },<br>
+        "warning": {<br>
+            channelId: "warning_channel",<br>
+            channelName: "警告通知",<br>
+            importance: "high",<br>
+            enableVibration: true<br>
+        },<br>
+        "error": {<br>
+            channelId: "error_channel",<br>
+            channelName: "错误通知",<br>
+            importance: "max",<br>
+            enableVibration: true,<br>
+            enableLights: true,<br>
+            lightColor: "#FF0000"<br>
+        }<br>
+    };<br>
+    <br>
+    let config = channels[type] || channels["info"];<br>
+    <br>
+    notice({<br>
+        title: title,<br>
+        content: content,<br>
+        channelId: config.channelId,<br>
+        channelName: config.channelName,<br>
+        importance: config.importance,<br>
+        enableVibration: config.enableVibration,<br>
+        enableLights: config.enableLights,<br>
+        lightColor: config.lightColor<br>
+    });<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+sendChannelNotice("info", "提示", "操作成功");<br>
+sendChannelNotice("warning", "警告", "磁盘空间不足");<br>
+sendChannelNotice("error", "错误", "网络连接失败");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>通知管理器</h3><br>
+<pre><code class="language-js">function NotificationManager() {<br>
+    this.notifications = {};<br>
+    this.nextId = 1;<br>
+}<br>
+<p>NotificationManager.prototype.show = function(title, content, options) {<br>
+    let id = this.nextId++;<br>
+    <br>
+    notice({<br>
+        notificationId: id,<br>
+        title: title,<br>
+        content: content,<br>
+        autoCancel: false,<br>
+        silent: options &amp;&amp; options.silent,<br>
+        priority: options &amp;&amp; options.priority || "default"<br>
+    });<br>
+    <br>
+    this.notifications[id] = {<br>
+        title: title,<br>
+        content: content,<br>
+        time: Date.now()<br>
+    };<br>
+    <br>
+    return id;<br>
+};</p><br>
+<p>NotificationManager.prototype.update = function(id, title, content) {<br>
+    if (this.notifications[id]) {<br>
+        notice({<br>
+            notificationId: id,<br>
+            title: title,<br>
+            content: content,<br>
+            silent: true<br>
+        });<br>
+        <br>
+        this.notifications[id].title = title;<br>
+        this.notifications[id].content = content;<br>
+    }<br>
+};</p><br>
+<p>NotificationManager.prototype.cancel = function(id) {<br>
+    /<em> 取消通知需要系统 API </em>/<br>
+    delete this.notifications[id];<br>
+};</p><br>
+<p>NotificationManager.prototype.list = function() {<br>
+    let list = [];<br>
+    for (let id in this.notifications) {<br>
+        list.push({<br>
+            id: id,<br>
+            title: this.notifications[id].title,<br>
+            content: this.notifications[id].content<br>
+        });<br>
+    }<br>
+    return list;<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let nm = new NotificationManager();</p><br>
+<p>let id1 = nm.show("任务1", "运行中...");<br>
+sleep(2000);<br>
+nm.update(id1, "任务1", "完成");</p><br>
+<p>let id2 = nm.show("任务2", "运行中...");<br>
+console.log("当前通知:", nm.list());<br>
+</code></pre></p><br>
+<hr><br>
+<h3>带操作按钮的通知</h3><br>
+<pre><code class="language-js">/<em> 注意: 操作按钮需要更复杂的实现 </em>/<br>
+notice({<br>
+    title: "来电提醒",<br>
+    content: "张三来电",<br>
+    bigContent: "电话: 138<em>*</em>*8888\n时间: " + new Date().toLocaleString(),<br>
+    priority: "high",<br>
+    autoCancel: false,<br>
+    onClick: function() {<br>
+        let choice = dialogs.select("操作", ["回拨", "发送短信", "忽略"]);<br>
+        <br>
+        switch (choice) {<br>
+            case 0:<br>
+                console.log("回拨电话");<br>
+                break;<br>
+            case 1:<br>
+                console.log("发送短信");<br>
+                break;<br>
+            case 2:<br>
+                console.log("忽略");<br>
+                break;<br>
+        }<br>
+    }<br>
+});<br>
+</code></pre><br>
+<hr><br>
+<h3>循环提醒</h3><br>
+<pre><code class="language-js">function startPeriodicReminder(title, content, intervalMs) {<br>
+    let count = 0;<br>
+    <br>
+    return setInterval(function() {<br>
+        count++;<br>
+        notice({<br>
+            title: title,<br>
+            content: <code>${content} (第${count}次)</code>,<br>
+            silent: true,<br>
+            autoCancel: true<br>
+        });<br>
+    }, intervalMs);<br>
+}<br>
+<p>/<em> 每 10 分钟提醒一次 </em>/<br>
+let reminderId = startPeriodicReminder(<br>
+    "喝水提醒",<br>
+    "该喝水了",<br>
+    10 <em> 60 </em> 1000<br>
+);</p><br>
+<p>/<em> 停止提醒 </em>/<br>
+// clearInterval(reminderId);<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>通知不显示?</h3><br>
+<p>检查通知权限:</p><br>
+<pre><code class="language-js">/<em> Android 13+ 需要通知权限 </em>/<br>
+if (!floaty.checkPermission()) {<br>
+    toast("请授予通知权限");<br>
+    /<em> 引导用户设置 </em>/<br>
+}<br>
+<p>/<em> 确保频道设置正确 </em>/<br>
+notice({<br>
+    title: "测试",<br>
+    content: "测试通知",<br>
+    channelId: "test_channel",<br>
+    channelName: "测试频道",<br>
+    importance: "default"<br>
+});<br>
+</code></pre></p><br>
+<h3>如何更新通知?</h3><br>
+<p>使用相同的 notificationId:</p><br>
+<pre><code class="language-js">let id = 1001;<br>
+<p>/<em> 首次发送 </em>/<br>
+notice({<br>
+    notificationId: id,<br>
+    title: "下载",<br>
+    content: "0%"<br>
+});</p><br>
+<p>/<em> 更新 </em>/<br>
+notice({<br>
+    notificationId: id,<br>
+    title: "下载",<br>
+    content: "50%"<br>
+});<br>
+</code></pre></p><br>
+<h3>如何取消通知?</h3><br>
+<pre><code class="language-js">/<em> 方法 1: 使用 autoCancel </em>/<br>
+notice({<br>
+    title: "通知",<br>
+    content: "点击自动取消",<br>
+    autoCancel: true<br>
+});<br>
+<p>/<em> 方法 2: 需要系统 API 支持 </em>/<br>
+/<em> notice.cancel(notificationId); </em>/<br>
+</code></pre></p><br>
+<h3>通知优先级有什么区别?</h3><br>
+<pre><code class="language-js">/<em> min - 最低优先级, 不显示图标 </em>/<br>
+notice({ priority: "min", title: "最低", content: "..." });<br>
+<p>/<em> low - 低优先级 </em>/<br>
+notice({ priority: "low", title: "低", content: "..." });</p><br>
+<p>/<em> default - 默认优先级 </em>/<br>
+notice({ priority: "default", title: "默认", content: "..." });</p><br>
+<p>/<em> high - 高优先级, 浮动显示 </em>/<br>
+notice({ priority: "high", title: "高", content: "..." });</p><br>
+<p>/<em> max - 最高优先级, 全屏显示 </em>/<br>
+notice({ priority: "max", title: "最高", content: "..." });<br>
+</code></pre></p><br>
+<h3>如何自定义通知声音?</h3><br>
+<pre><code class="language-js">notice({<br>
+    title: "提醒",<br>
+    content: "自定义声音",<br>
+    channelId: "custom_sound",<br>
+    channelName: "自定义声音",<br>
+    silent: false  /<em> 启用声音 </em>/<br>
+    /<em> 注意: 自定义声音需要更复杂的配置 </em>/<br>
+});<br>
+</code></pre><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>权限</strong>: Android 13+ 需要通知权限<br>
+2. <strong>频道</strong>: Android 8.0+ 必须使用通知频道<br>
+3. <strong>优先级</strong>: 不同优先级有不同的显示效果<br>
+4. <strong>静默</strong>: silent 为 true 时不会有声音和震动<br>
+5. <strong>ID</strong>: 相同 ID 会更新通知而不是创建新通知<br>
+6. <strong>图标</strong>: 图标资源路径需要正确<br>
+7. <strong>内存</strong>: 不要创建过多通知<br>
+8. <strong>用户体验</strong>: 避免频繁发送通知</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://developer.android.com/develop/ui/views/notifications">Android Notifications</a></li><br>
+<li><a href="https://developer.android.com/develop/ui/views/notifications/channels">Notification Channels</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>Colors 颜色处理 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>Colors 颜色处理 API</h1><br>
+<p>Colors 模块提供颜色处理功能, 包括颜色转换、颜色运算、颜色比较等.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 解析颜色 </em>/<br>
+let color = colors.parseColor("#FF0000");<br>
+console.log(color);  // -65536<br>
+<p>/<em> 颜色转换 </em>/<br>
+let hex = colors.toHex(color);<br>
+console.log(hex);  // #ff0000</p><br>
+<p>/<em> RGB 转换 </em>/<br>
+let rgb = colors.toRgb(color);<br>
+console.log(rgb);  // [255, 0, 0]</p><br>
+<p>/<em> 颜色比较 </em>/<br>
+let similar = colors.isSimilar("#FF0000", "#FE0000", 10);<br>
+console.log(similar);  // true<br>
+</code></pre></p><br>
+<hr><br>
+<h2>颜色格式</h2><br>
+<p>RichAuto 支持多种颜色格式:</p><br>
+<h3>整数格式</h3><br>
+<pre><code class="language-js">let color = -65536;  /<em> 红色 </em>/<br>
+let color = 0xFFFF0000;  /<em> 红色 (ARGB) </em>/<br>
+</code></pre><br>
+<h3>十六进制字符串</h3><br>
+<pre><code class="language-js">let color = "#FF0000";  /<em> 红色 </em>/<br>
+let color = "#FFFF0000";  /<em> 红色 (带透明度) </em>/<br>
+let color = "#F00";  /<em> 红色 (简写) </em>/<br>
+</code></pre><br>
+<h3>RGB/RGBA</h3><br>
+<pre><code class="language-js">let color = colors.rgb(255, 0, 0);  /<em> 红色 </em>/<br>
+let color = colors.rgba(255, 0, 0, 255);  /<em> 红色 (带透明度) </em>/<br>
+</code></pre><br>
+<h3>颜色名称</h3><br>
+<pre><code class="language-js">let color = colors.parseColor("red");<br>
+let color = colors.parseColor("blue");<br>
+let color = colors.parseColor("green");<br>
+</code></pre><br>
+<hr><br>
+<h2>colors 对象方法</h2><br>
+<h3>parseColor</h3><br>
+<h4>colors.parseColor(colorStr)</h4><br>
+<ul><br>
+<li><strong>colorStr</strong> { string } - 颜色字符串</li><br>
+<li><strong>返回</strong> { number } - 颜色整数值</li><br>
+</ul><br>
+<p>解析颜色字符串为整数.</p><br>
+<pre><code class="language-js">/<em> 十六进制 </em>/<br>
+let color = colors.parseColor("#FF0000");<br>
+<p>/<em> 颜色名称 </em>/<br>
+let color = colors.parseColor("red");<br>
+let color = colors.parseColor("blue");</p><br>
+<p>/<em> RGB 格式 </em>/<br>
+let color = colors.parseColor("rgb(255, 0, 0)");<br>
+let color = colors.parseColor("rgba(255, 0, 0, 1.0)");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>rgb / rgba</h3><br>
+<h4>colors.rgb(red, green, blue)</h4><br>
+<ul><br>
+<li><strong>red</strong> { number } - 红色分量 (0-255)</li><br>
+<li><strong>green</strong> { number } - 绿色分量 (0-255)</li><br>
+<li><strong>blue</strong> { number } - 蓝色分量 (0-255)</li><br>
+<li><strong>返回</strong> { number } - 颜色整数值</li><br>
+</ul><br>
+<p>创建 RGB 颜色.</p><br>
+<h4>colors.rgba(red, green, blue, alpha)</h4><br>
+<ul><br>
+<li><strong>alpha</strong> { number } - 透明度 (0-255)</li><br>
+</ul><br>
+<p>创建 RGBA 颜色.</p><br>
+<pre><code class="language-js">/<em> RGB </em>/<br>
+let red = colors.rgb(255, 0, 0);<br>
+let green = colors.rgb(0, 255, 0);<br>
+let blue = colors.rgb(0, 0, 255);<br>
+<p>/<em> RGBA </em>/<br>
+let semiRed = colors.rgba(255, 0, 0, 128);  /<em> 半透明红色 </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h3>argb</h3><br>
+<h4>colors.argb(alpha, red, green, blue)</h4><br>
+<ul><br>
+<li><strong>alpha</strong> { number } - 透明度 (0-255)</li><br>
+<li><strong>red</strong> { number } - 红色分量 (0-255)</li><br>
+<li><strong>green</strong> { number } - 绿色分量 (0-255)</li><br>
+<li><strong>blue</strong> { number } - 蓝色分量 (0-255)</li><br>
+<li><strong>返回</strong> { number } - 颜色整数值</li><br>
+</ul><br>
+<p>创建 ARGB 颜色.</p><br>
+<pre><code class="language-js">let color = colors.argb(255, 255, 0, 0);  /<em> 不透明红色 </em>/<br>
+let color = colors.argb(128, 255, 0, 0);  /<em> 半透明红色 </em>/<br>
+</code></pre><br>
+<hr><br>
+<h3>toHex / toFullHex</h3><br>
+<h4>colors.toHex(color)</h4><br>
+<ul><br>
+<li><strong>color</strong> { number } - 颜色整数</li><br>
+<li><strong>返回</strong> { string } - 十六进制颜色 (不含透明度)</li><br>
+</ul><br>
+<p>转换为十六进制格式.</p><br>
+<h4>colors.toFullHex(color)</h4><br>
+<ul><br>
+<li><strong>返回</strong> { string } - 十六进制颜色 (含透明度)</li><br>
+</ul><br>
+<pre><code class="language-js">let color = colors.rgb(255, 0, 0);<br>
+<p>let hex = colors.toHex(color);<br>
+console.log(hex);  // #ff0000</p><br>
+<p>let fullHex = colors.toFullHex(color);<br>
+console.log(fullHex);  // #ffff0000<br>
+</code></pre></p><br>
+<hr><br>
+<h3>red / green / blue / alpha</h3><br>
+<h4>colors.red(color) / colors.getRed(color)</h4><br>
+<ul><br>
+<li><strong>color</strong> { number } - 颜色整数</li><br>
+<li><strong>返回</strong> { number } - 红色分量 (0-255)</li><br>
+</ul><br>
+<p>获取红色分量.</p><br>
+<h4>colors.green(color) / colors.getGreen(color)</h4><br>
+<p>获取绿色分量.</p><br>
+<h4>colors.blue(color) / colors.getBlue(color)</h4><br>
+<p>获取蓝色分量.</p><br>
+<h4>colors.alpha(color) / colors.getAlpha(color)</h4><br>
+<p>获取透明度.</p><br>
+<pre><code class="language-js">let color = colors.rgb(255, 128, 64);<br>
+<p>let r = colors.red(color);      // 255<br>
+let g = colors.green(color);    // 128<br>
+let b = colors.blue(color);     // 64<br>
+let a = colors.alpha(color);    // 255</p><br>
+<p>console.log(<code>RGB(${r}, ${g}, ${b}), Alpha: ${a}</code>);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>setRed / setGreen / setBlue / setAlpha</h3><br>
+<h4>colors.setRed(color, red)</h4><br>
+<ul><br>
+<li><strong>color</strong> { number } - 原颜色</li><br>
+<li><strong>red</strong> { number } - 新红色分量 (0-255)</li><br>
+<li><strong>返回</strong> { number } - 新颜色</li><br>
+</ul><br>
+<p>设置红色分量.</p><br>
+<pre><code class="language-js">let color = colors.rgb(255, 0, 0);  /<em> 红色 </em>/<br>
+let newColor = colors.setRed(color, 0);  /<em> 改为黑色 </em>/<br>
+newColor = colors.setGreen(newColor, 255);  /<em> 改为绿色 </em>/<br>
+</code></pre><br>
+<hr><br>
+<h3>toRgb / toRgba / toArgb</h3><br>
+<h4>colors.toRgb(color)</h4><br>
+<ul><br>
+<li><strong>color</strong> { number } - 颜色整数</li><br>
+<li><strong>返回</strong> { Array } - [红, 绿, 蓝]</li><br>
+</ul><br>
+<p>转换为 RGB 数组.</p><br>
+<h4>colors.toRgba(color)</h4><br>
+<ul><br>
+<li><strong>返回</strong> { Array } - [红, 绿, 蓝, 透明度]</li><br>
+</ul><br>
+<h4>colors.toArgb(color)</h4><br>
+<ul><br>
+<li><strong>返回</strong> { Array } - [透明度, 红, 绿, 蓝]</li><br>
+</ul><br>
+<pre><code class="language-js">let color = colors.rgb(255, 128, 64);<br>
+<p>let rgb = colors.toRgb(color);<br>
+console.log(rgb);  // [255, 128, 64]</p><br>
+<p>let rgba = colors.toRgba(color);<br>
+console.log(rgba);  // [255, 128, 64, 255]</p><br>
+<p>let argb = colors.toArgb(color);<br>
+console.log(argb);  // [255, 255, 128, 64]<br>
+</code></pre></p><br>
+<hr><br>
+<h3>isSimilar</h3><br>
+<h4>colors.isSimilar(color1, color2[, threshold][, algorithm])</h4><br>
+<ul><br>
+<li><strong>color1</strong> { number | string } - 颜色1</li><br>
+<li><strong>color2</strong> { number | string } - 颜色2</li><br>
+<li><strong>threshold</strong> { number } - 相似度阈值, 默认 4</li><br>
+<li><strong>algorithm</strong> { string } - 算法: "diff" | "rgb" | "rgb+" | "hs", 默认 "diff"</li><br>
+<li><strong>返回</strong> { boolean } - true 表示相似</li><br>
+</ul><br>
+<p>判断两个颜色是否相似.</p><br>
+<pre><code class="language-js">/<em> 基本用法 </em>/<br>
+let similar = colors.isSimilar("#FF0000", "#FE0000");<br>
+console.log(similar);  // true<br>
+<p>/<em> 指定阈值 </em>/<br>
+let similar = colors.isSimilar("#FF0000", "#FE0000", 1);<br>
+console.log(similar);  // false</p><br>
+<p>/<em> 指定算法 </em>/<br>
+let similar = colors.isSimilar("#FF0000", "#FE0000", 10, "rgb");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>isEqual</h3><br>
+<h4>colors.isEqual(color1, color2)</h4><br>
+<ul><br>
+<li><strong>color1</strong> { number | string } - 颜色1</li><br>
+<li><strong>color2</strong> { number | string } - 颜色2</li><br>
+<li><strong>返回</strong> { boolean } - true 表示完全相同</li><br>
+</ul><br>
+<p>判断两个颜色是否完全相同.</p><br>
+<pre><code class="language-js">let equal = colors.isEqual("#FF0000", "#FF0000");<br>
+console.log(equal);  // true<br>
+<p>let equal = colors.isEqual("#FF0000", "#FE0000");<br>
+console.log(equal);  // false<br>
+</code></pre></p><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>颜色转换工具</h3><br>
+<pre><code class="language-js">function ColorConverter(color) {<br>
+    this.color = typeof color === "string" ? <br>
+        colors.parseColor(color) : color;<br>
+}<br>
+<p>ColorConverter.prototype.toHex = function() {<br>
+    return colors.toHex(this.color);<br>
+};</p><br>
+<p>ColorConverter.prototype.toRgb = function() {<br>
+    let rgb = colors.toRgb(this.color);<br>
+    return <code>rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})</code>;<br>
+};</p><br>
+<p>ColorConverter.prototype.toRgba = function() {<br>
+    let rgba = colors.toRgba(this.color);<br>
+    return <code>rgba(${rgba[0]}, ${rgba[1]}, ${rgba[2]}, ${rgba[3] / 255})</code>;<br>
+};</p><br>
+<p>ColorConverter.prototype.toInt = function() {<br>
+    return this.color;<br>
+};</p><br>
+<p>ColorConverter.prototype.getComponents = function() {<br>
+    return {<br>
+        red: colors.red(this.color),<br>
+        green: colors.green(this.color),<br>
+        blue: colors.blue(this.color),<br>
+        alpha: colors.alpha(this.color)<br>
+    };<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let converter = new ColorConverter("#FF8040");</p><br>
+<p>console.log("十六进制:", converter.toHex());<br>
+console.log("RGB:", converter.toRgb());<br>
+console.log("RGBA:", converter.toRgba());<br>
+console.log("整数:", converter.toInt());<br>
+console.log("分量:", converter.getComponents());<br>
+</code></pre></p><br>
+<hr><br>
+<h3>颜色调整</h3><br>
+<pre><code class="language-js">function ColorAdjuster(color) {<br>
+    this.color = typeof color === "string" ? <br>
+        colors.parseColor(color) : color;<br>
+}<br>
+<p>ColorAdjuster.prototype.lighten = function(amount) {<br>
+    let r = colors.red(this.color);<br>
+    let g = colors.green(this.color);<br>
+    let b = colors.blue(this.color);<br>
+    <br>
+    r = Math.min(255, r + amount);<br>
+    g = Math.min(255, g + amount);<br>
+    b = Math.min(255, b + amount);<br>
+    <br>
+    this.color = colors.rgb(r, g, b);<br>
+    return this;<br>
+};</p><br>
+<p>ColorAdjuster.prototype.darken = function(amount) {<br>
+    return this.lighten(-amount);<br>
+};</p><br>
+<p>ColorAdjuster.prototype.setOpacity = function(opacity) {<br>
+    /<em> opacity: 0.0 - 1.0 </em>/<br>
+    let alpha = Math.floor(opacity * 255);<br>
+    this.color = colors.setAlpha(this.color, alpha);<br>
+    return this;<br>
+};</p><br>
+<p>ColorAdjuster.prototype.toHex = function() {<br>
+    return colors.toHex(this.color);<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let adjuster = new ColorAdjuster("#FF0000");</p><br>
+<p>adjuster.lighten(50).setOpacity(0.8);<br>
+console.log("调整后:", adjuster.toHex());<br>
+</code></pre></p><br>
+<hr><br>
+<h3>颜色匹配</h3><br>
+<pre><code class="language-js">function ColorMatcher(targetColor, threshold) {<br>
+    this.target = typeof targetColor === "string" ? <br>
+        colors.parseColor(targetColor) : targetColor;<br>
+    this.threshold = threshold || 10;<br>
+}<br>
+<p>ColorMatcher.prototype.match = function(color) {<br>
+    return colors.isSimilar(this.target, color, this.threshold);<br>
+};</p><br>
+<p>ColorMatcher.prototype.findInImage = function(img, region) {<br>
+    let points = [];<br>
+    <br>
+    let startX = region ? region.x : 0;<br>
+    let startY = region ? region.y : 0;<br>
+    let endX = region ? region.x + region.width : img.getWidth();<br>
+    let endY = region ? region.y + region.height : img.getHeight();<br>
+    <br>
+    for (let y = startY; y &lt; endY; y++) {<br>
+        for (let x = startX; x &lt; endX; x++) {<br>
+            let pixel = images.pixel(img, x, y);<br>
+            if (this.match(pixel)) {<br>
+                points.push({ x: x, y: y });<br>
+            }<br>
+        }<br>
+    }<br>
+    <br>
+    return points;<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let matcher = new ColorMatcher("#FF0000", 20);</p><br>
+<p>/<em> 截图并查找红色像素 </em>/<br>
+let img = captureScreen();<br>
+let redPixels = matcher.findInImage(img, { x: 0, y: 0, width: 100, height: 100 });</p><br>
+<p>console.log("找到", redPixels.length, "个红色像素");<br>
+img.recycle();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>颜色渐变生成</h3><br>
+<pre><code class="language-js">function generateGradient(color1, color2, steps) {<br>
+    let c1 = typeof color1 === "string" ? colors.parseColor(color1) : color1;<br>
+    let c2 = typeof color2 === "string" ? colors.parseColor(color2) : color2;<br>
+    <br>
+    let r1 = colors.red(c1);<br>
+    let g1 = colors.green(c1);<br>
+    let b1 = colors.blue(c1);<br>
+    <br>
+    let r2 = colors.red(c2);<br>
+    let g2 = colors.green(c2);<br>
+    let b2 = colors.blue(c2);<br>
+    <br>
+    let gradient = [];<br>
+    <br>
+    for (let i = 0; i &lt; steps; i++) {<br>
+        let ratio = i / (steps - 1);<br>
+        <br>
+        let r = Math.floor(r1 + (r2 - r1) * ratio);<br>
+        let g = Math.floor(g1 + (g2 - g1) * ratio);<br>
+        let b = Math.floor(b1 + (b2 - b1) * ratio);<br>
+        <br>
+        gradient.push(colors.rgb(r, g, b));<br>
+    }<br>
+    <br>
+    return gradient;<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+let gradient = generateGradient("#FF0000", "#0000FF", 10);</p><br>
+<p>console.log("渐变色:");<br>
+gradient.forEach(function(color, index) {<br>
+    console.log(index + ":", colors.toHex(color));<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>调色板</h3><br>
+<pre><code class="language-js">function ColorPalette() {<br>
+    this.colors = [];<br>
+}<br>
+<p>ColorPalette.prototype.add = function(color, name) {<br>
+    let colorInt = typeof color === "string" ? <br>
+        colors.parseColor(color) : color;<br>
+    <br>
+    this.colors.push({<br>
+        color: colorInt,<br>
+        name: name || colors.toHex(colorInt),<br>
+        hex: colors.toHex(colorInt)<br>
+    });<br>
+};</p><br>
+<p>ColorPalette.prototype.findSimilar = function(color, threshold) {<br>
+    let colorInt = typeof color === "string" ? <br>
+        colors.parseColor(color) : color;<br>
+    <br>
+    let results = [];<br>
+    <br>
+    this.colors.forEach(function(item) {<br>
+        if (colors.isSimilar(item.color, colorInt, threshold || 10)) {<br>
+            results.push(item);<br>
+        }<br>
+    });<br>
+    <br>
+    return results;<br>
+};</p><br>
+<p>ColorPalette.prototype.findClosest = function(color) {<br>
+    let colorInt = typeof color === "string" ? <br>
+        colors.parseColor(color) : color;<br>
+    <br>
+    let closest = null;<br>
+    let minDiff = Infinity;<br>
+    <br>
+    let r1 = colors.red(colorInt);<br>
+    let g1 = colors.green(colorInt);<br>
+    let b1 = colors.blue(colorInt);<br>
+    <br>
+    this.colors.forEach(function(item) {<br>
+        let r2 = colors.red(item.color);<br>
+        let g2 = colors.green(item.color);<br>
+        let b2 = colors.blue(item.color);<br>
+        <br>
+        let diff = Math.abs(r1 - r2) + Math.abs(g1 - g2) + Math.abs(b1 - b2);<br>
+        <br>
+        if (diff &lt; minDiff) {<br>
+            minDiff = diff;<br>
+            closest = item;<br>
+        }<br>
+    });<br>
+    <br>
+    return closest;<br>
+};</p><br>
+<p>ColorPalette.prototype.list = function() {<br>
+    this.colors.forEach(function(item) {<br>
+        console.log(<code>${item.name}: ${item.hex}</code>);<br>
+    });<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let palette = new ColorPalette();</p><br>
+<p>palette.add("#FF0000", "红色");<br>
+palette.add("#00FF00", "绿色");<br>
+palette.add("#0000FF", "蓝色");<br>
+palette.add("#FFFF00", "黄色");</p><br>
+<p>console.log("调色板:");<br>
+palette.list();</p><br>
+<p>let similar = palette.findSimilar("#FE0000", 10);<br>
+console.log("\n相似颜色:", similar);</p><br>
+<p>let closest = palette.findClosest("#FF8000");<br>
+console.log("\n最接近的颜色:", closest.name);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>屏幕颜色检测</h3><br>
+<pre><code class="language-js">function ScreenColorDetector() {<br>
+    this.lastColor = null;<br>
+}<br>
+<p>ScreenColorDetector.prototype.getColorAt = function(x, y) {<br>
+    let img = captureScreen();<br>
+    let color = images.pixel(img, x, y);<br>
+    img.recycle();<br>
+    return color;<br>
+};</p><br>
+<p>ScreenColorDetector.prototype.waitForColor = function(x, y, targetColor, timeout) {<br>
+    let target = typeof targetColor === "string" ? <br>
+        colors.parseColor(targetColor) : targetColor;<br>
+    <br>
+    let startTime = Date.now();<br>
+    <br>
+    while (Date.now() - startTime &lt; timeout) {<br>
+        let color = this.getColorAt(x, y);<br>
+        <br>
+        if (colors.isEqual(color, target)) {<br>
+            return true;<br>
+        }<br>
+        <br>
+        sleep(100);<br>
+    }<br>
+    <br>
+    return false;<br>
+};</p><br>
+<p>ScreenColorDetector.prototype.detectChange = function(x, y, interval) {<br>
+    let self = this;<br>
+    <br>
+    setInterval(function() {<br>
+        let color = self.getColorAt(x, y);<br>
+        <br>
+        if (self.lastColor !== null &amp;&amp; !colors.isEqual(color, self.lastColor)) {<br>
+            console.log("颜色改变:");<br>
+            console.log("  旧:", colors.toHex(self.lastColor));<br>
+            console.log("  新:", colors.toHex(color));<br>
+        }<br>
+        <br>
+        self.lastColor = color;<br>
+    }, interval || 1000);<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let detector = new ScreenColorDetector();</p><br>
+<p>/<em> 获取指定位置颜色 </em>/<br>
+let color = detector.getColorAt(100, 100);<br>
+console.log("颜色:", colors.toHex(color));</p><br>
+<p>/<em> 等待特定颜色出现 </em>/<br>
+if (detector.waitForColor(100, 100, "#FF0000", 5000)) {<br>
+    console.log("检测到红色");<br>
+}</p><br>
+<p>/<em> 监控颜色变化 </em>/<br>
+detector.detectChange(100, 100, 500);<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>如何比较两个颜色?</h3><br>
+<pre><code class="language-js">/<em> 完全相同 </em>/<br>
+if (colors.isEqual(color1, color2)) {<br>
+    console.log("颜色相同");<br>
+}<br>
+<p>/<em> 相似比较 </em>/<br>
+if (colors.isSimilar(color1, color2, 10)) {<br>
+    console.log("颜色相似");<br>
+}<br>
+</code></pre></p><br>
+<h3>颜色格式如何转换?</h3><br>
+<pre><code class="language-js">/<em> 字符串 -&gt; 整数 </em>/<br>
+let color = colors.parseColor("#FF0000");<br>
+<p>/<em> 整数 -&gt; 十六进制 </em>/<br>
+let hex = colors.toHex(color);</p><br>
+<p>/<em> 整数 -&gt; RGB 数组 </em>/<br>
+let rgb = colors.toRgb(color);</p><br>
+<p>/<em> RGB -&gt; 整数 </em>/<br>
+let color = colors.rgb(255, 0, 0);<br>
+</code></pre></p><br>
+<h3>如何调整颜色亮度?</h3><br>
+<pre><code class="language-js">function adjustBrightness(color, delta) {<br>
+    let r = colors.red(color);<br>
+    let g = colors.green(color);<br>
+    let b = colors.blue(color);<br>
+    <br>
+    r = Math.max(0, Math.min(255, r + delta));<br>
+    g = Math.max(0, Math.min(255, g + delta));<br>
+    b = Math.max(0, Math.min(255, b + delta));<br>
+    <br>
+    return colors.rgb(r, g, b);<br>
+}<br>
+<p>/<em> 变亮 </em>/<br>
+let lighter = adjustBrightness(color, 50);</p><br>
+<p>/<em> 变暗 </em>/<br>
+let darker = adjustBrightness(color, -50);<br>
+</code></pre></p><br>
+<h3>如何设置透明度?</h3><br>
+<pre><code class="language-js">/<em> 方法 1: 使用 rgba </em>/<br>
+let color = colors.rgba(255, 0, 0, 128);  /<em> 半透明 </em>/<br>
+<p>/<em> 方法 2: 使用 setAlpha </em>/<br>
+let color = colors.rgb(255, 0, 0);<br>
+color = colors.setAlpha(color, 128);</p><br>
+<p>/<em> 方法 3: 使用 argb </em>/<br>
+let color = colors.argb(128, 255, 0, 0);<br>
+</code></pre></p><br>
+<h3>颜色相似度算法有什么区别?</h3><br>
+<pre><code class="language-js">/<em> diff - 默认算法, 基于颜色差异 </em>/<br>
+colors.isSimilar(c1, c2, 10, "diff");<br>
+<p>/<em> rgb - RGB 分量差异 </em>/<br>
+colors.isSimilar(c1, c2, 10, "rgb");</p><br>
+<p>/<em> rgb+ - 增强的 RGB 差异 </em>/<br>
+colors.isSimilar(c1, c2, 10, "rgb+");</p><br>
+<p>/<em> hs - 基于色相和饱和度 </em>/<br>
+colors.isSimilar(c1, c2, 10, "hs");<br>
+</code></pre></p><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>颜色格式</strong>: 支持多种格式 (整数、十六进制、RGB)<br>
+2. <strong>透明度</strong>: ARGB 格式中 A 在最高位<br>
+3. <strong>范围</strong>: RGB 分量范围 0-255<br>
+4. <strong>性能</strong>: 频繁颜色比较会影响性能<br>
+5. <strong>阈值</strong>: 相似度阈值需要根据实际调整<br>
+6. <strong>算法</strong>: 不同算法适用不同场景<br>
+7. <strong>内存</strong>: 及时释放截图资源<br>
+8. <strong>精度</strong>: 屏幕颜色可能受光线影响</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://developer.android.com/reference/android/graphics/Color">Android Color</a></li><br>
+<li><a href="images-api.md">Images API</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

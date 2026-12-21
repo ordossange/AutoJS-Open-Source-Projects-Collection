@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>Files 文件操作 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>Files 文件操作 API</h1><br>
+<p>Files 模块提供完整的文件系统操作功能, 包括读写文件、目录管理、路径处理等.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 读取文件 </em>/<br>
+let content = files.read("/sdcard/test.txt");<br>
+console.log(content);<br>
+<p>/<em> 写入文件 </em>/<br>
+files.write("/sdcard/output.txt", "Hello World");</p><br>
+<p>/<em> 检查文件是否存在 </em>/<br>
+if (files.exists("/sdcard/data.json")) {<br>
+    console.log("文件存在");<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h2>files 对象方法</h2><br>
+<h3>read</h3><br>
+<h4>files.read(path[, encoding])</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 文件路径</li><br>
+<li><strong>encoding</strong> { string } - 编码格式, 可选, 默认 "utf-8"</li><br>
+<li><strong>返回</strong> { string } - 文件内容</li><br>
+</ul><br>
+<p>读取文本文件.</p><br>
+<pre><code class="language-js">/<em> 基本用法 </em>/<br>
+let content = files.read("/sdcard/test.txt");<br>
+console.log(content);<br>
+<p>/<em> 指定编码 </em>/<br>
+let content = files.read("/sdcard/gbk.txt", "gbk");</p><br>
+<p>/<em> 读取 JSON </em>/<br>
+let jsonStr = files.read("/sdcard/config.json");<br>
+let config = JSON.parse(jsonStr);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>readBytes</h3><br>
+<h4>files.readBytes(path)</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 文件路径</li><br>
+<li><strong>返回</strong> { ByteArray } - 字节数组</li><br>
+</ul><br>
+<p>读取文件为字节数组.</p><br>
+<pre><code class="language-js">/<em> 读取二进制文件 </em>/<br>
+let bytes = files.readBytes("/sdcard/image.png");<br>
+console.log("文件大小:", bytes.length, "字节");<br>
+</code></pre><br>
+<hr><br>
+<h3>write</h3><br>
+<h4>files.write(path, text[, encoding])</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 文件路径</li><br>
+<li><strong>text</strong> { string } - 要写入的内容</li><br>
+<li><strong>encoding</strong> { string } - 编码格式, 可选, 默认 "utf-8"</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>写入文本到文件 (覆盖).</p><br>
+<pre><code class="language-js">/<em> 基本用法 </em>/<br>
+files.write("/sdcard/test.txt", "Hello World");<br>
+<p>/<em> 写入 JSON </em>/<br>
+let data = { name: "张三", age: 25 };<br>
+files.write("/sdcard/data.json", JSON.stringify(data, null, 2));</p><br>
+<p>/<em> 指定编码 </em>/<br>
+files.write("/sdcard/gbk.txt", "中文内容", "gbk");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>writeBytes</h3><br>
+<h4>files.writeBytes(path, bytes)</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 文件路径</li><br>
+<li><strong>bytes</strong> { ByteArray } - 字节数组</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>写入字节数组到文件.</p><br>
+<pre><code class="language-js">/<em> 写入二进制数据 </em>/<br>
+let response = http.get("http://example.com/image.png");<br>
+let bytes = response.body.bytes();<br>
+files.writeBytes("/sdcard/download.png", bytes);<br>
+</code></pre><br>
+<hr><br>
+<h3>append</h3><br>
+<h4>files.append(path, text[, encoding])</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 文件路径</li><br>
+<li><strong>text</strong> { string } - 要追加的内容</li><br>
+<li><strong>encoding</strong> { string } - 编码格式, 可选, 默认 "utf-8"</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>追加内容到文件末尾.</p><br>
+<pre><code class="language-js">/<em> 追加日志 </em>/<br>
+files.append("/sdcard/log.txt", "日志内容\n");<br>
+<p>/<em> 追加多行 </em>/<br>
+files.append("/sdcard/log.txt", `<br>
+[${new Date().toISOString()}] 操作成功<br>
+`);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>appendBytes</h3><br>
+<h4>files.appendBytes(path, bytes)</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 文件路径</li><br>
+<li><strong>bytes</strong> { ByteArray } - 字节数组</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>追加字节数组到文件.</p><br>
+<pre><code class="language-js">let bytes1 = files.readBytes("/sdcard/part1.dat");<br>
+let bytes2 = files.readBytes("/sdcard/part2.dat");<br>
+<p>files.writeBytes("/sdcard/merged.dat", bytes1);<br>
+files.appendBytes("/sdcard/merged.dat", bytes2);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>exists</h3><br>
+<h4>files.exists(path)</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 文件或目录路径</li><br>
+<li><strong>返回</strong> { boolean } - true 表示存在</li><br>
+</ul><br>
+<p>检查文件或目录是否存在.</p><br>
+<pre><code class="language-js">if (files.exists("/sdcard/config.json")) {<br>
+    console.log("配置文件存在");<br>
+} else {<br>
+    console.log("配置文件不存在");<br>
+}<br>
+</code></pre><br>
+<hr><br>
+<h3>isFile</h3><br>
+<h4>files.isFile(path)</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 路径</li><br>
+<li><strong>返回</strong> { boolean } - true 表示是文件</li><br>
+</ul><br>
+<p>检查路径是否为文件.</p><br>
+<pre><code class="language-js">if (files.isFile("/sdcard/test.txt")) {<br>
+    console.log("是文件");<br>
+}<br>
+</code></pre><br>
+<hr><br>
+<h3>isDir</h3><br>
+<h4>files.isDir(path)</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 路径</li><br>
+<li><strong>返回</strong> { boolean } - true 表示是目录</li><br>
+</ul><br>
+<p>检查路径是否为目录.</p><br>
+<pre><code class="language-js">if (files.isDir("/sdcard/Documents")) {<br>
+    console.log("是目录");<br>
+}<br>
+</code></pre><br>
+<hr><br>
+<h3>create</h3><br>
+<h4>files.create(path)</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 文件路径</li><br>
+<li><strong>返回</strong> { boolean } - true 表示创建成功</li><br>
+</ul><br>
+<p>创建空文件 (如果已存在则失败).</p><br>
+<pre><code class="language-js">if (files.create("/sdcard/new.txt")) {<br>
+    console.log("文件创建成功");<br>
+}<br>
+</code></pre><br>
+<hr><br>
+<h3>createIfNotExists</h3><br>
+<h4>files.createIfNotExists(path)</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 文件路径</li><br>
+<li><strong>返回</strong> { boolean } - true 表示创建成功或已存在</li><br>
+</ul><br>
+<p>创建文件 (如果不存在).</p><br>
+<pre><code class="language-js">files.createIfNotExists("/sdcard/log.txt");<br>
+files.append("/sdcard/log.txt", "新日志\n");<br>
+</code></pre><br>
+<hr><br>
+<h3>createWithDirs</h3><br>
+<h4>files.createWithDirs(path)</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 文件路径</li><br>
+<li><strong>返回</strong> { boolean } - true 表示创建成功</li><br>
+</ul><br>
+<p>创建文件并自动创建父目录.</p><br>
+<pre><code class="language-js">/<em> 自动创建 /sdcard/data/logs/ 目录 </em>/<br>
+files.createWithDirs("/sdcard/data/logs/app.log");<br>
+</code></pre><br>
+<hr><br>
+<h3>ensureDir</h3><br>
+<h4>files.ensureDir(path)</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 目录路径</li><br>
+<li><strong>返回</strong> { boolean } - true 表示目录存在或创建成功</li><br>
+</ul><br>
+<p>确保目录存在 (不存在则创建).</p><br>
+<pre><code class="language-js">files.ensureDir("/sdcard/images");<br>
+files.write("/sdcard/images/photo.txt", "data");<br>
+</code></pre><br>
+<hr><br>
+<h3>copy</h3><br>
+<h4>files.copy(sourcePath, destPath)</h4><br>
+<ul><br>
+<li><strong>sourcePath</strong> { string } - 源文件路径</li><br>
+<li><strong>destPath</strong> { string } - 目标路径</li><br>
+<li><strong>返回</strong> { boolean } - true 表示复制成功</li><br>
+</ul><br>
+<p>复制文件.</p><br>
+<pre><code class="language-js">/<em> 复制文件 </em>/<br>
+files.copy("/sdcard/source.txt", "/sdcard/backup.txt");<br>
+<p>/<em> 复制到其他目录 </em>/<br>
+files.copy("/sdcard/data.json", "/sdcard/backup/data.json");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>move</h3><br>
+<h4>files.move(sourcePath, destPath)</h4><br>
+<ul><br>
+<li><strong>sourcePath</strong> { string } - 源路径</li><br>
+<li><strong>destPath</strong> { string } - 目标路径</li><br>
+<li><strong>返回</strong> { boolean } - true 表示移动成功</li><br>
+</ul><br>
+<p>移动或重命名文件.</p><br>
+<pre><code class="language-js">/<em> 移动文件 </em>/<br>
+files.move("/sdcard/old/file.txt", "/sdcard/new/file.txt");<br>
+<p>/<em> 重命名 </em>/<br>
+files.move("/sdcard/old<em>name.txt", "/sdcard/new</em>name.txt");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>rename</h3><br>
+<h4>files.rename(path, newName)</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 文件路径</li><br>
+<li><strong>newName</strong> { string } - 新文件名 (不含路径)</li><br>
+<li><strong>返回</strong> { boolean } - true 表示重命名成功</li><br>
+</ul><br>
+<p>重命名文件 (保持在同一目录).</p><br>
+<pre><code class="language-js">/<em> 重命名文件 </em>/<br>
+files.rename("/sdcard/old.txt", "new.txt");<br>
+/<em> 结果: /sdcard/new.txt </em>/<br>
+</code></pre><br>
+<hr><br>
+<h3>renameWithoutExtension</h3><br>
+<h4>files.renameWithoutExtension(path, newName)</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 文件路径</li><br>
+<li><strong>newName</strong> { string } - 新文件名 (不含扩展名)</li><br>
+<li><strong>返回</strong> { boolean } - true 表示重命名成功</li><br>
+</ul><br>
+<p>重命名文件但保留扩展名.</p><br>
+<pre><code class="language-js">/<em> 重命名但保留扩展名 </em>/<br>
+files.renameWithoutExtension("/sdcard/old.txt", "new");<br>
+/<em> 结果: /sdcard/new.txt </em>/<br>
+</code></pre><br>
+<hr><br>
+<h3>remove</h3><br>
+<h4>files.remove(path)</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 文件路径</li><br>
+<li><strong>返回</strong> { boolean } - true 表示删除成功</li><br>
+</ul><br>
+<p>删除文件.</p><br>
+<pre><code class="language-js">if (files.remove("/sdcard/temp.txt")) {<br>
+    console.log("文件已删除");<br>
+}<br>
+</code></pre><br>
+<hr><br>
+<h3>removeDir</h3><br>
+<h4>files.removeDir(path)</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 目录路径</li><br>
+<li><strong>返回</strong> { boolean } - true 表示删除成功</li><br>
+</ul><br>
+<p>删除目录及其所有内容.</p><br>
+<pre><code class="language-js">/<em> 删除目录 </em>/<br>
+files.removeDir("/sdcard/temp_folder");<br>
+</code></pre><br>
+<hr><br>
+<h3>listDir</h3><br>
+<h4>files.listDir(path[, filter])</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 目录路径</li><br>
+<li><strong>filter</strong> { function } - 可选的过滤函数</li><br>
+<li><strong>返回</strong> { Array } - 文件和目录名数组</li><br>
+</ul><br>
+<p>列出目录中的所有文件和子目录.</p><br>
+<pre><code class="language-js">/<em> 列出所有项 </em>/<br>
+let items = files.listDir("/sdcard");<br>
+items.forEach(function(item) {<br>
+    console.log(item);<br>
+});<br>
+<p>/<em> 使用过滤器 </em>/<br>
+let txtFiles = files.listDir("/sdcard", function(name) {<br>
+    return name.endsWith(".txt");<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>getName</h3><br>
+<h4>files.getName(path)</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 文件路径</li><br>
+<li><strong>返回</strong> { string } - 文件名 (含扩展名)</li><br>
+</ul><br>
+<p>获取文件名.</p><br>
+<pre><code class="language-js">let name = files.getName("/sdcard/folder/test.txt");<br>
+console.log(name);  // "test.txt"<br>
+</code></pre><br>
+<hr><br>
+<h3>getNameWithoutExtension</h3><br>
+<h4>files.getNameWithoutExtension(path)</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 文件路径</li><br>
+<li><strong>返回</strong> { string } - 文件名 (不含扩展名)</li><br>
+</ul><br>
+<p>获取不含扩展名的文件名.</p><br>
+<pre><code class="language-js">let name = files.getNameWithoutExtension("/sdcard/test.txt");<br>
+console.log(name);  // "test"<br>
+</code></pre><br>
+<hr><br>
+<h3>getExtension</h3><br>
+<h4>files.getExtension(path)</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 文件路径</li><br>
+<li><strong>返回</strong> { string } - 扩展名 (不含点)</li><br>
+</ul><br>
+<p>获取文件扩展名.</p><br>
+<pre><code class="language-js">let ext = files.getExtension("/sdcard/photo.jpg");<br>
+console.log(ext);  // "jpg"<br>
+</code></pre><br>
+<hr><br>
+<h3>join</h3><br>
+<h4>files.join(parent, ...paths)</h4><br>
+<ul><br>
+<li><strong>parent</strong> { string } - 父路径</li><br>
+<li><strong>paths</strong> { string } - 要连接的路径片段</li><br>
+<li><strong>返回</strong> { string } - 连接后的路径</li><br>
+</ul><br>
+<p>连接路径.</p><br>
+<pre><code class="language-js">let path = files.join("/sdcard", "Documents", "file.txt");<br>
+console.log(path);  // "/sdcard/Documents/file.txt"<br>
+</code></pre><br>
+<hr><br>
+<h3>path</h3><br>
+<h4>files.path([relativePath])</h4><br>
+<ul><br>
+<li><strong>relativePath</strong> { string } - 相对路径</li><br>
+<li><strong>返回</strong> { string } - 绝对路径</li><br>
+</ul><br>
+<p>获取相对于脚本目录的绝对路径.</p><br>
+<pre><code class="language-js">/<em> 脚本所在目录 </em>/<br>
+let scriptDir = files.path();<br>
+<p>/<em> 脚本同目录下的文件 </em>/<br>
+let dataPath = files.path("data.json");</p><br>
+<p>/<em> 相对路径 </em>/<br>
+let configPath = files.path("./config/app.json");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>cwd</h3><br>
+<h4>files.cwd()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { string } - 当前工作目录</li><br>
+</ul><br>
+<p>获取当前工作目录.</p><br>
+<pre><code class="language-js">let currentDir = files.cwd();<br>
+console.log("当前目录:", currentDir);<br>
+</code></pre><br>
+<hr><br>
+<h3>open</h3><br>
+<h4>files.open(path[, mode][, encoding][, bufferSize])</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 文件路径</li><br>
+<li><strong>mode</strong> { string } - 打开模式: "r" 读, "w" 写, "a" 追加</li><br>
+<li><strong>encoding</strong> { string } - 编码格式</li><br>
+<li><strong>bufferSize</strong> { number } - 缓冲区大小</li><br>
+<li><strong>返回</strong> { PFile } - 文件对象</li><br>
+</ul><br>
+<p>打开文件进行流式操作.</p><br>
+<pre><code class="language-js">/<em> 读取大文件 </em>/<br>
+let file = files.open("/sdcard/large.txt", "r");<br>
+let line;<br>
+while ((line = file.readline()) != null) {<br>
+    console.log(line);<br>
+}<br>
+file.close();<br>
+<p>/<em> 写入文件 </em>/<br>
+let file = files.open("/sdcard/output.txt", "w");<br>
+file.writeline("第一行");<br>
+file.writeline("第二行");<br>
+file.close();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>getHumanReadableSize</h3><br>
+<h4>files.getHumanReadableSize(bytes)</h4><br>
+<ul><br>
+<li><strong>bytes</strong> { number } - 字节数</li><br>
+<li><strong>返回</strong> { string } - 人类可读的大小</li><br>
+</ul><br>
+<p>将字节数转换为可读格式.</p><br>
+<pre><code class="language-js">console.log(files.getHumanReadableSize(1024));        // "1.00 KB"<br>
+console.log(files.getHumanReadableSize(1048576));     // "1.00 MB"<br>
+console.log(files.getHumanReadableSize(1073741824));  // "1.00 GB"<br>
+</code></pre><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>配置文件管理</h3><br>
+<pre><code class="language-js">/<em> 配置文件管理器 </em>/<br>
+function ConfigManager(configPath) {<br>
+    this.configPath = configPath;<br>
+    this.defaultConfig = {<br>
+        version: "1.0",<br>
+        autoStart: false,<br>
+        language: "zh-CN"<br>
+    };<br>
+}<br>
+<p>/<em> 加载配置 </em>/<br>
+ConfigManager.prototype.load = function() {<br>
+    if (!files.exists(this.configPath)) {<br>
+        return this.defaultConfig;<br>
+    }<br>
+    <br>
+    try {<br>
+        let content = files.read(this.configPath);<br>
+        return JSON.parse(content);<br>
+    } catch (e) {<br>
+        console.error("加载配置失败:", e);<br>
+        return this.defaultConfig;<br>
+    }<br>
+};</p><br>
+<p>/<em> 保存配置 </em>/<br>
+ConfigManager.prototype.save = function(config) {<br>
+    try {<br>
+        let content = JSON.stringify(config, null, 2);<br>
+        files.write(this.configPath, content);<br>
+        return true;<br>
+    } catch (e) {<br>
+        console.error("保存配置失败:", e);<br>
+        return false;<br>
+    }<br>
+};</p><br>
+<p>/<em> 获取配置项 </em>/<br>
+ConfigManager.prototype.get = function(key) {<br>
+    let config = this.load();<br>
+    return config[key];<br>
+};</p><br>
+<p>/<em> 设置配置项 </em>/<br>
+ConfigManager.prototype.set = function(key, value) {<br>
+    let config = this.load();<br>
+    config[key] = value;<br>
+    return this.save(config);<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let config = new ConfigManager(files.path("config.json"));<br>
+console.log("自动启动:", config.get("autoStart"));<br>
+config.set("autoStart", true);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>日志记录器</h3><br>
+<pre><code class="language-js">/<em> 日志记录器 </em>/<br>
+function Logger(logFile) {<br>
+    this.logFile = logFile;<br>
+    files.createIfNotExists(this.logFile);<br>
+}<br>
+<p>/<em> 写入日志 </em>/<br>
+Logger.prototype.log = function(level, message) {<br>
+    let timestamp = new Date().toISOString();<br>
+    let logLine = <code>[${timestamp}] [${level}] ${message}\n</code>;<br>
+    files.append(this.logFile, logLine);<br>
+};</p><br>
+<p>Logger.prototype.info = function(message) {<br>
+    this.log("INFO", message);<br>
+    console.log("[INFO]", message);<br>
+};</p><br>
+<p>Logger.prototype.warn = function(message) {<br>
+    this.log("WARN", message);<br>
+    console.warn("[WARN]", message);<br>
+};</p><br>
+<p>Logger.prototype.error = function(message) {<br>
+    this.log("ERROR", message);<br>
+    console.error("[ERROR]", message);<br>
+};</p><br>
+<p>/<em> 清空日志 </em>/<br>
+Logger.prototype.clear = function() {<br>
+    files.write(this.logFile, "");<br>
+};</p><br>
+<p>/<em> 读取日志 </em>/<br>
+Logger.prototype.read = function() {<br>
+    return files.read(this.logFile);<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let logger = new Logger("/sdcard/app.log");<br>
+logger.info("应用启动");<br>
+logger.warn("磁盘空间不足");<br>
+logger.error("连接失败");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>文件备份</h3><br>
+<pre><code class="language-js">/<em> 备份文件 </em>/<br>
+function backupFile(filePath) {<br>
+    if (!files.exists(filePath)) {<br>
+        console.log("文件不存在");<br>
+        return false;<br>
+    }<br>
+    <br>
+    /<em> 生成备份文件名 </em>/<br>
+    let dir = filePath.substring(0, filePath.lastIndexOf("/"));<br>
+    let name = files.getNameWithoutExtension(filePath);<br>
+    let ext = files.getExtension(filePath);<br>
+    let timestamp = new Date().getTime();<br>
+    let backupPath = files.join(dir, <code>${name}_${timestamp}.${ext}</code>);<br>
+    <br>
+    /<em> 复制文件 </em>/<br>
+    if (files.copy(filePath, backupPath)) {<br>
+        console.log("备份成功:", backupPath);<br>
+        return backupPath;<br>
+    } else {<br>
+        console.log("备份失败");<br>
+        return false;<br>
+    }<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+backupFile("/sdcard/important.txt");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>目录同步</h3><br>
+<pre><code class="language-js">/<em> 递归复制目录 </em>/<br>
+function copyDir(sourceDir, destDir) {<br>
+    /<em> 确保目标目录存在 </em>/<br>
+    files.ensureDir(destDir);<br>
+    <br>
+    /<em> 列出源目录内容 </em>/<br>
+    let items = files.listDir(sourceDir);<br>
+    <br>
+    items.forEach(function(item) {<br>
+        let sourcePath = files.join(sourceDir, item);<br>
+        let destPath = files.join(destDir, item);<br>
+        <br>
+        if (files.isDir(sourcePath)) {<br>
+            /<em> 递归复制子目录 </em>/<br>
+            copyDir(sourcePath, destPath);<br>
+        } else {<br>
+            /<em> 复制文件 </em>/<br>
+            files.copy(sourcePath, destPath);<br>
+            console.log("已复制:", item);<br>
+        }<br>
+    });<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+copyDir("/sdcard/source", "/sdcard/backup");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>批量重命名</h3><br>
+<pre><code class="language-js">/<em> 批量重命名文件 </em>/<br>
+function batchRename(dir, pattern, replacement) {<br>
+    let items = files.listDir(dir);<br>
+    let count = 0;<br>
+    <br>
+    items.forEach(function(item) {<br>
+        let oldPath = files.join(dir, item);<br>
+        <br>
+        /<em> 只处理文件 </em>/<br>
+        if (!files.isFile(oldPath)) return;<br>
+        <br>
+        /<em> 检查是否匹配模式 </em>/<br>
+        if (item.indexOf(pattern) === -1) return;<br>
+        <br>
+        /<em> 生成新文件名 </em>/<br>
+        let newName = item.replace(pattern, replacement);<br>
+        let newPath = files.join(dir, newName);<br>
+        <br>
+        /<em> 重命名 </em>/<br>
+        if (files.move(oldPath, newPath)) {<br>
+            console.log(<code>${item} -&gt; ${newName}</code>);<br>
+            count++;<br>
+        }<br>
+    });<br>
+    <br>
+    console.log(<code>共重命名 ${count} 个文件</code>);<br>
+}<br>
+<p>/<em> 使用: 将所有 "old<em>" 替换为 "new</em>" </em>/<br>
+batchRename("/sdcard/files", "old<em>", "new</em>");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>文件搜索</h3><br>
+<pre><code class="language-js">/<em> 递归搜索文件 </em>/<br>
+function searchFiles(dir, keyword) {<br>
+    let results = [];<br>
+    <br>
+    function search(currentDir) {<br>
+        let items = files.listDir(currentDir);<br>
+        <br>
+        items.forEach(function(item) {<br>
+            let fullPath = files.join(currentDir, item);<br>
+            <br>
+            if (files.isDir(fullPath)) {<br>
+                /<em> 递归搜索子目录 </em>/<br>
+                search(fullPath);<br>
+            } else if (item.indexOf(keyword) !== -1) {<br>
+                /<em> 文件名包含关键词 </em>/<br>
+                results.push(fullPath);<br>
+            }<br>
+        });<br>
+    }<br>
+    <br>
+    search(dir);<br>
+    return results;<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+let results = searchFiles("/sdcard", ".txt");<br>
+console.log(<code>找到 ${results.length} 个文件:</code>);<br>
+results.forEach(function(file) {<br>
+    console.log(file);<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>磁盘空间检查</h3><br>
+<pre><code class="language-js">/<em> 检查可用空间 </em>/<br>
+function checkDiskSpace(path) {<br>
+    try {<br>
+        let file = files.open(path, "r");<br>
+        /<em> 获取可用空间 (需要 Java API) </em>/<br>
+        let freeSpace = file.getFreeSpace();<br>
+        let totalSpace = file.getTotalSpace();<br>
+        let usedSpace = totalSpace - freeSpace;<br>
+        <br>
+        console.log("总空间:", files.getHumanReadableSize(totalSpace));<br>
+        console.log("已用:", files.getHumanReadableSize(usedSpace));<br>
+        console.log("可用:", files.getHumanReadableSize(freeSpace));<br>
+        console.log("使用率:", (usedSpace / totalSpace * 100).toFixed(2) + "%");<br>
+        <br>
+        file.close();<br>
+    } catch (e) {<br>
+        console.error("检查失败:", e);<br>
+    }<br>
+}<br>
+<p>checkDiskSpace("/sdcard");<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>文件路径如何表示?</h3><br>
+<pre><code class="language-js">/<em> 绝对路径 </em>/<br>
+"/sdcard/test.txt"<br>
+"/storage/emulated/0/test.txt"<br>
+<p>/<em> 相对路径 (相对于脚本所在目录) </em>/<br>
+files.path("data.txt")<br>
+files.path("./config/app.json")<br>
+files.path("../shared/utils.js")<br>
+</code></pre></p><br>
+<h3>如何处理文件不存在的情况?</h3><br>
+<pre><code class="language-js">/<em> 方法 1: 检查后操作 </em>/<br>
+if (files.exists("/sdcard/data.txt")) {<br>
+    let content = files.read("/sdcard/data.txt");<br>
+} else {<br>
+    console.log("文件不存在");<br>
+}<br>
+<p>/<em> 方法 2: try-catch </em>/<br>
+try {<br>
+    let content = files.read("/sdcard/data.txt");<br>
+} catch (e) {<br>
+    console.log("读取失败:", e.message);<br>
+}<br>
+</code></pre></p><br>
+<h3>如何读取大文件?</h3><br>
+<p>使用流式读取避免内存溢出:</p><br>
+<pre><code class="language-js">/<em> 方法 1: 逐行读取 </em>/<br>
+let file = files.open("/sdcard/large.txt", "r");<br>
+let lineNumber = 0;<br>
+<p>while (true) {<br>
+    let line = file.readline();<br>
+    if (line == null) break;<br>
+    <br>
+    lineNumber++;<br>
+    /<em> 处理每一行 </em>/<br>
+    if (lineNumber % 1000 === 0) {<br>
+        console.log("已处理", lineNumber, "行");<br>
+    }<br>
+}</p><br>
+<p>file.close();</p><br>
+<p>/<em> 方法 2: 分块读取 </em>/<br>
+let file = files.open("/sdcard/large.dat", "r");<br>
+let buffer;</p><br>
+<p>while ((buffer = file.read(4096)) != null) {<br>
+    /<em> 处理每个块 </em>/<br>
+}</p><br>
+<p>file.close();<br>
+</code></pre></p><br>
+<h3>支持哪些编码格式?</h3><br>
+<pre><code class="language-js">/<em> 常用编码 </em>/<br>
+"utf-8"     /<em> UTF-8 (默认) </em>/<br>
+"gbk"       /<em> GBK </em>/<br>
+"gb2312"    /<em> GB2312 </em>/<br>
+"big5"      /<em> Big5 </em>/<br>
+"iso-8859-1" /<em> ISO-8859-1 </em>/<br>
+</code></pre><br>
+<h3>如何确保文件写入成功?</h3><br>
+<pre><code class="language-js">try {<br>
+    files.write("/sdcard/important.txt", "重要数据");<br>
+    console.log("写入成功");<br>
+} catch (e) {<br>
+    console.error("写入失败:", e.message);<br>
+    /<em> 尝试备用路径 </em>/<br>
+    files.write("/sdcard/backup/important.txt", "重要数据");<br>
+}<br>
+</code></pre><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>权限</strong>: 需要存储权限才能访问外部存储<br>
+2. <strong>路径分隔符</strong>: 使用 "/" 而不是 "\\"<br>
+3. <strong>编码</strong>: 默认使用 UTF-8 编码<br>
+4. <strong>覆盖警告</strong>: <code>write()</code> 会覆盖现有文件<br>
+5. <strong>目录创建</strong>: 写入文件前确保父目录存在<br>
+6. <strong>资源释放</strong>: 使用 <code>open()</code> 后记得 <code>close()</code><br>
+7. <strong>大文件</strong>: 大文件建议使用流式操作<br>
+8. <strong>异常处理</strong>: 文件操作可能抛出异常, 建议使用 try-catch</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://docs.oracle.com/javase/8/docs/api/java/io/File.html">Java File API</a></li><br>
+<li><a href="https://developer.android.com/training/data-storage">Android Storage</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>Recorder 时间记录器 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>Recorder 时间记录器 API</h1><br>
+<p>Recorder 模块提供时间记录和计算功能, 用于性能测试、执行计时等场景.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 保存当前时间 </em>/<br>
+recorder.save("start");<br>
+<p>/<em> 执行一些操作 </em>/<br>
+sleep(1000);</p><br>
+<p>/<em> 保存结束时间 </em>/<br>
+recorder.save("end");</p><br>
+<p>/<em> 计算耗时 </em>/<br>
+let elapsed = recorder.load("end") - recorder.load("start");<br>
+console.log(<code>耗时: ${elapsed} 毫秒</code>);<br>
+</code></pre></p><br>
+<hr><br>
+<h2>recorder 对象方法</h2><br>
+<h3>save</h3><br>
+<h4>recorder.save(key[, timestamp])</h4><br>
+<ul><br>
+<li><strong>key</strong> { string } - 记录的键名</li><br>
+<li><strong>timestamp</strong> { number } - 时间戳 (毫秒), 可选, 默认当前时间</li><br>
+<li><strong>返回</strong> { number } - 保存的时间戳</li><br>
+</ul><br>
+<p>保存时间记录.</p><br>
+<pre><code class="language-js">/<em> 保存当前时间 </em>/<br>
+recorder.save("task_start");<br>
+<p>/<em> 保存指定时间 </em>/<br>
+recorder.save("custom_time", 1700000000000);</p><br>
+<p>/<em> 保存并获取时间戳 </em>/<br>
+let timestamp = recorder.save("checkpoint");<br>
+console.log(<code>保存时间: ${timestamp}</code>);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>load</h3><br>
+<h4>recorder.load(key[, defaultValue])</h4><br>
+<ul><br>
+<li><strong>key</strong> { string } - 记录的键名</li><br>
+<li><strong>defaultValue</strong> { number } - 默认值, 可选, 默认 0</li><br>
+<li><strong>返回</strong> { number } - 时间戳, 不存在返回默认值</li><br>
+</ul><br>
+<p>加载时间记录.</p><br>
+<pre><code class="language-js">/<em> 加载时间 </em>/<br>
+let startTime = recorder.load("task_start");<br>
+<p>/<em> 不存在时返回默认值 </em>/<br>
+let time = recorder.load("not_exist", Date.now());</p><br>
+<p>/<em> 计算时间差 </em>/<br>
+recorder.save("start");<br>
+sleep(2000);<br>
+recorder.save("end");<br>
+let elapsed = recorder.load("end") - recorder.load("start");<br>
+console.log(<code>耗时: ${elapsed}ms</code>);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>has</h3><br>
+<h4>recorder.has(key)</h4><br>
+<ul><br>
+<li><strong>key</strong> { string } - 记录的键名</li><br>
+<li><strong>返回</strong> { boolean } - true 表示存在</li><br>
+</ul><br>
+<p>检查记录是否存在.</p><br>
+<pre><code class="language-js">recorder.save("test");<br>
+<p>if (recorder.has("test")) {<br>
+    console.log("记录存在");<br>
+}</p><br>
+<p>if (!recorder.has("not_exist")) {<br>
+    console.log("记录不存在");<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>remove</h3><br>
+<h4>recorder.remove(key)</h4><br>
+<ul><br>
+<li><strong>key</strong> { string } - 记录的键名</li><br>
+<li><strong>返回</strong> { boolean } - true 表示删除成功</li><br>
+</ul><br>
+<p>删除时间记录.</p><br>
+<pre><code class="language-js">recorder.save("temp");<br>
+console.log(recorder.has("temp"));  // true<br>
+<p>recorder.remove("temp");<br>
+console.log(recorder.has("temp"));  // false<br>
+</code></pre></p><br>
+<hr><br>
+<h3>clear</h3><br>
+<h4>recorder.clear()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>清除所有时间记录.</p><br>
+<pre><code class="language-js">recorder.save("key1");<br>
+recorder.save("key2");<br>
+recorder.save("key3");<br>
+<p>recorder.clear();  /<em> 清除所有记录 </em>/</p><br>
+<p>console.log(recorder.has("key1"));  // false<br>
+console.log(recorder.has("key2"));  // false<br>
+</code></pre></p><br>
+<hr><br>
+<h3>isGreaterThan</h3><br>
+<h4>recorder.isGreaterThan(key, duration)</h4><br>
+<ul><br>
+<li><strong>key</strong> { string } - 记录的键名</li><br>
+<li><strong>duration</strong> { number } - 时长 (毫秒)</li><br>
+<li><strong>返回</strong> { boolean } - true 表示已超过指定时长</li><br>
+</ul><br>
+<p>检查从记录时间到现在是否超过指定时长.</p><br>
+<pre><code class="language-js">recorder.save("start");<br>
+sleep(2000);<br>
+<p>/<em> 检查是否超过 1 秒 </em>/<br>
+console.log(recorder.isGreaterThan("start", 1000));  // true</p><br>
+<p>/<em> 检查是否超过 3 秒 </em>/<br>
+console.log(recorder.isGreaterThan("start", 3000));  // false<br>
+</code></pre></p><br>
+<hr><br>
+<h3>isLessThan</h3><br>
+<h4>recorder.isLessThan(key, duration)</h4><br>
+<ul><br>
+<li><strong>key</strong> { string } - 记录的键名</li><br>
+<li><strong>duration</strong> { number } - 时长 (毫秒)</li><br>
+<li><strong>返回</strong> { boolean } - true 表示未超过指定时长</li><br>
+</ul><br>
+<p>检查从记录时间到现在是否未超过指定时长.</p><br>
+<pre><code class="language-js">recorder.save("start");<br>
+sleep(500);<br>
+<p>/<em> 检查是否在 1 秒内 </em>/<br>
+console.log(recorder.isLessThan("start", 1000));  // true</p><br>
+<p>/<em> 检查是否在 200 毫秒内 </em>/<br>
+console.log(recorder.isLessThan("start", 200));  // false<br>
+</code></pre></p><br>
+<hr><br>
+<h3>shortcut</h3><br>
+<h4>recorder.shortcut(key, durationOrCondition, action)</h4><br>
+<ul><br>
+<li><strong>key</strong> { string } - 记录的键名</li><br>
+<li><strong>durationOrCondition</strong> { number | function } - 时长(毫秒)或条件函数</li><br>
+<li><strong>action</strong> { function } - 满足条件时执行的函数</li><br>
+<li><strong>返回</strong> { boolean } - true 表示执行了 action</li><br>
+</ul><br>
+<p>快捷方式, 检查条件并执行操作.</p><br>
+<pre><code class="language-js">/<em> 方式 1: 基于时长 </em>/<br>
+recorder.save("last_click");<br>
+<p>/<em> 如果距离上次点击超过 1 秒, 执行操作 </em>/<br>
+recorder.shortcut("last_click", 1000, function() {<br>
+    console.log("执行点击");<br>
+    click(100, 200);<br>
+    recorder.save("last_click");  /<em> 更新时间 </em>/<br>
+});</p><br>
+<p>/<em> 方式 2: 使用条件函数 </em>/<br>
+recorder.save("counter", 0);</p><br>
+<p>recorder.shortcut("counter", function() {<br>
+    return recorder.load("counter") &lt; 5;<br>
+}, function() {<br>
+    let count = recorder.load("counter") + 1;<br>
+    recorder.save("counter", count);<br>
+    console.log(<code>执行第 ${count} 次</code>);<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>性能测试</h3><br>
+<pre><code class="language-js">/<em> 测试函数执行时间 </em>/<br>
+function measureTime(name, func) {<br>
+    recorder.save(<code>${name}_start</code>);<br>
+    func();<br>
+    recorder.save(<code>${name}_end</code>);<br>
+    <br>
+    let elapsed = recorder.load(<code>${name}<em>end</code>) - recorder.load(<code>${name}</em>start</code>);<br>
+    console.log(<code>${name} 耗时: ${elapsed}ms</code>);<br>
+    <br>
+    return elapsed;<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+measureTime("图片查找", function() {<br>
+    images.findImage(captureScreen(), images.read("/sdcard/template.png"));<br>
+});</p><br>
+<p>measureTime("文件读取", function() {<br>
+    files.read("/sdcard/test.txt");<br>
+});</p><br>
+<p>measureTime("网络请求", function() {<br>
+    http.get("https://www.baidu.com");<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>冷却时间控制</h3><br>
+<pre><code class="language-js">/<em> 技能冷却管理 </em>/<br>
+function SkillManager() {<br>
+    this.skills = {<br>
+        "skill1": 5000,   /<em> 技能1 冷却 5 秒 </em>/<br>
+        "skill2": 10000,  /<em> 技能2 冷却 10 秒 </em>/<br>
+        "skill3": 3000    /<em> 技能3 冷却 3 秒 </em>/<br>
+    };<br>
+}<br>
+<p>/<em> 使用技能 </em>/<br>
+SkillManager.prototype.useSkill = function(skillName) {<br>
+    let cooldown = this.skills[skillName];<br>
+    if (!cooldown) {<br>
+        console.log(<code>未知技能: ${skillName}</code>);<br>
+        return false;<br>
+    }<br>
+    <br>
+    /<em> 检查冷却 </em>/<br>
+    if (recorder.has(skillName) &amp;&amp; <br>
+        recorder.isLessThan(skillName, cooldown)) {<br>
+        let remaining = cooldown - (Date.now() - recorder.load(skillName));<br>
+        console.log(<code>技能冷却中, 剩余 ${Math.ceil(remaining / 1000)} 秒</code>);<br>
+        return false;<br>
+    }<br>
+    <br>
+    /<em> 执行技能 </em>/<br>
+    console.log(<code>使用技能: ${skillName}</code>);<br>
+    recorder.save(skillName);<br>
+    return true;<br>
+};</p><br>
+<p>/<em> 获取冷却剩余时间 </em>/<br>
+SkillManager.prototype.getCooldownRemaining = function(skillName) {<br>
+    let cooldown = this.skills[skillName];<br>
+    if (!recorder.has(skillName)) return 0;<br>
+    <br>
+    let elapsed = Date.now() - recorder.load(skillName);<br>
+    return Math.max(0, cooldown - elapsed);<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let skills = new SkillManager();</p><br>
+<p>skills.useSkill("skill1");  /<em> 成功 </em>/<br>
+sleep(1000);<br>
+skills.useSkill("skill1");  /<em> 冷却中 </em>/<br>
+sleep(5000);<br>
+skills.useSkill("skill1");  /<em> 成功 </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h3>任务超时检测</h3><br>
+<pre><code class="language-js">/<em> 超时检测 </em>/<br>
+function runWithTimeout(taskName, timeout, task) {<br>
+    recorder.save(<code>${taskName}_start</code>);<br>
+    <br>
+    /<em> 执行任务 </em>/<br>
+    try {<br>
+        let result = task();<br>
+        <br>
+        /<em> 检查是否超时 </em>/<br>
+        if (recorder.isGreaterThan(<code>${taskName}_start</code>, timeout)) {<br>
+            console.log(<code>任务 ${taskName} 超时</code>);<br>
+            return { success: false, reason: "timeout" };<br>
+        }<br>
+        <br>
+        console.log(<code>任务 ${taskName} 完成</code>);<br>
+        return { success: true, result: result };<br>
+    } catch (e) {<br>
+        console.error(<code>任务 ${taskName} 失败:</code>, e);<br>
+        return { success: false, reason: "error", error: e };<br>
+    } finally {<br>
+        recorder.remove(<code>${taskName}_start</code>);<br>
+    }<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+runWithTimeout("登录", 5000, function() {<br>
+    /<em> 执行登录操作 </em>/<br>
+    click(100, 200);<br>
+    sleep(2000);<br>
+    return "登录成功";<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>操作频率限制</h3><br>
+<pre><code class="language-js">/<em> 防抖动: 限制操作频率 </em>/<br>
+function debounce(key, delay, action) {<br>
+    if (!recorder.has(key) || recorder.isGreaterThan(key, delay)) {<br>
+        action();<br>
+        recorder.save(key);<br>
+        return true;<br>
+    }<br>
+    return false;<br>
+}<br>
+<p>/<em> 点击防抖 </em>/<br>
+function safeClick(x, y, minInterval) {<br>
+    minInterval = minInterval || 500;  /<em> 默认 500ms </em>/<br>
+    <br>
+    debounce("click", minInterval, function() {<br>
+        click(x, y);<br>
+        console.log(<code>点击 (${x}, ${y})</code>);<br>
+    });<br>
+}</p><br>
+<p>/<em> 使用 </em>/<br>
+for (let i = 0; i &lt; 10; i++) {<br>
+    safeClick(100, 200, 1000);  /<em> 最多每秒点击一次 </em>/<br>
+    sleep(200);<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>多阶段计时</h3><br>
+<pre><code class="language-js">/<em> 分阶段统计时间 </em>/<br>
+function PhaseTimer() {<br>
+    this.phases = [];<br>
+}<br>
+<p>/<em> 开始新阶段 </em>/<br>
+PhaseTimer.prototype.startPhase = function(name) {<br>
+    recorder.save(<code>phase_${name}</code>);<br>
+    this.phases.push(name);<br>
+    console.log(<code>开始阶段: ${name}</code>);<br>
+};</p><br>
+<p>/<em> 结束当前阶段 </em>/<br>
+PhaseTimer.prototype.endPhase = function() {<br>
+    if (this.phases.length === 0) return;<br>
+    <br>
+    let name = this.phases[this.phases.length - 1];<br>
+    let elapsed = Date.now() - recorder.load(<code>phase_${name}</code>);<br>
+    console.log(<code>阶段 ${name} 耗时: ${elapsed}ms</code>);<br>
+    return elapsed;<br>
+};</p><br>
+<p>/<em> 显示所有阶段统计 </em>/<br>
+PhaseTimer.prototype.showStats = function() {<br>
+    var self = this;<br>
+    console.log("\n=== 阶段统计 ===");<br>
+    let total = 0;<br>
+    <br>
+    this.phases.forEach(function(name, index) {<br>
+        let start = recorder.load(<code>phase_${name}</code>);<br>
+        let end = index &lt; self.phases.length - 1 <br>
+            ? recorder.load(<code>phase_${self.phases[index + 1]}</code>)<br>
+            : Date.now();<br>
+        let duration = end - start;<br>
+        total += duration;<br>
+        <br>
+        let percent = 0;<br>
+        console.log(<code>${name}: ${duration}ms</code>);<br>
+    });<br>
+    <br>
+    console.log(<code>总耗时: ${total}ms</code>);<br>
+    <br>
+    /<em> 显示百分比 </em>/<br>
+    this.phases.forEach(function(name, index) {<br>
+        let start = recorder.load(<code>phase_${name}</code>);<br>
+        let end = index &lt; self.phases.length - 1 <br>
+            ? recorder.load(<code>phase_${self.phases[index + 1]}</code>)<br>
+            : Date.now();<br>
+        let duration = end - start;<br>
+        let percent = (duration / total * 100).toFixed(1);<br>
+        console.log(<code>${name}: ${percent}%</code>);<br>
+    });<br>
+};</p><br>
+<p>/<em> 清理 </em>/<br>
+PhaseTimer.prototype.clear = function() {<br>
+    this.phases.forEach(function(name) {<br>
+        recorder.remove(<code>phase_${name}</code>);<br>
+    });<br>
+    this.phases = [];<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let timer = new PhaseTimer();</p><br>
+<p>timer.startPhase("初始化");<br>
+sleep(500);</p><br>
+<p>timer.startPhase("加载数据");<br>
+sleep(1000);</p><br>
+<p>timer.startPhase("渲染界面");<br>
+sleep(800);</p><br>
+<p>timer.startPhase("完成");<br>
+timer.showStats();<br>
+timer.clear();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>循环任务间隔控制</h3><br>
+<pre><code class="language-js">/<em> 控制循环任务的执行间隔 </em>/<br>
+function loopWithInterval(taskName, interval, task) {<br>
+    recorder.save(<code>loop_${taskName}</code>);<br>
+    <br>
+    while (true) {<br>
+        /<em> 检查是否到达间隔 </em>/<br>
+        if (recorder.isGreaterThan(<code>loop_${taskName}</code>, interval)) {<br>
+            try {<br>
+                task();<br>
+                recorder.save(<code>loop_${taskName}</code>);<br>
+            } catch (e) {<br>
+                console.error("任务执行失败:", e);<br>
+            }<br>
+        }<br>
+        <br>
+        sleep(100);  /<em> 避免过度占用 CPU </em>/<br>
+    }<br>
+}<br>
+<p>/<em> 使用: 每 5 秒执行一次 </em>/<br>
+loopWithInterval("签到", 5000, function() {<br>
+    console.log("执行签到");<br>
+    click(500, 1000);<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>事件去重</h3><br>
+<pre><code class="language-js">/<em> 避免重复事件 </em>/<br>
+function EventDeduplicator(window) {<br>
+    this.window = window || 1000;  /<em> 去重窗口 1 秒 </em>/<br>
+}<br>
+<p>/<em> 触发事件 </em>/<br>
+EventDeduplicator.prototype.trigger = function(eventId, handler) {<br>
+    let key = <code>event_${eventId}</code>;<br>
+    <br>
+    /<em> 检查是否在去重窗口内 </em>/<br>
+    if (recorder.has(key) &amp;&amp; recorder.isLessThan(key, this.window)) {<br>
+        console.log(<code>事件 ${eventId} 已触发, 跳过</code>);<br>
+        return false;<br>
+    }<br>
+    <br>
+    /<em> 执行事件处理 </em>/<br>
+    handler();<br>
+    recorder.save(key);<br>
+    return true;<br>
+};</p><br>
+<p>/<em> 清除事件记录 </em>/<br>
+EventDeduplicator.prototype.clear = function(eventId) {<br>
+    recorder.remove(<code>event_${eventId}</code>);<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let dedup = new EventDeduplicator(2000);  /<em> 2 秒去重 </em>/</p><br>
+<p>/<em> 快速触发多次, 只执行一次 </em>/<br>
+for (let i = 0; i &lt; 5; i++) {<br>
+    dedup.trigger("button_click", function() {<br>
+        console.log("按钮被点击");<br>
+    });<br>
+    sleep(300);<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>记录的数据存储在哪里?</h3><br>
+<p>记录存储在内存中, 脚本结束后会清空. 如需持久化:</p><br>
+<pre><code class="language-js">/<em> 保存到文件 </em>/<br>
+function saveRecords() {<br>
+    let records = {};<br>
+    let keys = ["key1", "key2", "key3"];<br>
+    keys.forEach(function(key) {<br>
+        if (recorder.has(key)) {<br>
+            records[key] = recorder.load(key);<br>
+        }<br>
+    });<br>
+    files.write("/sdcard/records.json", JSON.stringify(records));<br>
+}<br>
+<p>/<em> 从文件加载 </em>/<br>
+function loadRecords() {<br>
+    if (files.exists("/sdcard/records.json")) {<br>
+        let records = JSON.parse(files.read("/sdcard/records.json"));<br>
+        for (let key in records) {<br>
+            recorder.save(key, records[key]);<br>
+        }<br>
+    }<br>
+}<br>
+</code></pre></p><br>
+<h3>如何获取两个时间点的差值?</h3><br>
+<pre><code class="language-js">recorder.save("start");<br>
+/<em> 执行操作 </em>/<br>
+recorder.save("end");<br>
+<p>/<em> 方式 1: 直接计算 </em>/<br>
+let elapsed = recorder.load("end") - recorder.load("start");</p><br>
+<p>/<em> 方式 2: 使用 Date 对象 </em>/<br>
+let startTime = new Date(recorder.load("start"));<br>
+let endTime = new Date(recorder.load("end"));<br>
+let diff = endTime - startTime;<br>
+</code></pre></p><br>
+<h3>isGreaterThan 和 isLessThan 的参考时间是什么?</h3><br>
+<p>参考时间是<strong>当前时间</strong> (调用方法时), 而不是其他记录:</p><br>
+<pre><code class="language-js">recorder.save("start");<br>
+sleep(2000);<br>
+<p>/<em> 检查从 start 到现在是否超过 1 秒 </em>/<br>
+recorder.isGreaterThan("start", 1000);  // true (已过 2 秒)</p><br>
+<p>/<em> 不是比较两个记录之间的差值 </em>/<br>
+</code></pre></p><br>
+<h3>如何实现倒计时?</h3><br>
+<pre><code class="language-js">function countdown(name, seconds) {<br>
+    recorder.save(name);<br>
+    let duration = seconds * 1000;<br>
+    <br>
+    let timer = setInterval(function() {<br>
+        let elapsed = Date.now() - recorder.load(name);<br>
+        let remaining = Math.ceil((duration - elapsed) / 1000);<br>
+        <br>
+        if (remaining &lt;= 0) {<br>
+            clearInterval(timer);<br>
+            console.log("倒计时结束");<br>
+        } else {<br>
+            console.log(<code>剩余 ${remaining} 秒</code>);<br>
+        }<br>
+    }, 1000);<br>
+}<br>
+<p>countdown("timer", 10);  /<em> 10 秒倒计时 </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>内存存储</strong>: 记录存储在内存, 脚本结束后清空<br>
+2. <strong>时间单位</strong>: 所有时间都是毫秒 (1 秒 = 1000 毫秒)<br>
+3. <strong>键名唯一</strong>: 相同键名会覆盖之前的记录<br>
+4. <strong>默认值</strong>: <code>load()</code> 不存在时返回 0 或自定义默认值<br>
+5. <strong>比较基准</strong>: <code>isGreaterThan</code> 和 <code>isLessThan</code> 比较的是记录时间到<strong>当前时间</strong>的差值<br>
+6. <strong>性能</strong>: Recorder 操作非常轻量, 可以频繁使用<br>
+7. <strong>清理</strong>: 不再使用的记录建议 <code>remove()</code> 释放内存</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Date">Date 对象文档</a></li><br>
+<li><a href="https://developer.mozilla.org/zh-CN/docs/Web/API/Performance">性能测试最佳实践</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

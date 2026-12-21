@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>Base64 编码 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>Base64 编码 API</h1><br>
+<p>Base64 模块提供 Base64 编码和解码功能.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> Base64 编码 </em>/<br>
+let encoded = base64.encode("Hello World");<br>
+console.log(encoded);  // SGVsbG8gV29ybGQ=<br>
+<p>/<em> Base64 解码 </em>/<br>
+let decoded = base64.decode("SGVsbG8gV29ybGQ=");<br>
+console.log(decoded);  // Hello World<br>
+</code></pre></p><br>
+<hr><br>
+<h2>base64 对象方法</h2><br>
+<h3>encode</h3><br>
+<h4>base64.encode(data[, encoding])</h4><br>
+<ul><br>
+<li><strong>data</strong> { string | ByteArray } - 要编码的数据</li><br>
+<li><strong>encoding</strong> { string } - 字符编码, 可选, 默认 "UTF-8"</li><br>
+<li><strong>返回</strong> { string } - Base64 编码后的字符串</li><br>
+</ul><br>
+<p>将数据编码为 Base64 格式.</p><br>
+<pre><code class="language-js">/<em> 基本用法 </em>/<br>
+let encoded = base64.encode("Hello");<br>
+console.log(encoded);<br>
+<p>/<em> 指定编码 </em>/<br>
+let encoded = base64.encode("你好", "UTF-8");</p><br>
+<p>/<em> 编码字节数组 </em>/<br>
+let bytes = [72, 101, 108, 108, 111];<br>
+let encoded = base64.encode(bytes);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>decode</h3><br>
+<h4>base64.decode(data[, encoding])</h4><br>
+<ul><br>
+<li><strong>data</strong> { string | ByteArray } - Base64 编码的数据</li><br>
+<li><strong>encoding</strong> { string } - 字符编码, 可选, 默认 "UTF-8"</li><br>
+<li><strong>返回</strong> { string } - 解码后的字符串</li><br>
+</ul><br>
+<p>将 Base64 数据解码为原始字符串.</p><br>
+<pre><code class="language-js">/<em> 基本用法 </em>/<br>
+let decoded = base64.decode("SGVsbG8=");<br>
+console.log(decoded);  // Hello<br>
+<p>/<em> 指定编码 </em>/<br>
+let decoded = base64.decode("5L2g5aW9", "UTF-8");<br>
+console.log(decoded);  // 你好<br>
+</code></pre></p><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>编码解码工具</h3><br>
+<pre><code class="language-js">function Base64Tool() {}<br>
+<p>Base64Tool.prototype.encode = function(text) {<br>
+    try {<br>
+        let encoded = base64.encode(text);<br>
+        console.log("原文:", text);<br>
+        console.log("编码:", encoded);<br>
+        return encoded;<br>
+    } catch (e) {<br>
+        console.error("编码失败:", e.message);<br>
+        return null;<br>
+    }<br>
+};</p><br>
+<p>Base64Tool.prototype.decode = function(encoded) {<br>
+    try {<br>
+        let decoded = base64.decode(encoded);<br>
+        console.log("编码:", encoded);<br>
+        console.log("解码:", decoded);<br>
+        return decoded;<br>
+    } catch (e) {<br>
+        console.error("解码失败:", e.message);<br>
+        return null;<br>
+    }<br>
+};</p><br>
+<p>Base64Tool.prototype.isBase64 = function(str) {<br>
+    /<em> 检查是否是有效的 Base64 字符串 </em>/<br>
+    let pattern = /^[A-Za-z0-9+/]*={0,2}$/;<br>
+    return pattern.test(str);<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let tool = new Base64Tool();</p><br>
+<p>let encoded = tool.encode("Hello World");<br>
+let decoded = tool.decode(encoded);</p><br>
+<p>if (tool.isBase64("SGVsbG8=")) {<br>
+    console.log("是有效的 Base64");<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>文本加密（简单混淆）</h3><br>
+<pre><code class="language-js">function simpleEncrypt(text, key) {<br>
+    /<em> 简单的字符移位 </em>/<br>
+    let shifted = "";<br>
+    for (let i = 0; i &lt; text.length; i++) {<br>
+        let code = text.charCodeAt(i);<br>
+        shifted += String.fromCharCode(code + key);<br>
+    }<br>
+    <br>
+    /<em> Base64 编码 </em>/<br>
+    return base64.encode(shifted);<br>
+}<br>
+<p>function simpleDecrypt(encrypted, key) {<br>
+    /<em> Base64 解码 </em>/<br>
+    let shifted = base64.decode(encrypted);<br>
+    <br>
+    /<em> 字符移位还原 </em>/<br>
+    let text = "";<br>
+    for (let i = 0; i &lt; shifted.length; i++) {<br>
+        let code = shifted.charCodeAt(i);<br>
+        text += String.fromCharCode(code - key);<br>
+    }<br>
+    <br>
+    return text;<br>
+}</p><br>
+<p>/<em> 使用 </em>/<br>
+let key = 5;<br>
+let encrypted = simpleEncrypt("Secret Message", key);<br>
+console.log("加密:", encrypted);</p><br>
+<p>let decrypted = simpleDecrypt(encrypted, key);<br>
+console.log("解密:", decrypted);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>文件编码</h3><br>
+<pre><code class="language-js">function encodeFile(filePath) {<br>
+    /<em> 读取文件 </em>/<br>
+    let content = files.read(filePath);<br>
+    <br>
+    /<em> Base64 编码 </em>/<br>
+    let encoded = base64.encode(content);<br>
+    <br>
+    /<em> 保存编码后的文件 </em>/<br>
+    let outputPath = filePath + ".base64";<br>
+    files.write(outputPath, encoded);<br>
+    <br>
+    console.log("文件已编码:", outputPath);<br>
+    return encoded;<br>
+}<br>
+<p>function decodeFile(encodedFilePath, outputPath) {<br>
+    /<em> 读取编码文件 </em>/<br>
+    let encoded = files.read(encodedFilePath);<br>
+    <br>
+    try {<br>
+        /<em> Base64 解码 </em>/<br>
+        let decoded = base64.decode(encoded);<br>
+        <br>
+        /<em> 保存解码后的文件 </em>/<br>
+        files.write(outputPath, decoded);<br>
+        <br>
+        console.log("文件已解码:", outputPath);<br>
+        return true;<br>
+    } catch (e) {<br>
+        console.error("解码失败:", e.message);<br>
+        return false;<br>
+    }<br>
+}</p><br>
+<p>/<em> 使用 </em>/<br>
+encodeFile("/sdcard/document.txt");<br>
+decodeFile("/sdcard/document.txt.base64", "/sdcard/document_decoded.txt");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>URL 安全编码</h3><br>
+<pre><code class="language-js">function urlSafeEncode(text) {<br>
+    let encoded = base64.encode(text);<br>
+    <br>
+    /<em> 转换为 URL 安全格式 </em>/<br>
+    encoded = encoded.replace(/\+/g, "-");<br>
+    encoded = encoded.replace(/\//g, "_");<br>
+    encoded = encoded.replace(/=/g, "");<br>
+    <br>
+    return encoded;<br>
+}<br>
+<p>function urlSafeDecode(encoded) {<br>
+    /<em> 还原标准 Base64 格式 </em>/<br>
+    encoded = encoded.replace(/-/g, "+");<br>
+    encoded = encoded.replace(/_/g, "/");<br>
+    <br>
+    /<em> 添加填充 </em>/<br>
+    while (encoded.length % 4 !== 0) {<br>
+        encoded += "=";<br>
+    }<br>
+    <br>
+    return base64.decode(encoded);<br>
+}</p><br>
+<p>/<em> 使用 </em>/<br>
+let text = "Hello World!";<br>
+let encoded = urlSafeEncode(text);<br>
+console.log("URL 安全编码:", encoded);</p><br>
+<p>let decoded = urlSafeDecode(encoded);<br>
+console.log("解码:", decoded);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>图片 Base64 编码</h3><br>
+<pre><code class="language-js">function imageToBase64(imagePath) {<br>
+    /<em> 读取图片字节 </em>/<br>
+    let bytes = files.readBytes(imagePath);<br>
+    <br>
+    /<em> Base64 编码 </em>/<br>
+    let encoded = base64.encode(bytes);<br>
+    <br>
+    /<em> 添加 Data URL 前缀 </em>/<br>
+    let ext = files.getExtension(imagePath).toLowerCase();<br>
+    let mimeType = "image/" + ext;<br>
+    let dataUrl = "data:" + mimeType + ";base64," + encoded;<br>
+    <br>
+    return dataUrl;<br>
+}<br>
+<p>function base64ToImage(base64Data, outputPath) {<br>
+    /<em> 移除 Data URL 前缀 </em>/<br>
+    if (base64Data.indexOf(",") !== -1) {<br>
+        base64Data = base64Data.split(",")[1];<br>
+    }<br>
+    <br>
+    /<em> Base64 解码 </em>/<br>
+    let bytes = base64.decode(base64Data);<br>
+    <br>
+    /<em> 保存图片 </em>/<br>
+    files.writeBytes(outputPath, bytes);<br>
+    <br>
+    console.log("图片已保存:", outputPath);<br>
+}</p><br>
+<p>/<em> 使用 </em>/<br>
+let dataUrl = imageToBase64("/sdcard/photo.jpg");<br>
+console.log("Data URL:", dataUrl.substring(0, 100) + "...");</p><br>
+<p>/<em> 还原图片 </em>/<br>
+base64ToImage(dataUrl, "/sdcard/photo_copy.jpg");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>配置文件编码</h3><br>
+<pre><code class="language-js">function ConfigEncoder() {<br>
+    this.configPath = "/sdcard/config.txt";<br>
+}<br>
+<p>ConfigEncoder.prototype.save = function(config) {<br>
+    /<em> 转换为 JSON </em>/<br>
+    let json = JSON.stringify(config);<br>
+    <br>
+    /<em> Base64 编码（简单混淆） </em>/<br>
+    let encoded = base64.encode(json);<br>
+    <br>
+    /<em> 保存 </em>/<br>
+    files.write(this.configPath, encoded);<br>
+    console.log("配置已保存");<br>
+};</p><br>
+<p>ConfigEncoder.prototype.load = function() {<br>
+    if (!files.exists(this.configPath)) {<br>
+        return null;<br>
+    }<br>
+    <br>
+    try {<br>
+        /<em> 读取编码内容 </em>/<br>
+        let encoded = files.read(this.configPath);<br>
+        <br>
+        /<em> Base64 解码 </em>/<br>
+        let json = base64.decode(encoded);<br>
+        <br>
+        /<em> 解析 JSON </em>/<br>
+        return JSON.parse(json);<br>
+    } catch (e) {<br>
+        console.error("加载配置失败:", e.message);<br>
+        return null;<br>
+    }<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let encoder = new ConfigEncoder();</p><br>
+<p>/<em> 保存配置 </em>/<br>
+encoder.save({<br>
+    username: "admin",<br>
+    theme: "dark",<br>
+    language: "zh-CN"<br>
+});</p><br>
+<p>/<em> 加载配置 </em>/<br>
+let config = encoder.load();<br>
+console.log("配置:", config);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>数据传输</h3><br>
+<pre><code class="language-js">function DataTransfer() {}<br>
+<p>DataTransfer.prototype.encode = function(data) {<br>
+    /<em> 包装数据 </em>/<br>
+    let wrapper = {<br>
+        timestamp: Date.now(),<br>
+        data: data<br>
+    };<br>
+    <br>
+    /<em> 转换为 JSON </em>/<br>
+    let json = JSON.stringify(wrapper);<br>
+    <br>
+    /<em> Base64 编码 </em>/<br>
+    return base64.encode(json);<br>
+};</p><br>
+<p>DataTransfer.prototype.decode = function(encoded) {<br>
+    try {<br>
+        /<em> Base64 解码 </em>/<br>
+        let json = base64.decode(encoded);<br>
+        <br>
+        /<em> 解析 JSON </em>/<br>
+        let wrapper = JSON.parse(json);<br>
+        <br>
+        /<em> 验证时间戳（可选） </em>/<br>
+        let age = Date.now() - wrapper.timestamp;<br>
+        if (age &gt; 60000) {  /<em> 超过 1 分钟 </em>/<br>
+            console.warn("数据已过期");<br>
+        }<br>
+        <br>
+        return wrapper.data;<br>
+    } catch (e) {<br>
+        console.error("解码失败:", e.message);<br>
+        return null;<br>
+    }<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let transfer = new DataTransfer();</p><br>
+<p>let encoded = transfer.encode({<br>
+    message: "Hello",<br>
+    value: 123<br>
+});</p><br>
+<p>console.log("传输数据:", encoded);</p><br>
+<p>let decoded = transfer.decode(encoded);<br>
+console.log("接收数据:", decoded);<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>Base64 编码后大小会变大吗?</h3><br>
+<p>是的, Base64 编码会增加约 33% 的大小:</p><br>
+<pre><code class="language-js">let text = "Hello";  /<em> 5 字节 </em>/<br>
+let encoded = base64.encode(text);  /<em> 8 字符 </em>/<br>
+<p>console.log("原始:", text.length, "字节");<br>
+console.log("编码:", encoded.length, "字符");<br>
+</code></pre></p><br>
+<h3>如何判断字符串是否是 Base64?</h3><br>
+<pre><code class="language-js">function isBase64(str) {<br>
+    /<em> Base64 只包含 A-Z, a-z, 0-9, +, /, = </em>/<br>
+    let pattern = /^[A-Za-z0-9+/]*={0,2}$/;<br>
+    <br>
+    /<em> 长度必须是 4 的倍数 </em>/<br>
+    if (str.length % 4 !== 0) {<br>
+        return false;<br>
+    }<br>
+    <br>
+    return pattern.test(str);<br>
+}<br>
+<p>console.log(isBase64("SGVsbG8="));  // true<br>
+console.log(isBase64("Hello"));     // false<br>
+</code></pre></p><br>
+<h3>Base64 安全吗?</h3><br>
+<p>Base64 <strong>不是加密</strong>, 只是编码:</p><br>
+<pre><code class="language-js">/<em> Base64 可以轻易解码 </em>/<br>
+let encoded = base64.encode("password123");<br>
+console.log("编码:", encoded);<br>
+<p>/<em> 任何人都能解码 </em>/<br>
+let decoded = base64.decode(encoded);<br>
+console.log("解码:", decoded);</p><br>
+<p>/<em> 需要加密请使用 crypto 模块 </em>/<br>
+let key = new crypto.Key("1234567890123456");<br>
+let encrypted = crypto.encrypt("password123", key, "AES");<br>
+</code></pre></p><br>
+<h3>如何处理中文?</h3><br>
+<p>默认使用 UTF-8 编码, 正常处理中文:</p><br>
+<pre><code class="language-js">/<em> 中文编码 </em>/<br>
+let encoded = base64.encode("你好世界");<br>
+console.log(encoded);<br>
+<p>/<em> 中文解码 </em>/<br>
+let decoded = base64.decode(encoded);<br>
+console.log(decoded);  // 你好世界<br>
+</code></pre></p><br>
+<h3>如何编码二进制数据?</h3><br>
+<pre><code class="language-js">/<em> 读取二进制文件 </em>/<br>
+let bytes = files.readBytes("/sdcard/image.png");<br>
+<p>/<em> 编码 </em>/<br>
+let encoded = base64.encode(bytes);</p><br>
+<p>/<em> 解码 </em>/<br>
+let decoded = base64.decode(encoded);</p><br>
+<p>/<em> 保存 </em>/<br>
+files.writeBytes("/sdcard/image_copy.png", decoded);<br>
+</code></pre></p><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>不是加密</strong>: Base64 只是编码, 不提供安全性<br>
+2. <strong>大小增加</strong>: 编码后大小增加约 33%<br>
+3. <strong>换行</strong>: 编码结果不包含换行符<br>
+4. <strong>填充</strong>: 使用 "=" 字符进行填充<br>
+5. <strong>字符集</strong>: 只包含 64 个可打印字符<br>
+6. <strong>URL</strong>: 标准 Base64 包含 +/ 字符, 不适合 URL<br>
+7. <strong>性能</strong>: 编码解码有性能开销<br>
+8. <strong>用途</strong>: 适合文本传输, 不适合大文件</p><br>
+<hr><br>
+<h2>使用场景</h2><br>
+<h3>适合的场景</h3><br>
+<ul><br>
+<li>✅ 在 JSON 中传输二进制数据</li><br>
+<li>✅ URL 参数传递数据</li><br>
+<li>✅ Email 附件编码</li><br>
+<li>✅ 数据混淆（非加密）</li><br>
+<li>✅ 图片 Data URL</li><br>
+</ul><br>
+<h3>不适合的场景</h3><br>
+<ul><br>
+<li>❌ 密码存储（使用哈希）</li><br>
+<li>❌ 敏感数据加密（使用 crypto）</li><br>
+<li>❌ 大文件存储（直接存储）</li><br>
+<li>❌ 数据压缩（使用压缩算法）</li><br>
+</ul><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://en.wikipedia.org/wiki/Base64">Base64 on Wikipedia</a></li><br>
+<li><a href="https://tools.ietf.org/html/rfc4648">RFC 4648 - Base64 Encoding</a></li><br>
+<li><a href="crypto-api.md">Crypto API</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

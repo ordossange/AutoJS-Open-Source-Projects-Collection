@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>Floaty 悬浮窗 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>Floaty 悬浮窗 API</h1><br>
+<p>Floaty 模块提供悬浮窗功能, 可以在屏幕上显示自定义的悬浮窗口.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 简单悬浮窗 </em>/<br>
+let win = floaty.window(<br>
+    &lt;frame&gt;<br>
+        &lt;button id="btn" text="点击" /&gt;<br>
+    &lt;/frame&gt;<br>
+);<br>
+<p>win.btn.on("click", function() {<br>
+    toast("按钮被点击");<br>
+});</p><br>
+<p>/<em> 设置位置 </em>/<br>
+win.setPosition(100, 100);<br>
+</code></pre></p><br>
+<hr><br>
+<h2>floaty 对象方法</h2><br>
+<h3>window</h3><br>
+<h4>floaty.window(layout)</h4><br>
+<ul><br>
+<li><strong>layout</strong> { XML } - 悬浮窗布局</li><br>
+<li><strong>返回</strong> { FloatyWindow } - 悬浮窗对象</li><br>
+</ul><br>
+<p>创建自定义悬浮窗.</p><br>
+<pre><code class="language-js">let win = floaty.window(<br>
+    &lt;vertical&gt;<br>
+        &lt;text id="text"&gt;悬浮文本&lt;/text&gt;<br>
+        &lt;button id="closeBtn"&gt;关闭&lt;/button&gt;<br>
+    &lt;/vertical&gt;<br>
+);<br>
+<p>win.closeBtn.on("click", function() {<br>
+    win.close();<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>rawWindow</h3><br>
+<h4>floaty.rawWindow(layout)</h4><br>
+<ul><br>
+<li><strong>layout</strong> { XML } - 悬浮窗布局</li><br>
+<li><strong>返回</strong> { FloatyRawWindow } - 原始悬浮窗对象</li><br>
+</ul><br>
+<p>创建原始悬浮窗(更底层, 更灵活).</p><br>
+<pre><code class="language-js">let win = floaty.rawWindow(<br>
+    &lt;frame&gt;<br>
+        &lt;text&gt;原始悬浮窗&lt;/text&gt;<br>
+    &lt;/frame&gt;<br>
+);<br>
+<p>win.setPosition(100, 100);<br>
+win.setSize(200, 100);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>closeAll</h3><br>
+<h4>floaty.closeAll()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>关闭所有悬浮窗.</p><br>
+<pre><code class="language-js">floaty.closeAll();<br>
+</code></pre><br>
+<hr><br>
+<h2>FloatyWindow 对象</h2><br>
+<h3>setPosition</h3><br>
+<h4>win.setPosition(x, y)</h4><br>
+<ul><br>
+<li><strong>x</strong> { number } - X 坐标</li><br>
+<li><strong>y</strong> { number } - Y 坐标</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>设置悬浮窗位置.</p><br>
+<pre><code class="language-js">win.setPosition(100, 200);<br>
+</code></pre><br>
+<hr><br>
+<h3>getX / getY</h3><br>
+<h4>win.getX()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { number } - X 坐标</li><br>
+</ul><br>
+<h4>win.getY()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { number } - Y 坐标</li><br>
+</ul><br>
+<p>获取悬浮窗位置.</p><br>
+<pre><code class="language-js">let x = win.getX();<br>
+let y = win.getY();<br>
+console.log(<code>位置: (${x}, ${y})</code>);<br>
+</code></pre><br>
+<hr><br>
+<h3>setSize</h3><br>
+<h4>win.setSize(width, height)</h4><br>
+<ul><br>
+<li><strong>width</strong> { number } - 宽度</li><br>
+<li><strong>height</strong> { number } - 高度</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>设置悬浮窗大小.</p><br>
+<pre><code class="language-js">win.setSize(300, 200);<br>
+</code></pre><br>
+<hr><br>
+<h3>getWidth / getHeight</h3><br>
+<h4>win.getWidth()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { number } - 宽度</li><br>
+</ul><br>
+<h4>win.getHeight()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { number } - 高度</li><br>
+</ul><br>
+<p>获取悬浮窗大小.</p><br>
+<pre><code class="language-js">let width = win.getWidth();<br>
+let height = win.getHeight();<br>
+</code></pre><br>
+<hr><br>
+<h3>setAdjustEnabled</h3><br>
+<h4>win.setAdjustEnabled(enabled)</h4><br>
+<ul><br>
+<li><strong>enabled</strong> { boolean } - 是否可调整</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>设置是否可拖动调整位置.</p><br>
+<pre><code class="language-js">win.setAdjustEnabled(true);  /<em> 可拖动 </em>/<br>
+win.setAdjustEnabled(false); /<em> 不可拖动 </em>/<br>
+</code></pre><br>
+<hr><br>
+<h3>close</h3><br>
+<h4>win.close()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>关闭悬浮窗.</p><br>
+<pre><code class="language-js">win.close();<br>
+</code></pre><br>
+<hr><br>
+<h3>exitOnClose</h3><br>
+<h4>win.exitOnClose()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>设置关闭悬浮窗时退出脚本.</p><br>
+<pre><code class="language-js">win.exitOnClose();<br>
+</code></pre><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>简单计数器</h3><br>
+<pre><code class="language-js">let count = 0;<br>
+<p>let win = floaty.window(<br>
+    &lt;vertical padding="16" bg="#88000000"&gt;<br>
+        &lt;text id="counter" text="0" textSize="24sp" textColor="#FFFFFF" /&gt;<br>
+        &lt;horizontal&gt;<br>
+            &lt;button id="add" text="+" w="50" /&gt;<br>
+            &lt;button id="sub" text="-" w="50" /&gt;<br>
+            &lt;button id="closeBtn" text="关闭" /&gt;<br>
+        &lt;/horizontal&gt;<br>
+    &lt;/vertical&gt;<br>
+);</p><br>
+<p>win.add.on("click", function() {<br>
+    count++;<br>
+    ui.run(function() {<br>
+        win.counter.setText(count.toString());<br>
+    });<br>
+});</p><br>
+<p>win.sub.on("click", function() {<br>
+    count--;<br>
+    ui.run(function() {<br>
+        win.counter.setText(count.toString());<br>
+    });<br>
+});</p><br>
+<p>win.closeBtn.on("click", function() {<br>
+    win.close();<br>
+    exit();<br>
+});</p><br>
+<p>win.setPosition(100, 100);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>悬浮按钮</h3><br>
+<pre><code class="language-js">let win = floaty.window(<br>
+    &lt;frame&gt;<br>
+        &lt;button id="btn" text="菜单" w="60" h="60" <br>
+                bg="#FF4081" textColor="#FFFFFF" /&gt;<br>
+    &lt;/frame&gt;<br>
+);<br>
+<p>win.setPosition(device.width - 80, device.height / 2);</p><br>
+<p>win.btn.on("click", function() {<br>
+    let options = ["选项1", "选项2", "选项3", "关闭"];<br>
+    let index = dialogs.select("菜单", options);<br>
+    <br>
+    switch (index) {<br>
+        case 0:<br>
+            toast("选项1");<br>
+            break;<br>
+        case 1:<br>
+            toast("选项2");<br>
+            break;<br>
+        case 2:<br>
+            toast("选项3");<br>
+            break;<br>
+        case 3:<br>
+            win.close();<br>
+            exit();<br>
+            break;<br>
+    }<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>信息显示窗口</h3><br>
+<pre><code class="language-js">let win = floaty.window(<br>
+    &lt;vertical padding="8" bg="#CC000000" w="200"&gt;<br>
+        &lt;text id="time" textColor="#FFFFFF" textSize="14sp" /&gt;<br>
+        &lt;text id="battery" textColor="#FFFFFF" textSize="12sp" /&gt;<br>
+        &lt;text id="network" textColor="#FFFFFF" textSize="12sp" /&gt;<br>
+    &lt;/vertical&gt;<br>
+);<br>
+<p>win.setPosition(10, 10);</p><br>
+<p>/<em> 更新信息 </em>/<br>
+setInterval(function() {<br>
+    ui.run(function() {<br>
+        let now = new Date();<br>
+        let timeStr = now.getHours() + ":" + <br>
+                     (now.getMinutes() &lt; 10 ? "0" : "") + now.getMinutes();<br>
+        win.time.setText(timeStr);<br>
+        <br>
+        win.battery.setText("电量: " + device.getBattery() + "%");<br>
+        win.network.setText("网络: " + <br>
+            (device.isWifiAvailable() ? "WiFi" : "流量"));<br>
+    });<br>
+}, 1000);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>可拖动控制面板</h3><br>
+<pre><code class="language-js">let win = floaty.window(<br>
+    &lt;vertical padding="16" bg="#88000000"&gt;<br>
+        &lt;text text="控制面板" textColor="#FFFFFF" textSize="18sp" <br>
+              gravity="center" /&gt;<br>
+        &lt;horizontal&gt;<br>
+            &lt;button id="start" text="开始" /&gt;<br>
+            &lt;button id="stop" text="停止" /&gt;<br>
+        &lt;/horizontal&gt;<br>
+        &lt;button id="closeBtn" text="关闭" /&gt;<br>
+    &lt;/vertical&gt;<br>
+);<br>
+<p>win.setPosition(100, 100);<br>
+win.setAdjustEnabled(true);  /<em> 可拖动 </em>/</p><br>
+<p>let running = false;</p><br>
+<p>win.start.on("click", function() {<br>
+    running = true;<br>
+    toast("已开始");<br>
+});</p><br>
+<p>win.stop.on("click", function() {<br>
+    running = false;<br>
+    toast("已停止");<br>
+});</p><br>
+<p>win.closeBtn.on("click", function() {<br>
+    win.close();<br>
+    exit();<br>
+});</p><br>
+<p>/<em> 主循环 </em>/<br>
+setInterval(function() {<br>
+    if (running) {<br>
+        console.log("运行中...");<br>
+    }<br>
+}, 1000);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>进度显示</h3><br>
+<pre><code class="language-js">let win = floaty.window(<br>
+    &lt;vertical padding="16" bg="#88000000" w="250"&gt;<br>
+        &lt;text id="title" text="处理中..." textColor="#FFFFFF" <br>
+              textSize="16sp" gravity="center" /&gt;<br>
+        &lt;progressBar id="progress" style="@android:style/Widget.ProgressBar.Horizontal" <br>
+                     w="*" h="20" /&gt;<br>
+        &lt;text id="percent" text="0%" textColor="#FFFFFF" <br>
+              textSize="14sp" gravity="center" /&gt;<br>
+    &lt;/vertical&gt;<br>
+);<br>
+<p>win.setPosition(device.width / 2 - 125, device.height / 2 - 50);</p><br>
+<p>/<em> 模拟进度 </em>/<br>
+let progress = 0;<br>
+let timer = setInterval(function() {<br>
+    progress += 5;<br>
+    <br>
+    ui.run(function() {<br>
+        win.progress.setProgress(progress);<br>
+        win.percent.setText(progress + "%");<br>
+    });<br>
+    <br>
+    if (progress &gt;= 100) {<br>
+        clearInterval(timer);<br>
+        ui.run(function() {<br>
+            win.title.setText("完成!");<br>
+        });<br>
+        <br>
+        setTimeout(function() {<br>
+            win.close();<br>
+        }, 1000);<br>
+    }<br>
+}, 200);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>悬浮日志窗口</h3><br>
+<pre><code class="language-js">let win = floaty.window(<br>
+    &lt;vertical padding="8" bg="#DD000000" w="300" h="200"&gt;<br>
+        &lt;text text="日志" textColor="#FFFFFF" textSize="16sp" <br>
+              gravity="center" /&gt;<br>
+        &lt;ScrollView&gt;<br>
+            &lt;text id="log" textColor="#00FF00" textSize="12sp" /&gt;<br>
+        &lt;/ScrollView&gt;<br>
+        &lt;button id="clear" text="清空" /&gt;<br>
+    &lt;/vertical&gt;<br>
+);<br>
+<p>win.setPosition(10, 100);</p><br>
+<p>let logs = [];</p><br>
+<p>function addLog(message) {<br>
+    let time = new Date().toLocaleTimeString();<br>
+    logs.push(<code>[${time}] ${message}</code>);<br>
+    <br>
+    /<em> 只保留最近 50 条 </em>/<br>
+    if (logs.length &gt; 50) {<br>
+        logs.shift();<br>
+    }<br>
+    <br>
+    ui.run(function() {<br>
+        win.log.setText(logs.join("\n"));<br>
+    });<br>
+}</p><br>
+<p>win.clear.on("click", function() {<br>
+    logs = [];<br>
+    ui.run(function() {<br>
+        win.log.setText("");<br>
+    });<br>
+});</p><br>
+<p>/<em> 测试 </em>/<br>
+setInterval(function() {<br>
+    addLog("测试日志 " + Date.now());<br>
+}, 2000);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>坐标显示器</h3><br>
+<pre><code class="language-js">let win = floaty.window(<br>
+    &lt;frame&gt;<br>
+        &lt;text id="coord" textColor="#FF0000" textSize="16sp" <br>
+              bg="#CCFFFFFF" padding="8" /&gt;<br>
+    &lt;/frame&gt;<br>
+);<br>
+<p>win.setPosition(10, 10);</p><br>
+<p>/<em> 监听触摸事件 </em>/<br>
+events.observeTouch();<br>
+events.on("touch", function(point) {<br>
+    ui.run(function() {<br>
+        win.coord.setText(<code>X: ${point.x}, Y: ${point.y}</code>);<br>
+    });<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>悬浮窗权限?</h3><br>
+<p>需要悬浮窗权限:</p><br>
+<pre><code class="language-js">/<em> 检查权限 </em>/<br>
+if (!floaty.checkPermission()) {<br>
+    floaty.requestPermission();<br>
+    exit();<br>
+}<br>
+<p>/<em> 创建悬浮窗 </em>/<br>
+let win = floaty.window(...);<br>
+</code></pre></p><br>
+<h3>如何更新悬浮窗内容?</h3><br>
+<p>使用 <code>ui.run()</code>:</p><br>
+<pre><code class="language-js">ui.run(function() {<br>
+    win.text.setText("新内容");<br>
+});<br>
+</code></pre><br>
+<h3>悬浮窗不显示?</h3><br>
+<p>确保:<br>
+1. 有悬浮窗权限<br>
+2. 使用 <code>ui.run()</code> 更新 UI<br>
+3. 脚本没有退出</p><br>
+<pre><code class="language-js">/<em> 保持脚本运行 </em>/<br>
+setInterval(function() {}, 1000);<br>
+</code></pre><br>
+<h3>如何设置悬浮窗透明度?</h3><br>
+<p>在布局的 <code>bg</code> 属性中使用 ARGB 格式:</p><br>
+<pre><code class="language-xml">&lt;frame bg="#88000000"&gt;  &lt;!-- 88 表示透明度 --&gt;<br>
+    &lt;!-- 内容 --&gt;<br>
+&lt;/frame&gt;<br>
+</code></pre><br>
+<h3>悬浮窗会随脚本退出吗?</h3><br>
+<p>是的, 脚本退出后悬浮窗会自动关闭, 除非使用 <code>setTouchable(false)</code>.</p><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>权限</strong>: 需要悬浮窗权限<br>
+2. <strong>UI 更新</strong>: 使用 <code>ui.run()</code> 更新界面<br>
+3. <strong>内存</strong>: 及时关闭不需要的悬浮窗<br>
+4. <strong>脚本退出</strong>: 脚本结束时悬浮窗会关闭<br>
+5. <strong>位置</strong>: 注意不要遮挡重要内容<br>
+6. <strong>性能</strong>: 避免频繁更新悬浮窗<br>
+7. <strong>适配</strong>: 不同设备分辨率不同<br>
+8. <strong>系统限制</strong>: 某些系统可能有限制</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="ui-api.md">UI API</a></li><br>
+<li><a href="https://developer.android.com/reference/android/view/WindowManager">Android WindowManager</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

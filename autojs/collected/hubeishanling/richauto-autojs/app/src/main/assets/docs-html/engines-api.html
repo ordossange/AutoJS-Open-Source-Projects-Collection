@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>Engines 脚本引擎管理 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>Engines 脚本引擎管理 API</h1><br>
+<p>Engines 模块提供脚本引擎管理功能, 可以执行其他脚本、停止脚本、获取脚本列表等.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 执行另一个脚本 </em>/<br>
+engines.execScriptFile("/sdcard/script.js");<br>
+<p>/<em> 执行脚本代码 </em>/<br>
+engines.execScript("test", "console.log('Hello');");</p><br>
+<p>/<em> 停止所有脚本 </em>/<br>
+engines.stopAll();<br>
+</code></pre></p><br>
+<hr><br>
+<h2>engines 对象方法</h2><br>
+<h3>execScript</h3><br>
+<h4>engines.execScript(name, script[, config])</h4><br>
+<ul><br>
+<li><strong>name</strong> { string } - 脚本名称</li><br>
+<li><strong>script</strong> { string } - 脚本代码</li><br>
+<li><strong>config</strong> { Object } - 可选配置</li><br>
+</ul><br>
+  - <strong>arguments</strong> { Object } - 传递给脚本的参数<br>
+  - <strong>delay</strong> { number } - 延迟执行时间(毫秒)<br>
+  - <strong>interval</strong> { number } - 循环执行间隔<br>
+  - <strong>loopTimes</strong> { number } - 循环次数<br>
+<ul><br>
+<li><strong>返回</strong> { ScriptExecution } - 脚本执行对象</li><br>
+</ul><br>
+<p>执行一段脚本代码.</p><br>
+<pre><code class="language-js">/<em> 基本用法 </em>/<br>
+engines.execScript("测试脚本", 'console.log("Hello");');<br>
+<p>/<em> 传递参数 </em>/<br>
+engines.execScript("计算", 'console.log(engines.myEngine().execArgv);', {<br>
+    arguments: { x: 10, y: 20 }<br>
+});</p><br>
+<p>/<em> 延迟执行 </em>/<br>
+engines.execScript("延迟", 'toast("3秒后执行");', {<br>
+    delay: 3000<br>
+});</p><br>
+<p>/<em> 循环执行 </em>/<br>
+engines.execScript("循环", 'console.log(new Date());', {<br>
+    interval: 2000,  /<em> 每2秒执行一次 </em>/<br>
+    loopTimes: 5     /<em> 执行5次 </em>/<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>execScriptFile</h3><br>
+<h4>engines.execScriptFile(path[, config])</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 脚本文件路径（支持绝对路径和相对路径）</li><br>
+<li><strong>config</strong> { Object } - 可选配置</li><br>
+<li><strong>返回</strong> { ScriptExecution } - 脚本执行对象</li><br>
+</ul><br>
+<p>执行一个脚本文件。<strong>自动识别路径类型</strong>：<br>
+<ul><br>
+<li><strong>绝对路径</strong>（如 <code>/sdcard/script.js</code>）→ 从文件系统加载</li><br>
+<li><strong>相对路径</strong>（如 <code>./main.js</code>, <code>../utils/helper.js</code>）→ 从内存 registry 加载（插件模式）</li><br>
+<li><strong>memory:// 协议</strong>（如 <code>memory:///index.js</code>）→ 从内存 registry 加载</li><br>
+</ul></p><br>
+<pre><code class="language-js">/<em> 1. 绝对路径：从文件系统执行 </em>/<br>
+engines.execScriptFile("/sdcard/script.js");<br>
+<p>/<em> 2. 相对路径：从内存 registry 执行（插件模式） </em>/<br>
+engines.execScriptFile("./utils/helper.js");      // 当前目录<br>
+engines.execScriptFile("../main.js");             // 上级目录<br>
+engines.execScriptFile("memory:///modules/api.js"); // memory:// 协议</p><br>
+<p>/<em> 3. 传递参数 </em>/<br>
+engines.execScriptFile("/sdcard/task.js", {<br>
+    arguments: { userId: 123, action: "login" }<br>
+});<br>
+</code></pre></p><br>
+<p><strong>注意</strong>：<br>
+<ul><br>
+<li>相对路径会根据当前脚本的位置自动解析</li><br>
+<li>使用相对路径时，需要先通过 <code>plugins.load()</code> 或 <code>engines.execScriptWithMemoryModules()</code> 设置全局 registry</li><br>
+<li>如果全局 registry 未设置，相对路径会回退到文件系统执行</li><br>
+</ul></p><br>
+<p><strong>⚠️ 打包后路径问题</strong>：<br>
+<ul><br>
+<li><strong>此方法执行相对路径的 JS 文件在打包后会找不到路径</strong>（文件系统中不存在）</li><br>
+<li>打包后所有脚本文件都存储在内存中，无法通过文件路径访问</li><br>
+<li><strong>如果需要打包后能正常执行多文件项目，请使用 <a href="#execscriptwithmemorymodules">execScriptWithMemoryModules</a> 方法</strong></li><br>
+<li>该方法适用于开发模式或独立的单文件脚本执行</li><br>
+</ul></p><br>
+<hr><br>
+<h3>execAutoFile</h3><br>
+<h4>engines.execAutoFile(path[, config])</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - Auto.js 文件路径</li><br>
+<li><strong>config</strong> { Object } - 可选配置</li><br>
+<li><strong>返回</strong> { ScriptExecution } - 脚本执行对象</li><br>
+</ul><br>
+<p>执行 RichAuto 格式的脚本文件.</p><br>
+<pre><code class="language-js">engines.execAutoFile("/sdcard/richauto/script.auto");<br>
+</code></pre><br>
+<p><strong>⚠️ 打包后路径问题</strong>：<br>
+<ul><br>
+<li><strong>此方法执行相对路径的文件在打包后会找不到路径</strong>（文件系统中不存在）</li><br>
+<li>打包后所有脚本文件都存储在内存中，无法通过文件路径访问</li><br>
+<li><strong>如果需要打包后能正常执行多文件项目，请使用 <a href="#execscriptwithmemorymodules">execScriptWithMemoryModules</a> 方法</strong></li><br>
+<li>该方法适用于开发模式或独立的单文件脚本执行</li><br>
+</ul></p><br>
+<hr><br>
+<h3>execScriptWithMemoryModules</h3><br>
+<h4>engines.execScriptWithMemoryModules(name, script, registry)</h4><br>
+<ul><br>
+<li><strong>name</strong> { string } - 脚本名称</li><br>
+<li><strong>script</strong> { string } - 主脚本代码</li><br>
+<li><strong>registry</strong> { Object } - 脚本注册器对象，必须包含 <code>getDecryptedScript(path)</code> 方法</li><br>
+<li><strong>返回</strong> { ScriptExecution } - 脚本执行对象</li><br>
+</ul><br>
+<p>使用内存模块提供器执行脚本，支持多文件模块互相引用。此方法主要用于<strong>插件模式</strong>，在脚本被打包为 APK 插件后，所有文件都存储在内存中，通过 <code><strong>memory_require</strong></code> 加载模块。</p><br>
+<p><strong>工作原理</strong>：<br>
+1. 创建全局 <code><strong>memory_require</strong></code> 函数用于加载内存中的模块<br>
+2. 通过 <code>registry.getDecryptedScript(path)</code> 获取模块代码<br>
+3. 支持相对路径模块引用（如 <code>./utils/helper.js</code>）<br>
+4. 自动处理模块依赖关系</p><br>
+<pre><code class="language-js">/<em> 插件模式示例 - 主入口文件 </em>/<br>
+<p>// 检测是否为插件模式（内存模块）<br>
+var isMemoryMode = typeof $registry !== 'undefined' &amp;&amp; $registry !== null;</p><br>
+<p>if (isMemoryMode) {<br>
+    // 创建业务脚本，使用 <strong>memory_require</strong> 加载内存模块<br>
+    var businessScript = [<br>
+        'try {',<br>
+        '  // 从内存加载业务模块',<br>
+        '  var module = <strong>memory_require</strong>("./main.js");',<br>
+        '  ',<br>
+        '  // 执行模块（根据导出类型）',<br>
+        '  if (typeof module === "function") {',<br>
+        '    module();',<br>
+        '  } else if (module &amp;&amp; typeof module.main === "function") {',<br>
+        '    module.main();',<br>
+        '  }',<br>
+        '} catch (e) {',<br>
+        '  console.error("执行失败:", e.message);',<br>
+        '}'<br>
+    ].join('\n');</p><br>
+<p>// 使用内存模块引擎执行<br>
+    scriptExecution = engines.execScriptWithMemoryModules(<br>
+        '业务脚本',<br>
+        businessScript,<br>
+        $registry  // 插件环境提供的全局注册器<br>
+    );<br>
+    <br>
+    console.log('插件模式：脚本已启动');<br>
+} else {<br>
+    // 开发模式：直接执行文件<br>
+    scriptExecution = engines.execScriptFile('./main.js');<br>
+    console.log('开发模式：脚本已启动');<br>
+}<br>
+</code></pre></p><br>
+<p><strong>业务模块示例</strong> (<code>main.js</code>):</p><br>
+<pre><code class="language-js">/<em> 从内存加载其他模块 </em>/<br>
+var utils = <strong>memory_require</strong>('./utils/helper.js');<br>
+var config = <strong>memory_require</strong>('./config.js');<br>
+<p>/<em> 导出主函数 </em>/<br>
+module.exports = {<br>
+    main: function() {<br>
+        console.log('业务逻辑执行中...');<br>
+        utils.doSomething();<br>
+    }<br>
+};<br>
+</code></pre></p><br>
+<p><strong>注意事项</strong>：<br>
+<ul><br>
+<li><code>registry</code> 对象由插件环境提供（通常为 <code>$registry</code> 全局变量）</li><br>
+<li><code><strong>memory_require</strong></code> 在脚本执行时自动注入为全局函数</li><br>
+<li>模块路径相对于项目根目录</li><br>
+<li>此方法主要用于 APK 插件打包后的运行环境</li><br>
+<li>开发模式下应使用 <code>execScriptFile()</code> 直接执行文件</li><br>
+</ul></p><br>
+<hr><br>
+<h3>stopAll</h3><br>
+<h4>engines.stopAll()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { number } - 停止的脚本数量</li><br>
+</ul><br>
+<p>停止所有正在运行的脚本 (除了当前脚本).</p><br>
+<pre><code class="language-js">let count = engines.stopAll();<br>
+console.log("停止了", count, "个脚本");<br>
+</code></pre><br>
+<hr><br>
+<h3>stopAllAndToast</h3><br>
+<h4>engines.stopAllAndToast()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { number } - 停止的脚本数量</li><br>
+</ul><br>
+<p>停止所有脚本并显示提示消息.</p><br>
+<pre><code class="language-js">engines.stopAllAndToast();<br>
+</code></pre><br>
+<hr><br>
+<h3>myEngine</h3><br>
+<h4>engines.myEngine()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { ScriptEngine } - 当前脚本引擎对象</li><br>
+</ul><br>
+<p>获取当前脚本的引擎对象.</p><br>
+<pre><code class="language-js">let engine = engines.myEngine();<br>
+console.log("脚本路径:", engine.getSource());<br>
+console.log("脚本ID:", engine.getId());<br>
+<p>/<em> 获取传入的参数 </em>/<br>
+let argv = engine.execArgv;<br>
+console.log("参数:", argv);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>all</h3><br>
+<h4>engines.all()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { Array } - 所有引擎数组</li><br>
+</ul><br>
+<p>获取所有正在运行的脚本引擎.</p><br>
+<pre><code class="language-js">let allEngines = engines.all();<br>
+console.log("运行中的脚本数:", allEngines.length);<br>
+<p>allEngines.forEach(function(engine) {<br>
+    console.log("脚本:", engine.getSource());<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>ScriptExecution 对象</h2><br>
+<h3>getEngine</h3><br>
+<h4>execution.getEngine()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { ScriptEngine } - 脚本引擎对象</li><br>
+</ul><br>
+<p>获取执行的引擎对象.</p><br>
+<pre><code class="language-js">let execution = engines.execScript("test", "sleep(5000);");<br>
+let engine = execution.getEngine();<br>
+console.log("引擎ID:", engine.getId());<br>
+</code></pre><br>
+<hr><br>
+<h3>getConfig</h3><br>
+<h4>execution.getConfig()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { ExecutionConfig } - 执行配置对象</li><br>
+</ul><br>
+<p>获取执行配置.</p><br>
+<pre><code class="language-js">let execution = engines.execScriptFile("/sdcard/test.js");<br>
+let config = execution.getConfig();<br>
+console.log("配置:", config);<br>
+</code></pre><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>多脚本协作</h3><br>
+<pre><code class="language-js">/<em> 主脚本 - 启动多个任务 </em>/<br>
+<p>console.show();<br>
+console.log("主脚本启动");</p><br>
+<p>/<em> 任务1: 每2秒输出日志 </em>/<br>
+engines.execScript("任务1", `<br>
+    console.show();<br>
+    setInterval(function() {<br>
+        console.log("[任务1] 运行中...");<br>
+    }, 2000);<br>
+`);</p><br>
+<p>/<em> 任务2: 5秒后执行 </em>/<br>
+engines.execScript("任务2", `<br>
+    console.show();<br>
+    console.log("[任务2] 5秒后开始");<br>
+    sleep(5000);<br>
+    console.log("[任务2] 完成");<br>
+`, {<br>
+    delay: 0<br>
+});</p><br>
+<p>/<em> 10秒后停止所有任务 </em>/<br>
+setTimeout(function() {<br>
+    console.log("停止所有任务");<br>
+    engines.stopAll();<br>
+}, 10000);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>参数传递</h3><br>
+<pre><code class="language-js">/<em> 主脚本 </em>/<br>
+engines.execScriptFile("/sdcard/worker.js", {<br>
+    arguments: {<br>
+        task: "download",<br>
+        url: "http://example.com/file.zip",<br>
+        savePath: "/sdcard/download/"<br>
+    }<br>
+});<br>
+<p>/<em> worker.js </em>/<br>
+let argv = engines.myEngine().execArgv;<br>
+console.log("任务:", argv.task);<br>
+console.log("URL:", argv.url);<br>
+console.log("保存路径:", argv.savePath);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>任务调度器</h3><br>
+<pre><code class="language-js">/<em> 任务调度器 </em>/<br>
+function TaskScheduler() {<br>
+    this.tasks = [];<br>
+}<br>
+<p>/<em> 添加任务 </em>/<br>
+TaskScheduler.prototype.addTask = function(name, scriptPath, config) {<br>
+    this.tasks.push({<br>
+        name: name,<br>
+        scriptPath: scriptPath,<br>
+        config: config || {}<br>
+    });<br>
+};</p><br>
+<p>/<em> 执行所有任务 </em>/<br>
+TaskScheduler.prototype.runAll = function() {<br>
+    let self = this;<br>
+    this.tasks.forEach(function(task) {<br>
+        console.log("启动任务:", task.name);<br>
+        engines.execScriptFile(task.scriptPath, task.config);<br>
+    });<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let scheduler = new TaskScheduler();<br>
+scheduler.addTask("任务A", "/sdcard/taskA.js", { arguments: { id: 1 } });<br>
+scheduler.addTask("任务B", "/sdcard/taskB.js", { arguments: { id: 2 } });<br>
+scheduler.addTask("任务C", "/sdcard/taskC.js", { arguments: { id: 3 } });</p><br>
+<p>scheduler.runAll();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>脚本监控</h3><br>
+<pre><code class="language-js">/<em> 监控所有运行中的脚本 </em>/<br>
+function monitorScripts() {<br>
+    console.show();<br>
+    <br>
+    setInterval(function() {<br>
+        console.clear();<br>
+        console.log("=== 脚本监控 ===");<br>
+        console.log("时间:", new Date().toLocaleTimeString());<br>
+        <br>
+        let engines = engines.all();<br>
+        console.log("运行中:", engines.length, "个");<br>
+        <br>
+        engines.forEach(function(engine, index) {<br>
+            console.log(<code>[${index + 1}] ${engine.getSource()}</code>);<br>
+        });<br>
+        <br>
+        console.log("================");<br>
+    }, 1000);<br>
+}<br>
+<p>monitorScripts();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>定时任务执行</h3><br>
+<pre><code class="language-js">/<em> 定时执行脚本 </em>/<br>
+function scheduleScript(scriptPath, hour, minute) {<br>
+    console.log(<code>计划在 ${hour}:${minute} 执行 ${scriptPath}</code>);<br>
+    <br>
+    function checkAndRun() {<br>
+        let now = new Date();<br>
+        let currentHour = now.getHours();<br>
+        let currentMinute = now.getMinutes();<br>
+        <br>
+        if (currentHour === hour &amp;&amp; currentMinute === minute) {<br>
+            console.log("时间到, 执行脚本");<br>
+            engines.execScriptFile(scriptPath);<br>
+            return true;<br>
+        }<br>
+        return false;<br>
+    }<br>
+    <br>
+    /<em> 每分钟检查一次 </em>/<br>
+    let timerId = setInterval(function() {<br>
+        if (checkAndRun()) {<br>
+            clearInterval(timerId);<br>
+        }<br>
+    }, 60000);<br>
+}<br>
+<p>/<em> 在 14:30 执行脚本 </em>/<br>
+scheduleScript("/sdcard/afternoon_task.js", 14, 30);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>脚本链式执行</h3><br>
+<pre><code class="language-js">/<em> 按顺序执行多个脚本 </em>/<br>
+function executeChain(scripts) {<br>
+    let index = 0;<br>
+    <br>
+    function runNext() {<br>
+        if (index &gt;= scripts.length) {<br>
+            console.log("所有脚本执行完成");<br>
+            return;<br>
+        }<br>
+        <br>
+        let script = scripts[index];<br>
+        console.log(<code>执行: ${script.name}</code>);<br>
+        <br>
+        let code = `<br>
+            ${script.code}<br>
+            engines.emit("scriptComplete", "${script.name}");<br>
+        `;<br>
+        <br>
+        engines.execScript(script.name, code);<br>
+        index++;<br>
+    }<br>
+    <br>
+    /<em> 监听完成事件 </em>/<br>
+    engines.on("scriptComplete", function(name) {<br>
+        console.log(<code>完成: ${name}</code>);<br>
+        setTimeout(runNext, 1000);  /<em> 延迟1秒执行下一个 </em>/<br>
+    });<br>
+    <br>
+    runNext();<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+executeChain([<br>
+    { name: "初始化", code: 'console.log("初始化"); sleep(2000);' },<br>
+    { name: "数据处理", code: 'console.log("处理数据"); sleep(2000);' },<br>
+    { name: "结果保存", code: 'console.log("保存结果"); sleep(2000);' }<br>
+]);<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>execScript 和 execScriptFile 的区别?</h3><br>
+<pre><code class="language-js">/<em> execScript: 执行代码字符串 </em>/<br>
+engines.execScript("test", 'console.log("Hello");');<br>
+<p>/<em> execScriptFile: 执行文件 </em>/<br>
+engines.execScriptFile("/sdcard/script.js");<br>
+</code></pre></p><br>
+<h3>如何在脚本间传递数据?</h3><br>
+<pre><code class="language-js">/<em> 方法1: 使用参数 </em>/<br>
+engines.execScriptFile("/sdcard/worker.js", {<br>
+    arguments: { data: "传递的数据" }<br>
+});<br>
+<p>/<em> 方法2: 使用文件 </em>/<br>
+files.write("/sdcard/shared_data.json", JSON.stringify({ key: "value" }));</p><br>
+<p>/<em> 方法3: 使用全局事件 </em>/<br>
+engines.execScript("sender", `<br>
+    engines.emit("message", { from: "sender", data: "Hello" });<br>
+`);</p><br>
+<p>engines.on("message", function(data) {<br>
+    console.log("收到消息:", data);<br>
+});<br>
+</code></pre></p><br>
+<h3>如何等待子脚本完成?</h3><br>
+<pre><code class="language-js">/<em> 使用事件通知 </em>/<br>
+engines.execScript("task", `<br>
+    /<em> 执行任务 </em>/<br>
+    sleep(5000);<br>
+    <br>
+    /<em> 完成后发送事件 </em>/<br>
+    engines.emit("taskComplete", { result: "成功" });<br>
+`);<br>
+<p>/<em> 等待完成 </em>/<br>
+engines.once("taskComplete", function(result) {<br>
+    console.log("任务完成:", result);<br>
+});<br>
+</code></pre></p><br>
+<h3>子脚本可以停止主脚本吗?</h3><br>
+<p>不能。子脚本只能停止自己:</p><br>
+<pre><code class="language-js">/<em> 主脚本 </em>/<br>
+engines.execScript("sub", `<br>
+    sleep(3000);<br>
+    engines.myEngine().forceStop();  /<em> 停止自己 </em>/<br>
+`);<br>
+</code></pre><br>
+<h3>如何限制同时运行的脚本数量?</h3><br>
+<pre><code class="language-js">function runWithLimit(scripts, maxConcurrent) {<br>
+    let running = 0;<br>
+    let index = 0;<br>
+    <br>
+    function runNext() {<br>
+        if (index &gt;= scripts.length) return;<br>
+        if (running &gt;= maxConcurrent) return;<br>
+        <br>
+        let script = scripts[index];<br>
+        index++;<br>
+        running++;<br>
+        <br>
+        engines.execScriptFile(script, {<br>
+            arguments: { onComplete: function() {<br>
+                running--;<br>
+                runNext();<br>
+            }}<br>
+        });<br>
+        <br>
+        runNext();  /<em> 尝试启动下一个 </em>/<br>
+    }<br>
+    <br>
+    runNext();<br>
+}<br>
+</code></pre><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>脚本独立</strong>: 每个脚本都在独立的引擎中运行<br>
+2. <strong>资源共享</strong>: 脚本间不共享变量,需通过文件或事件通信<br>
+3. <strong>停止脚本</strong>: stopAll() 不会停止当前脚本<br>
+4. <strong>参数传递</strong>: 通过 execArgv 获取传入的参数<br>
+5. <strong>路径解析</strong>: 相对路径相对于当前脚本目录<br>
+6. <strong>内存占用</strong>: 每个脚本都会占用内存<br>
+7. <strong>异常隔离</strong>: 子脚本崩溃不影响主脚本<br>
+8. <strong>事件系统</strong>: 可以使用 engines 的事件系统通信</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="threads-api.md">多线程 API</a></li><br>
+<li><a href="events-api.md">Events API</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

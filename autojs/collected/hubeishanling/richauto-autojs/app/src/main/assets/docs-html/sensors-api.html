@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>Sensors 传感器 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>Sensors 传感器 API</h1><br>
+<p>Sensors 模块提供访问设备传感器的功能, 包括加速度计、陀螺仪、光线传感器等.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 注册加速度传感器 </em>/<br>
+let accelerometer = sensors.register("accelerometer");<br>
+<p>/<em> 监听传感器变化 </em>/<br>
+accelerometer.on("change", function(event) {<br>
+    console.log("X:", event.values[0]);<br>
+    console.log("Y:", event.values[1]);<br>
+    console.log("Z:", event.values[2]);<br>
+});</p><br>
+<p>/<em> 3 秒后注销 </em>/<br>
+setTimeout(function() {<br>
+    sensors.unregister(accelerometer);<br>
+}, 3000);<br>
+</code></pre></p><br>
+<hr><br>
+<h2>sensors 对象方法</h2><br>
+<h3>register</h3><br>
+<h4>sensors.register(sensorName[, delay])</h4><br>
+<ul><br>
+<li><strong>sensorName</strong> { string } - 传感器名称</li><br>
+<li><strong>delay</strong> { number } - 采样延迟, 默认 sensors.delay.normal</li><br>
+<li><strong>返回</strong> { SensorEventEmitter } - 传感器事件发射器</li><br>
+</ul><br>
+<p>注册传感器监听.</p><br>
+<pre><code class="language-js">/<em> 注册加速度传感器 </em>/<br>
+let accel = sensors.register("accelerometer");<br>
+<p>/<em> 指定采样频率 </em>/<br>
+let gyro = sensors.register("gyroscope", sensors.delay.game);</p><br>
+<p>/<em> 监听变化 </em>/<br>
+accel.on("change", function(event) {<br>
+    console.log("加速度:", event.values);<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>unregister</h3><br>
+<h4>sensors.unregister(emitter)</h4><br>
+<ul><br>
+<li><strong>emitter</strong> { SensorEventEmitter } - 传感器发射器</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>注销传感器监听.</p><br>
+<pre><code class="language-js">let sensor = sensors.register("light");<br>
+<p>/<em> 10 秒后注销 </em>/<br>
+setTimeout(function() {<br>
+    sensors.unregister(sensor);<br>
+    console.log("已停止监听");<br>
+}, 10000);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>unregisterAll</h3><br>
+<h4>sensors.unregisterAll()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>注销所有传感器监听.</p><br>
+<pre><code class="language-js">/<em> 注册多个传感器 </em>/<br>
+let accel = sensors.register("accelerometer");<br>
+let gyro = sensors.register("gyroscope");<br>
+let light = sensors.register("light");<br>
+<p>/<em> 一次性全部注销 </em>/<br>
+sensors.unregisterAll();<br>
+</code></pre></p><br>
+<hr><br>
+<h2>传感器延迟常量</h2><br>
+<h3>sensors.delay.normal</h3><br>
+<p>正常延迟 (约 200ms).</p><br>
+<h3>sensors.delay.ui</h3><br>
+<p>UI 延迟 (约 60ms).</p><br>
+<h3>sensors.delay.game</h3><br>
+<p>游戏延迟 (约 20ms).</p><br>
+<h3>sensors.delay.fastest</h3><br>
+<p>最快延迟 (约 0ms).</p><br>
+<pre><code class="language-js">/<em> 不同延迟的采样频率 </em>/<br>
+let sensor1 = sensors.register("accelerometer", sensors.delay.normal);   /<em> 慢 </em>/<br>
+let sensor2 = sensors.register("accelerometer", sensors.delay.ui);       /<em> 中 </em>/<br>
+let sensor3 = sensors.register("accelerometer", sensors.delay.game);     /<em> 快 </em>/<br>
+let sensor4 = sensors.register("accelerometer", sensors.delay.fastest);  /<em> 最快 </em>/<br>
+</code></pre><br>
+<hr><br>
+<h2>支持的传感器</h2><br>
+<h3>ACCELEROMETER</h3><br>
+<p>加速度计 - 测量三轴加速度.</p><br>
+<pre><code class="language-js">let accel = sensors.register("accelerometer");<br>
+accel.on("change", function(event) {<br>
+    let x = event.values[0];  /<em> X 轴加速度 </em>/<br>
+    let y = event.values[1];  /<em> Y 轴加速度 </em>/<br>
+    let z = event.values[2];  /<em> Z 轴加速度 </em>/<br>
+    <br>
+    console.log("加速度: X=" + x + ", Y=" + y + ", Z=" + z);<br>
+});<br>
+</code></pre><br>
+<hr><br>
+<h3>GYROSCOPE</h3><br>
+<p>陀螺仪 - 测量三轴旋转速度.</p><br>
+<pre><code class="language-js">let gyro = sensors.register("gyroscope");<br>
+gyro.on("change", function(event) {<br>
+    let x = event.values[0];  /<em> X 轴旋转速度 (rad/s) </em>/<br>
+    let y = event.values[1];  /<em> Y 轴旋转速度 </em>/<br>
+    let z = event.values[2];  /<em> Z 轴旋转速度 </em>/<br>
+    <br>
+    console.log("旋转速度: X=" + x + ", Y=" + y + ", Z=" + z);<br>
+});<br>
+</code></pre><br>
+<hr><br>
+<h3>MAGNETIC_FIELD</h3><br>
+<p>磁场传感器 - 测量三轴磁场强度.</p><br>
+<pre><code class="language-js">let magnetic = sensors.register("magnetic_field");<br>
+magnetic.on("change", function(event) {<br>
+    let x = event.values[0];  /<em> X 轴磁场 (μT) </em>/<br>
+    let y = event.values[1];  /<em> Y 轴磁场 </em>/<br>
+    let z = event.values[2];  /<em> Z 轴磁场 </em>/<br>
+    <br>
+    console.log("磁场: X=" + x + ", Y=" + y + ", Z=" + z);<br>
+});<br>
+</code></pre><br>
+<hr><br>
+<h3>LIGHT</h3><br>
+<p>光线传感器 - 测量环境光强度.</p><br>
+<pre><code class="language-js">let light = sensors.register("light");<br>
+light.on("change", function(event) {<br>
+    let lux = event.values[0];  /<em> 光照强度 (lux) </em>/<br>
+    console.log("光照:", lux, "lux");<br>
+});<br>
+</code></pre><br>
+<hr><br>
+<h3>PROXIMITY</h3><br>
+<p>接近传感器 - 测量物体距离.</p><br>
+<pre><code class="language-js">let proximity = sensors.register("proximity");<br>
+proximity.on("change", function(event) {<br>
+    let distance = event.values[0];  /<em> 距离 (cm) </em>/<br>
+    console.log("距离:", distance, "cm");<br>
+    <br>
+    if (distance &lt; 5) {<br>
+        console.log("物体接近");<br>
+    }<br>
+});<br>
+</code></pre><br>
+<hr><br>
+<h3>GRAVITY</h3><br>
+<p>重力传感器 - 测量重力加速度.</p><br>
+<pre><code class="language-js">let gravity = sensors.register("gravity");<br>
+gravity.on("change", function(event) {<br>
+    let x = event.values[0];<br>
+    let y = event.values[1];<br>
+    let z = event.values[2];<br>
+    <br>
+    console.log("重力: X=" + x + ", Y=" + y + ", Z=" + z);<br>
+});<br>
+</code></pre><br>
+<hr><br>
+<h3>LINEAR_ACCELERATION</h3><br>
+<p>线性加速度 - 不含重力的加速度.</p><br>
+<pre><code class="language-js">let linear = sensors.register("linear_acceleration");<br>
+linear.on("change", function(event) {<br>
+    let x = event.values[0];<br>
+    let y = event.values[1];<br>
+    let z = event.values[2];<br>
+    <br>
+    console.log("线性加速度: X=" + x + ", Y=" + y + ", Z=" + z);<br>
+});<br>
+</code></pre><br>
+<hr><br>
+<h3>PRESSURE</h3><br>
+<p>气压传感器 - 测量大气压强.</p><br>
+<pre><code class="language-js">let pressure = sensors.register("pressure");<br>
+pressure.on("change", function(event) {<br>
+    let hPa = event.values[0];  /<em> 气压 (hPa) </em>/<br>
+    console.log("气压:", hPa, "hPa");<br>
+});<br>
+</code></pre><br>
+<hr><br>
+<h3>RELATIVE_HUMIDITY</h3><br>
+<p>湿度传感器 - 测量相对湿度.</p><br>
+<pre><code class="language-js">let humidity = sensors.register("relative_humidity");<br>
+humidity.on("change", function(event) {<br>
+    let rh = event.values[0];  /<em> 相对湿度 (%) </em>/<br>
+    console.log("湿度:", rh, "%");<br>
+});<br>
+</code></pre><br>
+<hr><br>
+<h3>AMBIENT_TEMPERATURE</h3><br>
+<p>温度传感器 - 测量环境温度.</p><br>
+<pre><code class="language-js">let temp = sensors.register("ambient_temperature");<br>
+temp.on("change", function(event) {<br>
+    let celsius = event.values[0];  /<em> 温度 (°C) </em>/<br>
+    console.log("温度:", celsius, "°C");<br>
+});<br>
+</code></pre><br>
+<hr><br>
+<h2>传感器事件</h2><br>
+<h3>change</h3><br>
+<h4>emitter.on("change", callback)</h4><br>
+<p>传感器数据变化时触发.</p><br>
+<pre><code class="language-js">let sensor = sensors.register("accelerometer");<br>
+<p>sensor.on("change", function(event) {<br>
+    /<em> event.values - 传感器数据数组 </em>/<br>
+    /<em> event.timestamp - 时间戳 </em>/<br>
+    /<em> event.accuracy - 精度 </em>/<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>accuracy_changed</h3><br>
+<h4>emitter.on("accuracy_changed", callback)</h4><br>
+<p>传感器精度变化时触发.</p><br>
+<pre><code class="language-js">sensor.on("accuracy_changed", function(event) {<br>
+    console.log("精度改变:", event.accuracy);<br>
+});<br>
+</code></pre><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>摇一摇检测</h3><br>
+<pre><code class="language-js">function ShakeDetector(threshold) {<br>
+    this.threshold = threshold || 15;<br>
+    this.sensor = null;<br>
+    this.lastUpdate = 0;<br>
+    this.lastX = 0;<br>
+    this.lastY = 0;<br>
+    this.lastZ = 0;<br>
+}<br>
+<p>ShakeDetector.prototype.start = function(callback) {<br>
+    let self = this;<br>
+    <br>
+    this.sensor = sensors.register("accelerometer", sensors.delay.game);<br>
+    <br>
+    this.sensor.on("change", function(event) {<br>
+        let currentTime = Date.now();<br>
+        <br>
+        if ((currentTime - self.lastUpdate) &gt; 100) {<br>
+            let diffTime = currentTime - self.lastUpdate;<br>
+            self.lastUpdate = currentTime;<br>
+            <br>
+            let x = event.values[0];<br>
+            let y = event.values[1];<br>
+            let z = event.values[2];<br>
+            <br>
+            let speed = Math.abs(x + y + z - self.lastX - self.lastY - self.lastZ) / diffTime * 10000;<br>
+            <br>
+            if (speed &gt; self.threshold) {<br>
+                callback();<br>
+            }<br>
+            <br>
+            self.lastX = x;<br>
+            self.lastY = y;<br>
+            self.lastZ = z;<br>
+        }<br>
+    });<br>
+};</p><br>
+<p>ShakeDetector.prototype.stop = function() {<br>
+    if (this.sensor) {<br>
+        sensors.unregister(this.sensor);<br>
+        this.sensor = null;<br>
+    }<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let shaker = new ShakeDetector(15);<br>
+shaker.start(function() {<br>
+    toast("检测到摇一摇!");<br>
+});</p><br>
+<p>/<em> 30 秒后停止 </em>/<br>
+setTimeout(function() {<br>
+    shaker.stop();<br>
+}, 30000);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>计步器</h3><br>
+<pre><code class="language-js">function Pedometer() {<br>
+    this.steps = 0;<br>
+    this.sensor = null;<br>
+}<br>
+<p>Pedometer.prototype.start = function() {<br>
+    let self = this;<br>
+    <br>
+    this.sensor = sensors.register("accelerometer", sensors.delay.fastest);<br>
+    <br>
+    let lastValue = 0;<br>
+    let threshold = 11;<br>
+    <br>
+    this.sensor.on("change", function(event) {<br>
+        let value = Math.abs(event.values[0]) + <br>
+                    Math.abs(event.values[1]) + <br>
+                    Math.abs(event.values[2]);<br>
+        <br>
+        if (value &gt; threshold &amp;&amp; lastValue &lt;= threshold) {<br>
+            self.steps++;<br>
+            console.log("步数:", self.steps);<br>
+        }<br>
+        <br>
+        lastValue = value;<br>
+    });<br>
+};</p><br>
+<p>Pedometer.prototype.stop = function() {<br>
+    if (this.sensor) {<br>
+        sensors.unregister(this.sensor);<br>
+    }<br>
+};</p><br>
+<p>Pedometer.prototype.reset = function() {<br>
+    this.steps = 0;<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let pedometer = new Pedometer();<br>
+pedometer.start();</p><br>
+<p>console.log("开始计步, 请走动...");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>方向检测</h3><br>
+<pre><code class="language-js">function OrientationDetector() {<br>
+    this.sensor = null;<br>
+}<br>
+<p>OrientationDetector.prototype.start = function(callback) {<br>
+    this.sensor = sensors.register("accelerometer");<br>
+    <br>
+    this.sensor.on("change", function(event) {<br>
+        let x = event.values[0];<br>
+        let y = event.values[1];<br>
+        <br>
+        let orientation = "";<br>
+        <br>
+        if (Math.abs(x) &gt; Math.abs(y)) {<br>
+            orientation = x &gt; 0 ? "右" : "左";<br>
+        } else {<br>
+            orientation = y &gt; 0 ? "下" : "上";<br>
+        }<br>
+        <br>
+        callback(orientation);<br>
+    });<br>
+};</p><br>
+<p>OrientationDetector.prototype.stop = function() {<br>
+    if (this.sensor) {<br>
+        sensors.unregister(this.sensor);<br>
+    }<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let detector = new OrientationDetector();<br>
+detector.start(function(orientation) {<br>
+    console.log("设备朝向:", orientation);<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>光线自适应</h3><br>
+<pre><code class="language-js">function LightMonitor() {<br>
+    this.sensor = null;<br>
+}<br>
+<p>LightMonitor.prototype.start = function() {<br>
+    this.sensor = sensors.register("light");<br>
+    <br>
+    this.sensor.on("change", function(event) {<br>
+        let lux = event.values[0];<br>
+        <br>
+        console.log("光照:", lux, "lux");<br>
+        <br>
+        if (lux &lt; 10) {<br>
+            console.log("环境: 黑暗");<br>
+        } else if (lux &lt; 100) {<br>
+            console.log("环境: 昏暗");<br>
+        } else if (lux &lt; 1000) {<br>
+            console.log("环境: 室内");<br>
+        } else {<br>
+            console.log("环境: 明亮");<br>
+        }<br>
+    });<br>
+};</p><br>
+<p>LightMonitor.prototype.stop = function() {<br>
+    if (this.sensor) {<br>
+        sensors.unregister(this.sensor);<br>
+    }<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let lightMonitor = new LightMonitor();<br>
+lightMonitor.start();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>接近检测</h3><br>
+<pre><code class="language-js">function ProximityDetector() {<br>
+    this.sensor = null;<br>
+}<br>
+<p>ProximityDetector.prototype.start = function(callback) {<br>
+    this.sensor = sensors.register("proximity");<br>
+    <br>
+    this.sensor.on("change", function(event) {<br>
+        let distance = event.values[0];<br>
+        let isNear = distance &lt; 5;<br>
+        <br>
+        callback(isNear, distance);<br>
+    });<br>
+};</p><br>
+<p>ProximityDetector.prototype.stop = function() {<br>
+    if (this.sensor) {<br>
+        sensors.unregister(this.sensor);<br>
+    }<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let proximity = new ProximityDetector();<br>
+proximity.start(function(isNear, distance) {<br>
+    if (isNear) {<br>
+        console.log("物体接近, 距离:", distance);<br>
+        /<em> 可以暂停播放、关闭屏幕等 </em>/<br>
+    } else {<br>
+        console.log("物体远离");<br>
+    }<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>传感器数据记录</h3><br>
+<pre><code class="language-js">function SensorLogger(sensorName, duration) {<br>
+    this.sensorName = sensorName;<br>
+    this.duration = duration;<br>
+    this.data = [];<br>
+    this.sensor = null;<br>
+}<br>
+<p>SensorLogger.prototype.start = function() {<br>
+    let self = this;<br>
+    <br>
+    this.sensor = sensors.register(this.sensorName, sensors.delay.game);<br>
+    <br>
+    this.sensor.on("change", function(event) {<br>
+        self.data.push({<br>
+            timestamp: Date.now(),<br>
+            values: event.values.slice()<br>
+        });<br>
+    });<br>
+    <br>
+    setTimeout(function() {<br>
+        self.stop();<br>
+        self.save();<br>
+    }, this.duration);<br>
+};</p><br>
+<p>SensorLogger.prototype.stop = function() {<br>
+    if (this.sensor) {<br>
+        sensors.unregister(this.sensor);<br>
+    }<br>
+};</p><br>
+<p>SensorLogger.prototype.save = function() {<br>
+    let filename = "/sdcard/" + this.sensorName + "_" + Date.now() + ".json";<br>
+    files.write(filename, JSON.stringify(this.data, null, 2));<br>
+    console.log("数据已保存:", filename);<br>
+    console.log("共", this.data.length, "条记录");<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let logger = new SensorLogger("accelerometer", 10000);  /<em> 记录 10 秒 </em>/<br>
+logger.start();<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>如何判断设备是否支持某个传感器?</h3><br>
+<pre><code class="language-js">sensors.ignoresUnsupportedSensor = true;<br>
+<p>let sensor = sensors.register("gyroscope");</p><br>
+<p>sensors.on("unsupported_sensor", function(sensorName) {<br>
+    console.log("不支持传感器:", sensorName);<br>
+});<br>
+</code></pre></p><br>
+<h3>传感器数据更新太快?</h3><br>
+<pre><code class="language-js">/<em> 使用较慢的延迟 </em>/<br>
+let sensor = sensors.register("accelerometer", sensors.delay.normal);<br>
+<p>/<em> 或手动限流 </em>/<br>
+let lastUpdate = 0;<br>
+sensor.on("change", function(event) {<br>
+    let now = Date.now();<br>
+    if (now - lastUpdate &lt; 500) {  /<em> 500ms 更新一次 </em>/<br>
+        return;<br>
+    }<br>
+    lastUpdate = now;<br>
+    <br>
+    /<em> 处理数据 </em>/<br>
+});<br>
+</code></pre></p><br>
+<h3>如何停止所有传感器?</h3><br>
+<pre><code class="language-js">/<em> 停止所有传感器 </em>/<br>
+sensors.unregisterAll();<br>
+</code></pre><br>
+<h3>传感器精度不够?</h3><br>
+<pre><code class="language-js">/<em> 使用最快的采样率 </em>/<br>
+let sensor = sensors.register("gyroscope", sensors.delay.fastest);<br>
+<p>/<em> 多次采样取平均 </em>/<br>
+let samples = [];<br>
+sensor.on("change", function(event) {<br>
+    samples.push(event.values[0]);<br>
+    <br>
+    if (samples.length &gt;= 10) {<br>
+        let avg = samples.reduce(function(a, b) { return a + b; }) / samples.length;<br>
+        console.log("平均值:", avg);<br>
+        samples = [];<br>
+    }<br>
+});<br>
+</code></pre></p><br>
+<h3>如何节省电量?</h3><br>
+<pre><code class="language-js">/<em> 不使用时及时注销 </em>/<br>
+sensors.unregister(sensor);<br>
+<p>/<em> 使用较慢的采样率 </em>/<br>
+let sensor = sensors.register("light", sensors.delay.normal);</p><br>
+<p>/<em> 只在需要时注册 </em>/<br>
+function startMonitoring() {<br>
+    sensor = sensors.register("accelerometer");<br>
+}</p><br>
+<p>function stopMonitoring() {<br>
+    sensors.unregister(sensor);<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>支持性</strong>: 不是所有设备都支持所有传感器<br>
+2. <strong>权限</strong>: 某些传感器可能需要权限<br>
+3. <strong>电量</strong>: 高频采样会消耗电量<br>
+4. <strong>注销</strong>: 使用完及时注销传感器<br>
+5. <strong>精度</strong>: 不同设备精度可能不同<br>
+6. <strong>坐标系</strong>: 注意传感器的坐标系定义<br>
+7. <strong>校准</strong>: 某些传感器可能需要校准<br>
+8. <strong>线程</strong>: 回调在子线程执行</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://developer.android.com/guide/topics/sensors/sensors_overview">Android Sensors</a></li><br>
+<li><a href="https://developer.android.com/reference/android/hardware/Sensor">Sensor Types</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

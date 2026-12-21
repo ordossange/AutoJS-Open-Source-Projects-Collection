@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>Keys 按键 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>Keys 按键 API</h1><br>
+<p>Keys 模块提供按键常量和模拟按键操作功能.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 模拟按键 </em>/<br>
+KeyCode("KEYCODE_HOME");        /<em> Home 键 </em>/<br>
+KeyCode("KEYCODE_BACK");        /<em> 返回键 </em>/<br>
+KeyCode("KEYCODE_ENTER");       /<em> 回车键 </em>/<br>
+<p>/<em> 或使用全局函数 </em>/<br>
+back();     /<em> 返回 </em>/<br>
+home();     /<em> Home </em>/<br>
+recents();  /<em> 最近任务 </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常用按键</h2><br>
+<h3>导航键</h3><br>
+<pre><code class="language-js">/<em> Home 键 </em>/<br>
+KeyCode("KEYCODE_HOME");<br>
+home();  /<em> 简写 </em>/<br>
+<p>/<em> 返回键 </em>/<br>
+KeyCode("KEYCODE_BACK");<br>
+back();  /<em> 简写 </em>/</p><br>
+<p>/<em> 最近任务 </em>/<br>
+KeyCode("KEYCODE<em>APP</em>SWITCH");<br>
+recents();  /<em> 简写 </em>/</p><br>
+<p>/<em> 菜单键 </em>/<br>
+KeyCode("KEYCODE_MENU");</p><br>
+<p>/<em> 搜索键 </em>/<br>
+KeyCode("KEYCODE_SEARCH");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>方向键</h3><br>
+<pre><code class="language-js">/<em> 上下左右 </em>/<br>
+KeyCode("KEYCODE<em>DPAD</em>UP");<br>
+KeyCode("KEYCODE<em>DPAD</em>DOWN");<br>
+KeyCode("KEYCODE<em>DPAD</em>LEFT");<br>
+KeyCode("KEYCODE<em>DPAD</em>RIGHT");<br>
+<p>/<em> 确认键 </em>/<br>
+KeyCode("KEYCODE<em>DPAD</em>CENTER");<br>
+KeyCode("KEYCODE_ENTER");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>音量键</h3><br>
+<pre><code class="language-js">/<em> 音量增加 </em>/<br>
+KeyCode("KEYCODE<em>VOLUME</em>UP");<br>
+<p>/<em> 音量减少 </em>/<br>
+KeyCode("KEYCODE<em>VOLUME</em>DOWN");</p><br>
+<p>/<em> 静音 </em>/<br>
+KeyCode("KEYCODE<em>VOLUME</em>MUTE");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>媒体控制键</h3><br>
+<pre><code class="language-js">/<em> 播放/暂停 </em>/<br>
+KeyCode("KEYCODE<em>MEDIA</em>PLAY_PAUSE");<br>
+<p>/<em> 播放 </em>/<br>
+KeyCode("KEYCODE<em>MEDIA</em>PLAY");</p><br>
+<p>/<em> 暂停 </em>/<br>
+KeyCode("KEYCODE<em>MEDIA</em>PAUSE");</p><br>
+<p>/<em> 停止 </em>/<br>
+KeyCode("KEYCODE<em>MEDIA</em>STOP");</p><br>
+<p>/<em> 下一曲 </em>/<br>
+KeyCode("KEYCODE<em>MEDIA</em>NEXT");</p><br>
+<p>/<em> 上一曲 </em>/<br>
+KeyCode("KEYCODE<em>MEDIA</em>PREVIOUS");</p><br>
+<p>/<em> 快进 </em>/<br>
+KeyCode("KEYCODE<em>MEDIA</em>FAST_FORWARD");</p><br>
+<p>/<em> 倒退 </em>/<br>
+KeyCode("KEYCODE<em>MEDIA</em>REWIND");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>电源键</h3><br>
+<pre><code class="language-js">/<em> 电源键 </em>/<br>
+KeyCode("KEYCODE_POWER");<br>
+powerDialog();  /<em> 显示电源菜单 </em>/<br>
+<p>/<em> 唤醒 </em>/<br>
+KeyCode("KEYCODE_WAKEUP");</p><br>
+<p>/<em> 睡眠 </em>/<br>
+KeyCode("KEYCODE_SLEEP");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>数字键</h3><br>
+<pre><code class="language-js">/<em> 0-9 </em>/<br>
+KeyCode("KEYCODE_0");<br>
+KeyCode("KEYCODE_1");<br>
+KeyCode("KEYCODE_2");<br>
+KeyCode("KEYCODE_3");<br>
+KeyCode("KEYCODE_4");<br>
+KeyCode("KEYCODE_5");<br>
+KeyCode("KEYCODE_6");<br>
+KeyCode("KEYCODE_7");<br>
+KeyCode("KEYCODE_8");<br>
+KeyCode("KEYCODE_9");<br>
+</code></pre><br>
+<hr><br>
+<h3>字母键</h3><br>
+<pre><code class="language-js">/<em> A-Z </em>/<br>
+KeyCode("KEYCODE_A");<br>
+KeyCode("KEYCODE_B");<br>
+KeyCode("KEYCODE_C");<br>
+/<em> ... </em>/<br>
+KeyCode("KEYCODE_Z");<br>
+</code></pre><br>
+<hr><br>
+<h3>编辑键</h3><br>
+<pre><code class="language-js">/<em> 删除 </em>/<br>
+KeyCode("KEYCODE_DEL");<br>
+KeyCode("KEYCODE<em>FORWARD</em>DEL");<br>
+<p>/<em> 空格 </em>/<br>
+KeyCode("KEYCODE_SPACE");</p><br>
+<p>/<em> 回车 </em>/<br>
+KeyCode("KEYCODE_ENTER");</p><br>
+<p>/<em> Tab </em>/<br>
+KeyCode("KEYCODE_TAB");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>修饰键</h3><br>
+<pre><code class="language-js">/<em> Shift </em>/<br>
+KeyCode("KEYCODE<em>SHIFT</em>LEFT");<br>
+KeyCode("KEYCODE<em>SHIFT</em>RIGHT");<br>
+<p>/<em> Alt </em>/<br>
+KeyCode("KEYCODE<em>ALT</em>LEFT");<br>
+KeyCode("KEYCODE<em>ALT</em>RIGHT");</p><br>
+<p>/<em> Ctrl </em>/<br>
+KeyCode("KEYCODE<em>CTRL</em>LEFT");<br>
+KeyCode("KEYCODE<em>CTRL</em>RIGHT");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>相机键</h3><br>
+<pre><code class="language-js">/<em> 相机 </em>/<br>
+KeyCode("KEYCODE_CAMERA");<br>
+<p>/<em> 对焦 </em>/<br>
+KeyCode("KEYCODE_FOCUS");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>通话键</h3><br>
+<pre><code class="language-js">/<em> 拨号 </em>/<br>
+KeyCode("KEYCODE_CALL");<br>
+<p>/<em> 挂断 </em>/<br>
+KeyCode("KEYCODE_ENDCALL");<br>
+</code></pre></p><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>音量控制</h3><br>
+<pre><code class="language-js">function VolumeController() {}<br>
+<p>VolumeController.prototype.up = function(times) {<br>
+    times = times || 1;<br>
+    <br>
+    for (let i = 0; i &lt; times; i++) {<br>
+        KeyCode("KEYCODE<em>VOLUME</em>UP");<br>
+        sleep(100);<br>
+    }<br>
+    <br>
+    toast("音量已增加");<br>
+};</p><br>
+<p>VolumeController.prototype.down = function(times) {<br>
+    times = times || 1;<br>
+    <br>
+    for (let i = 0; i &lt; times; i++) {<br>
+        KeyCode("KEYCODE<em>VOLUME</em>DOWN");<br>
+        sleep(100);<br>
+    }<br>
+    <br>
+    toast("音量已降低");<br>
+};</p><br>
+<p>VolumeController.prototype.mute = function() {<br>
+    KeyCode("KEYCODE<em>VOLUME</em>MUTE");<br>
+    toast("已静音");<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let volume = new VolumeController();<br>
+volume.up(3);     /<em> 音量+3 </em>/<br>
+volume.down(2);   /<em> 音量-2 </em>/<br>
+volume.mute();    /<em> 静音 </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h3>媒体播放器控制</h3><br>
+<pre><code class="language-js">function MediaController() {}<br>
+<p>MediaController.prototype.play = function() {<br>
+    KeyCode("KEYCODE<em>MEDIA</em>PLAY");<br>
+    toast("播放");<br>
+};</p><br>
+<p>MediaController.prototype.pause = function() {<br>
+    KeyCode("KEYCODE<em>MEDIA</em>PAUSE");<br>
+    toast("暂停");<br>
+};</p><br>
+<p>MediaController.prototype.playPause = function() {<br>
+    KeyCode("KEYCODE<em>MEDIA</em>PLAY_PAUSE");<br>
+    toast("播放/暂停");<br>
+};</p><br>
+<p>MediaController.prototype.next = function() {<br>
+    KeyCode("KEYCODE<em>MEDIA</em>NEXT");<br>
+    toast("下一曲");<br>
+};</p><br>
+<p>MediaController.prototype.previous = function() {<br>
+    KeyCode("KEYCODE<em>MEDIA</em>PREVIOUS");<br>
+    toast("上一曲");<br>
+};</p><br>
+<p>MediaController.prototype.stop = function() {<br>
+    KeyCode("KEYCODE<em>MEDIA</em>STOP");<br>
+    toast("停止");<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let media = new MediaController();<br>
+media.play();<br>
+sleep(2000);<br>
+media.pause();<br>
+sleep(1000);<br>
+media.next();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>导航助手</h3><br>
+<pre><code class="language-js">function NavigationHelper() {}<br>
+<p>NavigationHelper.prototype.goBack = function(times) {<br>
+    times = times || 1;<br>
+    <br>
+    for (let i = 0; i &lt; times; i++) {<br>
+        back();<br>
+        sleep(500);<br>
+    }<br>
+};</p><br>
+<p>NavigationHelper.prototype.goHome = function() {<br>
+    home();<br>
+    sleep(500);<br>
+};</p><br>
+<p>NavigationHelper.prototype.openRecents = function() {<br>
+    recents();<br>
+    sleep(500);<br>
+};</p><br>
+<p>NavigationHelper.prototype.openNotifications = function() {<br>
+    notifications();<br>
+    sleep(500);<br>
+};</p><br>
+<p>NavigationHelper.prototype.openQuickSettings = function() {<br>
+    quickSettings();<br>
+    sleep(500);<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let nav = new NavigationHelper();<br>
+nav.goHome();<br>
+sleep(1000);<br>
+nav.openRecents();<br>
+sleep(1000);<br>
+nav.goBack(2);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>键盘输入模拟</h3><br>
+<pre><code class="language-js">function KeyboardEmulator() {}<br>
+<p>KeyboardEmulator.prototype.typeNumber = function(number) {<br>
+    let digits = number.toString().split("");<br>
+    <br>
+    digits.forEach(function(digit) {<br>
+        KeyCode("KEYCODE_" + digit);<br>
+        sleep(100);<br>
+    });<br>
+};</p><br>
+<p>KeyboardEmulator.prototype.pressEnter = function() {<br>
+    KeyCode("KEYCODE_ENTER");<br>
+};</p><br>
+<p>KeyboardEmulator.prototype.pressSpace = function() {<br>
+    KeyCode("KEYCODE_SPACE");<br>
+};</p><br>
+<p>KeyboardEmulator.prototype.pressBackspace = function(times) {<br>
+    times = times || 1;<br>
+    <br>
+    for (let i = 0; i &lt; times; i++) {<br>
+        KeyCode("KEYCODE_DEL");<br>
+        sleep(50);<br>
+    }<br>
+};</p><br>
+<p>KeyboardEmulator.prototype.selectAll = function() {<br>
+    KeyCode("KEYCODE<em>CTRL</em>LEFT");<br>
+    KeyCode("KEYCODE_A");<br>
+    sleep(100);<br>
+};</p><br>
+<p>KeyboardEmulator.prototype.copy = function() {<br>
+    KeyCode("KEYCODE<em>CTRL</em>LEFT");<br>
+    KeyCode("KEYCODE_C");<br>
+    sleep(100);<br>
+    toast("已复制");<br>
+};</p><br>
+<p>KeyboardEmulator.prototype.paste = function() {<br>
+    KeyCode("KEYCODE<em>CTRL</em>LEFT");<br>
+    KeyCode("KEYCODE_V");<br>
+    sleep(100);<br>
+    toast("已粘贴");<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let kb = new KeyboardEmulator();<br>
+kb.typeNumber(12345);<br>
+kb.pressSpace();<br>
+kb.pressEnter();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>游戏手柄模拟</h3><br>
+<pre><code class="language-js">function GamePadEmulator() {}<br>
+<p>GamePadEmulator.prototype.up = function() {<br>
+    KeyCode("KEYCODE<em>DPAD</em>UP");<br>
+};</p><br>
+<p>GamePadEmulator.prototype.down = function() {<br>
+    KeyCode("KEYCODE<em>DPAD</em>DOWN");<br>
+};</p><br>
+<p>GamePadEmulator.prototype.left = function() {<br>
+    KeyCode("KEYCODE<em>DPAD</em>LEFT");<br>
+};</p><br>
+<p>GamePadEmulator.prototype.right = function() {<br>
+    KeyCode("KEYCODE<em>DPAD</em>RIGHT");<br>
+};</p><br>
+<p>GamePadEmulator.prototype.select = function() {<br>
+    KeyCode("KEYCODE<em>DPAD</em>CENTER");<br>
+};</p><br>
+<p>GamePadEmulator.prototype.moveTo = function(direction, times) {<br>
+    times = times || 1;<br>
+    <br>
+    for (let i = 0; i &lt; times; i++) {<br>
+        this[direction]();<br>
+        sleep(100);<br>
+    }<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let gamepad = new GamePadEmulator();</p><br>
+<p>gamepad.moveTo("right", 3);<br>
+gamepad.moveTo("down", 2);<br>
+gamepad.select();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>屏幕截图快捷键</h3><br>
+<pre><code class="language-js">function ScreenshotHelper() {}<br>
+<p>ScreenshotHelper.prototype.takeScreenshot = function() {<br>
+    /<em> 使用电源键 + 音量减 </em>/<br>
+    KeyCode("KEYCODE_POWER");<br>
+    KeyCode("KEYCODE<em>VOLUME</em>DOWN");<br>
+    <br>
+    toast("已截图");<br>
+    sleep(500);<br>
+};</p><br>
+<p>ScreenshotHelper.prototype.takeScreenshotLongPress = function() {<br>
+    /<em> 长按电源键显示菜单 </em>/<br>
+    KeyCode("KEYCODE_POWER");<br>
+    sleep(1000);<br>
+    <br>
+    /<em> 选择截图选项（具体取决于设备） </em>/<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let screenshot = new ScreenshotHelper();<br>
+screenshot.takeScreenshot();<br>
+</code></pre></p><br>
+<hr><br>
+<h2>所有按键常量</h2><br>
+<h3>完整按键列表</h3><br>
+<pre><code class="language-js">/<em> 基本按键 </em>/<br>
+"KEYCODE_UNKNOWN"<br>
+"KEYCODE<em>SOFT</em>LEFT"<br>
+"KEYCODE<em>SOFT</em>RIGHT"<br>
+"KEYCODE_HOME"<br>
+"KEYCODE_BACK"<br>
+"KEYCODE_CALL"<br>
+"KEYCODE_ENDCALL"<br>
+<p>/<em> 数字键 0-9 </em>/<br>
+"KEYCODE<em>0" - "KEYCODE</em>9"</p><br>
+<p>/<em> 字母键 A-Z </em>/<br>
+"KEYCODE<em>A" - "KEYCODE</em>Z"</p><br>
+<p>/<em> 符号键 </em>/<br>
+"KEYCODE_COMMA"           /<em> , </em>/<br>
+"KEYCODE_PERIOD"          /<em> . </em>/<br>
+"KEYCODE_SLASH"           /<em> / </em>/<br>
+"KEYCODE_BACKSLASH"       /<em> \ </em>/<br>
+"KEYCODE_SEMICOLON"       /<em> ; </em>/<br>
+"KEYCODE_APOSTROPHE"      /<em> ' </em>/<br>
+"KEYCODE_GRAVE"           /<em> ` </em>/<br>
+"KEYCODE_MINUS"           /<em> - </em>/<br>
+"KEYCODE_EQUALS"          /<em> = </em>/<br>
+"KEYCODE<em>LEFT</em>BRACKET"    /<em> [ </em>/<br>
+"KEYCODE<em>RIGHT</em>BRACKET"   /<em> ] </em>/</p><br>
+<p>/<em> 方向键 </em>/<br>
+"KEYCODE<em>DPAD</em>UP"<br>
+"KEYCODE<em>DPAD</em>DOWN"<br>
+"KEYCODE<em>DPAD</em>LEFT"<br>
+"KEYCODE<em>DPAD</em>RIGHT"<br>
+"KEYCODE<em>DPAD</em>CENTER"</p><br>
+<p>/<em> 音量 </em>/<br>
+"KEYCODE<em>VOLUME</em>UP"<br>
+"KEYCODE<em>VOLUME</em>DOWN"<br>
+"KEYCODE<em>VOLUME</em>MUTE"</p><br>
+<p>/<em> 媒体 </em>/<br>
+"KEYCODE<em>MEDIA</em>PLAY"<br>
+"KEYCODE<em>MEDIA</em>PAUSE"<br>
+"KEYCODE<em>MEDIA</em>PLAY_PAUSE"<br>
+"KEYCODE<em>MEDIA</em>STOP"<br>
+"KEYCODE<em>MEDIA</em>NEXT"<br>
+"KEYCODE<em>MEDIA</em>PREVIOUS"<br>
+"KEYCODE<em>MEDIA</em>REWIND"<br>
+"KEYCODE<em>MEDIA</em>FAST_FORWARD"</p><br>
+<p>/<em> 系统 </em>/<br>
+"KEYCODE_POWER"<br>
+"KEYCODE_CAMERA"<br>
+"KEYCODE_MENU"<br>
+"KEYCODE_SEARCH"<br>
+"KEYCODE_NOTIFICATION"<br>
+"KEYCODE_SETTINGS"</p><br>
+<p>/<em> 编辑 </em>/<br>
+"KEYCODE_ENTER"<br>
+"KEYCODE_DEL"<br>
+"KEYCODE_SPACE"<br>
+"KEYCODE_TAB"</p><br>
+<p>/<em> 功能键 </em>/<br>
+"KEYCODE<em>F1" - "KEYCODE</em>F12"<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>如何模拟组合键?</h3><br>
+<pre><code class="language-js">/<em> Ctrl + C </em>/<br>
+KeyCode("KEYCODE<em>CTRL</em>LEFT");<br>
+KeyCode("KEYCODE_C");<br>
+<p>/<em> Shift + A </em>/<br>
+KeyCode("KEYCODE<em>SHIFT</em>LEFT");<br>
+KeyCode("KEYCODE_A");<br>
+</code></pre></p><br>
+<h3>KeyCode 和 click 的区别?</h3><br>
+<pre><code class="language-js">/<em> KeyCode - 模拟物理按键 </em>/<br>
+KeyCode("KEYCODE_BACK");<br>
+<p>/<em> click - 点击屏幕坐标 </em>/<br>
+click(100, 200);</p><br>
+<p>/<em> back() - 封装的返回键函数 </em>/<br>
+back();<br>
+</code></pre></p><br>
+<h3>某些按键不起作用?</h3><br>
+<p>某些按键可能需要特定权限或在特定应用中才有效。</p><br>
+<h3>如何检测按键是否支持?</h3><br>
+<p>大多数标准按键都支持，但某些设备特有的按键可能不支持。</p><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>权限</strong>: 按键操作需要无障碍服务<br>
+2. <strong>延迟</strong>: 连续按键间添加适当延迟<br>
+3. <strong>设备</strong>: 不同设备按键可能不同<br>
+4. <strong>应用</strong>: 某些应用可能拦截按键<br>
+5. <strong>组合键</strong>: 注意组合键的顺序和延迟<br>
+6. <strong>稳定性</strong>: 过于频繁按键可能不稳定<br>
+7. <strong>兼容性</strong>: 某些按键仅在特定 Android 版本有效<br>
+8. <strong>测试</strong>: 在目标设备上充分测试</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://developer.android.com/reference/android/view/KeyEvent">Android KeyEvent</a></li><br>
+<li><a href="global-api.md">Global API</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

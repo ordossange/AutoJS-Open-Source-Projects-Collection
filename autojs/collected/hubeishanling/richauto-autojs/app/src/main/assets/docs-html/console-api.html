@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>Console 控制台 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>Console 控制台 API</h1><br>
+<p>Console 模块提供控制台日志输出功能, 用于调试和信息显示.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 显示控制台 </em>/<br>
+console.show();<br>
+<p>/<em> 输出日志 </em>/<br>
+console.log("普通日志");<br>
+console.info("信息");<br>
+console.warn("警告");<br>
+console.error("错误");</p><br>
+<p>/<em> 隐藏控制台 </em>/<br>
+console.hide();<br>
+</code></pre></p><br>
+<hr><br>
+<h2>console 对象方法</h2><br>
+<h3>show</h3><br>
+<h4>console.show()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>显示控制台窗口.</p><br>
+<pre><code class="language-js">console.show();<br>
+console.log("控制台已显示");<br>
+</code></pre><br>
+<hr><br>
+<h3>hide</h3><br>
+<h4>console.hide()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>隐藏控制台窗口.</p><br>
+<pre><code class="language-js">console.log("即将隐藏");<br>
+sleep(1000);<br>
+console.hide();<br>
+</code></pre><br>
+<hr><br>
+<h3>clear</h3><br>
+<h4>console.clear()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>清空控制台内容.</p><br>
+<pre><code class="language-js">console.log("这行会被清除");<br>
+console.clear();<br>
+console.log("控制台已清空");<br>
+</code></pre><br>
+<hr><br>
+<h3>log</h3><br>
+<h4>console.log(...messages)</h4><br>
+<ul><br>
+<li><strong>messages</strong> { any } - 要输出的内容</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>输出普通日志 (黑色).</p><br>
+<pre><code class="language-js">console.log("普通日志");<br>
+console.log("多个", "参数", 123);<br>
+<p>let obj = { name: "张三", age: 25 };<br>
+console.log("对象:", obj);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>info</h3><br>
+<h4>console.info(...messages)</h4><br>
+<ul><br>
+<li><strong>messages</strong> { any } - 要输出的内容</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>输出信息日志 (蓝色).</p><br>
+<pre><code class="language-js">console.info("这是一条信息");<br>
+console.info("应用版本:", "1.0.0");<br>
+</code></pre><br>
+<hr><br>
+<h3>warn</h3><br>
+<h4>console.warn(...messages)</h4><br>
+<ul><br>
+<li><strong>messages</strong> { any } - 要输出的内容</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>输出警告日志 (橙色).</p><br>
+<pre><code class="language-js">console.warn("警告: 磁盘空间不足");<br>
+console.warn("连接超时, 正在重试...");<br>
+</code></pre><br>
+<hr><br>
+<h3>error</h3><br>
+<h4>console.error(...messages)</h4><br>
+<ul><br>
+<li><strong>messages</strong> { any } - 要输出的内容</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>输出错误日志 (红色).</p><br>
+<pre><code class="language-js">console.error("错误: 文件不存在");<br>
+<p>try {<br>
+    /<em> 可能出错的代码 </em>/<br>
+    throw new Error("测试错误");<br>
+} catch (e) {<br>
+    console.error("捕获到错误:", e.message);<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>verbose</h3><br>
+<h4>console.verbose(...messages)</h4><br>
+<ul><br>
+<li><strong>messages</strong> { any } - 要输出的内容</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>输出详细日志 (灰色).</p><br>
+<pre><code class="language-js">console.verbose("详细调试信息");<br>
+console.verbose("变量值:", someVariable);<br>
+</code></pre><br>
+<hr><br>
+<h3>assert</h3><br>
+<h4>console.assert(condition, ...messages)</h4><br>
+<ul><br>
+<li><strong>condition</strong> { boolean } - 断言条件</li><br>
+<li><strong>messages</strong> { any } - 断言失败时输出的内容</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>断言, 条件为 false 时输出错误.</p><br>
+<pre><code class="language-js">let value = 5;<br>
+console.assert(value &gt; 0, "值必须大于 0");<br>
+console.assert(value &lt; 10, "值必须小于 10");<br>
+console.assert(value === 5, "值应该等于 5");<br>
+</code></pre><br>
+<hr><br>
+<h3>time / timeEnd</h3><br>
+<h4>console.time(label)</h4><br>
+<ul><br>
+<li><strong>label</strong> { string } - 计时器标签</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>开始计时.</p><br>
+<h4>console.timeEnd(label)</h4><br>
+<ul><br>
+<li><strong>label</strong> { string } - 计时器标签</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>结束计时并输出耗时.</p><br>
+<pre><code class="language-js">console.time("任务执行");<br>
+<p>/<em> 执行任务 </em>/<br>
+for (let i = 0; i &lt; 1000000; i++) {<br>
+    /<em> 计算 </em>/<br>
+}</p><br>
+<p>console.timeEnd("任务执行");  /<em> 输出: 任务执行: 123ms </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h3>trace</h3><br>
+<h4>console.trace(...messages)</h4><br>
+<ul><br>
+<li><strong>messages</strong> { any } - 要输出的内容</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>输出日志并显示调用栈.</p><br>
+<pre><code class="language-js">function level3() {<br>
+    console.trace("显示调用栈");<br>
+}<br>
+<p>function level2() {<br>
+    level3();<br>
+}</p><br>
+<p>function level1() {<br>
+    level2();<br>
+}</p><br>
+<p>level1();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>setSize</h3><br>
+<h4>console.setSize(width, height)</h4><br>
+<ul><br>
+<li><strong>width</strong> { number } - 控制台宽度</li><br>
+<li><strong>height</strong> { number } - 控制台高度</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>设置控制台窗口大小.</p><br>
+<pre><code class="language-js">console.show();<br>
+console.setSize(800, 600);<br>
+</code></pre><br>
+<hr><br>
+<h3>setPosition</h3><br>
+<h4>console.setPosition(x, y)</h4><br>
+<ul><br>
+<li><strong>x</strong> { number } - X 坐标</li><br>
+<li><strong>y</strong> { number } - Y 坐标</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>设置控制台窗口位置.</p><br>
+<pre><code class="language-js">console.show();<br>
+console.setPosition(100, 100);<br>
+</code></pre><br>
+<hr><br>
+<h3>setTitle</h3><br>
+<h4>console.setTitle(title)</h4><br>
+<ul><br>
+<li><strong>title</strong> { string } - 标题</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>设置控制台窗口标题.</p><br>
+<pre><code class="language-js">console.show();<br>
+console.setTitle("我的脚本日志");<br>
+</code></pre><br>
+<hr><br>
+<h3>setCanInput</h3><br>
+<h4>console.setCanInput(canInput)</h4><br>
+<ul><br>
+<li><strong>canInput</strong> { boolean } - 是否允许输入</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>设置是否允许在控制台输入.</p><br>
+<pre><code class="language-js">console.show();<br>
+console.setCanInput(true);<br>
+<p>/<em> 现在可以在控制台输入命令 </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h3>setBackgroundColor</h3><br>
+<h4>console.setBackgroundColor(color)</h4><br>
+<ul><br>
+<li><strong>color</strong> { string | number } - 背景颜色</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>设置控制台背景颜色.</p><br>
+<pre><code class="language-js">console.show();<br>
+console.setBackgroundColor("#000000");  /<em> 黑色背景 </em>/<br>
+console.setBackgroundColor(0xFF000000);  /<em> 黑色背景 </em>/<br>
+</code></pre><br>
+<hr><br>
+<h3>setTextColor</h3><br>
+<h4>console.setTextColor(color)</h4><br>
+<ul><br>
+<li><strong>color</strong> { string | number } - 文本颜色</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>设置控制台文本颜色.</p><br>
+<pre><code class="language-js">console.show();<br>
+console.setTextColor("#00FF00");  /<em> 绿色文本 </em>/<br>
+</code></pre><br>
+<hr><br>
+<h3>setGlobalLogConfig</h3><br>
+<h4>console.setGlobalLogConfig(config)</h4><br>
+<ul><br>
+<li><strong>config</strong> { Object } - 日志配置</li><br>
+</ul><br>
+  - <strong>file</strong> { string } - 日志文件路径<br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>设置全局日志配置, 将日志输出到文件.</p><br>
+<pre><code class="language-js">console.setGlobalLogConfig({<br>
+    file: "/sdcard/app.log"<br>
+});<br>
+<p>/<em> 之后的所有日志都会同时写入文件 </em>/<br>
+console.log("这条日志会写入文件");<br>
+</code></pre></p><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>基本日志记录</h3><br>
+<pre><code class="language-js">console.show();<br>
+console.setTitle("应用日志");<br>
+<p>console.log("===== 应用启动 =====");<br>
+console.info("版本: 1.0.0");<br>
+console.info("设备:", device.brand, device.model);<br>
+console.log("========================");</p><br>
+<p>/<em> 模拟操作 </em>/<br>
+console.log("开始执行任务...");<br>
+sleep(1000);<br>
+console.info("任务 1 完成");<br>
+sleep(1000);<br>
+console.info("任务 2 完成");<br>
+sleep(1000);</p><br>
+<p>console.log("===== 应用结束 =====");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>带颜色的日志</h3><br>
+<pre><code class="language-js">console.show();<br>
+console.setBackgroundColor("#1E1E1E");  /<em> 深色背景 </em>/<br>
+console.setTextColor("#FFFFFF");        /<em> 白色文本 </em>/<br>
+<p>console.log("这是普通日志");<br>
+console.info("这是蓝色信息");<br>
+console.warn("这是橙色警告");<br>
+console.error("这是红色错误");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>性能监控</h3><br>
+<pre><code class="language-js">console.show();<br>
+<p>function measurePerformance(taskName, task) {<br>
+    console.log(<code>开始: ${taskName}</code>);<br>
+    console.time(taskName);<br>
+    <br>
+    try {<br>
+        task();<br>
+        console.info(<code>${taskName} 成功</code>);<br>
+    } catch (e) {<br>
+        console.error(<code>${taskName} 失败:</code>, e.message);<br>
+    } finally {<br>
+        console.timeEnd(taskName);<br>
+    }<br>
+}</p><br>
+<p>/<em> 使用 </em>/<br>
+measurePerformance("图片处理", function() {<br>
+    sleep(1000);  /<em> 模拟耗时操作 </em>/<br>
+});</p><br>
+<p>measurePerformance("网络请求", function() {<br>
+    sleep(500);<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>调试助手</h3><br>
+<pre><code class="language-js">console.show();<br>
+<p>function debug(variableName, value) {<br>
+    console.log("==================");<br>
+    console.log("变量:", variableName);<br>
+    console.log("类型:", typeof value);<br>
+    console.log("值:", value);<br>
+    <br>
+    if (typeof value === "object" &amp;&amp; value !== null) {<br>
+        console.log("属性:");<br>
+        for (let key in value) {<br>
+            console.log(<code>  ${key}:</code>, value[key]);<br>
+        }<br>
+    }<br>
+    <br>
+    console.log("==================");<br>
+}</p><br>
+<p>/<em> 使用 </em>/<br>
+let user = {<br>
+    name: "张三",<br>
+    age: 25,<br>
+    email: "zhangsan@example.com"<br>
+};</p><br>
+<p>debug("user", user);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>断言测试</h3><br>
+<pre><code class="language-js">console.show();<br>
+<p>function testFunction(input, expected) {<br>
+    console.log(<code>测试: ${input} =&gt; ${expected}</code>);<br>
+    <br>
+    let result = input * 2;<br>
+    console.assert(result === expected, <br>
+        <code>断言失败: 期望 ${expected}, 实际 ${result}</code>);<br>
+    <br>
+    if (result === expected) {<br>
+        console.info("✓ 测试通过");<br>
+    }<br>
+}</p><br>
+<p>/<em> 运行测试 </em>/<br>
+testFunction(2, 4);   /<em> 通过 </em>/<br>
+testFunction(3, 6);   /<em> 通过 </em>/<br>
+testFunction(5, 11);  /<em> 失败 </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h3>日志文件记录</h3><br>
+<pre><code class="language-js">/<em> 同时输出到控制台和文件 </em>/<br>
+console.setGlobalLogConfig({<br>
+    file: "/sdcard/app_log.txt"<br>
+});<br>
+<p>console.show();</p><br>
+<p>console.log("[启动] 应用开始运行");</p><br>
+<p>function task1() {<br>
+    console.info("[Task1] 开始执行");<br>
+    sleep(1000);<br>
+    console.info("[Task1] 执行完成");<br>
+}</p><br>
+<p>function task2() {<br>
+    console.info("[Task2] 开始执行");<br>
+    sleep(1000);<br>
+    console.info("[Task2] 执行完成");<br>
+}</p><br>
+<p>try {<br>
+    task1();<br>
+    task2();<br>
+    console.log("[成功] 所有任务完成");<br>
+} catch (e) {<br>
+    console.error("[错误]", e.message);<br>
+}</p><br>
+<p>console.log("[退出] 应用结束");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>实时日志监控</h3><br>
+<pre><code class="language-js">console.show();<br>
+console.setTitle("实时监控");<br>
+console.setSize(900, 600);<br>
+<p>function monitor() {<br>
+    let count = 0;<br>
+    <br>
+    setInterval(function() {<br>
+        count++;<br>
+        <br>
+        /<em> 清空控制台 </em>/<br>
+        console.clear();<br>
+        <br>
+        /<em> 显示状态 </em>/<br>
+        console.log("=== 系统监控 ===");<br>
+        console.log("运行时间:", count, "秒");<br>
+        console.log("内存使用:", "256 MB");<br>
+        console.log("CPU 使用:", Math.floor(Math.random() * 100) + "%");<br>
+        console.log("网络状态:", Math.random() &gt; 0.5 ? "正常" : "异常");<br>
+        console.log("================");<br>
+    }, 1000);<br>
+}</p><br>
+<p>monitor();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>分级日志系统</h3><br>
+<pre><code class="language-js">console.show();<br>
+<p>/<em> 日志级别 </em>/<br>
+let LogLevel = {<br>
+    DEBUG: 0,<br>
+    INFO: 1,<br>
+    WARN: 2,<br>
+    ERROR: 3<br>
+};</p><br>
+<p>let currentLevel = LogLevel.INFO;</p><br>
+<p>function log(level, message) {<br>
+    if (level &lt; currentLevel) return;<br>
+    <br>
+    let timestamp = new Date().toLocaleTimeString();<br>
+    <br>
+    switch (level) {<br>
+        case LogLevel.DEBUG:<br>
+            console.verbose(<code>[${timestamp}] [DEBUG]</code>, message);<br>
+            break;<br>
+        case LogLevel.INFO:<br>
+            console.info(<code>[${timestamp}] [INFO]</code>, message);<br>
+            break;<br>
+        case LogLevel.WARN:<br>
+            console.warn(<code>[${timestamp}] [WARN]</code>, message);<br>
+            break;<br>
+        case LogLevel.ERROR:<br>
+            console.error(<code>[${timestamp}] [ERROR]</code>, message);<br>
+            break;<br>
+    }<br>
+}</p><br>
+<p>/<em> 使用 </em>/<br>
+log(LogLevel.DEBUG, "调试信息");  /<em> 不显示 </em>/<br>
+log(LogLevel.INFO, "应用启动");<br>
+log(LogLevel.WARN, "警告信息");<br>
+log(LogLevel.ERROR, "错误信息");</p><br>
+<p>/<em> 修改日志级别 </em>/<br>
+currentLevel = LogLevel.DEBUG;<br>
+log(LogLevel.DEBUG, "现在显示调试信息");<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>如何保存日志到文件?</h3><br>
+<pre><code class="language-js">/<em> 方法 1: 使用全局配置 </em>/<br>
+console.setGlobalLogConfig({<br>
+    file: "/sdcard/app.log"<br>
+});<br>
+<p>/<em> 方法 2: 手动写入 </em>/<br>
+function logToFile(message) {<br>
+    let timestamp = new Date().toISOString();<br>
+    let logLine = <code>[${timestamp}] ${message}\n</code>;<br>
+    files.append("/sdcard/app.log", logLine);<br>
+}<br>
+</code></pre></p><br>
+<h3>console.log 和 print 的区别?</h3><br>
+<pre><code class="language-js">/<em> console.log: 输出到控制台 </em>/<br>
+console.log("控制台日志");<br>
+<p>/<em> print: 简化版, 等同于 console.log </em>/<br>
+print("简化日志");</p><br>
+<p>/<em> toast: 显示Toast消息 </em>/<br>
+toast("提示消息");<br>
+</code></pre></p><br>
+<h3>如何格式化输出对象?</h3><br>
+<pre><code class="language-js">let obj = {<br>
+    name: "张三",<br>
+    age: 25,<br>
+    hobbies: ["reading", "coding"]<br>
+};<br>
+<p>/<em> 方法 1: 直接输出 </em>/<br>
+console.log(obj);</p><br>
+<p>/<em> 方法 2: JSON 格式化 </em>/<br>
+console.log(JSON.stringify(obj, null, 2));</p><br>
+<p>/<em> 方法 3: 遍历属性 </em>/<br>
+for (let key in obj) {<br>
+    console.log(<code>${key}:</code>, obj[key]);<br>
+}<br>
+</code></pre></p><br>
+<h3>控制台会影响性能吗?</h3><br>
+<p>是的, 频繁输出会影响性能:</p><br>
+<pre><code class="language-js">/<em> 不推荐: 循环中频繁输出 </em>/<br>
+for (let i = 0; i &lt; 10000; i++) {<br>
+    console.log(i);  /<em> 很慢 </em>/<br>
+}<br>
+<p>/<em> 推荐: 批量输出或减少输出 </em>/<br>
+let logs = [];<br>
+for (let i = 0; i &lt; 10000; i++) {<br>
+    if (i % 1000 === 0) {<br>
+        console.log("进度:", i);<br>
+    }<br>
+}<br>
+</code></pre></p><br>
+<h3>如何在控制台显示表格?</h3><br>
+<pre><code class="language-js">let data = [<br>
+    { name: "张三", age: 25, city: "北京" },<br>
+    { name: "李四", age: 30, city: "上海" },<br>
+    { name: "王五", age: 28, city: "广州" }<br>
+];<br>
+<p>/<em> 简单表格 </em>/<br>
+console.log("姓名\t年龄\t城市");<br>
+console.log("-------------------");<br>
+data.forEach(function(item) {<br>
+    console.log(<code>${item.name}\t${item.age}\t${item.city}</code>);<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>性能</strong>: 频繁输出会影响脚本性能<br>
+2. <strong>显示</strong>: <code>console.show()</code> 后才能看到输出<br>
+3. <strong>颜色</strong>: 不同日志级别有不同颜色<br>
+4. <strong>格式</strong>: 对象会自动转换为字符串显示<br>
+5. <strong>文件</strong>: 使用 <code>setGlobalLogConfig</code> 可以同时输出到文件<br>
+6. <strong>清理</strong>: 使用 <code>console.clear()</code> 清空历史日志<br>
+7. <strong>窗口</strong>: 控制台窗口可以调整大小和位置<br>
+8. <strong>自动隐藏</strong>: 脚本结束后控制台可能自动关闭</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://developer.mozilla.org/zh-CN/docs/Web/API/Console">Browser Console API</a></li><br>
+<li><a href="https://nodejs.org/api/console.html">Node.js Console</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

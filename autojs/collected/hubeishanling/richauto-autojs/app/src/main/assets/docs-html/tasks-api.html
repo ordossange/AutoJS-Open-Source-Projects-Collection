@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>Tasks 定时任务 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>Tasks 定时任务 API</h1><br>
+<p>Tasks 模块提供定时任务管理功能, 支持每日任务、每周任务、一次性任务和广播触发任务.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 每天早上 8 点运行脚本 </em>/<br>
+tasks.addDailyTask({<br>
+    path: "/sdcard/morning.js",<br>
+    time: "08:00"<br>
+});<br>
+<p>/<em> 每周一、三、五运行 </em>/<br>
+tasks.addWeeklyTask({<br>
+    path: "/sdcard/weekly.js",<br>
+    time: "10:00",<br>
+    daysOfWeek: ["一", "三", "五"]<br>
+});</p><br>
+<p>/<em> 指定时间运行一次 </em>/<br>
+tasks.addDisposableTask({<br>
+    path: "/sdcard/once.js",<br>
+    date: "2024-12-25 09:00:00"<br>
+});</p><br>
+<p>/<em> 监听开机广播自动运行 </em>/<br>
+tasks.addIntentTask({<br>
+    path: "/sdcard/startup.js",<br>
+    action: "android.intent.action.BOOT_COMPLETED"<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>tasks 对象方法</h2><br>
+<h3>addDailyTask</h3><br>
+<h4>tasks.addDailyTask(options)</h4><br>
+<ul><br>
+<li><strong>options</strong> { Object } - 任务选项</li><br>
+</ul><br>
+  - <strong>path</strong> { string } - 脚本路径<br>
+  - <strong>time</strong> { string } - 执行时间 "HH:mm" 或 "HH:mm:ss"<br>
+<ul><br>
+<li><strong>返回</strong> { TimedTask } - 任务对象</li><br>
+</ul><br>
+<p>添加每日任务.</p><br>
+<pre><code class="language-js">/<em> 每天 8:30 执行 </em>/<br>
+let task = tasks.addDailyTask({<br>
+    path: "/sdcard/daily.js",<br>
+    time: "08:30"<br>
+});<br>
+<p>console.log("任务 ID:", task.id);</p><br>
+<p>/<em> 带秒数 </em>/<br>
+tasks.addDailyTask({<br>
+    path: "/sdcard/morning.js",<br>
+    time: "07:00:00"<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>addWeeklyTask</h3><br>
+<h4>tasks.addWeeklyTask(options)</h4><br>
+<ul><br>
+<li><strong>options</strong> { Object } - 任务选项</li><br>
+</ul><br>
+  - <strong>path</strong> { string } - 脚本路径<br>
+  - <strong>time</strong> { string } - 执行时间<br>
+  - <strong>daysOfWeek</strong> { Array } - 星期数组<br>
+<ul><br>
+<li><strong>返回</strong> { TimedTask } - 任务对象</li><br>
+</ul><br>
+<p>添加每周任务.</p><br>
+<pre><code class="language-js">/<em> 每周一、三、五 9:00 执行 </em>/<br>
+tasks.addWeeklyTask({<br>
+    path: "/sdcard/work.js",<br>
+    time: "09:00",<br>
+    daysOfWeek: ["一", "三", "五"]<br>
+});<br>
+<p>/<em> 使用英文 </em>/<br>
+tasks.addWeeklyTask({<br>
+    path: "/sdcard/weekend.js",<br>
+    time: "10:00",<br>
+    daysOfWeek: ["Saturday", "Sunday"]<br>
+});</p><br>
+<p>/<em> 使用数字 (1-7, 1=周一) </em>/<br>
+tasks.addWeeklyTask({<br>
+    path: "/sdcard/work.js",<br>
+    time: "09:00",<br>
+    daysOfWeek: [1, 2, 3, 4, 5]<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>addDisposableTask</h3><br>
+<h4>tasks.addDisposableTask(options)</h4><br>
+<ul><br>
+<li><strong>options</strong> { Object } - 任务选项</li><br>
+</ul><br>
+  - <strong>path</strong> { string } - 脚本路径<br>
+  - <strong>date</strong> { string | Date } - 执行日期时间<br>
+<ul><br>
+<li><strong>返回</strong> { TimedTask } - 任务对象</li><br>
+</ul><br>
+<p>添加一次性任务 (执行后自动删除).</p><br>
+<pre><code class="language-js">/<em> 指定日期时间执行一次 </em>/<br>
+tasks.addDisposableTask({<br>
+    path: "/sdcard/reminder.js",<br>
+    date: "2024-12-25 09:00:00"<br>
+});<br>
+<p>/<em> 使用 Date 对象 </em>/<br>
+let date = new Date();<br>
+date.setHours(date.getHours() + 2);  /<em> 2 小时后 </em>/</p><br>
+<p>tasks.addDisposableTask({<br>
+    path: "/sdcard/alarm.js",<br>
+    date: date<br>
+});</p><br>
+<p>/<em> 明天早上 8 点 </em>/<br>
+tasks.addDisposableTask({<br>
+    path: "/sdcard/tomorrow.js",<br>
+    date: "2024-11-23 08:00:00"<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>addIntentTask</h3><br>
+<h4>tasks.addIntentTask(options)</h4><br>
+<ul><br>
+<li><strong>options</strong> { Object } - 任务选项</li><br>
+</ul><br>
+  - <strong>path</strong> { string } - 脚本路径<br>
+  - <strong>action</strong> { string } - 广播 Action<br>
+  - <strong>local</strong> { boolean } - 是否本地广播, 默认 false<br>
+<ul><br>
+<li><strong>返回</strong> { IntentTask } - 任务对象</li><br>
+</ul><br>
+<p>添加意图任务 (监听广播触发).</p><br>
+<pre><code class="language-js">/<em> 开机自动运行 </em>/<br>
+tasks.addIntentTask({<br>
+    path: "/sdcard/startup.js",<br>
+    action: "android.intent.action.BOOT_COMPLETED"<br>
+});<br>
+<p>/<em> 网络变化时运行 </em>/<br>
+tasks.addIntentTask({<br>
+    path: "/sdcard/network.js",<br>
+    action: "android.net.conn.CONNECTIVITY_CHANGE"<br>
+});</p><br>
+<p>/<em> 充电状态变化 </em>/<br>
+tasks.addIntentTask({<br>
+    path: "/sdcard/battery.js",<br>
+    action: "android.intent.action.ACTION<em>POWER</em>CONNECTED"<br>
+});</p><br>
+<p>/<em> 应用启动 </em>/<br>
+tasks.addIntentTask({<br>
+    path: "/sdcard/on<em>app</em>start.js",<br>
+    action: "com.richauto.STARTUP",  /<em> 自定义 Action </em>/<br>
+    local: true<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>removeTask</h3><br>
+<h4>tasks.removeTask(task)</h4><br>
+<ul><br>
+<li><strong>task</strong> { TimedTask | IntentTask } - 任务对象</li><br>
+<li><strong>返回</strong> { boolean } - true 表示成功</li><br>
+</ul><br>
+<p>删除任务.</p><br>
+<pre><code class="language-js">let task = tasks.addDailyTask({<br>
+    path: "/sdcard/test.js",<br>
+    time: "10:00"<br>
+});<br>
+<p>/<em> 删除任务 </em>/<br>
+if (tasks.removeTask(task)) {<br>
+    console.log("任务已删除");<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>removeTimedTask</h3><br>
+<h4>tasks.removeTimedTask(taskId)</h4><br>
+<ul><br>
+<li><strong>taskId</strong> { number } - 任务 ID</li><br>
+<li><strong>返回</strong> { boolean }</li><br>
+</ul><br>
+<p>通过 ID 删除定时任务.</p><br>
+<pre><code class="language-js">let task = tasks.addDailyTask({<br>
+    path: "/sdcard/test.js",<br>
+    time: "10:00"<br>
+});<br>
+<p>/<em> 通过 ID 删除 </em>/<br>
+tasks.removeTimedTask(task.id);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>removeIntentTask</h3><br>
+<h4>tasks.removeIntentTask(taskId)</h4><br>
+<ul><br>
+<li><strong>taskId</strong> { number } - 任务 ID</li><br>
+<li><strong>返回</strong> { boolean }</li><br>
+</ul><br>
+<p>通过 ID 删除意图任务.</p><br>
+<pre><code class="language-js">let task = tasks.addIntentTask({<br>
+    path: "/sdcard/startup.js",<br>
+    action: "android.intent.action.BOOT_COMPLETED"<br>
+});<br>
+<p>tasks.removeIntentTask(task.id);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>updateTask</h3><br>
+<h4>tasks.updateTask(task)</h4><br>
+<ul><br>
+<li><strong>task</strong> { TimedTask | IntentTask } - 任务对象</li><br>
+<li><strong>返回</strong> { boolean }</li><br>
+</ul><br>
+<p>更新任务.</p><br>
+<pre><code class="language-js">let task = tasks.addDailyTask({<br>
+    path: "/sdcard/daily.js",<br>
+    time: "08:00"<br>
+});<br>
+<p>/<em> 修改时间 </em>/<br>
+task.time = "09:00";</p><br>
+<p>/<em> 更新任务 </em>/<br>
+if (tasks.updateTask(task)) {<br>
+    console.log("任务已更新");<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>queryTimedTasks</h3><br>
+<h4>tasks.queryTimedTasks([options])</h4><br>
+<ul><br>
+<li><strong>options</strong> { Object } - 查询选项, 可选</li><br>
+</ul><br>
+  - <strong>path</strong> { string } - 按脚本路径过滤<br>
+<ul><br>
+<li><strong>返回</strong> { Array } - 任务数组</li><br>
+</ul><br>
+<p>查询所有定时任务.</p><br>
+<pre><code class="language-js">/<em> 查询所有定时任务 </em>/<br>
+let tasks = tasks.queryTimedTasks();<br>
+console.log("共", tasks.length, "个定时任务");<br>
+<p>tasks.forEach(function(task) {<br>
+    console.log("ID:", task.id);<br>
+    console.log("路径:", task.scriptPath);<br>
+    console.log("时间:", task.time);<br>
+});</p><br>
+<p>/<em> 查询指定脚本的任务 </em>/<br>
+let myTasks = tasks.queryTimedTasks({<br>
+    path: "/sdcard/daily.js"<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>queryIntentTasks</h3><br>
+<h4>tasks.queryIntentTasks([options])</h4><br>
+<ul><br>
+<li><strong>options</strong> { Object } - 查询选项, 可选</li><br>
+</ul><br>
+  - <strong>path</strong> { string } - 按脚本路径过滤<br>
+  - <strong>action</strong> { string } - 按 Action 过滤<br>
+<ul><br>
+<li><strong>返回</strong> { Array } - 任务数组</li><br>
+</ul><br>
+<p>查询所有意图任务.</p><br>
+<pre><code class="language-js">/<em> 查询所有意图任务 </em>/<br>
+let tasks = tasks.queryIntentTasks();<br>
+<p>tasks.forEach(function(task) {<br>
+    console.log("ID:", task.id);<br>
+    console.log("路径:", task.scriptPath);<br>
+    console.log("Action:", task.action);<br>
+});</p><br>
+<p>/<em> 查询开机任务 </em>/<br>
+let bootTasks = tasks.queryIntentTasks({<br>
+    action: "android.intent.action.BOOT_COMPLETED"<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>getTimedTask</h3><br>
+<h4>tasks.getTimedTask(taskId)</h4><br>
+<ul><br>
+<li><strong>taskId</strong> { number } - 任务 ID</li><br>
+<li><strong>返回</strong> { TimedTask | null }</li><br>
+</ul><br>
+<p>获取定时任务.</p><br>
+<pre><code class="language-js">let task = tasks.getTimedTask(123);<br>
+<p>if (task) {<br>
+    console.log("找到任务:", task.scriptPath);<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>getIntentTask</h3><br>
+<h4>tasks.getIntentTask(taskId)</h4><br>
+<ul><br>
+<li><strong>taskId</strong> { number } - 任务 ID</li><br>
+<li><strong>返回</strong> { IntentTask | null }</li><br>
+</ul><br>
+<p>获取意图任务.</p><br>
+<pre><code class="language-js">let task = tasks.getIntentTask(456);<br>
+<p>if (task) {<br>
+    console.log("找到任务:", task.action);<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>任务管理器</h3><br>
+<pre><code class="language-js">function TaskManager() {}<br>
+<p>TaskManager.prototype.addMorningTask = function(scriptPath, time) {<br>
+    return tasks.addDailyTask({<br>
+        path: scriptPath,<br>
+        time: time || "08:00"<br>
+    });<br>
+};</p><br>
+<p>TaskManager.prototype.addWorkdayTask = function(scriptPath, time) {<br>
+    return tasks.addWeeklyTask({<br>
+        path: scriptPath,<br>
+        time: time || "09:00",<br>
+        daysOfWeek: [1, 2, 3, 4, 5]  /<em> 周一到周五 </em>/<br>
+    });<br>
+};</p><br>
+<p>TaskManager.prototype.addWeekendTask = function(scriptPath, time) {<br>
+    return tasks.addWeeklyTask({<br>
+        path: scriptPath,<br>
+        time: time || "10:00",<br>
+        daysOfWeek: [6, 7]  /<em> 周六、周日 </em>/<br>
+    });<br>
+};</p><br>
+<p>TaskManager.prototype.addReminderTask = function(scriptPath, dateTime) {<br>
+    return tasks.addDisposableTask({<br>
+        path: scriptPath,<br>
+        date: dateTime<br>
+    });<br>
+};</p><br>
+<p>TaskManager.prototype.listAllTasks = function() {<br>
+    console.log("===== 定时任务 =====");<br>
+    let timedTasks = tasks.queryTimedTasks();<br>
+    <br>
+    timedTasks.forEach(function(task) {<br>
+        console.log("ID:", task.id);<br>
+        console.log("脚本:", task.scriptPath);<br>
+        console.log("时间:", task.time);<br>
+        console.log("---");<br>
+    });<br>
+    <br>
+    console.log("===== 意图任务 =====");<br>
+    let intentTasks = tasks.queryIntentTasks();<br>
+    <br>
+    intentTasks.forEach(function(task) {<br>
+        console.log("ID:", task.id);<br>
+        console.log("脚本:", task.scriptPath);<br>
+        console.log("Action:", task.action);<br>
+        console.log("---");<br>
+    });<br>
+};</p><br>
+<p>TaskManager.prototype.removeAllTasks = function(scriptPath) {<br>
+    let timedTasks = tasks.queryTimedTasks({ path: scriptPath });<br>
+    let intentTasks = tasks.queryIntentTasks({ path: scriptPath });<br>
+    <br>
+    timedTasks.forEach(function(task) {<br>
+        tasks.removeTask(task);<br>
+    });<br>
+    <br>
+    intentTasks.forEach(function(task) {<br>
+        tasks.removeTask(task);<br>
+    });<br>
+    <br>
+    console.log("已删除", timedTasks.length + intentTasks.length, "个任务");<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let manager = new TaskManager();</p><br>
+<p>/<em> 添加早晨任务 </em>/<br>
+manager.addMorningTask("/sdcard/morning.js", "07:00");</p><br>
+<p>/<em> 添加工作日任务 </em>/<br>
+manager.addWorkdayTask("/sdcard/work.js", "09:00");</p><br>
+<p>/<em> 列出所有任务 </em>/<br>
+manager.listAllTasks();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>定时提醒</h3><br>
+<pre><code class="language-js">function ReminderSystem() {<br>
+    this.storage = storages.create("reminders");<br>
+}<br>
+<p>ReminderSystem.prototype.addReminder = function(title, message, dateTime) {<br>
+    /<em> 保存提醒信息 </em>/<br>
+    let reminderId = Date.now();<br>
+    this.storage.put(reminderId.toString(), {<br>
+        title: title,<br>
+        message: message,<br>
+        time: dateTime<br>
+    });<br>
+    <br>
+    /<em> 创建定时任务 </em>/<br>
+    tasks.addDisposableTask({<br>
+        path: "/sdcard/scripts/reminder.js",<br>
+        date: dateTime<br>
+    });<br>
+    <br>
+    toast("提醒已设置");<br>
+    return reminderId;<br>
+};</p><br>
+<p>ReminderSystem.prototype.showReminder = function(id) {<br>
+    let reminder = this.storage.get(id.toString());<br>
+    <br>
+    if (reminder) {<br>
+        dialogs.alert(reminder.title, reminder.message);<br>
+        this.storage.remove(id.toString());<br>
+    }<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let reminders = new ReminderSystem();</p><br>
+<p>reminders.addReminder(<br>
+    "会议提醒",<br>
+    "下午 3 点开会",<br>
+    "2024-11-22 14:45:00"<br>
+);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>自动签到系统</h3><br>
+<pre><code class="language-js">function AutoSignIn() {<br>
+    this.apps = [<br>
+        { name: "应用A", script: "/sdcard/signin_a.js" },<br>
+        { name: "应用B", script: "/sdcard/signin_b.js" },<br>
+        { name: "应用C", script: "/sdcard/signin_c.js" }<br>
+    ];<br>
+}<br>
+<p>AutoSignIn.prototype.setup = function() {<br>
+    let self = this;<br>
+    <br>
+    /<em> 每天早上 8 点自动签到 </em>/<br>
+    this.apps.forEach(function(app) {<br>
+        tasks.addDailyTask({<br>
+            path: app.script,<br>
+            time: "08:00"<br>
+        });<br>
+        <br>
+        console.log("已添加", app.name, "签到任务");<br>
+    });<br>
+    <br>
+    toast("自动签到已设置");<br>
+};</p><br>
+<p>AutoSignIn.prototype.cancel = function() {<br>
+    let self = this;<br>
+    <br>
+    this.apps.forEach(function(app) {<br>
+        let appTasks = tasks.queryTimedTasks({ path: app.script });<br>
+        <br>
+        appTasks.forEach(function(task) {<br>
+            tasks.removeTask(task);<br>
+        });<br>
+    });<br>
+    <br>
+    toast("自动签到已取消");<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let signIn = new AutoSignIn();<br>
+signIn.setup();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>网络监控</h3><br>
+<pre><code class="language-js">/<em> 创建网络监控脚本: network_monitor.js </em>/<br>
+/*<br>
+console.log("网络状态变化");<br>
+let isConnected = device.isNetworkAvailable();<br>
+<p>if (isConnected) {<br>
+    toast("网络已连接");<br>
+} else {<br>
+    toast("网络已断开");<br>
+}<br>
+*/</p><br>
+<p>/<em> 添加网络监控任务 </em>/<br>
+tasks.addIntentTask({<br>
+    path: "/sdcard/scripts/network_monitor.js",<br>
+    action: "android.net.conn.CONNECTIVITY_CHANGE"<br>
+});</p><br>
+<p>console.log("网络监控已启动");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>电池监控</h3><br>
+<pre><code class="language-js">/<em> battery_monitor.js </em>/<br>
+/*<br>
+let level = device.getBattery();<br>
+console.log("当前电量:", level, "%");<br>
+<p>if (level &lt; 20) {<br>
+    toast("电量低于 20%");<br>
+} else if (level &gt; 80) {<br>
+    toast("电量高于 80%");<br>
+}<br>
+*/</p><br>
+<p>/<em> 监听充电状态 </em>/<br>
+tasks.addIntentTask({<br>
+    path: "/sdcard/scripts/battery_monitor.js",<br>
+    action: "android.intent.action.ACTION<em>POWER</em>CONNECTED"<br>
+});</p><br>
+<p>tasks.addIntentTask({<br>
+    path: "/sdcard/scripts/battery_monitor.js",<br>
+    action: "android.intent.action.ACTION<em>POWER</em>DISCONNECTED"<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见广播 Action</h2><br>
+<h3>系统广播</h3><br>
+<pre><code class="language-js">/<em> 开机完成 </em>/<br>
+"android.intent.action.BOOT_COMPLETED"<br>
+<p>/<em> 关机 </em>/<br>
+"android.intent.action.ACTION_SHUTDOWN"</p><br>
+<p>/<em> 屏幕亮起 </em>/<br>
+"android.intent.action.SCREEN_ON"</p><br>
+<p>/<em> 屏幕熄灭 </em>/<br>
+"android.intent.action.SCREEN_OFF"</p><br>
+<p>/<em> 用户解锁 </em>/<br>
+"android.intent.action.USER_PRESENT"</p><br>
+<p>/<em> 网络变化 </em>/<br>
+"android.net.conn.CONNECTIVITY_CHANGE"</p><br>
+<p>/<em> 充电 </em>/<br>
+"android.intent.action.ACTION<em>POWER</em>CONNECTED"</p><br>
+<p>/<em> 拔出充电器 </em>/<br>
+"android.intent.action.ACTION<em>POWER</em>DISCONNECTED"</p><br>
+<p>/<em> 电量变化 </em>/<br>
+"android.intent.action.BATTERY_CHANGED"</p><br>
+<p>/<em> 时间变化 </em>/<br>
+"android.intent.action.TIME_TICK"</p><br>
+<p>/<em> 日期变化 </em>/<br>
+"android.intent.action.DATE_CHANGED"</p><br>
+<p>/<em> 时区变化 </em>/<br>
+"android.intent.action.TIMEZONE_CHANGED"<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>如何修改任务时间?</h3><br>
+<pre><code class="language-js">let task = tasks.getTimedTask(taskId);<br>
+<p>if (task) {<br>
+    task.time = "10:00";  /<em> 修改时间 </em>/<br>
+    tasks.updateTask(task);<br>
+}<br>
+</code></pre></p><br>
+<h3>如何暂时禁用任务?</h3><br>
+<pre><code class="language-js">/<em> Tasks API 不支持禁用，只能删除后重新添加 </em>/<br>
+let task = tasks.getTimedTask(taskId);<br>
+<p>/<em> 保存任务配置 </em>/<br>
+let config = {<br>
+    path: task.scriptPath,<br>
+    time: task.time<br>
+};</p><br>
+<p>/<em> 删除任务 </em>/<br>
+tasks.removeTask(task);</p><br>
+<p>/<em> 需要时重新添加 </em>/<br>
+tasks.addDailyTask(config);<br>
+</code></pre></p><br>
+<h3>如何查看任务是否存在?</h3><br>
+<pre><code class="language-js">let task = tasks.getTimedTask(taskId);<br>
+<p>if (task) {<br>
+    console.log("任务存在");<br>
+} else {<br>
+    console.log("任务不存在");<br>
+}<br>
+</code></pre></p><br>
+<h3>一次性任务执行后会自动删除吗?</h3><br>
+<p>是的，<code>addDisposableTask</code> 创建的任务执行后会自动删除。</p><br>
+<h3>如何设置多个时间点的任务?</h3><br>
+<pre><code class="language-js">/<em> 需要添加多个任务 </em>/<br>
+let times = ["08:00", "12:00", "18:00"];<br>
+<p>times.forEach(function(time) {<br>
+    tasks.addDailyTask({<br>
+        path: "/sdcard/periodic.js",<br>
+        time: time<br>
+    });<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>权限</strong>: 开机任务需要 RECEIVE<em>BOOT</em>COMPLETED 权限<br>
+2. <strong>路径</strong>: 脚本路径必须存在且可访问<br>
+3. <strong>时间格式</strong>: 使用 "HH:mm" 或 "HH:mm:ss" 格式<br>
+4. <strong>星期</strong>: 1-7 表示周一到周日<br>
+5. <strong>广播</strong>: 某些系统广播可能需要额外权限<br>
+6. <strong>持久化</strong>: 任务会保存到数据库，重启后仍然有效<br>
+7. <strong>执行</strong>: 任务在后台服务中执行<br>
+8. <strong>资源</strong>: 避免创建过多任务影响性能</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://developer.android.com/reference/android/app/AlarmManager">Android AlarmManager</a></li><br>
+<li><a href="https://developer.android.com/guide/components/broadcasts">Android BroadcastReceiver</a></li><br>
+<li><a href="timers-api.md">Timers API</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>Jsox JavaScript 对象扩展 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>Jsox JavaScript 对象扩展 API</h1><br>
+<p>Jsox 模块为 JavaScript 内置对象（Array、Math、Number）提供额外的实用方法.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 启用扩展 </em>/<br>
+jsox.extendAll();<br>
+<p>/<em> Array 扩展 </em>/<br>
+let arr = [1, 2, 2, 3, 4, 4, 5];<br>
+let unique = arr.distinct();  // [1, 2, 3, 4, 5]<br>
+arr.shuffle();  // 打乱数组</p><br>
+<p>/<em> Math 扩展 </em>/<br>
+let num = Math.randomInt(1, 10);  // 1-10 随机整数<br>
+let avg = Math.avg([1, 2, 3, 4, 5]);  // 3</p><br>
+<p>/<em> Number 扩展 </em>/<br>
+let num = (3.14159).round(2);  // 3.14<br>
+let hex = (255).toHex();  // "ff"<br>
+</code></pre></p><br>
+<hr><br>
+<h2>jsox 对象方法</h2><br>
+<h3>extendAll</h3><br>
+<h4>jsox.extendAll()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>启用所有内置对象扩展（Array、Math、Number）.</p><br>
+<pre><code class="language-js">/<em> 启用所有扩展 </em>/<br>
+jsox.extendAll();<br>
+<p>/<em> 现在可以使用所有扩展方法 </em>/<br>
+[1, 2, 3].shuffle();<br>
+Math.randomInt(1, 10);<br>
+(3.14).round(1);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>extend</h3><br>
+<h4>jsox.extend(moduleName)</h4><br>
+<ul><br>
+<li><strong>moduleName</strong> { string } - 模块名称</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>启用指定的内置对象扩展.</p><br>
+<pre><code class="language-js">/<em> 只启用 Array 扩展 </em>/<br>
+jsox.extend("Array");<br>
+<p>/<em> 启用 Math 扩展 </em>/<br>
+jsox.extend("Math");</p><br>
+<p>/<em> 启用 Number 扩展 </em>/<br>
+jsox.extend("Number");</p><br>
+<p>/<em> 启用多个 </em>/<br>
+jsox.extend(["Array", "Math"]);<br>
+</code></pre></p><br>
+<hr><br>
+<h2>Array 扩展方法</h2><br>
+<h3>distinct</h3><br>
+<h4>array.distinct()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { Array } - 去重后的数组</li><br>
+</ul><br>
+<p>数组去重.</p><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>let arr = [1, 2, 2, 3, 4, 4, 5];<br>
+let unique = arr.distinct();<br>
+console.log(unique);  // [1, 2, 3, 4, 5]</p><br>
+<p>/<em> 对象数组 </em>/<br>
+let arr = [<br>
+    { id: 1, name: "A" },<br>
+    { id: 2, name: "B" },<br>
+    { id: 1, name: "C" }<br>
+];<br>
+let unique = arr.distinct();  // 保留第一个<br>
+</code></pre></p><br>
+<hr><br>
+<h3>distinctBy</h3><br>
+<h4>array.distinctBy(selector)</h4><br>
+<ul><br>
+<li><strong>selector</strong> { function } - 选择器函数</li><br>
+<li><strong>返回</strong> { Array }</li><br>
+</ul><br>
+<p>根据选择器去重.</p><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>let arr = [<br>
+    { id: 1, name: "A" },<br>
+    { id: 2, name: "B" },<br>
+    { id: 1, name: "C" }<br>
+];</p><br>
+<p>let unique = arr.distinctBy(function(item) {<br>
+    return item.id;<br>
+});</p><br>
+<p>console.log(unique);  // [{ id: 1, name: "A" }, { id: 2, name: "B" }]<br>
+</code></pre></p><br>
+<hr><br>
+<h3>union</h3><br>
+<h4>array.union(...arrays)</h4><br>
+<ul><br>
+<li><strong>arrays</strong> { Array } - 其他数组</li><br>
+<li><strong>返回</strong> { Array }</li><br>
+</ul><br>
+<p>数组并集.</p><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>let arr1 = [1, 2, 3];<br>
+let arr2 = [3, 4, 5];<br>
+let result = arr1.union(arr2);<br>
+console.log(result);  // [1, 2, 3, 4, 5]<br>
+</code></pre></p><br>
+<hr><br>
+<h3>intersect</h3><br>
+<h4>array.intersect(...arrays)</h4><br>
+<ul><br>
+<li><strong>arrays</strong> { Array } - 其他数组</li><br>
+<li><strong>返回</strong> { Array }</li><br>
+</ul><br>
+<p>数组交集.</p><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>let arr1 = [1, 2, 3, 4];<br>
+let arr2 = [3, 4, 5, 6];<br>
+let result = arr1.intersect(arr2);<br>
+console.log(result);  // [3, 4]<br>
+</code></pre></p><br>
+<hr><br>
+<h3>subtract</h3><br>
+<h4>array.subtract(otherArray)</h4><br>
+<ul><br>
+<li><strong>otherArray</strong> { Array } - 要移除的数组</li><br>
+<li><strong>返回</strong> { Array }</li><br>
+</ul><br>
+<p>数组差集（从 A 中移除 B 中的元素）.</p><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>let arr1 = [1, 2, 3, 4, 5];<br>
+let arr2 = [3, 4];<br>
+let result = arr1.subtract(arr2);<br>
+console.log(result);  // [1, 2, 5]<br>
+</code></pre></p><br>
+<hr><br>
+<h3>shuffle</h3><br>
+<h4>array.shuffle()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { Array } - 原数组（已打乱）</li><br>
+</ul><br>
+<p>打乱数组.</p><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>let arr = [1, 2, 3, 4, 5];<br>
+arr.shuffle();<br>
+console.log(arr);  // 随机顺序<br>
+</code></pre></p><br>
+<hr><br>
+<h3>sorted</h3><br>
+<h4>array.sorted()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { Array } - 新的已排序数组</li><br>
+</ul><br>
+<p>返回排序后的新数组（不修改原数组）.</p><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>let arr = [3, 1, 4, 1, 5];<br>
+let sorted = arr.sorted();<br>
+console.log(sorted);  // [1, 1, 3, 4, 5]<br>
+console.log(arr);     // [3, 1, 4, 1, 5] (未改变)<br>
+</code></pre></p><br>
+<hr><br>
+<h3>sortedBy</h3><br>
+<h4>array.sortedBy(selector)</h4><br>
+<ul><br>
+<li><strong>selector</strong> { function } - 选择器函数</li><br>
+<li><strong>返回</strong> { Array }</li><br>
+</ul><br>
+<p>根据选择器排序.</p><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>let arr = [<br>
+    { name: "C", age: 25 },<br>
+    { name: "A", age: 30 },<br>
+    { name: "B", age: 20 }<br>
+];</p><br>
+<p>let sorted = arr.sortedBy(function(item) {<br>
+    return item.age;<br>
+});</p><br>
+<p>console.log(sorted);  // 按年龄排序<br>
+</code></pre></p><br>
+<hr><br>
+<h2>Math 扩展方法</h2><br>
+<h3>randomInt</h3><br>
+<h4>Math.randomInt([min][, max])</h4><br>
+<ul><br>
+<li><strong>min</strong> { number } - 最小值, 可选</li><br>
+<li><strong>max</strong> { number } - 最大值, 可选</li><br>
+<li><strong>返回</strong> { number } - 随机整数</li><br>
+</ul><br>
+<p>生成随机整数.</p><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>/<em> 0 或 1 </em>/<br>
+let num = Math.randomInt();</p><br>
+<p>/<em> 1-10 </em>/<br>
+let num = Math.randomInt(1, 10);</p><br>
+<p>/<em> 0-100 </em>/<br>
+let num = Math.randomInt(0, 100);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>randomFloat</h3><br>
+<h4>Math.randomFloat([min][, max])</h4><br>
+<ul><br>
+<li><strong>min</strong> { number } - 最小值</li><br>
+<li><strong>max</strong> { number } - 最大值</li><br>
+<li><strong>返回</strong> { number } - 随机浮点数</li><br>
+</ul><br>
+<p>生成随机浮点数.</p><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>let num = Math.randomFloat(0.0, 1.0);<br>
+console.log(num);  // 0.0 - 1.0 之间的随机数</p><br>
+<p>let num = Math.randomFloat(1.5, 3.5);<br>
+console.log(num);  // 1.5 - 3.5 之间的随机数<br>
+</code></pre></p><br>
+<hr><br>
+<h3>sum</h3><br>
+<h4>Math.sum(array)</h4><br>
+<ul><br>
+<li><strong>array</strong> { Array } - 数字数组</li><br>
+<li><strong>返回</strong> { number } - 和</li><br>
+</ul><br>
+<p>计算数组和.</p><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>let arr = [1, 2, 3, 4, 5];<br>
+let sum = Math.sum(arr);<br>
+console.log(sum);  // 15<br>
+</code></pre></p><br>
+<hr><br>
+<h3>avg / mean</h3><br>
+<h4>Math.avg(array)</h4><br>
+<h4>Math.mean(array)</h4><br>
+<ul><br>
+<li><strong>array</strong> { Array } - 数字数组</li><br>
+<li><strong>返回</strong> { number } - 平均值</li><br>
+</ul><br>
+<p>计算平均值.</p><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>let arr = [1, 2, 3, 4, 5];<br>
+let avg = Math.avg(arr);<br>
+console.log(avg);  // 3</p><br>
+<p>let mean = Math.mean(arr);<br>
+console.log(mean);  // 3<br>
+</code></pre></p><br>
+<hr><br>
+<h3>median</h3><br>
+<h4>Math.median(array)</h4><br>
+<ul><br>
+<li><strong>array</strong> { Array } - 数字数组</li><br>
+<li><strong>返回</strong> { number } - 中位数</li><br>
+</ul><br>
+<p>计算中位数.</p><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>let arr = [1, 2, 3, 4, 5];<br>
+let median = Math.median(arr);<br>
+console.log(median);  // 3</p><br>
+<p>let arr2 = [1, 2, 3, 4];<br>
+let median2 = Math.median(arr2);<br>
+console.log(median2);  // 2.5<br>
+</code></pre></p><br>
+<hr><br>
+<h3>dist</h3><br>
+<h4>Math.dist(x1, y1, x2, y2)</h4><br>
+<ul><br>
+<li><strong>x1, y1</strong> { number } - 第一个点坐标</li><br>
+<li><strong>x2, y2</strong> { number } - 第二个点坐标</li><br>
+<li><strong>返回</strong> { number } - 距离</li><br>
+</ul><br>
+<p>计算两点间的距离.</p><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>let distance = Math.dist(0, 0, 3, 4);<br>
+console.log(distance);  // 5<br>
+</code></pre></p><br>
+<hr><br>
+<h2>Number 扩展方法</h2><br>
+<h3>round</h3><br>
+<h4>number.round([digits])</h4><br>
+<ul><br>
+<li><strong>digits</strong> { number } - 保留小数位数, 默认 0</li><br>
+<li><strong>返回</strong> { number }</li><br>
+</ul><br>
+<p>四舍五入到指定小数位.</p><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>let num = (3.14159).round();     // 3<br>
+let num = (3.14159).round(2);    // 3.14<br>
+let num = (3.14159).round(4);    // 3.1416<br>
+</code></pre></p><br>
+<hr><br>
+<h3>toInt</h3><br>
+<h4>number.toInt()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { number } - 整数</li><br>
+</ul><br>
+<p>转换为整数.</p><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>let num = (3.14).toInt();  // 3<br>
+let num = (5.9).toInt();   // 5<br>
+</code></pre></p><br>
+<hr><br>
+<h3>toHex</h3><br>
+<h4>number.toHex()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { string } - 十六进制字符串</li><br>
+</ul><br>
+<p>转换为十六进制.</p><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>let hex = (255).toHex();    // "ff"<br>
+let hex = (4096).toHex();   // "1000"<br>
+let hex = (16777215).toHex();  // "ffffff"<br>
+</code></pre></p><br>
+<hr><br>
+<h3>padStart</h3><br>
+<h4>number.padStart(length[, fillString])</h4><br>
+<ul><br>
+<li><strong>length</strong> { number } - 目标长度</li><br>
+<li><strong>fillString</strong> { string } - 填充字符, 默认 "0"</li><br>
+<li><strong>返回</strong> { string }</li><br>
+</ul><br>
+<p>数字左侧填充.</p><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>let str = (5).padStart(3);      // "005"<br>
+let str = (42).padStart(4);     // "0042"<br>
+let str = (7).padStart(2, "x"); // "x7"<br>
+</code></pre></p><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>数组操作工具</h3><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>function ArrayHelper() {}</p><br>
+<p>ArrayHelper.prototype.removeDuplicates = function(arr) {<br>
+    return arr.distinct();<br>
+};</p><br>
+<p>ArrayHelper.prototype.findCommon = function(arr1, arr2) {<br>
+    return arr1.intersect(arr2);<br>
+};</p><br>
+<p>ArrayHelper.prototype.randomSample = function(arr, count) {<br>
+    let shuffled = arr.slice();<br>
+    shuffled.shuffle();<br>
+    return shuffled.slice(0, count);<br>
+};</p><br>
+<p>ArrayHelper.prototype.sortByProperty = function(arr, prop) {<br>
+    return arr.sortedBy(function(item) {<br>
+        return item[prop];<br>
+    });<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let helper = new ArrayHelper();</p><br>
+<p>let arr = [1, 2, 2, 3, 4, 4, 5];<br>
+console.log("去重:", helper.removeDuplicates(arr));</p><br>
+<p>let arr1 = [1, 2, 3, 4];<br>
+let arr2 = [3, 4, 5, 6];<br>
+console.log("交集:", helper.findCommon(arr1, arr2));</p><br>
+<p>let sample = helper.randomSample([1, 2, 3, 4, 5], 3);<br>
+console.log("随机抽样:", sample);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>统计工具</h3><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>function Statistics() {}</p><br>
+<p>Statistics.prototype.analyze = function(data) {<br>
+    return {<br>
+        sum: Math.sum(data),<br>
+        mean: Math.mean(data),<br>
+        median: Math.median(data),<br>
+        min: Math.min.apply(null, data),<br>
+        max: Math.max.apply(null, data)<br>
+    };<br>
+};</p><br>
+<p>Statistics.prototype.normalize = function(data) {<br>
+    let min = Math.min.apply(null, data);<br>
+    let max = Math.max.apply(null, data);<br>
+    <br>
+    return data.map(function(value) {<br>
+        return ((value - min) / (max - min)).round(4);<br>
+    });<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let stats = new Statistics();</p><br>
+<p>let data = [10, 20, 30, 40, 50];<br>
+let analysis = stats.analyze(data);<br>
+console.log("统计:", analysis);</p><br>
+<p>let normalized = stats.normalize(data);<br>
+console.log("归一化:", normalized);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>随机数生成器</h3><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>function RandomGenerator() {}</p><br>
+<p>RandomGenerator.prototype.int = function(min, max) {<br>
+    return Math.randomInt(min, max);<br>
+};</p><br>
+<p>RandomGenerator.prototype.float = function(min, max, decimals) {<br>
+    let value = Math.randomFloat(min, max);<br>
+    return decimals ? value.round(decimals) : value;<br>
+};</p><br>
+<p>RandomGenerator.prototype.bool = function(probability) {<br>
+    probability = probability || 0.5;<br>
+    return Math.randomFloat(0, 1) &lt; probability;<br>
+};</p><br>
+<p>RandomGenerator.prototype.choice = function(arr) {<br>
+    let index = Math.randomInt(0, arr.length - 1);<br>
+    return arr[index];<br>
+};</p><br>
+<p>RandomGenerator.prototype.sample = function(arr, count) {<br>
+    let shuffled = arr.slice();<br>
+    shuffled.shuffle();<br>
+    return shuffled.slice(0, count);<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let rand = new RandomGenerator();</p><br>
+<p>console.log("随机整数:", rand.int(1, 100));<br>
+console.log("随机浮点数:", rand.float(0, 1, 2));<br>
+console.log("随机布尔:", rand.bool(0.7));<br>
+console.log("随机选择:", rand.choice(["A", "B", "C"]));<br>
+console.log("随机抽样:", rand.sample([1, 2, 3, 4, 5], 3));<br>
+</code></pre></p><br>
+<hr><br>
+<h3>数字格式化</h3><br>
+<pre><code class="language-js">jsox.extendAll();<br>
+<p>function NumberFormatter() {}</p><br>
+<p>NumberFormatter.prototype.currency = function(num, symbol) {<br>
+    symbol = symbol || "¥";<br>
+    return symbol + num.round(2).toFixed(2);<br>
+};</p><br>
+<p>NumberFormatter.prototype.percentage = function(num, decimals) {<br>
+    decimals = decimals || 1;<br>
+    return (num * 100).round(decimals) + "%";<br>
+};</p><br>
+<p>NumberFormatter.prototype.ordinal = function(num) {<br>
+    let suffix = "th";<br>
+    if (num % 10 === 1 &amp;&amp; num % 100 !== 11) suffix = "st";<br>
+    else if (num % 10 === 2 &amp;&amp; num % 100 !== 12) suffix = "nd";<br>
+    else if (num % 10 === 3 &amp;&amp; num % 100 !== 13) suffix = "rd";<br>
+    return num + suffix;<br>
+};</p><br>
+<p>NumberFormatter.prototype.toHex = function(num, uppercase) {<br>
+    let hex = num.toHex();<br>
+    return uppercase ? hex.toUpperCase() : hex;<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let formatter = new NumberFormatter();</p><br>
+<p>console.log(formatter.currency(12.5));      // ¥12.50<br>
+console.log(formatter.percentage(0.856));   // 85.6%<br>
+console.log(formatter.ordinal(1));          // 1st<br>
+console.log(formatter.ordinal(23));         // 23rd<br>
+console.log(formatter.toHex(255, true));    // FF<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>如何只启用部分扩展?</h3><br>
+<pre><code class="language-js">/<em> 只启用 Array 扩展 </em>/<br>
+jsox.extend("Array");<br>
+<p>/<em> 现在可以使用 Array 扩展 </em>/<br>
+[1, 2, 3].shuffle();</p><br>
+<p>/<em> 但 Math 和 Number 扩展不可用 </em>/<br>
+// Math.randomInt(1, 10);  // 错误<br>
+</code></pre></p><br>
+<h3>扩展会影响原生方法吗?</h3><br>
+<p>不会，jsox 只添加新方法，不修改原生方法。</p><br>
+<h3>如何检查扩展是否已启用?</h3><br>
+<pre><code class="language-js">/<em> 检查方法是否存在 </em>/<br>
+if (typeof [].distinct === "function") {<br>
+    console.log("Array 扩展已启用");<br>
+}<br>
+</code></pre><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>启用</strong>: 使用前需要调用 <code>jsox.extendAll()</code> 或 <code>jsox.extend()</code><br>
+2. <strong>兼容性</strong>: 只在当前脚本中有效<br>
+3. <strong>性能</strong>: 扩展方法性能可能不如原生方法<br>
+4. <strong>命名</strong>: 避免与未来的原生方法冲突<br>
+5. <strong>作用域</strong>: 扩展在全局作用域中<br>
+6. <strong>覆盖</strong>: 多次调用 extend 不会重复添加<br>
+7. <strong>ES5</strong>: 所有方法都是 ES5 兼容的<br>
+8. <strong>文档</strong>: 详细了解每个方法的用法</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array">Array MDN</a></li><br>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math">Math MDN</a></li><br>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number">Number MDN</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

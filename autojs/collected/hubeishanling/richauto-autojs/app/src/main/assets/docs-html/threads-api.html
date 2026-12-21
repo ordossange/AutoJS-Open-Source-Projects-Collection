@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>Threads 多线程 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>Threads 多线程 API</h1><br>
+<p>Threads 模块提供多线程编程功能, 允许脚本并发执行多个任务.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 启动新线程 </em>/<br>
+threads.start(function() {<br>
+    console.log("子线程执行");<br>
+    sleep(2000);<br>
+    console.log("子线程结束");<br>
+});<br>
+<p>console.log("主线程继续执行");<br>
+</code></pre></p><br>
+<hr><br>
+<h2>threads 对象方法</h2><br>
+<h3>start</h3><br>
+<h4>threads.start(func)</h4><br>
+<ul><br>
+<li><strong>func</strong> { function } - 要在新线程中执行的函数</li><br>
+<li><strong>返回</strong> { Thread } - 线程对象</li><br>
+</ul><br>
+<p>启动一个新线程并执行指定函数.</p><br>
+<pre><code class="language-js">/<em> 基本用法 </em>/<br>
+threads.start(function() {<br>
+    for (let i = 1; i &lt;= 5; i++) {<br>
+        console.log("子线程:", i);<br>
+        sleep(1000);<br>
+    }<br>
+});<br>
+<p>/<em> 主线程继续执行 </em>/<br>
+for (let i = 1; i &lt;= 3; i++) {<br>
+    console.log("主线程:", i);<br>
+    sleep(1000);<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>interrupt</h3><br>
+<h4>threads.interrupt(thread)</h4><br>
+<ul><br>
+<li><strong>thread</strong> { Thread } - 要中断的线程对象</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>中断指定线程的执行.</p><br>
+<pre><code class="language-js">/<em> 启动线程 </em>/<br>
+let thread = threads.start(function() {<br>
+    while (true) {<br>
+        console.log("运行中...");<br>
+        sleep(1000);<br>
+    }<br>
+});<br>
+<p>/<em> 5 秒后中断 </em>/<br>
+setTimeout(function() {<br>
+    threads.interrupt(thread);<br>
+    console.log("线程已中断");<br>
+}, 5000);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>currentThread</h3><br>
+<h4>threads.currentThread()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { Thread } - 当前线程对象</li><br>
+</ul><br>
+<p>获取当前正在执行的线程.</p><br>
+<pre><code class="language-js">/<em> 主线程 </em>/<br>
+console.log("主线程:", threads.currentThread());<br>
+<p>/<em> 子线程 </em>/<br>
+threads.start(function() {<br>
+    console.log("子线程:", threads.currentThread());<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>pool</h3><br>
+<h4>threads.pool([options])</h4><br>
+<ul><br>
+<li><strong>options</strong> { Object } - 线程池配置</li><br>
+</ul><br>
+  - <strong>corePoolSize</strong> { number } - 核心线程数, 默认 0<br>
+  - <strong>maxPoolSize</strong> { number } - 最大线程数, 默认无限制<br>
+  - <strong>keepAliveTime</strong> { number } - 空闲线程存活时间 (毫秒), 默认 60000<br>
+<ul><br>
+<li><strong>返回</strong> { ThreadPool } - 线程池对象</li><br>
+</ul><br>
+<p>创建线程池用于管理多个线程.</p><br>
+<pre><code class="language-js">/<em> 创建线程池 </em>/<br>
+let pool = threads.pool({<br>
+    corePoolSize: 2,<br>
+    maxPoolSize: 5,<br>
+    keepAliveTime: 30000<br>
+});<br>
+<p>/<em> 提交任务 </em>/<br>
+for (let i = 0; i &lt; 10; i++) {<br>
+    pool.execute(function(index) {<br>
+        return function() {<br>
+            console.log("任务", index, "开始");<br>
+            sleep(1000);<br>
+            console.log("任务", index, "完成");<br>
+        };<br>
+    }(i));<br>
+}</p><br>
+<p>/<em> 关闭线程池 </em>/<br>
+sleep(15000);<br>
+pool.shutdown();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>lock</h3><br>
+<h4>threads.lock()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { Lock } - 锁对象</li><br>
+</ul><br>
+<p>创建可重入锁用于线程同步.</p><br>
+<pre><code class="language-js">/<em> 创建锁 </em>/<br>
+let lock = threads.lock();<br>
+let counter = 0;<br>
+<p>/<em> 启动多个线程 </em>/<br>
+for (let i = 0; i &lt; 5; i++) {<br>
+    threads.start(function() {<br>
+        for (let j = 0; j &lt; 100; j++) {<br>
+            lock.lock();<br>
+            try {<br>
+                counter++;<br>
+            } finally {<br>
+                lock.unlock();<br>
+            }<br>
+        }<br>
+    });<br>
+}</p><br>
+<p>/<em> 等待所有线程完成 </em>/<br>
+sleep(2000);<br>
+console.log("最终计数:", counter);  // 500<br>
+</code></pre></p><br>
+<hr><br>
+<h3>atomic</h3><br>
+<h4>threads.atomic([value])</h4><br>
+<ul><br>
+<li><strong>value</strong> { number } - 初始值, 默认 0</li><br>
+<li><strong>返回</strong> { AtomicLong } - 原子长整型对象</li><br>
+</ul><br>
+<p>创建原子变量用于线程安全的计数.</p><br>
+<pre><code class="language-js">/<em> 创建原子计数器 </em>/<br>
+let counter = threads.atomic(0);<br>
+<p>/<em> 启动多个线程 </em>/<br>
+for (let i = 0; i &lt; 5; i++) {<br>
+    threads.start(function() {<br>
+        for (let j = 0; j &lt; 100; j++) {<br>
+            counter.incrementAndGet();<br>
+        }<br>
+    });<br>
+}</p><br>
+<p>/<em> 等待所有线程完成 </em>/<br>
+sleep(2000);<br>
+console.log("最终计数:", counter.get());  // 500<br>
+</code></pre></p><br>
+<hr><br>
+<h3>disposable</h3><br>
+<h4>threads.disposable()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { Disposable } - 可释放对象</li><br>
+</ul><br>
+<p>创建一次性信号对象用于线程间通信.</p><br>
+<pre><code class="language-js">/<em> 创建信号 </em>/<br>
+let signal = threads.disposable();<br>
+<p>/<em> 子线程等待信号 </em>/<br>
+threads.start(function() {<br>
+    console.log("等待信号...");<br>
+    signal.blockedGet();<br>
+    console.log("收到信号, 开始执行");<br>
+});</p><br>
+<p>/<em> 主线程延时后发送信号 </em>/<br>
+sleep(3000);<br>
+signal.setAndNotify(true);<br>
+console.log("信号已发送");<br>
+</code></pre></p><br>
+<hr><br>
+<h2>全局函数</h2><br>
+<h3>sync</h3><br>
+<h4>sync(func[, lock])</h4><br>
+<ul><br>
+<li><strong>func</strong> { function } - 要同步执行的函数</li><br>
+<li><strong>lock</strong> { Object } - 可选的锁对象, 默认使用 func 本身</li><br>
+<li><strong>返回</strong> { function } - 同步化的函数</li><br>
+</ul><br>
+<p>创建同步函数, 确保同一时间只有一个线程可以执行.</p><br>
+<pre><code class="language-js">let counter = 0;<br>
+<p>/<em> 创建同步函数 </em>/<br>
+let increment = sync(function() {<br>
+    let temp = counter;<br>
+    sleep(10);  /<em> 模拟耗时操作 </em>/<br>
+    counter = temp + 1;<br>
+});</p><br>
+<p>/<em> 启动多个线程 </em>/<br>
+for (let i = 0; i &lt; 5; i++) {<br>
+    threads.start(function() {<br>
+        for (let j = 0; j &lt; 10; j++) {<br>
+            increment();<br>
+        }<br>
+    });<br>
+}</p><br>
+<p>/<em> 等待完成 </em>/<br>
+sleep(3000);<br>
+console.log("最终计数:", counter);  // 50<br>
+</code></pre></p><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>并发下载</h3><br>
+<pre><code class="language-js">/<em> 并发下载多个文件 </em>/<br>
+function downloadFiles(urls) {<br>
+    let results = [];<br>
+    let completed = threads.atomic(0);<br>
+    let total = urls.length;<br>
+    <br>
+    urls.forEach(function(url, index) {<br>
+        threads.start(function() {<br>
+            try {<br>
+                console.log(<code>[${index}] 开始下载: ${url}</code>);<br>
+                let response = http.get(url);<br>
+                results[index] = {<br>
+                    success: true,<br>
+                    data: response.body.string()<br>
+                };<br>
+                console.log(<code>[${index}] 下载完成</code>);<br>
+            } catch (e) {<br>
+                results[index] = {<br>
+                    success: false,<br>
+                    error: e.message<br>
+                };<br>
+                console.log(<code>[${index}] 下载失败:</code>, e.message);<br>
+            } finally {<br>
+                completed.incrementAndGet();<br>
+            }<br>
+        });<br>
+    });<br>
+    <br>
+    /<em> 等待所有下载完成 </em>/<br>
+    while (completed.get() &lt; total) {<br>
+        sleep(100);<br>
+    }<br>
+    <br>
+    return results;<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+let urls = [<br>
+    "https://example.com/file1.txt",<br>
+    "https://example.com/file2.txt",<br>
+    "https://example.com/file3.txt"<br>
+];</p><br>
+<p>let results = downloadFiles(urls);<br>
+console.log("所有下载完成:", results.length);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>生产者-消费者</h3><br>
+<pre><code class="language-js">/<em> 生产者-消费者模式 </em>/<br>
+function producerConsumer() {<br>
+    let queue = [];<br>
+    let lock = threads.lock();<br>
+    let running = true;<br>
+    <br>
+    /<em> 生产者 </em>/<br>
+    let producer = threads.start(function() {<br>
+        for (let i = 1; i &lt;= 10; i++) {<br>
+            sleep(500);  /<em> 模拟生产时间 </em>/<br>
+            <br>
+            lock.lock();<br>
+            try {<br>
+                queue.push(i);<br>
+                console.log("生产:", i, "队列长度:", queue.length);<br>
+            } finally {<br>
+                lock.unlock();<br>
+            }<br>
+        }<br>
+        running = false;<br>
+        console.log("生产完成");<br>
+    });<br>
+    <br>
+    /<em> 消费者 </em>/<br>
+    let consumer = threads.start(function() {<br>
+        while (running || queue.length &gt; 0) {<br>
+            let item = null;<br>
+            <br>
+            lock.lock();<br>
+            try {<br>
+                if (queue.length &gt; 0) {<br>
+                    item = queue.shift();<br>
+                }<br>
+            } finally {<br>
+                lock.unlock();<br>
+            }<br>
+            <br>
+            if (item !== null) {<br>
+                console.log("消费:", item);<br>
+                sleep(800);  /<em> 模拟消费时间 </em>/<br>
+            } else {<br>
+                sleep(100);  /<em> 队列为空, 等待 </em>/<br>
+            }<br>
+        }<br>
+        console.log("消费完成");<br>
+    });<br>
+}<br>
+<p>producerConsumer();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>线程池批处理</h3><br>
+<pre><code class="language-js">/<em> 使用线程池批量处理任务 </em>/<br>
+function batchProcess(items, processor) {<br>
+    let pool = threads.pool({<br>
+        corePoolSize: 3,<br>
+        maxPoolSize: 10<br>
+    });<br>
+    <br>
+    let completed = threads.atomic(0);<br>
+    let results = [];<br>
+    let lock = threads.lock();<br>
+    <br>
+    items.forEach(function(item, index) {<br>
+        pool.execute(function() {<br>
+            try {<br>
+                console.log(<code>[${index}] 处理中...</code>);<br>
+                let result = processor(item);<br>
+                <br>
+                lock.lock();<br>
+                try {<br>
+                    results[index] = { success: true, data: result };<br>
+                } finally {<br>
+                    lock.unlock();<br>
+                }<br>
+                <br>
+                console.log(<code>[${index}] 处理完成</code>);<br>
+            } catch (e) {<br>
+                lock.lock();<br>
+                try {<br>
+                    results[index] = { success: false, error: e.message };<br>
+                } finally {<br>
+                    lock.unlock();<br>
+                }<br>
+                <br>
+                console.log(<code>[${index}] 处理失败:</code>, e.message);<br>
+            } finally {<br>
+                completed.incrementAndGet();<br>
+            }<br>
+        });<br>
+    });<br>
+    <br>
+    /<em> 等待所有任务完成 </em>/<br>
+    while (completed.get() &lt; items.length) {<br>
+        sleep(100);<br>
+    }<br>
+    <br>
+    pool.shutdown();<br>
+    return results;<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+let items = ["任务1", "任务2", "任务3", "任务4", "任务5"];<br>
+let results = batchProcess(items, function(item) {<br>
+    sleep(1000);<br>
+    return item + "_完成";<br>
+});</p><br>
+<p>console.log("批处理结果:", results);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>定时任务调度</h3><br>
+<pre><code class="language-js">/<em> 多线程定时任务调度器 </em>/<br>
+function createScheduler() {<br>
+    let tasks = [];<br>
+    let lock = threads.lock();<br>
+    let running = false;<br>
+    let schedulerThread = null;<br>
+    <br>
+    return {<br>
+        /<em> 添加任务 </em>/<br>
+        addTask: function(name, interval, task) {<br>
+            lock.lock();<br>
+            try {<br>
+                tasks.push({<br>
+                    name: name,<br>
+                    interval: interval,<br>
+                    task: task,<br>
+                    lastRun: 0<br>
+                });<br>
+                console.log(<code>任务已添加: ${name}</code>);<br>
+            } finally {<br>
+                lock.unlock();<br>
+            }<br>
+        },<br>
+        <br>
+        /<em> 启动调度器 </em>/<br>
+        start: function() {<br>
+            if (running) return;<br>
+            running = true;<br>
+            <br>
+            schedulerThread = threads.start(function() {<br>
+                console.log("调度器启动");<br>
+                <br>
+                while (running) {<br>
+                    let now = Date.now();<br>
+                    <br>
+                    lock.lock();<br>
+                    try {<br>
+                        tasks.forEach(function(t) {<br>
+                            if (now - t.lastRun &gt;= t.interval) {<br>
+                                t.lastRun = now;<br>
+                                <br>
+                                /<em> 在新线程中执行任务 </em>/<br>
+                                threads.start(function() {<br>
+                                    try {<br>
+                                        console.log(<code>[${t.name}] 开始执行</code>);<br>
+                                        t.task();<br>
+                                        console.log(<code>[${t.name}] 执行完成</code>);<br>
+                                    } catch (e) {<br>
+                                        console.log(<code>[${t.name}] 执行失败:</code>, e);<br>
+                                    }<br>
+                                });<br>
+                            }<br>
+                        });<br>
+                    } finally {<br>
+                        lock.unlock();<br>
+                    }<br>
+                    <br>
+                    sleep(100);<br>
+                }<br>
+                <br>
+                console.log("调度器停止");<br>
+            });<br>
+        },<br>
+        <br>
+        /<em> 停止调度器 </em>/<br>
+        stop: function() {<br>
+            running = false;<br>
+            if (schedulerThread) {<br>
+                threads.interrupt(schedulerThread);<br>
+            }<br>
+        }<br>
+    };<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+let scheduler = createScheduler();</p><br>
+<p>scheduler.addTask("任务A", 2000, function() {<br>
+    console.log("执行任务 A");<br>
+});</p><br>
+<p>scheduler.addTask("任务B", 3000, function() {<br>
+    console.log("执行任务 B");<br>
+});</p><br>
+<p>scheduler.start();</p><br>
+<p>/<em> 运行 10 秒后停止 </em>/<br>
+sleep(10000);<br>
+scheduler.stop();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>并发限流</h3><br>
+<pre><code class="language-js">/<em> 限制并发数量 </em>/<br>
+function limitedConcurrent(tasks, maxConcurrent) {<br>
+    let running = threads.atomic(0);<br>
+    let completed = threads.atomic(0);<br>
+    let results = [];<br>
+    let lock = threads.lock();<br>
+    <br>
+    tasks.forEach(function(task, index) {<br>
+        /<em> 等待可用槽位 </em>/<br>
+        while (running.get() &gt;= maxConcurrent) {<br>
+            sleep(50);<br>
+        }<br>
+        <br>
+        running.incrementAndGet();<br>
+        <br>
+        threads.start(function() {<br>
+            try {<br>
+                console.log(<code>[${index}] 开始 (并发: ${running.get()})</code>);<br>
+                let result = task();<br>
+                <br>
+                lock.lock();<br>
+                try {<br>
+                    results[index] = result;<br>
+                } finally {<br>
+                    lock.unlock();<br>
+                }<br>
+                <br>
+                console.log(<code>[${index}] 完成</code>);<br>
+            } catch (e) {<br>
+                console.log(<code>[${index}] 失败:</code>, e.message);<br>
+            } finally {<br>
+                running.decrementAndGet();<br>
+                completed.incrementAndGet();<br>
+            }<br>
+        });<br>
+    });<br>
+    <br>
+    /<em> 等待所有任务完成 </em>/<br>
+    while (completed.get() &lt; tasks.length) {<br>
+        sleep(100);<br>
+    }<br>
+    <br>
+    return results;<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+let tasks = [];<br>
+for (let i = 0; i &lt; 20; i++) {<br>
+    tasks.push(function(index) {<br>
+        return function() {<br>
+            sleep(1000);<br>
+            return <code>任务 ${index} 结果</code>;<br>
+        };<br>
+    }(i));<br>
+}</p><br>
+<p>/<em> 最多同时执行 3 个任务 </em>/<br>
+let results = limitedConcurrent(tasks, 3);<br>
+console.log("全部完成:", results.length);<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>如何在子线程中更新 UI?</h3><br>
+<p>子线程不能直接操作 UI, 需要使用 <code>ui.run()</code>:</p><br>
+<pre><code class="language-js">threads.start(function() {<br>
+    /<em> 子线程中的操作 </em>/<br>
+    sleep(2000);<br>
+    <br>
+    /<em> 更新 UI </em>/<br>
+    ui.run(function() {<br>
+        ui.text.setText("更新完成");<br>
+    });<br>
+});<br>
+</code></pre><br>
+<h3>如何等待线程完成?</h3><br>
+<p>使用信号或原子变量:</p><br>
+<pre><code class="language-js">/<em> 方法 1: 使用 disposable </em>/<br>
+let signal = threads.disposable();<br>
+<p>threads.start(function() {<br>
+    sleep(2000);<br>
+    console.log("子线程完成");<br>
+    signal.setAndNotify(true);<br>
+});</p><br>
+<p>signal.blockedGet();  /<em> 等待信号 </em>/<br>
+console.log("主线程继续");</p><br>
+<p>/<em> 方法 2: 使用原子变量 </em>/<br>
+let done = threads.atomic(0);</p><br>
+<p>threads.start(function() {<br>
+    sleep(2000);<br>
+    done.set(1);<br>
+});</p><br>
+<p>while (done.get() === 0) {<br>
+    sleep(100);<br>
+}<br>
+console.log("完成");<br>
+</code></pre></p><br>
+<h3>线程安全的变量操作?</h3><br>
+<p>使用锁或原子变量:</p><br>
+<pre><code class="language-js">/<em> 方法 1: 使用锁 </em>/<br>
+let lock = threads.lock();<br>
+let value = 0;<br>
+<p>function safeIncrement() {<br>
+    lock.lock();<br>
+    try {<br>
+        value++;<br>
+    } finally {<br>
+        lock.unlock();<br>
+    }<br>
+}</p><br>
+<p>/<em> 方法 2: 使用原子变量 </em>/<br>
+let atomicValue = threads.atomic(0);<br>
+atomicValue.incrementAndGet();  /<em> 线程安全 </em>/<br>
+</code></pre></p><br>
+<h3>如何避免死锁?</h3><br>
+<p>遵循以下原则:</p><br>
+<pre><code class="language-js">/<em> 1. 避免嵌套锁 </em>/<br>
+let lock1 = threads.lock();<br>
+let lock2 = threads.lock();<br>
+<p>/<em> 错误: 可能死锁 </em>/<br>
+lock1.lock();<br>
+lock2.lock();<br>
+/<em> ... </em>/<br>
+lock2.unlock();<br>
+lock1.unlock();</p><br>
+<p>/<em> 正确: 使用 try-finally </em>/<br>
+lock1.lock();<br>
+try {<br>
+    /<em> 操作 </em>/<br>
+} finally {<br>
+    lock1.unlock();<br>
+}</p><br>
+<p>/<em> 2. 统一加锁顺序 </em>/<br>
+/<em> 所有线程都按相同顺序获取锁 </em>/</p><br>
+<p>/<em> 3. 使用超时 </em>/<br>
+if (lock.tryLock(1000)) {  /<em> 等待 1 秒 </em>/<br>
+    try {<br>
+        /<em> 操作 </em>/<br>
+    } finally {<br>
+        lock.unlock();<br>
+    }<br>
+} else {<br>
+    console.log("获取锁超时");<br>
+}<br>
+</code></pre></p><br>
+<h3>线程池何时关闭?</h3><br>
+<p>脚本结束时自动关闭, 也可手动关闭:</p><br>
+<pre><code class="language-js">let pool = threads.pool({});<br>
+<p>/<em> 使用线程池... </em>/</p><br>
+<p>/<em> 方法 1: 正常关闭 (等待任务完成) </em>/<br>
+pool.shutdown();</p><br>
+<p>/<em> 方法 2: 强制关闭 (中断所有任务) </em>/<br>
+pool.shutdownNow();</p><br>
+<p>/<em> 脚本退出时会自动调用 shutdownNow() </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>线程安全</strong>: 多线程访问共享变量时需要加锁或使用原子变量<br>
+2. <strong>资源释放</strong>: 使用完锁后必须释放, 建议使用 try-finally<br>
+3. <strong>UI 操作</strong>: 子线程不能直接操作 UI, 需使用 <code>ui.run()</code><br>
+4. <strong>脚本退出</strong>: 脚本退出时所有子线程会被中断<br>
+5. <strong>异常处理</strong>: 子线程的异常需要在线程内捕获<br>
+6. <strong>内存泄漏</strong>: 注意清理不再使用的线程和线程池<br>
+7. <strong>死锁风险</strong>: 避免嵌套锁和循环等待<br>
+8. <strong>性能开销</strong>: 线程创建有开销, 频繁创建建议使用线程池</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://docs.oracle.com/javase/tutorial/essential/concurrency/">Java Threads</a></li><br>
+<li><a href="https://docs.oracle.com/javase/8/docs/api/java/util/concurrent/locks/Lock.html">Java Locks</a></li><br>
+<li><a href="https://docs.oracle.com/javase/8/docs/api/java/util/concurrent/ThreadPoolExecutor.html">Java ThreadPool</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>Shell 命令 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>Shell 命令 API</h1><br>
+<p>Shell 模块提供执行 Shell 命令的功能, 支持普通命令和 Root 命令.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 执行普通命令 </em>/<br>
+let result = shell("ls /sdcard", false);<br>
+console.log("退出码:", result.code);<br>
+console.log("输出:", result.result);<br>
+<p>/<em> 执行 Root 命令 </em>/<br>
+let result = shell("pm list packages", true);<br>
+console.log(result.result);</p><br>
+<p>/<em> 获取当前应用 </em>/<br>
+let pkg = currentPackage();<br>
+console.log("当前应用:", pkg);<br>
+</code></pre></p><br>
+<hr><br>
+<h2>全局函数</h2><br>
+<h3>shell</h3><br>
+<h4>shell(command[, root])</h4><br>
+<ul><br>
+<li><strong>command</strong> { string } - Shell 命令</li><br>
+<li><strong>root</strong> { boolean } - 是否使用 Root 权限, 默认 false</li><br>
+<li><strong>返回</strong> { Result } - 执行结果对象</li><br>
+</ul><br>
+<p>执行 Shell 命令.</p><br>
+<pre><code class="language-js">/<em> 普通命令 </em>/<br>
+let r = shell("ls /sdcard");<br>
+console.log("退出码:", r.code);<br>
+console.log("输出:", r.result);<br>
+console.log("错误:", r.error);<br>
+<p>/<em> Root 命令 </em>/<br>
+let r = shell("pm list packages", true);<br>
+if (r.code === 0) {<br>
+    console.log("成功:", r.result);<br>
+} else {<br>
+    console.error("失败:", r.error);<br>
+}</p><br>
+<p>/<em> 多行命令 </em>/<br>
+let r = shell([<br>
+    "cd /sdcard",<br>
+    "ls -l",<br>
+    "pwd"<br>
+].join("\n"));<br>
+</code></pre></p><br>
+<hr><br>
+<h2>shell 对象方法</h2><br>
+<h3>execCommand</h3><br>
+<h4>shell.execCommand(command[, root])</h4><br>
+<ul><br>
+<li><strong>command</strong> { string } - Shell 命令</li><br>
+<li><strong>root</strong> { boolean } - 是否使用 Root 权限</li><br>
+<li><strong>返回</strong> { Result } - 执行结果</li><br>
+</ul><br>
+<p>执行命令 (shell() 的别名).</p><br>
+<pre><code class="language-js">let result = shell.execCommand("ls /sdcard", false);<br>
+</code></pre><br>
+<hr><br>
+<h3>currentPackage</h3><br>
+<h4>currentPackage()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { string } - 当前前台应用包名</li><br>
+</ul><br>
+<p>获取当前前台应用的包名.</p><br>
+<pre><code class="language-js">let pkg = currentPackage();<br>
+console.log("当前应用:", pkg);<br>
+<p>/<em> 判断当前应用 </em>/<br>
+if (currentPackage() === "com.tencent.mm") {<br>
+    console.log("当前是微信");<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>currentActivity</h3><br>
+<h4>currentActivity()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { string } - 当前前台 Activity</li><br>
+</ul><br>
+<p>获取当前前台 Activity.</p><br>
+<pre><code class="language-js">let activity = currentActivity();<br>
+console.log("当前 Activity:", activity);<br>
+</code></pre><br>
+<hr><br>
+<h3>currentComponent</h3><br>
+<h4>currentComponent()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { string } - 当前组件 (包名/Activity)</li><br>
+</ul><br>
+<p>获取当前组件.</p><br>
+<pre><code class="language-js">let component = currentComponent();<br>
+console.log("当前组件:", component);<br>
+// 例如: com.tencent.mm/.ui.LauncherUI<br>
+</code></pre><br>
+<hr><br>
+<h2>Result 对象</h2><br>
+<h3>code</h3><br>
+<h4>result.code</h4><br>
+<ul><br>
+<li><strong>类型</strong> { number }</li><br>
+</ul><br>
+<p>命令退出码, 0 表示成功.</p><br>
+<pre><code class="language-js">let r = shell("ls /sdcard");<br>
+if (r.code === 0) {<br>
+    console.log("命令执行成功");<br>
+} else {<br>
+    console.error("命令执行失败");<br>
+}<br>
+</code></pre><br>
+<hr><br>
+<h3>result</h3><br>
+<h4>result.result</h4><br>
+<ul><br>
+<li><strong>类型</strong> { string }</li><br>
+</ul><br>
+<p>命令标准输出.</p><br>
+<pre><code class="language-js">let r = shell("ls /sdcard");<br>
+console.log("输出:", r.result);<br>
+</code></pre><br>
+<hr><br>
+<h3>error</h3><br>
+<h4>result.error</h4><br>
+<ul><br>
+<li><strong>类型</strong> { string }</li><br>
+</ul><br>
+<p>命令错误输出.</p><br>
+<pre><code class="language-js">let r = shell("ls /nonexistent");<br>
+if (r.code !== 0) {<br>
+    console.error("错误:", r.error);<br>
+}<br>
+</code></pre><br>
+<hr><br>
+<h2>常用命令</h2><br>
+<h3>文件操作</h3><br>
+<pre><code class="language-js">/<em> 列出文件 </em>/<br>
+shell("ls -l /sdcard");<br>
+<p>/<em> 创建目录 </em>/<br>
+shell("mkdir /sdcard/test");</p><br>
+<p>/<em> 删除文件 </em>/<br>
+shell("rm /sdcard/test.txt");</p><br>
+<p>/<em> 复制文件 </em>/<br>
+shell("cp /sdcard/source.txt /sdcard/dest.txt");</p><br>
+<p>/<em> 移动文件 </em>/<br>
+shell("mv /sdcard/old.txt /sdcard/new.txt");</p><br>
+<p>/<em> 查看文件内容 </em>/<br>
+shell("cat /sdcard/file.txt");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>应用操作 (需要 Root)</h3><br>
+<pre><code class="language-js">/<em> 列出所有应用 </em>/<br>
+shell("pm list packages", true);<br>
+<p>/<em> 列出系统应用 </em>/<br>
+shell("pm list packages -s", true);</p><br>
+<p>/<em> 列出第三方应用 </em>/<br>
+shell("pm list packages -3", true);</p><br>
+<p>/<em> 启动应用 </em>/<br>
+shell("am start -n com.tencent.mm/.ui.LauncherUI", true);</p><br>
+<p>/<em> 停止应用 </em>/<br>
+shell("am force-stop com.tencent.mm", true);</p><br>
+<p>/<em> 清除应用数据 </em>/<br>
+shell("pm clear com.example.app", true);</p><br>
+<p>/<em> 安装应用 </em>/<br>
+shell("pm install /sdcard/app.apk", true);</p><br>
+<p>/<em> 卸载应用 </em>/<br>
+shell("pm uninstall com.example.app", true);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>系统操作 (需要 Root)</h3><br>
+<pre><code class="language-js">/<em> 重启 </em>/<br>
+shell("reboot", true);<br>
+<p>/<em> 关机 </em>/<br>
+shell("reboot -p", true);</p><br>
+<p>/<em> 重启到 Recovery </em>/<br>
+shell("reboot recovery", true);</p><br>
+<p>/<em> 获取系统属性 </em>/<br>
+shell("getprop ro.build.version.release", true);</p><br>
+<p>/<em> 设置系统属性 </em>/<br>
+shell("setprop debug.test value", true);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>网络操作</h3><br>
+<pre><code class="language-js">/<em> 查看 IP 地址 </em>/<br>
+shell("ip addr show wlan0");<br>
+<p>/<em> Ping 测试 </em>/<br>
+shell("ping -c 4 www.baidu.com");</p><br>
+<p>/<em> 查看网络连接 </em>/<br>
+shell("netstat -an");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>进程操作</h3><br>
+<pre><code class="language-js">/<em> 列出进程 </em>/<br>
+shell("ps");<br>
+<p>/<em> 查找进程 </em>/<br>
+shell("ps | grep com.tencent.mm");</p><br>
+<p>/<em> 杀死进程 (需要 Root) </em>/<br>
+shell("kill -9 12345", true);<br>
+</code></pre></p><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>命令执行器</h3><br>
+<pre><code class="language-js">function CommandExecutor() {<br>
+    this.hasRoot = this.checkRoot();<br>
+}<br>
+<p>CommandExecutor.prototype.checkRoot = function() {<br>
+    let result = shell("su -c exit", true);<br>
+    return result.code === 0;<br>
+};</p><br>
+<p>CommandExecutor.prototype.exec = function(cmd, requireRoot) {<br>
+    if (requireRoot &amp;&amp; !this.hasRoot) {<br>
+        console.error("需要 Root 权限");<br>
+        return null;<br>
+    }<br>
+    <br>
+    console.log("执行:", cmd);<br>
+    let result = shell(cmd, requireRoot);<br>
+    <br>
+    if (result.code === 0) {<br>
+        console.log("成功");<br>
+        return result.result;<br>
+    } else {<br>
+        console.error("失败:", result.error);<br>
+        return null;<br>
+    }<br>
+};</p><br>
+<p>CommandExecutor.prototype.execMultiple = function(commands, requireRoot) {<br>
+    let results = [];<br>
+    <br>
+    commands.forEach(function(cmd) {<br>
+        let result = shell(cmd, requireRoot);<br>
+        results.push({<br>
+            command: cmd,<br>
+            code: result.code,<br>
+            output: result.result,<br>
+            error: result.error<br>
+        });<br>
+    });<br>
+    <br>
+    return results;<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let executor = new CommandExecutor();</p><br>
+<p>if (executor.hasRoot) {<br>
+    console.log("有 Root 权限");<br>
+    executor.exec("pm list packages", true);<br>
+} else {<br>
+    console.log("无 Root 权限");<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>应用管理器</h3><br>
+<pre><code class="language-js">function AppManager() {<br>
+    this.hasRoot = shell("su -c exit", true).code === 0;<br>
+}<br>
+<p>AppManager.prototype.listPackages = function(type) {<br>
+    if (!this.hasRoot) {<br>
+        console.error("需要 Root 权限");<br>
+        return [];<br>
+    }<br>
+    <br>
+    let cmd = "pm list packages";<br>
+    if (type === "system") {<br>
+        cmd += " -s";<br>
+    } else if (type === "third-party") {<br>
+        cmd += " -3";<br>
+    }<br>
+    <br>
+    let result = shell(cmd, true);<br>
+    if (result.code !== 0) return [];<br>
+    <br>
+    let packages = [];<br>
+    let lines = result.result.split("\n");<br>
+    <br>
+    lines.forEach(function(line) {<br>
+        if (line.startsWith("package:")) {<br>
+            packages.push(line.substring(8));<br>
+        }<br>
+    });<br>
+    <br>
+    return packages;<br>
+};</p><br>
+<p>AppManager.prototype.isInstalled = function(packageName) {<br>
+    if (!this.hasRoot) return false;<br>
+    <br>
+    let result = shell("pm list packages " + packageName, true);<br>
+    return result.result.indexOf(packageName) !== -1;<br>
+};</p><br>
+<p>AppManager.prototype.startApp = function(packageName, activity) {<br>
+    if (!this.hasRoot) {<br>
+        console.error("需要 Root 权限");<br>
+        return false;<br>
+    }<br>
+    <br>
+    let cmd = "am start -n " + packageName + "/" + activity;<br>
+    let result = shell(cmd, true);<br>
+    return result.code === 0;<br>
+};</p><br>
+<p>AppManager.prototype.stopApp = function(packageName) {<br>
+    if (!this.hasRoot) {<br>
+        console.error("需要 Root 权限");<br>
+        return false;<br>
+    }<br>
+    <br>
+    let result = shell("am force-stop " + packageName, true);<br>
+    return result.code === 0;<br>
+};</p><br>
+<p>AppManager.prototype.clearData = function(packageName) {<br>
+    if (!this.hasRoot) {<br>
+        console.error("需要 Root 权限");<br>
+        return false;<br>
+    }<br>
+    <br>
+    if (confirm("确认", "确定要清除 " + packageName + " 的数据吗?")) {<br>
+        let result = shell("pm clear " + packageName, true);<br>
+        return result.code === 0;<br>
+    }<br>
+    <br>
+    return false;<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let manager = new AppManager();</p><br>
+<p>/<em> 列出所有第三方应用 </em>/<br>
+let apps = manager.listPackages("third-party");<br>
+console.log("第三方应用:", apps.length, "个");</p><br>
+<p>/<em> 检查是否安装 </em>/<br>
+if (manager.isInstalled("com.tencent.mm")) {<br>
+    console.log("微信已安装");<br>
+}</p><br>
+<p>/<em> 停止应用 </em>/<br>
+manager.stopApp("com.tencent.mm");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>文件搜索</h3><br>
+<pre><code class="language-js">function findFiles(directory, pattern) {<br>
+    let cmd = "find " + directory + " -name '" + pattern + "'";<br>
+    let result = shell(cmd);<br>
+    <br>
+    if (result.code === 0) {<br>
+        let files = result.result.split("\n").filter(function(line) {<br>
+            return line.trim().length &gt; 0;<br>
+        });<br>
+        <br>
+        console.log("找到", files.length, "个文件");<br>
+        return files;<br>
+    }<br>
+    <br>
+    return [];<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+let txtFiles = findFiles("/sdcard", "*.txt");<br>
+txtFiles.forEach(function(file) {<br>
+    console.log(file);<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>系统信息查询</h3><br>
+<pre><code class="language-js">function SystemInfo() {}<br>
+<p>SystemInfo.prototype.getAndroidVersion = function() {<br>
+    let result = shell("getprop ro.build.version.release");<br>
+    return result.result.trim();<br>
+};</p><br>
+<p>SystemInfo.prototype.getModel = function() {<br>
+    let result = shell("getprop ro.product.model");<br>
+    return result.result.trim();<br>
+};</p><br>
+<p>SystemInfo.prototype.getManufacturer = function() {<br>
+    let result = shell("getprop ro.product.manufacturer");<br>
+    return result.result.trim();<br>
+};</p><br>
+<p>SystemInfo.prototype.getCpuInfo = function() {<br>
+    let result = shell("cat /proc/cpuinfo");<br>
+    return result.result;<br>
+};</p><br>
+<p>SystemInfo.prototype.getMemInfo = function() {<br>
+    let result = shell("cat /proc/meminfo");<br>
+    return result.result;<br>
+};</p><br>
+<p>SystemInfo.prototype.getDiskUsage = function() {<br>
+    let result = shell("df -h");<br>
+    return result.result;<br>
+};</p><br>
+<p>SystemInfo.prototype.summary = function() {<br>
+    console.log("===== 系统信息 =====");<br>
+    console.log("Android 版本:", this.getAndroidVersion());<br>
+    console.log("设备型号:", this.getModel());<br>
+    console.log("制造商:", this.getManufacturer());<br>
+    console.log("==================");<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let sysInfo = new SystemInfo();<br>
+sysInfo.summary();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>应用监控</h3><br>
+<pre><code class="language-js">function AppMonitor() {<br>
+    this.lastPackage = null;<br>
+}<br>
+<p>AppMonitor.prototype.start = function(callback) {<br>
+    let self = this;<br>
+    <br>
+    setInterval(function() {<br>
+        let current = currentPackage();<br>
+        <br>
+        if (current &amp;&amp; current !== self.lastPackage) {<br>
+            console.log("应用切换:", self.lastPackage, "-&gt;", current);<br>
+            <br>
+            if (callback) {<br>
+                callback({<br>
+                    from: self.lastPackage,<br>
+                    to: current<br>
+                });<br>
+            }<br>
+            <br>
+            self.lastPackage = current;<br>
+        }<br>
+    }, 1000);<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let monitor = new AppMonitor();<br>
+monitor.start(function(event) {<br>
+    console.log("从", event.from, "切换到", event.to);<br>
+    <br>
+    /<em> 特定应用处理 </em>/<br>
+    if (event.to === "com.tencent.mm") {<br>
+        console.log("进入微信");<br>
+    }<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>如何判断是否有 Root 权限?</h3><br>
+<pre><code class="language-js">function hasRoot() {<br>
+    let result = shell("su -c exit", true);<br>
+    return result.code === 0;<br>
+}<br>
+<p>if (hasRoot()) {<br>
+    console.log("有 Root 权限");<br>
+} else {<br>
+    console.log("无 Root 权限");<br>
+}<br>
+</code></pre></p><br>
+<h3>命令执行失败怎么办?</h3><br>
+<pre><code class="language-js">let result = shell("invalid_command");<br>
+<p>if (result.code !== 0) {<br>
+    console.error("命令失败");<br>
+    console.error("退出码:", result.code);<br>
+    console.error("错误信息:", result.error);<br>
+}<br>
+</code></pre></p><br>
+<h3>如何执行多个命令?</h3><br>
+<pre><code class="language-js">/<em> 方法 1: 用分号连接 </em>/<br>
+shell("cd /sdcard; ls -l");<br>
+<p>/<em> 方法 2: 用换行连接 </em>/<br>
+shell("cd /sdcard\nls -l");</p><br>
+<p>/<em> 方法 3: 分别执行 </em>/<br>
+shell("cd /sdcard");<br>
+shell("ls -l");<br>
+</code></pre></p><br>
+<h3>如何处理命令输出?</h3><br>
+<pre><code class="language-js">let result = shell("ps");<br>
+let lines = result.result.split("\n");<br>
+<p>lines.forEach(function(line) {<br>
+    if (line.indexOf("com.tencent.mm") !== -1) {<br>
+        console.log("微信进程:", line);<br>
+    }<br>
+});<br>
+</code></pre></p><br>
+<h3>如何避免命令注入?</h3><br>
+<pre><code class="language-js">/<em> 不安全: 直接拼接用户输入 </em>/<br>
+function unsafeCommand(userInput) {<br>
+    shell("ls " + userInput);  /<em> 危险! </em>/<br>
+}<br>
+<p>/<em> 安全: 验证和转义 </em>/<br>
+function safeCommand(userInput) {<br>
+    /<em> 只允许字母数字和路径分隔符 </em>/<br>
+    if (!/^[a-zA-Z0-9/_-]+$/.test(userInput)) {<br>
+        console.error("非法输入");<br>
+        return;<br>
+    }<br>
+    <br>
+    shell("ls " + userInput);<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>Root 权限</strong>: Root 命令需要设备已 Root<br>
+2. <strong>权限风险</strong>: Shell 命令可能有安全风险<br>
+3. <strong>返回值</strong>: 检查 code 判断命令是否成功<br>
+4. <strong>输出处理</strong>: 命令输出是字符串, 需要解析<br>
+5. <strong>异步</strong>: Shell 命令是阻塞的, 耗时命令建议在线程中执行<br>
+6. <strong>注入</strong>: 避免直接拼接用户输入<br>
+7. <strong>兼容性</strong>: 不同 ROM 命令可能有差异<br>
+8. <strong>错误处理</strong>: 使用 try-catch 捕获异常</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://developer.android.com/studio/command-line/adb#am">Android Shell Commands</a></li><br>
+<li><a href="https://www.gnu.org/software/bash/manual/">Linux Shell</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

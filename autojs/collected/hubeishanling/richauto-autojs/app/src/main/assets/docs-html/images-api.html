@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>Images 图像处理 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>Images 图像处理 API</h1><br>
+<p>Images 模块提供强大的图像处理功能, 包括截图、找色、找图、图像识别等.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 请求截图权限 </em>/<br>
+if (!requestScreenCapture()) {<br>
+    toast("请授予截图权限");<br>
+    exit();<br>
+}<br>
+<p>/<em> 截图 </em>/<br>
+let img = captureScreen();</p><br>
+<p>/<em> 找色 </em>/<br>
+let point = findColor(img, "#FF0000");<br>
+if (point) {<br>
+    console.log("找到红色:", point.x, point.y);<br>
+}</p><br>
+<p>/<em> 找图 </em>/<br>
+let template = images.read("/sdcard/template.png");<br>
+let match = findImage(img, template);<br>
+if (match) {<br>
+    console.log("找到图片:", match.x, match.y);<br>
+}</p><br>
+<p>/<em> 释放资源 </em>/<br>
+img.recycle();<br>
+template.recycle();<br>
+</code></pre></p><br>
+<hr><br>
+<h2>截图功能</h2><br>
+<h3>requestScreenCapture</h3><br>
+<h4>requestScreenCapture([orientation][, width][, height])</h4><br>
+<ul><br>
+<li><strong>orientation</strong> { number } - 屏幕方向, 可选</li><br>
+<li><strong>width</strong> { number } - 截图宽度, 可选</li><br>
+<li><strong>height</strong> { number } - 截图高度, 可选</li><br>
+<li><strong>返回</strong> { boolean } - true 表示授权成功</li><br>
+</ul><br>
+<p>请求截图权限.</p><br>
+<pre><code class="language-js">/<em> 基本用法 </em>/<br>
+if (!requestScreenCapture()) {<br>
+    toast("需要截图权限");<br>
+    exit();<br>
+}<br>
+<p>/<em> 指定尺寸 </em>/<br>
+requestScreenCapture(true, 720, 1280);</p><br>
+<p>/<em> 横屏截图 </em>/<br>
+requestScreenCapture(1);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>captureScreen</h3><br>
+<h4>captureScreen([path])</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 保存路径, 可选</li><br>
+<li><strong>返回</strong> { Image } - 图像对象</li><br>
+</ul><br>
+<p>截取屏幕.</p><br>
+<pre><code class="language-js">/<em> 截图 </em>/<br>
+let img = captureScreen();<br>
+<p>/<em> 使用图片 </em>/<br>
+let color = images.pixel(img, 100, 100);</p><br>
+<p>/<em> 释放 </em>/<br>
+img.recycle();</p><br>
+<p>/<em> 直接保存 </em>/<br>
+captureScreen("/sdcard/screenshot.png");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>stopScreenCapture</h3><br>
+<h4>stopScreenCapture()</h4><br>
+<p>停止截图.</p><br>
+<pre><code class="language-js">stopScreenCapture();<br>
+</code></pre><br>
+<hr><br>
+<h2>图像读取/保存</h2><br>
+<h3>read</h3><br>
+<h4>images.read(path)</h4><br>
+<ul><br>
+<li><strong>path</strong> { string } - 图片路径</li><br>
+<li><strong>返回</strong> { Image | null } - 图像对象</li><br>
+</ul><br>
+<p>读取图片.</p><br>
+<pre><code class="language-js">let img = images.read("/sdcard/photo.png");<br>
+if (img) {<br>
+    console.log("尺寸:", img.getWidth(), "x", img.getHeight());<br>
+    img.recycle();<br>
+}<br>
+</code></pre><br>
+<hr><br>
+<h3>save</h3><br>
+<h4>images.save(img, path[, format][, quality])</h4><br>
+<ul><br>
+<li><strong>img</strong> { Image } - 图像对象</li><br>
+<li><strong>path</strong> { string } - 保存路径</li><br>
+<li><strong>format</strong> { string } - 格式: "png" | "jpeg" | "webp", 默认 "png"</li><br>
+<li><strong>quality</strong> { number } - 质量 (0-100), 默认 100</li><br>
+<li><strong>返回</strong> { boolean } - true 表示成功</li><br>
+</ul><br>
+<p>保存图片.</p><br>
+<pre><code class="language-js">let img = captureScreen();<br>
+images.save(img, "/sdcard/screenshot.png");<br>
+images.save(img, "/sdcard/screenshot.jpg", "jpeg", 80);<br>
+img.recycle();<br>
+</code></pre><br>
+<hr><br>
+<h3>copy</h3><br>
+<h4>images.copy(img)</h4><br>
+<ul><br>
+<li><strong>img</strong> { Image } - 源图像</li><br>
+<li><strong>返回</strong> { Image } - 复制的图像</li><br>
+</ul><br>
+<p>复制图像.</p><br>
+<pre><code class="language-js">let img = captureScreen();<br>
+let copy = images.copy(img);<br>
+<p>/<em> 在副本上操作 </em>/<br>
+let gray = images.grayscale(copy);</p><br>
+<p>img.recycle();<br>
+copy.recycle();<br>
+</code></pre></p><br>
+<hr><br>
+<h2>找色功能</h2><br>
+<h3>findColor</h3><br>
+<h4>findColor(img, color[, options])</h4><br>
+<ul><br>
+<li><strong>img</strong> { Image } - 图像对象</li><br>
+<li><strong>color</strong> { string | number } - 要查找的颜色</li><br>
+<li><strong>options</strong> { Object } - 可选参数</li><br>
+</ul><br>
+  - <strong>region</strong> { Array } - 查找区域 [x, y, width, height]<br>
+  - <strong>threshold</strong> { number } - 颜色相似度阈值, 默认 4<br>
+<ul><br>
+<li><strong>返回</strong> { Point | null } - 找到的坐标点</li><br>
+</ul><br>
+<p>在图像中查找颜色.</p><br>
+<pre><code class="language-js">let img = captureScreen();<br>
+<p>/<em> 查找红色 </em>/<br>
+let point = findColor(img, "#FF0000");<br>
+if (point) {<br>
+    console.log("找到:", point.x, point.y);<br>
+    click(point.x, point.y);<br>
+}</p><br>
+<p>/<em> 指定区域查找 </em>/<br>
+let point = findColor(img, "#FF0000", {<br>
+    region: [100, 100, 500, 500]<br>
+});</p><br>
+<p>/<em> 设置阈值 </em>/<br>
+let point = findColor(img, "#FF0000", {<br>
+    threshold: 10  /<em> 允许 RGB 平均差值 &lt;= 10 </em>/<br>
+});</p><br>
+<p>img.recycle();<br>
+</code></pre></p><br>
+<blockquote><strong>提示:</strong> <code>threshold</code> 的详细计算规则见下方 <code>findMultiColors</code> 的说明。</blockquote><br>
+<hr><br>
+<h3>findColorInRegion</h3><br>
+<h4>findColorInRegion(img, color, x, y, width, height[, threshold])</h4><br>
+<p>在指定区域查找颜色.</p><br>
+<pre><code class="language-js">let img = captureScreen();<br>
+let point = findColorInRegion(img, "#FF0000", 0, 0, 500, 500);<br>
+img.recycle();<br>
+</code></pre><br>
+<hr><br>
+<h3>findColorEquals</h3><br>
+<h4>findColorEquals(img, color[, x][, y][, width][, height])</h4><br>
+<p>查找完全匹配的颜色.</p><br>
+<pre><code class="language-js">let img = captureScreen();<br>
+let point = findColorEquals(img, "#FF0000");<br>
+img.recycle();<br>
+</code></pre><br>
+<hr><br>
+<h3>findMultiColors</h3><br>
+<h4>findMultiColors(img, firstColor, colors[, options])</h4><br>
+<ul><br>
+<li><strong>img</strong> { Image } - 图像对象</li><br>
+<li><strong>firstColor</strong> { string } - 第一个颜色</li><br>
+<li><strong>colors</strong> { string } - 其他颜色及相对位置 "x|y|color"</li><br>
+<li><strong>options</strong> { Object } - 可选参数</li><br>
+<li><strong>返回</strong> { Point | null } - 找到的坐标点</li><br>
+</ul><br>
+<p>多点找色.</p><br>
+<pre><code class="language-js">let img = captureScreen();<br>
+<p>/<em> 基础用法 </em>/<br>
+let point = findMultiColors(img, "#FF0000", [<br>
+    [10, 10, "#00FF00"],   /<em> 相对位置 (10, 10) 处是绿色 </em>/<br>
+    [20, 20, "#0000FF"]    /<em> 相对位置 (20, 20) 处是蓝色 </em>/<br>
+]);</p><br>
+<p>if (point) {<br>
+    console.log("找到:", point.x, point.y);<br>
+}</p><br>
+<p>/<em> 带颜色相似度阈值 </em>/<br>
+let point2 = findMultiColors(img, "#FF0000", [<br>
+    [10, 10, "#00FF00"],<br>
+    [20, 20, "#0000FF"]<br>
+], {<br>
+    threshold: 10  /<em> 允许颜色有 10 的偏差 </em>/<br>
+});</p><br>
+<p>/<em> 指定搜索区域 </em>/<br>
+let point3 = findMultiColors(img, "#FF0000", [<br>
+    [10, 10, "#00FF00"],<br>
+    [20, 20, "#0000FF"]<br>
+], {<br>
+    region: [100, 100, 500, 300],  /<em> 只在这个区域内查找 </em>/<br>
+    threshold: 15<br>
+});</p><br>
+<p>img.recycle();<br>
+</code></pre></p><br>
+<p><strong>threshold 颜色相似度计算规则:</strong></p><br>
+<p>默认使用 <code>diff</code> 算法（差值算法），计算公式为：</p><br>
+<pre><code class="language-">差值 = (|R1 - R2| + |G1 - G2| + |B1 - B2|) / 3<br>
+</code></pre><br>
+<p>如果 <code>差值 <= threshold</code>，则认为两个颜色相似。</p><br>
+<p><strong>示例说明:</strong></p><br>
+<p>假设目标颜色是 <code>#FF0000</code> (红色: R=255, G=0, B=0)，threshold=10</p><br>
+<pre><code class="language-js">/<em> 像素颜色 #FF0A00 (R=255, G=10, B=0) </em>/<br>
+差值 = (|255-255| + |10-0| + |0-0|) / 3 = 10/3 ≈ 3.33<br>
+3.33 &lt;= 10  // 匹配成功 ✓<br>
+<p>/<em> 像素颜色 #FF1E00 (R=255, G=30, B=0) </em>/  <br>
+差值 = (|255-255| + |30-0| + |0-0|) / 3 = 30/3 = 10<br>
+10 &lt;= 10  // 匹配成功 ✓</p><br>
+<p>/<em> 像素颜色 #FF2000 (R=255, G=32, B=0) </em>/<br>
+差值 = (|255-255| + |32-0| + |0-0|) / 3 = 32/3 ≈ 10.67<br>
+10.67 &gt; 10  // 匹配失败 ✗<br>
+</code></pre></p><br>
+<p><strong>选择合适的 threshold:</strong></p><br>
+<ul><br>
+<li><strong>threshold = 0</strong>: 完全匹配，颜色必须完全相同</li><br>
+<li><strong>threshold = 4</strong> (默认): 允许轻微色差，适合大多数场景</li><br>
+<li><strong>threshold = 10</strong>: 允许中等色差，适合光照变化的场景</li><br>
+<li><strong>threshold = 20</strong>: 允许较大色差，适合复杂环境</li><br>
+<li><strong>threshold = 50+</strong>: 非常宽松，可能误匹配</li><br>
+</ul><br>
+<p><strong>建议:</strong></p><br>
+<pre><code class="language-js">/<em> 精确匹配（无色差） </em>/<br>
+threshold: 0<br>
+<p>/<em> 普通场景 </em>/<br>
+threshold: 4-10</p><br>
+<p>/<em> 光照变化、屏幕亮度不同 </em>/<br>
+threshold: 10-20</p><br>
+<p>/<em> 严重色差（不推荐太大，易误匹配） </em>/<br>
+threshold: 20-30<br>
+</code></pre></p><br>
+<hr><br>
+<h2>找图功能</h2><br>
+<h3>findImage</h3><br>
+<h4>findImage(img, template[, options])</h4><br>
+<ul><br>
+<li><strong>img</strong> { Image } - 大图（在哪里找）</li><br>
+<li><strong>template</strong> { Image } - 小图（找什么）</li><br>
+<li><strong>options</strong> { Object } - 可选参数</li><br>
+</ul><br>
+  - <strong>threshold</strong> { number } - 相似度阈值 (0-1), 默认 0.9<br>
+  - <strong>region</strong> { Array } - 查找区域<br>
+  - <strong>level</strong> { number } - 金字塔层数, 默认 -1<br>
+<ul><br>
+<li><strong>返回</strong> { Match | null } - 匹配结果</li><br>
+</ul><br>
+<p>在图像中查找模板图片.</p><br>
+<pre><code class="language-js">let img = captureScreen();<br>
+let template = images.read("/sdcard/template.png");<br>
+<p>/<em> 查找图片 </em>/<br>
+let match = findImage(img, template);<br>
+if (match) {<br>
+    console.log("找到:", match.x, match.y);<br>
+    console.log("相似度:", match.similarity);<br>
+    <br>
+    /<em> 点击找到的位置 </em>/<br>
+    click(match.x + template.getWidth() / 2, <br>
+          match.y + template.getHeight() / 2);<br>
+}</p><br>
+<p>/<em> 指定阈值 </em>/<br>
+let match = findImage(img, template, {<br>
+    threshold: 0.8<br>
+});</p><br>
+<p>/<em> 指定区域 </em>/<br>
+let match = findImage(img, template, {<br>
+    region: [0, 0, 500, 500]<br>
+});</p><br>
+<p>img.recycle();<br>
+template.recycle();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>findImageInRegion</h3><br>
+<h4>findImageInRegion(img, template, x, y, width, height[, threshold])</h4><br>
+<p>在指定区域查找图片.</p><br>
+<pre><code class="language-js">let img = captureScreen();<br>
+let template = images.read("/sdcard/button.png");<br>
+<p>let match = findImageInRegion(img, template, 0, 0, 500, 500, 0.9);</p><br>
+<p>img.recycle();<br>
+template.recycle();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>matchTemplate</h3><br>
+<h4>images.matchTemplate(img, template[, options])</h4><br>
+<p>模板匹配（更底层）.</p><br>
+<pre><code class="language-js">let img = captureScreen();<br>
+let template = images.read("/sdcard/template.png");<br>
+<p>let result = images.matchTemplate(img, template, {<br>
+    threshold: 0.9,<br>
+    max: 5  /<em> 最多找 5 个 </em>/<br>
+});</p><br>
+<p>result.matches.forEach(function(match) {<br>
+    console.log("位置:", match.point.x, match.point.y);<br>
+    console.log("相似度:", match.similarity);<br>
+});</p><br>
+<p>img.recycle();<br>
+template.recycle();<br>
+</code></pre></p><br>
+<hr><br>
+<h2>图像处理</h2><br>
+<h3>clip</h3><br>
+<h4>images.clip(img, x, y, width, height)</h4><br>
+<ul><br>
+<li><strong>img</strong> { Image } - 源图像</li><br>
+<li><strong>x</strong> { number } - 起始 X 坐标</li><br>
+<li><strong>y</strong> { number } - 起始 Y 坐标</li><br>
+<li><strong>width</strong> { number } - 宽度</li><br>
+<li><strong>height</strong> { number } - 高度</li><br>
+<li><strong>返回</strong> { Image } - 裁剪后的图像</li><br>
+</ul><br>
+<p>裁剪图像.</p><br>
+<pre><code class="language-js">let img = captureScreen();<br>
+let region = images.clip(img, 100, 100, 200, 200);<br>
+<p>/<em> 使用裁剪后的区域 </em>/<br>
+let color = images.pixel(region, 50, 50);</p><br>
+<p>img.recycle();<br>
+region.recycle();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>resize</h3><br>
+<h4>images.resize(img, size[, interpolation])</h4><br>
+<ul><br>
+<li><strong>img</strong> { Image } - 源图像</li><br>
+<li><strong>size</strong> { Array } - [宽度, 高度]</li><br>
+<li><strong>interpolation</strong> { string } - 插值方法, 可选</li><br>
+<li><strong>返回</strong> { Image } - 调整大小后的图像</li><br>
+</ul><br>
+<p>调整图像大小.</p><br>
+<pre><code class="language-js">let img = captureScreen();<br>
+<p>/<em> 缩放到指定尺寸 </em>/<br>
+let resized = images.resize(img, [720, 1280]);</p><br>
+<p>/<em> 按比例缩放 </em>/<br>
+let half = images.resize(img, [img.getWidth() / 2, img.getHeight() / 2]);</p><br>
+<p>img.recycle();<br>
+resized.recycle();<br>
+half.recycle();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>scale</h3><br>
+<h4>images.scale(img, scaleX, scaleY)</h4><br>
+<p>按比例缩放图像.</p><br>
+<pre><code class="language-js">let img = captureScreen();<br>
+<p>/<em> 缩小到 50% </em>/<br>
+let scaled = images.scale(img, 0.5, 0.5);</p><br>
+<p>img.recycle();<br>
+scaled.recycle();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>rotate</h3><br>
+<h4>images.rotate(img, degree[, x][, y])</h4><br>
+<ul><br>
+<li><strong>img</strong> { Image } - 源图像</li><br>
+<li><strong>degree</strong> { number } - 旋转角度</li><br>
+<li><strong>x</strong> { number } - 旋转中心 X, 可选</li><br>
+<li><strong>y</strong> { number } - 旋转中心 Y, 可选</li><br>
+<li><strong>返回</strong> { Image } - 旋转后的图像</li><br>
+</ul><br>
+<p>旋转图像.</p><br>
+<pre><code class="language-js">let img = images.read("/sdcard/photo.png");<br>
+<p>/<em> 旋转 90 度 </em>/<br>
+let rotated = images.rotate(img, 90);</p><br>
+<p>/<em> 绕指定点旋转 </em>/<br>
+let rotated = images.rotate(img, 45, img.getWidth() / 2, img.getHeight() / 2);</p><br>
+<p>img.recycle();<br>
+rotated.recycle();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>grayscale</h3><br>
+<h4>images.grayscale(img)</h4><br>
+<ul><br>
+<li><strong>img</strong> { Image } - 源图像</li><br>
+<li><strong>返回</strong> { Image } - 灰度图像</li><br>
+</ul><br>
+<p>转换为灰度图.</p><br>
+<pre><code class="language-js">let img = captureScreen();<br>
+let gray = images.grayscale(img);<br>
+<p>images.save(gray, "/sdcard/gray.png");</p><br>
+<p>img.recycle();<br>
+gray.recycle();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>threshold</h3><br>
+<h4>images.threshold(img, threshold, maxVal[, type])</h4><br>
+<ul><br>
+<li><strong>img</strong> { Image } - 源图像</li><br>
+<li><strong>threshold</strong> { number } - 阈值 (0-255)</li><br>
+<li><strong>maxVal</strong> { number } - 最大值, 默认 255</li><br>
+<li><strong>type</strong> { string } - 类型: "BINARY" | "BINARY_INV", 默认 "BINARY"</li><br>
+<li><strong>返回</strong> { Image } - 二值化图像</li><br>
+</ul><br>
+<p>二值化处理.</p><br>
+<pre><code class="language-js">let img = captureScreen();<br>
+let gray = images.grayscale(img);<br>
+<p>/<em> 二值化 </em>/<br>
+let binary = images.threshold(gray, 127, 255, "BINARY");</p><br>
+<p>images.save(binary, "/sdcard/binary.png");</p><br>
+<p>img.recycle();<br>
+gray.recycle();<br>
+binary.recycle();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>blur</h3><br>
+<h4>images.blur(img, size[, anchor][, type])</h4><br>
+<p>模糊处理.</p><br>
+<pre><code class="language-js">let img = captureScreen();<br>
+let blurred = images.blur(img, [5, 5]);<br>
+<p>img.recycle();<br>
+blurred.recycle();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>invert</h3><br>
+<h4>images.invert(img)</h4><br>
+<p>反色处理.</p><br>
+<pre><code class="language-js">let img = captureScreen();<br>
+let inverted = images.invert(img);<br>
+<p>img.recycle();<br>
+inverted.recycle();<br>
+</code></pre></p><br>
+<hr><br>
+<h2>颜色操作</h2><br>
+<h3>pixel</h3><br>
+<h4>images.pixel(img, x, y)</h4><br>
+<ul><br>
+<li><strong>img</strong> { Image } - 图像对象</li><br>
+<li><strong>x</strong> { number } - X 坐标</li><br>
+<li><strong>y</strong> { number } - Y 坐标</li><br>
+<li><strong>返回</strong> { number } - 颜色值</li><br>
+</ul><br>
+<p>获取指定位置的颜色.</p><br>
+<pre><code class="language-js">let img = captureScreen();<br>
+let color = images.pixel(img, 100, 100);<br>
+<p>console.log("颜色:", colors.toHex(color));</p><br>
+<p>img.recycle();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>detectColor</h3><br>
+<h4>images.detectColor(img, color, x, y[, threshold][, algorithm])</h4><br>
+<ul><br>
+<li><strong>img</strong> { Image } - 图像对象</li><br>
+<li><strong>color</strong> { string | number } - 要检测的颜色</li><br>
+<li><strong>x</strong> { number } - X 坐标</li><br>
+<li><strong>y</strong> { number } - Y 坐标</li><br>
+<li><strong>threshold</strong> { number } - 阈值, 默认 4</li><br>
+<li><strong>algorithm</strong> { string } - 算法, 默认 "diff"</li><br>
+<li><strong>返回</strong> { boolean } - true 表示匹配</li><br>
+</ul><br>
+<p>检测指定位置是否为某颜色.</p><br>
+<pre><code class="language-js">let img = captureScreen();<br>
+<p>if (images.detectColor(img, "#FF0000", 100, 100)) {<br>
+    console.log("(100, 100) 是红色");<br>
+}</p><br>
+<p>img.recycle();<br>
+</code></pre></p><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>自动点击按钮</h3><br>
+<pre><code class="language-js">/<em> 请求截图权限 </em>/<br>
+if (!requestScreenCapture()) {<br>
+    toast("需要截图权限");<br>
+    exit();<br>
+}<br>
+<p>/<em> 加载按钮图片 </em>/<br>
+let buttonImg = images.read("/sdcard/button.png");</p><br>
+<p>function clickButton() {<br>
+    /<em> 截图 </em>/<br>
+    let screen = captureScreen();<br>
+    <br>
+    /<em> 找图 </em>/<br>
+    let match = findImage(screen, buttonImg, {<br>
+        threshold: 0.8<br>
+    });<br>
+    <br>
+    if (match) {<br>
+        /<em> 点击按钮中心 </em>/<br>
+        let centerX = match.x + buttonImg.getWidth() / 2;<br>
+        let centerY = match.y + buttonImg.getHeight() / 2;<br>
+        click(centerX, centerY);<br>
+        <br>
+        console.log("已点击按钮");<br>
+        screen.recycle();<br>
+        return true;<br>
+    }<br>
+    <br>
+    screen.recycle();<br>
+    return false;<br>
+}</p><br>
+<p>/<em> 持续查找并点击 </em>/<br>
+while (true) {<br>
+    if (clickButton()) {<br>
+        break;<br>
+    }<br>
+    sleep(1000);<br>
+}</p><br>
+<p>buttonImg.recycle();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>颜色识别</h3><br>
+<pre><code class="language-js">requestScreenCapture();<br>
+<p>function checkScreenColor() {<br>
+    let img = captureScreen();<br>
+    <br>
+    /<em> 检查多个位置的颜色 </em>/<br>
+    let checks = [<br>
+        { x: 100, y: 200, color: "#FF0000", name: "红色按钮" },<br>
+        { x: 200, y: 300, color: "#00FF00", name: "绿色指示" },<br>
+        { x: 300, y: 400, color: "#0000FF", name: "蓝色标记" }<br>
+    ];<br>
+    <br>
+    checks.forEach(function(check) {<br>
+        if (images.detectColor(img, check.color, check.x, check.y, 10)) {<br>
+            console.log("检测到:", check.name);<br>
+        }<br>
+    });<br>
+    <br>
+    img.recycle();<br>
+}</p><br>
+<p>/<em> 每秒检查一次 </em>/<br>
+setInterval(checkScreenColor, 1000);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>图片比对</h3><br>
+<pre><code class="language-js">requestScreenCapture();<br>
+<p>function waitForImage(templatePath, timeout) {<br>
+    let template = images.read(templatePath);<br>
+    let startTime = Date.now();<br>
+    <br>
+    while (Date.now() - startTime &lt; timeout) {<br>
+        let screen = captureScreen();<br>
+        let match = findImage(screen, template, {<br>
+            threshold: 0.9<br>
+        });<br>
+        <br>
+        screen.recycle();<br>
+        <br>
+        if (match) {<br>
+            template.recycle();<br>
+            return match;<br>
+        }<br>
+        <br>
+        sleep(500);<br>
+    }<br>
+    <br>
+    template.recycle();<br>
+    return null;<br>
+}</p><br>
+<p>/<em> 等待图片出现 </em>/<br>
+let match = waitForImage("/sdcard/target.png", 10000);<br>
+if (match) {<br>
+    console.log("找到图片:", match.x, match.y);<br>
+} else {<br>
+    console.log("超时未找到");<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>屏幕取色器</h3><br>
+<pre><code class="language-js">requestScreenCapture();<br>
+<p>function ColorPicker() {<br>
+    this.running = false;<br>
+}</p><br>
+<p>ColorPicker.prototype.start = function() {<br>
+    let self = this;<br>
+    self.running = true;<br>
+    <br>
+    console.show();<br>
+    console.log("点击屏幕取色 (音量下键停止)");<br>
+    <br>
+    /<em> 监听触摸 </em>/<br>
+    events.observeTouch();<br>
+    events.on("down", function(point) {<br>
+        if (!self.running) return;<br>
+        <br>
+        let img = captureScreen();<br>
+        let color = images.pixel(img, point.x, point.y);<br>
+        img.recycle();<br>
+        <br>
+        console.log("位置: (" + point.x + ", " + point.y + ")");<br>
+        console.log("颜色: " + colors.toHex(color));<br>
+        console.log("RGB: " + colors.toRgb(color));<br>
+        console.log("---");<br>
+    });<br>
+    <br>
+    /<em> 监听按键 </em>/<br>
+    events.observeKey();<br>
+    events.onKeyDown("volume_down", function() {<br>
+        self.stop();<br>
+    });<br>
+};</p><br>
+<p>ColorPicker.prototype.stop = function() {<br>
+    this.running = false;<br>
+    console.log("已停止");<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let picker = new ColorPicker();<br>
+picker.start();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>图像处理工具</h3><br>
+<pre><code class="language-js">function ImageProcessor(imagePath) {<br>
+    this.img = images.read(imagePath);<br>
+}<br>
+<p>ImageProcessor.prototype.toGray = function() {<br>
+    let gray = images.grayscale(this.img);<br>
+    this.img.recycle();<br>
+    this.img = gray;<br>
+    return this;<br>
+};</p><br>
+<p>ImageProcessor.prototype.toBinary = function(threshold) {<br>
+    let binary = images.threshold(this.img, threshold || 127, 255, "BINARY");<br>
+    this.img.recycle();<br>
+    this.img = binary;<br>
+    return this;<br>
+};</p><br>
+<p>ImageProcessor.prototype.blur = function(size) {<br>
+    let blurred = images.blur(this.img, [size || 5, size || 5]);<br>
+    this.img.recycle();<br>
+    this.img = blurred;<br>
+    return this;<br>
+};</p><br>
+<p>ImageProcessor.prototype.resize = function(width, height) {<br>
+    let resized = images.resize(this.img, [width, height]);<br>
+    this.img.recycle();<br>
+    this.img = resized;<br>
+    return this;<br>
+};</p><br>
+<p>ImageProcessor.prototype.save = function(path) {<br>
+    return images.save(this.img, path);<br>
+};</p><br>
+<p>ImageProcessor.prototype.recycle = function() {<br>
+    this.img.recycle();<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let processor = new ImageProcessor("/sdcard/photo.png");<br>
+processor<br>
+    .toGray()<br>
+    .blur(3)<br>
+    .toBinary(128)<br>
+    .resize(720, 1280)<br>
+    .save("/sdcard/processed.png");<br>
+processor.recycle();<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>如何提高找图准确度?</h3><br>
+<pre><code class="language-js">/<em> 1. 调整阈值 </em>/<br>
+let match = findImage(img, template, {<br>
+    threshold: 0.95  /<em> 提高阈值 </em>/<br>
+});<br>
+<p>/<em> 2. 预处理图片 </em>/<br>
+let gray1 = images.grayscale(img);<br>
+let gray2 = images.grayscale(template);<br>
+let match = findImage(gray1, gray2);</p><br>
+<p>/<em> 3. 缩小查找区域 </em>/<br>
+let match = findImage(img, template, {<br>
+    region: [100, 100, 500, 500]<br>
+});<br>
+</code></pre></p><br>
+<h3>如何优化性能?</h3><br>
+<pre><code class="language-js">/<em> 1. 缩小截图尺寸 </em>/<br>
+requestScreenCapture(false, 720, 1280);<br>
+<p>/<em> 2. 及时释放图片 </em>/<br>
+let img = captureScreen();<br>
+/<em> 使用 img </em>/<br>
+img.recycle();  /<em> 立即释放 </em>/</p><br>
+<p>/<em> 3. 重用截图 </em>/<br>
+let img = captureScreen();<br>
+let point1 = findColor(img, "#FF0000");<br>
+let point2 = findColor(img, "#00FF00");  /<em> 重用同一截图 </em>/<br>
+img.recycle();<br>
+</code></pre></p><br>
+<h3>为什么找不到颜色/图片?</h3><br>
+<pre><code class="language-js">/<em> 检查颜色是否正确 </em>/<br>
+let img = captureScreen();<br>
+let color = images.pixel(img, 100, 100);<br>
+console.log("实际颜色:", colors.toHex(color));<br>
+<p>/<em> 调整阈值 </em>/<br>
+let point = findColor(img, "#FF0000", {<br>
+    threshold: 20  /<em> 增大阈值 </em>/<br>
+});</p><br>
+<p>/<em> 检查区域 </em>/<br>
+let region = images.clip(img, 0, 0, 500, 500);<br>
+images.save(region, "/sdcard/debug.png");<br>
+</code></pre></p><br>
+<h3>内存溢出怎么办?</h3><br>
+<pre><code class="language-js">/<em> 1. 及时释放 </em>/<br>
+let img = captureScreen();<br>
+/<em> 使用后立即释放 </em>/<br>
+img.recycle();<br>
+<p>/<em> 2. 避免创建过多图片 </em>/<br>
+/<em> 错误示例 </em>/<br>
+for (let i = 0; i &lt; 100; i++) {<br>
+    let img = captureScreen();  /<em> 创建100个图片对象 </em>/<br>
+}</p><br>
+<p>/<em> 正确示例 </em>/<br>
+for (let i = 0; i &lt; 100; i++) {<br>
+    let img = captureScreen();<br>
+    /<em> 使用 </em>/<br>
+    img.recycle();  /<em> 立即释放 </em>/<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>权限</strong>: 使用前必须调用 requestScreenCapture()<br>
+2. <strong>释放</strong>: 使用完图片后调用 recycle() 释放内存<br>
+3. <strong>性能</strong>: 截图和找图都比较耗时和耗内存<br>
+4. <strong>阈值</strong>: 根据实际情况调整颜色和图片匹配阈值<br>
+5. <strong>分辨率</strong>: 不同设备分辨率不同,注意适配<br>
+6. <strong>光线</strong>: 屏幕亮度会影响颜色识别<br>
+7. <strong>OpenCV</strong>: 某些功能需要 OpenCV 初始化<br>
+8. <strong>异步</strong>: 截图操作建议在后台线程执行</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://docs.opencv.org/">OpenCV Documentation</a></li><br>
+<li><a href="https://developer.android.com/reference/android/graphics/Bitmap">Android Bitmap</a></li><br>
+<li><a href="colors-api.md">Colors API</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

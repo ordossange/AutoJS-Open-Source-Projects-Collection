@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>SQLite 数据库 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>SQLite 数据库 API</h1><br>
+<p>SQLite 模块提供了对 SQLite 数据库的完整支持, 允许脚本创建、查询和管理本地数据库.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 1. 打开/创建数据库 </em>/<br>
+let db = sqlite.open("myapp.db");<br>
+<p>/<em> 2. 创建表 </em>/<br>
+db.execSQL(`<br>
+    CREATE TABLE IF NOT EXISTS users (<br>
+        id INTEGER PRIMARY KEY AUTOINCREMENT,<br>
+        name TEXT NOT NULL,<br>
+        age INTEGER<br>
+    )<br>
+`);</p><br>
+<p>/<em> 3. 插入数据 </em>/<br>
+db.execSQL("INSERT INTO users (name, age) VALUES (?, ?)", ["张三", 25]);</p><br>
+<p>/<em> 4. 查询数据 </em>/<br>
+let cursor = db.rawQuery("SELECT * FROM users", []);<br>
+let users = cursor.all();<br>
+users.forEach(user =&gt; {<br>
+    console.log(<code>${user.name}, ${user.age}岁</code>);<br>
+});</p><br>
+<p>/<em> 5. 关闭数据库 </em>/<br>
+db.close();<br>
+</code></pre></p><br>
+<hr><br>
+<h2>sqlite 对象方法</h2><br>
+<h3>sqlite.open</h3><br>
+<h4>sqlite.open(name[, options][, callback])</h4><br>
+<ul><br>
+<li><strong>name</strong> { string } - 数据库文件名</li><br>
+<li><strong>options</strong> { Object } - 可选配置</li><br>
+</ul><br>
+  - <strong>version</strong> { number } - 数据库版本, 默认 1<br>
+  - <strong>readOnly</strong> { boolean } - 是否只读, 默认 false<br>
+<ul><br>
+<li><strong>callback</strong> { Object } - 可选回调</li><br>
+</ul><br>
+  - <strong>onCreate(db)</strong> - 首次创建时调用<br>
+  - <strong>onUpgrade(db, oldVersion, newVersion)</strong> - 版本升级时调用<br>
+<ul><br>
+<li><strong>返回</strong> { Database } - 数据库对象</li><br>
+</ul><br>
+<p>打开或创建数据库.</p><br>
+<pre><code class="language-js">/<em> 简单打开 </em>/<br>
+let db = sqlite.open("app.db");<br>
+<p>/<em> 带版本管理 </em>/<br>
+let db = sqlite.open("app.db", { version: 2 }, {<br>
+    onCreate(db) {<br>
+        db.execSQL("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)");<br>
+    },<br>
+    onUpgrade(db, oldVer, newVer) {<br>
+        if (oldVer &lt; 2) {<br>
+            db.execSQL("ALTER TABLE users ADD COLUMN age INTEGER");<br>
+        }<br>
+    }<br>
+});</p><br>
+<p>/<em> 只读模式 </em>/<br>
+let db = sqlite.open("app.db", { readOnly: true });<br>
+</code></pre></p><br>
+<hr><br>
+<h2>Database 对象方法</h2><br>
+<p>打开数据库后返回的 Database 对象, 提供以下方法：</p><br>
+<h3>execSQL</h3><br>
+<h4>db.execSQL(sql[, bindArgs])</h4><br>
+<ul><br>
+<li><strong>sql</strong> { string } - SQL 语句</li><br>
+<li><strong>bindArgs</strong> { Array } - 可选的绑定参数</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>执行 SQL 语句 (不返回结果), 用于 CREATE, INSERT, UPDATE, DELETE 等.</p><br>
+<pre><code class="language-js">/<em> 创建表 </em>/<br>
+db.execSQL(`<br>
+    CREATE TABLE products (<br>
+        id INTEGER PRIMARY KEY,<br>
+        name TEXT NOT NULL,<br>
+        price REAL<br>
+    )<br>
+`);<br>
+<p>/<em> 插入数据 (使用参数绑定防止 SQL 注入) </em>/<br>
+db.execSQL("INSERT INTO products (name, price) VALUES (?, ?)", ["苹果", 5.5]);</p><br>
+<p>/<em> 更新数据 </em>/<br>
+db.execSQL("UPDATE products SET price = ? WHERE name = ?", [6.0, "苹果"]);</p><br>
+<p>/<em> 删除数据 </em>/<br>
+db.execSQL("DELETE FROM products WHERE price &lt; ?", [3.0]);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>insert</h3><br>
+<h4>db.insert(table, nullColumnHack, values)</h4><br>
+<ul><br>
+<li><strong>table</strong> { string } - 表名</li><br>
+<li><strong>nullColumnHack</strong> { string | null } - 通常传 null</li><br>
+<li><strong>values</strong> { Object } - 要插入的数据 (键值对)</li><br>
+<li><strong>返回</strong> { number } - 插入行的 ID, 失败返回 -1</li><br>
+</ul><br>
+<p>插入一行数据.</p><br>
+<pre><code class="language-js">/<em> 插入数据 </em>/<br>
+let rowId = db.insert("users", null, {<br>
+    name: "李四",<br>
+    age: 30,<br>
+    email: "lisi@example.com"<br>
+});<br>
+console.log(<code>插入成功, ID: ${rowId}</code>);<br>
+<p>/<em> 插入多条 </em>/<br>
+let users = [<br>
+    { name: "王五", age: 22 },<br>
+    { name: "赵六", age: 28 }<br>
+];<br>
+users.forEach(user =&gt; {<br>
+    db.insert("users", null, user);<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>update</h3><br>
+<h4>db.update(table, values, whereClause, whereArgs)</h4><br>
+<ul><br>
+<li><strong>table</strong> { string } - 表名</li><br>
+<li><strong>values</strong> { Object } - 要更新的数据</li><br>
+<li><strong>whereClause</strong> { string } - WHERE 条件, 如 "id = ?"</li><br>
+<li><strong>whereArgs</strong> { Array } - WHERE 条件的参数</li><br>
+<li><strong>返回</strong> { number } - 受影响的行数</li><br>
+</ul><br>
+<p>更新数据.</p><br>
+<pre><code class="language-js">/<em> 更新单条 </em>/<br>
+let count = db.update(<br>
+    "users",<br>
+    { age: 31, email: "newemail@example.com" },<br>
+    "name = ?",<br>
+    ["李四"]<br>
+);<br>
+console.log(<code>更新了 ${count} 行</code>);<br>
+<p>/<em> 更新多条 </em>/<br>
+db.update(<br>
+    "users",<br>
+    { status: "active" },<br>
+    "age &gt; ?",<br>
+    ["25"]<br>
+);</p><br>
+<p>/<em> 更新全部 </em>/<br>
+db.update("users", { status: "verified" }, null, null);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>delete</h3><br>
+<h4>db.delete(table, whereClause, whereArgs)</h4><br>
+<ul><br>
+<li><strong>table</strong> { string } - 表名</li><br>
+<li><strong>whereClause</strong> { string } - WHERE 条件</li><br>
+<li><strong>whereArgs</strong> { Array } - WHERE 参数</li><br>
+<li><strong>返回</strong> { number } - 删除的行数</li><br>
+</ul><br>
+<p>删除数据.</p><br>
+<pre><code class="language-js">/<em> 删除单条 </em>/<br>
+let count = db.delete("users", "id = ?", ["5"]);<br>
+console.log(<code>删除了 ${count} 行</code>);<br>
+<p>/<em> 删除多条 </em>/<br>
+db.delete("users", "age &lt; ?", ["18"]);</p><br>
+<p>/<em> 删除全部 </em>/<br>
+db.delete("users", null, null);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>query</h3><br>
+<h4>db.query(table, columns, selection, selectionArgs, groupBy, having, orderBy, limit)</h4><br>
+<ul><br>
+<li><strong>table</strong> { string } - 表名</li><br>
+<li><strong>columns</strong> { Array | null } - 要查询的列, null 表示全部</li><br>
+<li><strong>selection</strong> { string | null } - WHERE 条件</li><br>
+<li><strong>selectionArgs</strong> { Array | null } - WHERE 参数</li><br>
+<li><strong>groupBy</strong> { string | null } - GROUP BY 子句</li><br>
+<li><strong>having</strong> { string | null } - HAVING 条件</li><br>
+<li><strong>orderBy</strong> { string | null } - ORDER BY 子句</li><br>
+<li><strong>limit</strong> { string | null } - LIMIT 子句</li><br>
+<li><strong>返回</strong> { Cursor } - 查询结果游标</li><br>
+</ul><br>
+<p>构建查询.</p><br>
+<pre><code class="language-js">/<em> 查询所有列 </em>/<br>
+let cursor = db.query("users", null, null, null, null, null, null, null);<br>
+<p>/<em> 查询指定列 </em>/<br>
+let cursor = db.query(<br>
+    "users",<br>
+    ["id", "name", "age"],  /<em> 列 </em>/<br>
+    "age &gt; ?",              /<em> WHERE </em>/<br>
+    ["20"],                 /<em> WHERE 参数 </em>/<br>
+    null,                   /<em> GROUP BY </em>/<br>
+    null,                   /<em> HAVING </em>/<br>
+    "age DESC",             /<em> ORDER BY </em>/<br>
+    "10"                    /<em> LIMIT </em>/<br>
+);</p><br>
+<p>let users = cursor.all();<br>
+users.forEach(u =&gt; console.log(u.name));<br>
+</code></pre></p><br>
+<hr><br>
+<h3>rawQuery</h3><br>
+<h4>db.rawQuery(sql, selectionArgs)</h4><br>
+<ul><br>
+<li><strong>sql</strong> { string } - SQL 查询语句</li><br>
+<li><strong>selectionArgs</strong> { Array | null } - 参数绑定</li><br>
+<li><strong>返回</strong> { Cursor } - 查询结果游标</li><br>
+</ul><br>
+<p>执行原始 SQL 查询.</p><br>
+<pre><code class="language-js">/<em> 简单查询 </em>/<br>
+let cursor = db.rawQuery("SELECT * FROM users", null);<br>
+let allUsers = cursor.all();<br>
+<p>/<em> 带参数的查询 </em>/<br>
+let cursor = db.rawQuery(<br>
+    "SELECT name, age FROM users WHERE age &gt; ? ORDER BY age",<br>
+    ["25"]<br>
+);</p><br>
+<p>/<em> 复杂查询 </em>/<br>
+let cursor = db.rawQuery(`<br>
+    SELECT u.name, COUNT(o.id) as order_count<br>
+    FROM users u<br>
+    LEFT JOIN orders o ON u.id = o.user_id<br>
+    GROUP BY u.id<br>
+    HAVING order_count &gt; ?<br>
+`, ["5"]);</p><br>
+<p>let results = cursor.all();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>beginTransaction / endTransaction / setTransactionSuccessful</h3><br>
+<h4>db.beginTransaction()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>开始事务.</p><br>
+<h4>db.endTransaction()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>结束事务 (回滚或提交).</p><br>
+<h4>db.setTransactionSuccessful()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>标记事务成功 (在 endTransaction 前调用才会提交).</p><br>
+<pre><code class="language-js">/<em> 事务示例: 转账操作 </em>/<br>
+try {<br>
+    db.beginTransaction();<br>
+    <br>
+    /<em> 从 A 账户扣款 </em>/<br>
+    db.execSQL("UPDATE accounts SET balance = balance - 100 WHERE id = ?", ["1"]);<br>
+    <br>
+    /<em> 向 B 账户加款 </em>/<br>
+    db.execSQL("UPDATE accounts SET balance = balance + 100 WHERE id = ?", ["2"]);<br>
+    <br>
+    /<em> 标记成功 </em>/<br>
+    db.setTransactionSuccessful();<br>
+} catch (e) {<br>
+    console.error("转账失败:", e);<br>
+} finally {<br>
+    db.endTransaction();  /<em> 自动提交或回滚 </em>/<br>
+}<br>
+</code></pre><br>
+<hr><br>
+<h3>close</h3><br>
+<h4>db.close()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>关闭数据库连接.</p><br>
+<pre><code class="language-js">/<em> 使用完毕后关闭 </em>/<br>
+db.close();<br>
+<p>/<em> 建议使用 try-finally 确保关闭 </em>/<br>
+let db = sqlite.open("app.db");<br>
+try {<br>
+    /<em> 数据库操作 </em>/<br>
+} finally {<br>
+    db.close();<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h2>Cursor 对象方法</h2><br>
+<p>查询方法返回的 Cursor 对象, 用于遍历结果:</p><br>
+<h3>all</h3><br>
+<h4>cursor.all([close])</h4><br>
+<ul><br>
+<li><strong>close</strong> { boolean } - 是否自动关闭游标, 默认 true</li><br>
+<li><strong>返回</strong> { Array } - 所有行的数组</li><br>
+</ul><br>
+<p>获取所有结果.</p><br>
+<pre><code class="language-js">let cursor = db.rawQuery("SELECT * FROM users", null);<br>
+let users = cursor.all();  /<em> 自动关闭 </em>/<br>
+<p>users.forEach(user =&gt; {<br>
+    console.log(user.id, user.name, user.age);<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>next</h3><br>
+<h4>cursor.next()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { Object | null } - 下一行数据, 无数据返回 null</li><br>
+</ul><br>
+<p>逐行读取.</p><br>
+<pre><code class="language-js">let cursor = db.rawQuery("SELECT * FROM users", null);<br>
+let row;<br>
+while ((row = cursor.next()) !== null) {<br>
+    console.log(row.name);<br>
+}<br>
+cursor.close();<br>
+</code></pre><br>
+<hr><br>
+<h3>single</h3><br>
+<h4>cursor.single()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { Object | null } - 第一行数据, 并自动关闭游标</li><br>
+</ul><br>
+<p>获取单条结果.</p><br>
+<pre><code class="language-js">let cursor = db.rawQuery("SELECT * FROM users WHERE id = ?", ["1"]);<br>
+let user = cursor.single();  /<em> 自动关闭 </em>/<br>
+<p>if (user) {<br>
+    console.log(user.name);<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>moveToNext / moveToFirst</h3><br>
+<h4>cursor.moveToNext()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { boolean } - 是否移动成功</li><br>
+</ul><br>
+<p>移动到下一行.</p><br>
+<h4>cursor.moveToFirst()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { boolean } - 是否移动成功</li><br>
+</ul><br>
+<p>移动到第一行.</p><br>
+<pre><code class="language-js">let cursor = db.rawQuery("SELECT * FROM users", null);<br>
+<p>if (cursor.moveToFirst()) {<br>
+    do {<br>
+        let name = cursor.getByColumn("name");<br>
+        console.log(name);<br>
+    } while (cursor.moveToNext());<br>
+}<br>
+cursor.close();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>get / getByColumn</h3><br>
+<h4>cursor.get(index)</h4><br>
+<ul><br>
+<li><strong>index</strong> { number } - 列索引 (从 0 开始)</li><br>
+<li><strong>返回</strong> { any } - 列值</li><br>
+</ul><br>
+<p>根据索引获取列值.</p><br>
+<h4>cursor.getByColumn(columnName)</h4><br>
+<ul><br>
+<li><strong>columnName</strong> { string } - 列名</li><br>
+<li><strong>返回</strong> { any } - 列值</li><br>
+</ul><br>
+<p>根据列名获取值.</p><br>
+<pre><code class="language-js">let cursor = db.rawQuery("SELECT id, name, age FROM users", null);<br>
+<p>if (cursor.moveToFirst()) {<br>
+    /<em> 按索引获取 </em>/<br>
+    let id = cursor.get(0);<br>
+    let name = cursor.get(1);<br>
+    <br>
+    /<em> 按列名获取 (推荐) </em>/<br>
+    let age = cursor.getByColumn("age");<br>
+}<br>
+cursor.close();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>close</h3><br>
+<h4>cursor.close()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>关闭游标释放资源.</p><br>
+<pre><code class="language-js">let cursor = db.rawQuery("SELECT * FROM users", null);<br>
+/<em> 使用游标 </em>/<br>
+cursor.close();  /<em> 手动关闭 </em>/<br>
+<p>/<em> 注意: all() 和 single() 会自动关闭, 无需手动 close </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>用户管理系统</h3><br>
+<pre><code class="language-js">/<em> 初始化数据库 </em>/<br>
+function initDatabase() {<br>
+    let db = sqlite.open("user_manager.db", { version: 1 }, {<br>
+        onCreate(db) {<br>
+            db.execSQL(`<br>
+                CREATE TABLE users (<br>
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,<br>
+                    username TEXT UNIQUE NOT NULL,<br>
+                    password TEXT NOT NULL,<br>
+                    age INTEGER,<br>
+                    created_at INTEGER<br>
+                )<br>
+            `);<br>
+        }<br>
+    });<br>
+    return db;<br>
+}<br>
+<p>/<em> 添加用户 </em>/<br>
+function addUser(db, username, password, age) {<br>
+    let id = db.insert("users", null, {<br>
+        username: username,<br>
+        password: password,<br>
+        age: age,<br>
+        created_at: Date.now()<br>
+    });<br>
+    <br>
+    if (id &gt; 0) {<br>
+        console.log(<code>用户创建成功, ID: ${id}</code>);<br>
+        return id;<br>
+    } else {<br>
+        console.error("用户创建失败");<br>
+        return -1;<br>
+    }<br>
+}</p><br>
+<p>/<em> 查询所有用户 </em>/<br>
+function getAllUsers(db) {<br>
+    let cursor = db.rawQuery(<br>
+        "SELECT id, username, age FROM users ORDER BY created_at DESC",<br>
+        null<br>
+    );<br>
+    return cursor.all();<br>
+}</p><br>
+<p>/<em> 根据用户名查找 </em>/<br>
+function findUserByUsername(db, username) {<br>
+    let cursor = db.rawQuery(<br>
+        "SELECT * FROM users WHERE username = ?",<br>
+        [username]<br>
+    );<br>
+    return cursor.single();<br>
+}</p><br>
+<p>/<em> 更新用户年龄 </em>/<br>
+function updateUserAge(db, username, newAge) {<br>
+    let count = db.update(<br>
+        "users",<br>
+        { age: newAge },<br>
+        "username = ?",<br>
+        [username]<br>
+    );<br>
+    return count &gt; 0;<br>
+}</p><br>
+<p>/<em> 删除用户 </em>/<br>
+function deleteUser(db, username) {<br>
+    let count = db.delete("users", "username = ?", [username]);<br>
+    return count &gt; 0;<br>
+}</p><br>
+<p>/<em> 使用示例 </em>/<br>
+let db = initDatabase();</p><br>
+<p>/<em> 添加用户 </em>/<br>
+addUser(db, "zhangsan", "pass123", 25);<br>
+addUser(db, "lisi", "pass456", 30);</p><br>
+<p>/<em> 查询所有用户 </em>/<br>
+let users = getAllUsers(db);<br>
+users.forEach(u =&gt; {<br>
+    console.log(<code>${u.id}: ${u.username} (${u.age}岁)</code>);<br>
+});</p><br>
+<p>/<em> 查找特定用户 </em>/<br>
+let user = findUserByUsername(db, "zhangsan");<br>
+if (user) {<br>
+    console.log(<code>找到用户: ${user.username}</code>);<br>
+}</p><br>
+<p>/<em> 更新用户 </em>/<br>
+if (updateUserAge(db, "zhangsan", 26)) {<br>
+    console.log("年龄更新成功");<br>
+}</p><br>
+<p>/<em> 删除用户 </em>/<br>
+if (deleteUser(db, "lisi")) {<br>
+    console.log("用户删除成功");<br>
+}</p><br>
+<p>/<em> 关闭数据库 </em>/<br>
+db.close();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>购物车系统</h3><br>
+<pre><code class="language-js">let db = sqlite.open("shop.db", { version: 1 }, {<br>
+    onCreate(db) {<br>
+        /<em> 商品表 </em>/<br>
+        db.execSQL(`<br>
+            CREATE TABLE products (<br>
+                id INTEGER PRIMARY KEY AUTOINCREMENT,<br>
+                name TEXT NOT NULL,<br>
+                price REAL NOT NULL,<br>
+                stock INTEGER DEFAULT 0<br>
+            )<br>
+        `);<br>
+        <br>
+        /<em> 购物车表 </em>/<br>
+        db.execSQL(`<br>
+            CREATE TABLE cart (<br>
+                id INTEGER PRIMARY KEY AUTOINCREMENT,<br>
+                product_id INTEGER,<br>
+                quantity INTEGER,<br>
+                FOREIGN KEY(product_id) REFERENCES products(id)<br>
+            )<br>
+        `);<br>
+    }<br>
+});<br>
+<p>/<em> 添加商品 </em>/<br>
+function addProduct(name, price, stock) {<br>
+    return db.insert("products", null, { name, price, stock });<br>
+}</p><br>
+<p>/<em> 添加到购物车 </em>/<br>
+function addToCart(productId, quantity) {<br>
+    /<em> 检查库存 </em>/<br>
+    let cursor = db.rawQuery(<br>
+        "SELECT stock FROM products WHERE id = ?",<br>
+        [String(productId)]<br>
+    );<br>
+    let product = cursor.single();<br>
+    <br>
+    if (!product || product.stock &lt; quantity) {<br>
+        console.log("库存不足");<br>
+        return false;<br>
+    }<br>
+    <br>
+    /<em> 使用事务 </em>/<br>
+    try {<br>
+        db.beginTransaction();<br>
+        <br>
+        /<em> 减少库存 </em>/<br>
+        db.execSQL(<br>
+            "UPDATE products SET stock = stock - ? WHERE id = ?",<br>
+            [quantity, productId]<br>
+        );<br>
+        <br>
+        /<em> 添加到购物车 </em>/<br>
+        db.insert("cart", null, {<br>
+            product_id: productId,<br>
+            quantity: quantity<br>
+        });<br>
+        <br>
+        db.setTransactionSuccessful();<br>
+        return true;<br>
+    } finally {<br>
+        db.endTransaction();<br>
+    }<br>
+}</p><br>
+<p>/<em> 查看购物车 </em>/<br>
+function viewCart() {<br>
+    let cursor = db.rawQuery(`<br>
+        SELECT c.id, p.name, p.price, c.quantity,<br>
+               (p.price * c.quantity) as total<br>
+        FROM cart c<br>
+        JOIN products p ON c.product_id = p.id<br>
+    `, null);<br>
+    <br>
+    return cursor.all();<br>
+}</p><br>
+<p>/<em> 计算总价 </em>/<br>
+function getCartTotal() {<br>
+    let cursor = db.rawQuery(`<br>
+        SELECT SUM(p.price * c.quantity) as total<br>
+        FROM cart c<br>
+        JOIN products p ON c.product_id = p.id<br>
+    `, null);<br>
+    <br>
+    let result = cursor.single();<br>
+    return result ? result.total : 0;<br>
+}</p><br>
+<p>/<em> 使用 </em>/<br>
+addProduct("苹果", 5.5, 100);<br>
+addProduct("香蕉", 3.0, 50);</p><br>
+<p>addToCart(1, 10);  /<em> 购买 10 个苹果 </em>/<br>
+addToCart(2, 5);   /<em> 购买 5 根香蕉 </em>/</p><br>
+<p>let cartItems = viewCart();<br>
+cartItems.forEach(item =&gt; {<br>
+    console.log(<code>${item.name} x ${item.quantity} = ¥${item.total}</code>);<br>
+});</p><br>
+<p>console.log(<code>总计: ¥${getCartTotal()}</code>);</p><br>
+<p>db.close();<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>如何防止 SQL 注入?</h3><br>
+<p><strong>始终使用参数绑定</strong>, 不要拼接字符串:</p><br>
+<pre><code class="language-js">/<em>  错误 - SQL 注入风险 </em>/<br>
+let username = "admin' OR '1'='1";<br>
+db.rawQuery(<code>SELECT * FROM users WHERE username = '${username}'</code>, null);<br>
+<p>/<em>  正确 - 使用参数绑定 </em>/<br>
+db.rawQuery("SELECT * FROM users WHERE username = ?", [username]);<br>
+</code></pre></p><br>
+<h3>游标何时需要关闭?</h3><br>
+<pre><code class="language-js">/<em> 需要手动关闭 </em>/<br>
+let cursor = db.rawQuery("SELECT * FROM users", null);<br>
+while (cursor.moveToNext()) { /<em> ... </em>/ }<br>
+cursor.close();  /<em> 必须关闭 </em>/<br>
+<p>/<em> 自动关闭 </em>/<br>
+let users = db.rawQuery("SELECT <em> FROM users", null).all();  /</em> all() 自动关闭 */<br>
+let user = db.rawQuery("SELECT <em> FROM users WHERE id=1", null).single();  /</em> single() 自动关闭 */<br>
+</code></pre></p><br>
+<h3>如何处理大量数据?</h3><br>
+<pre><code class="language-js">/<em>  不推荐 - 一次加载全部到内存 </em>/<br>
+let cursor = db.rawQuery("SELECT * FROM big_table", null);<br>
+let allRows = cursor.all();  /<em> 可能内存溢出 </em>/<br>
+<p>/<em>  推荐 - 逐行处理 </em>/<br>
+let cursor = db.rawQuery("SELECT * FROM big_table", null);<br>
+while (cursor.moveToNext()) {<br>
+    let row = cursor.get(0);  /<em> 只保留当前行 </em>/<br>
+    processRow(row);<br>
+}<br>
+cursor.close();<br>
+</code></pre></p><br>
+<h3>数据库文件在哪里?</h3><br>
+<p>数据库文件保存在应用私有目录:<br>
+<pre><code class="language-">/data/data/[应用包名]/databases/数据库名.db<br>
+</code></pre></p><br>
+<p>可通过以下方式访问:<br>
+<pre><code class="language-js">console.log(files.path(<code>databases/${dbName}.db</code>));<br>
+</code></pre></p><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>参数格式</strong>: <code>sqlite.open(name, { version, readOnly }, callback)</code> 第二个参数是对象<br>
+2. <strong>参数绑定</strong>: 始终使用 <code>?</code> 占位符和参数数组, 防止 SQL 注入<br>
+3. <strong>游标关闭</strong>: 使用 <code>all()</code> 或 <code>single()</code> 会自动关闭, 其他情况需手动 <code>close()</code><br>
+4. <strong>数据库关闭</strong>: 使用完毕后调用 <code>db.close()</code> 释放资源<br>
+5. <strong>事务</strong>: 修改操作建议使用事务, 确保数据一致性<br>
+6. <strong>数据类型</strong>: JavaScript number 会根据值自动转为 INTEGER 或 REAL<br>
+7. <strong>NULL 值</strong>: JavaScript 的 <code>null</code> 和 <code>undefined</code> 都会转为 SQL 的 NULL</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://developer.android.com/training/data-storage/sqlite">Android SQLite 官方文档</a></li><br>
+<li><a href="https://www.w3school.com.cn/sql/">SQL 语法教程</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

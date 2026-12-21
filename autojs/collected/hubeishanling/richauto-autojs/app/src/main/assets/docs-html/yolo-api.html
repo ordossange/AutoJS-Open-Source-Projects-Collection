@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>YOLO 对象检测 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>YOLO 对象检测 API</h1><br>
+<p>YOLO 模块提供基于 YOLO (You Only Look Once) 深度学习模型的对象检测功能.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 加载模型和标签文件 </em>/<br>
+yolo.load({<br>
+    paramPath: "/sdcard/models/model.param",<br>
+    binPath: "/sdcard/models/model.bin",<br>
+    labels: "/sdcard/models/coco_labels.txt"  // 从文件加载类别名称<br>
+});<br>
+<p>/<em> 检测图片中的对象 </em>/<br>
+let img = images.read("/sdcard/photo.jpg");<br>
+let results = yolo.detect(img);</p><br>
+<p>results.forEach(function(obj) {<br>
+    console.log("物体:", obj.labelName);  // 输出类别名称，如 "person"<br>
+    console.log("索引:", obj.label);      // 输出类别索引，如 0<br>
+    console.log("置信度:", obj.prob);<br>
+    console.log("位置:", obj.left, obj.top, obj.right, obj.bottom);<br>
+});</p><br>
+<p>img.recycle();<br>
+</code></pre></p><br>
+<hr><br>
+<h2>yolo 对象方法</h2><br>
+<h3>load</h3><br>
+<h4>yolo.load(options)</h4><br>
+<ul><br>
+<li><strong>options</strong> { Object } - 加载选项</li><br>
+</ul><br>
+  - <strong>paramPath</strong> { string } - 模型参数文件路径 (.param)<br>
+  - <strong>binPath</strong> { string } - 模型权重文件路径 (.bin)<br>
+  - <strong>gpu</strong> { boolean } - 是否使用 GPU, 默认 false<br>
+  - <strong>inputSize</strong> { number } - 输入尺寸, 默认 320<br>
+  - <strong>labels</strong> { Array | string } - 类别名称数组或标签文件路径, 可选<br>
+<ul><br>
+<li><strong>返回</strong> { boolean } - true 表示加载成功</li><br>
+</ul><br>
+<p>加载 YOLO 模型（需要提供自定义模型文件）.</p><br>
+<pre><code class="language-js">/<em> 方式1: 从文件加载类别标签 </em>/<br>
+yolo.load({<br>
+    paramPath: "/sdcard/models/model.param",<br>
+    binPath: "/sdcard/models/model.bin",<br>
+    labels: "/sdcard/models/coco_labels.txt"  // 标签文件路径<br>
+});<br>
+<p>/<em> 方式2: 直接传入类别数组（推荐） </em>/<br>
+yolo.load({<br>
+    paramPath: "/sdcard/models/model.param",<br>
+    binPath: "/sdcard/models/model.bin",<br>
+    labels: ["person", "bicycle", "car", ...]  // 80个类别<br>
+});</p><br>
+<p>/<em> 方式3: 不指定标签（使用默认 class_N 格式） </em>/<br>
+yolo.load({<br>
+    paramPath: "/sdcard/models/model.param",<br>
+    binPath: "/sdcard/models/model.bin"<br>
+});</p><br>
+<p>/<em> 启用 GPU 加速 </em>/<br>
+yolo.load({ <br>
+    paramPath: "/sdcard/models/model.param",<br>
+    binPath: "/sdcard/models/model.bin",<br>
+    gpu: true <br>
+});</p><br>
+<p>/<em> 自定义输入尺寸 </em>/<br>
+yolo.load({ <br>
+    paramPath: "/sdcard/models/model.param",<br>
+    binPath: "/sdcard/models/model.bin",<br>
+    inputSize: 640  /<em> 更大的尺寸，精度更高但速度更慢 </em>/<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>detect</h3><br>
+<h4>yolo.detect(image[, options])</h4><br>
+<ul><br>
+<li><strong>image</strong> { ImageWrapper | string } - 图片对象或图片路径</li><br>
+<li><strong>options</strong> { Object } - 检测选项, 可选</li><br>
+</ul><br>
+  - <strong>conf</strong> { number } - 置信度阈值, 默认 0.4 (0-1)<br>
+  - <strong>nms</strong> { number } - NMS 阈值, 默认 0.5 (0-1)<br>
+<ul><br>
+<li><strong>返回</strong> { Array } - 检测结果数组</li><br>
+</ul><br>
+<p>检测图片中的对象.</p><br>
+<pre><code class="language-js">/<em> 检测图片文件 </em>/<br>
+let results = yolo.detect("/sdcard/photo.jpg");<br>
+<p>/<em> 检测图片对象 </em>/<br>
+let img = images.read("/sdcard/photo.jpg");<br>
+let results = yolo.detect(img);<br>
+img.recycle();</p><br>
+<p>/<em> 自定义阈值 </em>/<br>
+let results = yolo.detect(img, {<br>
+    conf: 0.5,  /<em> 更高的置信度要求 </em>/<br>
+    nms: 0.4    /<em> 更严格的重叠过滤 </em>/<br>
+});</p><br>
+<p>/<em> 处理结果 </em>/<br>
+results.forEach(function(obj) {<br>
+    console.log("检测到:", obj.label);<br>
+    console.log("置信度:", (obj.prob * 100).toFixed(1) + "%");<br>
+    console.log("坐标:", obj.left, obj.top, obj.right, obj.bottom);<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>检测结果对象</h2><br>
+<h3>属性</h3><br>
+<ul><br>
+<li><strong>label</strong> { number } - 物体类别索引（0, 1, 2...）</li><br>
+<li><strong>labelName</strong> { string } - 物体类别名称（如 "person"）</li><br>
+<li><strong>prob</strong> { number } - 置信度 (0-1)</li><br>
+<li><strong>left</strong> { number } - 左边界 X 坐标</li><br>
+<li><strong>top</strong> { number } - 上边界 Y 坐标</li><br>
+<li><strong>right</strong> { number } - 右边界 X 坐标</li><br>
+<li><strong>bottom</strong> { number } - 下边界 Y 坐标</li><br>
+</ul><br>
+<pre><code class="language-js">/<em> 加载时指定类别名称 </em>/<br>
+yolo.load({<br>
+    paramPath: "/sdcard/models/model.param",<br>
+    binPath: "/sdcard/models/model.bin",<br>
+    labels: ["person", "bicycle", "car", ...]<br>
+});<br>
+<p>let results = yolo.detect(img);</p><br>
+<p>results.forEach(function(obj) {<br>
+    console.log({<br>
+        label: obj.label,          /<em> 类别索引: 0 </em>/<br>
+        labelName: obj.labelName,  /<em> 类别名称: "person" </em>/<br>
+        prob: obj.prob,            /<em> 置信度: 0.85 </em>/<br>
+        left: obj.left,            /<em> 左边界: 100 </em>/<br>
+        top: obj.top,              /<em> 上边界: 200 </em>/<br>
+        right: obj.right,          /<em> 右边界: 300 </em>/<br>
+        bottom: obj.bottom         /<em> 下边界: 400 </em>/<br>
+    });<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>模型准备</h2><br>
+<h3>模型文件要求</h3><br>
+<p>RichAuto 需要 NCNN 格式的 YOLO 检测模型（detection-only）:</p><br>
+<ul><br>
+<li><strong>model.param</strong> - 模型结构参数文件</li><br>
+<li><strong>model.bin</strong> - 模型权重文件</li><br>
+<li><strong>输入</strong>: <code>in0</code> blob (NCNN 格式)</li><br>
+<li><strong>输出</strong>: <code>out0</code> blob</li><br>
+<li><strong>支持</strong>: YOLOv8 detection-only 模型（无分割）</li><br>
+</ul><br>
+<h3>输出格式详解</h3><br>
+<p>输出 <code>out0</code> 的形状是 <strong>[N, 4+类别数]</strong>，含义如下：</p><br>
+<p><strong>N</strong> - 候选检测框数量<br>
+<ul><br>
+<li>YOLOv8 通常输出 8400 个候选框</li><br>
+<li>这是模型在不同尺度上生成的所有可能的检测框（proposals）</li><br>
+</ul></p><br>
+<p><strong>4+类别数</strong> - 每个检测框的数据长度，包含：<br>
+<ul><br>
+<li><strong>前 4 个值</strong> [cx, cy, w, h]：</li><br>
+</ul><br>
+  - <code>cx</code>: 中心点 X 坐标<br>
+  - <code>cy</code>: 中心点 Y 坐标<br>
+  - <code>w</code>: 宽度<br>
+  - <code>h</code>: 高度<br>
+<ul><br>
+<li><strong>后面的值</strong>：每个类别的置信度分数</li><br>
+</ul><br>
+  - 每个值代表该检测框属于对应类别的概率（已经过 sigmoid 处理）<br>
+  - <strong>类别数量由你的模型决定</strong></p><br>
+<p><strong>示例</strong>：<br>
+<ul><br>
+<li>COCO 模型（80 类）: [8400, 84] = 4 + 80</li><br>
+<li>ImageNet 模型（1000 类）: [8400, 1004] = 4 + 1000</li><br>
+<li>自定义模型（10 类）: [8400, 14] = 4 + 10</li><br>
+</ul></p><br>
+<pre><code class="language-">输出示例（单个检测框，以 COCO 80 类为例）:<br>
+[<br>
+  320.5,  // cx - 中心点 X<br>
+  240.3,  // cy - 中心点 Y<br>
+  100.0,  // w - 宽度<br>
+  150.0,  // h - 高度<br>
+  0.95,   // 类别0 的分数<br>
+  0.02,   // 类别1 的分数<br>
+  0.01,   // 类别2 的分数<br>
+  ...     // 其他类别的分数（数量取决于模型）<br>
+]<br>
+<p>如果是 1000 类模型，后面会有 1000 个类别分数。<br>
+</code></pre></p><br>
+<h3>处理流程</h3><br>
+<p>RichAuto 自动处理这 8400 个检测框：</p><br>
+<p>1. <strong>筛选</strong> - 根据 <code>conf</code> 阈值过滤低置信度的框<br>
+2. <strong>NMS</strong> - 使用 Non-Maximum Suppression 去除重叠的框<br>
+3. <strong>转换</strong> - 将中心点坐标 (cx, cy, w, h) 转换为边界框 (left, top, right, bottom)<br>
+4. <strong>返回</strong> - 返回最终的检测结果数组</p><br>
+<pre><code class="language-js">/<em> 你只需要调用 detect() </em>/<br>
+let results = yolo.detect(img, {<br>
+    conf: 0.4,  // 置信度阈值，低于此值的框会被过滤<br>
+    nms: 0.5    // NMS 阈值，控制重叠框的合并<br>
+});<br>
+<p>/<em> RichAuto 自动处理后返回干净的结果 </em>/<br>
+results.forEach(function(obj) {<br>
+    console.log(obj.label);   // "person" - 类别名称<br>
+    console.log(obj.prob);    // 0.95 - 最高的类别分数<br>
+    console.log(obj.left);    // 270 - 左边界 (cx - w/2)<br>
+    console.log(obj.top);     // 165 - 上边界 (cy - h/2)<br>
+    console.log(obj.right);   // 370 - 右边界 (cx + w/2)<br>
+    console.log(obj.bottom);  // 315 - 下边界 (cy + h/2)<br>
+});<br>
+</code></pre></p><br>
+<h3>获取模型</h3><br>
+<p>1. 从 Ultralytics 导出 YOLOv8 模型为 NCNN 格式<br>
+2. 确保模型是 detection-only（非 segmentation）<br>
+3. 将 .param 和 .bin 文件放置到存储路径</p><br>
+<pre><code class="language-python"># Python 导出示例<br>
+from ultralytics import YOLO<br>
+<p>model = YOLO('yolov8n.pt')<br>
+model.export(format='ncnn')<br>
+</code></pre></p><br>
+<h3>准备标签文件</h3><br>
+<p><strong>为什么需要标签文件？</strong><br>
+<ul><br>
+<li>NCNN 模型只包含网络结构和权重，<strong>不包含类别名称</strong></li><br>
+<li>类别索引（0, 1, 2...）到名称（"person", "bicycle"...）的映射需要单独提供</li><br>
+</ul></p><br>
+<p><strong>创建标签文件</strong> (coco_labels.txt):<br>
+<pre><code class="language-">person<br>
+bicycle<br>
+car<br>
+motorcycle<br>
+airplane<br>
+bus<br>
+train<br>
+truck<br>
+boat<br>
+...<br>
+</code></pre></p><br>
+<p>每行一个类别名称，行号对应类别索引（从 0 开始）。</p><br>
+<p><strong>COCO 80 类完整标签文件</strong>：<br>
+<pre><code class="language-js">/<em> 可以使用 files API 创建 </em>/<br>
+let cocoLabels = [<br>
+    "person", "bicycle", "car", "motorcycle", "airplane",<br>
+    "bus", "train", "truck", "boat", "traffic light",<br>
+    /<em> ... 省略中间 </em>/<br>
+    "vase", "scissors", "teddy bear", "hair drier", "toothbrush"<br>
+];</p><br>
+<p>files.write("/sdcard/models/coco_labels.txt", cocoLabels.join("\n"));<br>
+</code></pre></p><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>实时对象检测</h3><br>
+<pre><code class="language-js">/<em> 初始化 </em>/<br>
+yolo.load({<br>
+    paramPath: "/sdcard/models/model.param",<br>
+    binPath: "/sdcard/models/model.bin",<br>
+    gpu: false<br>
+});<br>
+auto.waitFor();<br>
+<p>/<em> 请求截图权限 </em>/<br>
+if (!requestScreenCapture()) {<br>
+    toast("需要截图权限");<br>
+    exit();<br>
+}</p><br>
+<p>sleep(1000);</p><br>
+<p>/<em> 实时检测 </em>/<br>
+while (true) {<br>
+    let img = captureScreen();<br>
+    <br>
+    if (img) {<br>
+        let results = yolo.detect(img, {<br>
+            conf: 0.5<br>
+        });<br>
+        <br>
+        console.clear();<br>
+        console.log("检测到", results.length, "个物体:");<br>
+        <br>
+        results.forEach(function(obj) {<br>
+            console.log("-", obj.label, (obj.prob * 100).toFixed(1) + "%");<br>
+        });<br>
+        <br>
+        img.recycle();<br>
+    }<br>
+    <br>
+    sleep(1000);<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>图片标注</h3><br>
+<pre><code class="language-js">yolo.load({ model: "n" });<br>
+<p>function annotateImage(imagePath, outputPath) {<br>
+    let img = images.read(imagePath);<br>
+    let results = yolo.detect(img);<br>
+    <br>
+    /<em> 创建画布 </em>/<br>
+    let canvas = images.copy(img);<br>
+    let paint = new Paint();<br>
+    paint.setStyle(Paint.Style.STROKE);<br>
+    paint.setStrokeWidth(3);<br>
+    <br>
+    /<em> 绘制检测框 </em>/<br>
+    results.forEach(function(obj) {<br>
+        /<em> 随机颜色 </em>/<br>
+        paint.setColor(colors.rgb(<br>
+            random(100, 255),<br>
+            random(100, 255),<br>
+            random(100, 255)<br>
+        ));<br>
+        <br>
+        /<em> 绘制矩形 </em>/<br>
+        canvas.drawRect(<br>
+            obj.left, obj.top,<br>
+            obj.right, obj.bottom,<br>
+            paint<br>
+        );<br>
+        <br>
+        /<em> 绘制标签 </em>/<br>
+        paint.setTextSize(30);<br>
+        canvas.drawText(<br>
+            obj.label + " " + (obj.prob * 100).toFixed(0) + "%",<br>
+            obj.left, obj.top - 10,<br>
+            paint<br>
+        );<br>
+    });<br>
+    <br>
+    /<em> 保存结果 </em>/<br>
+    images.save(canvas, outputPath);<br>
+    <br>
+    img.recycle();<br>
+    canvas.recycle();<br>
+    <br>
+    console.log("标注完成:", outputPath);<br>
+}</p><br>
+<p>/<em> 使用 </em>/<br>
+annotateImage(<br>
+    "/sdcard/input.jpg",<br>
+    "/sdcard/output.jpg"<br>
+);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>特定物体检测</h3><br>
+<pre><code class="language-js">yolo.load({ model: "n" });<br>
+<p>function detectPerson(imagePath) {<br>
+    let img = images.read(imagePath);<br>
+    let results = yolo.detect(img);<br>
+    <br>
+    let persons = results.filter(function(obj) {<br>
+        return obj.label === "person" &amp;&amp; obj.prob &gt; 0.6;<br>
+    });<br>
+    <br>
+    img.recycle();<br>
+    <br>
+    console.log("检测到", persons.length, "个人");<br>
+    return persons;<br>
+}</p><br>
+<p>/<em> 使用 </em>/<br>
+let persons = detectPerson("/sdcard/photo.jpg");</p><br>
+<p>persons.forEach(function(person, index) {<br>
+    console.log("人物", index + 1);<br>
+    console.log("置信度:", (person.prob * 100).toFixed(1) + "%");<br>
+    console.log("位置:", person.left, person.top);<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>物体计数</h3><br>
+<pre><code class="language-js">yolo.load({ model: "n" });<br>
+<p>function countObjects(imagePath, targetLabel) {<br>
+    let img = images.read(imagePath);<br>
+    let results = yolo.detect(img);<br>
+    <br>
+    let count = results.filter(function(obj) {<br>
+        return obj.label === targetLabel;<br>
+    }).length;<br>
+    <br>
+    img.recycle();<br>
+    return count;<br>
+}</p><br>
+<p>/<em> 使用 </em>/<br>
+let carCount = countObjects("/sdcard/parking.jpg", "car");<br>
+console.log("停车场有", carCount, "辆车");</p><br>
+<p>let personCount = countObjects("/sdcard/crowd.jpg", "person");<br>
+console.log("人群中有", personCount, "个人");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>区域检测</h3><br>
+<pre><code class="language-js">yolo.load({ model: "n" });<br>
+<p>function detectInRegion(imagePath, region) {<br>
+    let img = images.read(imagePath);<br>
+    let results = yolo.detect(img);<br>
+    <br>
+    /<em> 过滤在指定区域内的物体 </em>/<br>
+    let inRegion = results.filter(function(obj) {<br>
+        let centerX = (obj.left + obj.right) / 2;<br>
+        let centerY = (obj.top + obj.bottom) / 2;<br>
+        <br>
+        return centerX &gt;= region.left &amp;&amp;<br>
+               centerX &lt;= region.right &amp;&amp;<br>
+               centerY &gt;= region.top &amp;&amp;<br>
+               centerY &lt;= region.bottom;<br>
+    });<br>
+    <br>
+    img.recycle();<br>
+    return inRegion;<br>
+}</p><br>
+<p>/<em> 使用 </em>/<br>
+let region = {<br>
+    left: 100,<br>
+    top: 100,<br>
+    right: 500,<br>
+    bottom: 500<br>
+};</p><br>
+<p>let objects = detectInRegion("/sdcard/photo.jpg", region);<br>
+console.log("区域内有", objects.length, "个物体");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>批量检测</h3><br>
+<pre><code class="language-js">yolo.load({ model: "n" });<br>
+<p>function batchDetect(imageDir) {<br>
+    let files = files.listDir(imageDir, function(name) {<br>
+        return name.endsWith(".jpg") || name.endsWith(".png");<br>
+    });<br>
+    <br>
+    let results = [];<br>
+    <br>
+    files.forEach(function(file) {<br>
+        let path = files.join(imageDir, file);<br>
+        let img = images.read(path);<br>
+        let detections = yolo.detect(img);<br>
+        <br>
+        results.push({<br>
+            file: file,<br>
+            objects: detections.length,<br>
+            detections: detections<br>
+        });<br>
+        <br>
+        img.recycle();<br>
+    });<br>
+    <br>
+    return results;<br>
+}</p><br>
+<p>/<em> 使用 </em>/<br>
+let results = batchDetect("/sdcard/photos/");</p><br>
+<p>console.log("===== 批量检测结果 =====");<br>
+results.forEach(function(result) {<br>
+    console.log(result.file + ":", result.objects, "个物体");<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>COCO 类别示例</h2><br>
+<p>标准 COCO 数据集包含 80 个类别，作为参考：</p><br>
+<p><strong>注意</strong>：你的模型可能使用不同的类别集合和数量。</p><br>
+<h3>完整的 COCO 80 类别数组</h3><br>
+<pre><code class="language-js">/<em> COCO 数据集的 80 个类别（按索引顺序） </em>/<br>
+let cocoLabels = [<br>
+    "person", "bicycle", "car", "motorcycle", "airplane",<br>
+    "bus", "train", "truck", "boat", "traffic light",<br>
+    "fire hydrant", "stop sign", "parking meter", "bench", "bird",<br>
+    "cat", "dog", "horse", "sheep", "cow",<br>
+    "elephant", "bear", "zebra", "giraffe", "backpack",<br>
+    "umbrella", "handbag", "tie", "suitcase", "frisbee",<br>
+    "skis", "snowboard", "sports ball", "kite", "baseball bat",<br>
+    "baseball glove", "skateboard", "surfboard", "tennis racket", "bottle",<br>
+    "wine glass", "cup", "fork", "knife", "spoon",<br>
+    "bowl", "banana", "apple", "sandwich", "orange",<br>
+    "broccoli", "carrot", "hot dog", "pizza", "donut",<br>
+    "cake", "chair", "couch", "potted plant", "bed",<br>
+    "dining table", "toilet", "tv", "laptop", "mouse",<br>
+    "remote", "keyboard", "cell phone", "microwave", "oven",<br>
+    "toaster", "sink", "refrigerator", "book", "clock",<br>
+    "vase", "scissors", "teddy bear", "hair drier", "toothbrush"<br>
+];<br>
+<p>/<em> 方式1: 直接使用数组 </em>/<br>
+yolo.load({<br>
+    paramPath: "/sdcard/models/yolov8n.param",<br>
+    binPath: "/sdcard/models/yolov8n.bin",<br>
+    labels: cocoLabels<br>
+});</p><br>
+<p>/<em> 方式2: 创建标签文件（推荐，避免每次都定义数组） </em>/<br>
+files.write("/sdcard/models/coco_labels.txt", cocoLabels.join("\n"));</p><br>
+<p>yolo.load({<br>
+    paramPath: "/sdcard/models/yolov8n.param",<br>
+    binPath: "/sdcard/models/yolov8n.bin",<br>
+    labels: "/sdcard/models/coco_labels.txt"<br>
+});<br>
+</code></pre></p><br>
+<h3>快速创建标签文件工具</h3><br>
+<pre><code class="language-js">/<em> 一键创建 COCO 标签文件 </em>/<br>
+function createCocoLabelsFile(filePath) {<br>
+    let cocoLabels = [<br>
+        "person", "bicycle", "car", "motorcycle", "airplane",<br>
+        "bus", "train", "truck", "boat", "traffic light",<br>
+        "fire hydrant", "stop sign", "parking meter", "bench", "bird",<br>
+        "cat", "dog", "horse", "sheep", "cow",<br>
+        "elephant", "bear", "zebra", "giraffe", "backpack",<br>
+        "umbrella", "handbag", "tie", "suitcase", "frisbee",<br>
+        "skis", "snowboard", "sports ball", "kite", "baseball bat",<br>
+        "baseball glove", "skateboard", "surfboard", "tennis racket", "bottle",<br>
+        "wine glass", "cup", "fork", "knife", "spoon",<br>
+        "bowl", "banana", "apple", "sandwich", "orange",<br>
+        "broccoli", "carrot", "hot dog", "pizza", "donut",<br>
+        "cake", "chair", "couch", "potted plant", "bed",<br>
+        "dining table", "toilet", "tv", "laptop", "mouse",<br>
+        "remote", "keyboard", "cell phone", "microwave", "oven",<br>
+        "toaster", "sink", "refrigerator", "book", "clock",<br>
+        "vase", "scissors", "teddy bear", "hair drier", "toothbrush"<br>
+    ];<br>
+    <br>
+    files.write(filePath, cocoLabels.join("\n"));<br>
+    toast("COCO 标签文件已创建: " + filePath);<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+createCocoLabelsFile("/sdcard/models/coco_labels.txt");<br>
+</code></pre></p><br>
+<h3>自定义类别</h3><br>
+<pre><code class="language-js">/<em> 如果你有 1000 类的 ImageNet 模型 </em>/<br>
+let imageNetLabels = [<br>
+    "tench", "goldfish", "great<em>white</em>shark", "tiger_shark",<br>
+    // ... 共 1000 个类别<br>
+];<br>
+<p>yolo.load({<br>
+    paramPath: "/sdcard/models/imagenet_model.param",<br>
+    binPath: "/sdcard/models/imagenet_model.bin",<br>
+    labels: imageNetLabels<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>如何提高检测精度?</h3><br>
+<pre><code class="language-js">/<em> 1. 增加输入尺寸 </em>/<br>
+yolo.load({ <br>
+    paramPath: "/sdcard/models/model.param",<br>
+    binPath: "/sdcard/models/model.bin",<br>
+    inputSize: 640  /<em> 默认 320 </em>/<br>
+});<br>
+<p>/<em> 2. 提高置信度阈值 </em>/<br>
+let results = yolo.detect(img, {<br>
+    conf: 0.6  /<em> 默认 0.4 </em>/<br>
+});</p><br>
+<p>/<em> 3. 使用更高精度的模型 </em>/<br>
+/<em> 训练或使用更大参数量的 NCNN 模型 </em>/<br>
+</code></pre></p><br>
+<h3>如何加快检测速度?</h3><br>
+<pre><code class="language-js">/<em> 1. 启用 GPU (如果支持) </em>/<br>
+yolo.load({ <br>
+    paramPath: "/sdcard/models/model.param",<br>
+    binPath: "/sdcard/models/model.bin",<br>
+    gpu: true <br>
+});<br>
+<p>/<em> 2. 减小输入尺寸 </em>/<br>
+yolo.load({ <br>
+    paramPath: "/sdcard/models/model.param",<br>
+    binPath: "/sdcard/models/model.bin",<br>
+    inputSize: 320  /<em> 或更小 </em>/<br>
+});</p><br>
+<p>/<em> 3. 降低检测频率 </em>/<br>
+sleep(1000);  /<em> 每秒检测一次 </em>/<br>
+</code></pre></p><br>
+<h3>检测结果为空?</h3><br>
+<pre><code class="language-js">/<em> 降低置信度阈值 </em>/<br>
+let results = yolo.detect(img, {<br>
+    conf: 0.3  /<em> 尝试更低的阈值 </em>/<br>
+});<br>
+<p>/<em> 或增加输入尺寸 </em>/<br>
+yolo.load({<br>
+    paramPath: "/sdcard/models/model.param",<br>
+    binPath: "/sdcard/models/model.bin",<br>
+    inputSize: 640  /<em> 更高的分辨率 </em>/<br>
+});<br>
+</code></pre></p><br>
+<h3>模型文件路径错误?</h3><br>
+<p>确保 .param 和 .bin 文件存在且路径正确：</p><br>
+<pre><code class="language-js">let paramPath = "/sdcard/models/model.param";<br>
+let binPath = "/sdcard/models/model.bin";<br>
+<p>if (files.exists(paramPath) &amp;&amp; files.exists(binPath)) {<br>
+    yolo.load({<br>
+        paramPath: paramPath,<br>
+        binPath: binPath<br>
+    });<br>
+} else {<br>
+    console.error("模型文件不存在");<br>
+}<br>
+</code></pre></p><br>
+<h3>为什么模型不包含类别名称？</h3><br>
+<p><strong>NCNN 模型文件本身不存储类别信息</strong></p><br>
+<p>NCNN 的 .param 和 .bin 文件只包含：<br>
+<ul><br>
+<li>✅ 网络结构（层定义、连接关系）</li><br>
+<li>✅ 权重参数（卷积核、偏置等）</li><br>
+<li>❌ <strong>不包含类别名称映射</strong></li><br>
+</ul></p><br>
+<p>类别索引到名称的映射（如 0→"person"）是在<strong>训练数据集</strong>中定义的，不会保存在模型文件中。所以需要单独提供。</p><br>
+<h3>如何设置类别名称?</h3><br>
+<p><strong>方式1：从文件加载</strong></p><br>
+<pre><code class="language-js">/<em> 创建标签文件 coco_labels.txt，每行一个类别 </em>/<br>
+yolo.load({<br>
+    paramPath: "/sdcard/models/model.param",<br>
+    binPath: "/sdcard/models/model.bin",<br>
+    labels: "/sdcard/models/coco_labels.txt"  // 文件路径<br>
+});<br>
+</code></pre><br>
+<p><strong>方式2：直接传入数组</strong></p><br>
+<pre><code class="language-js">let cocoLabels = ["person", "bicycle", "car", ...];<br>
+<p>yolo.load({<br>
+    paramPath: "/sdcard/models/model.param",<br>
+    binPath: "/sdcard/models/model.bin",<br>
+    labels: cocoLabels  // 数组<br>
+});<br>
+</code></pre></p><br>
+<p><strong>如果不指定 labels</strong>：<br>
+<ul><br>
+<li><code>labelName</code> 会自动生成为 <code>"class<em>0"</code>, <code>"class</em>1"</code> 等格式</li><br>
+<li>你仍然可以通过 <code>label</code> 索引自己映射</li><br>
+</ul></p><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>模型文件</strong>: 必须提供 NCNN 格式的 detection-only 模型<br>
+2. <strong>模型路径</strong>: 确保 .param 和 .bin 文件存在且可访问<br>
+3. <strong>类别名称</strong>: 通过 <code>labels</code> 参数指定，否则使用 "class_N" 格式<br>
+4. <strong>类别数量</strong>: 支持任意类别数量，由模型决定（COCO 80 类、ImageNet 1000 类、或自定义）<br>
+5. <strong>内存</strong>: 高分辨率图片会占用更多内存<br>
+6. <strong>性能</strong>: 实时检测会消耗较多 CPU/GPU 资源<br>
+7. <strong>精度</strong>: 置信度和 NMS 阈值影响结果<br>
+8. <strong>图片</strong>: 支持 ImageWrapper 和图片路径<br>
+9. <strong>释放</strong>: 及时 recycle 图片释放内存<br>
+10. <strong>GPU</strong>: GPU 加速需要硬件支持</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://github.com/ultralytics/ultralytics">YOLOv8 官方</a></li><br>
+<li><a href="https://github.com/Tencent/ncnn">NCNN 框架</a></li><br>
+<li><a href="https://cocodataset.org/">COCO Dataset</a></li><br>
+<li><a href="images-api.md">Images API</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

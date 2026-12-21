@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>App 应用管理 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>App 应用管理 API</h1><br>
+<p>App 模块提供应用管理功能, 包括启动应用、获取应用信息、卸载应用等.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 启动应用 </em>/<br>
+launch("com.tencent.mm");  /<em> 微信 </em>/<br>
+launchApp("微信");<br>
+<p>/<em> 获取包名 </em>/<br>
+let pkg = getPackageName("微信");<br>
+console.log(pkg);  // com.tencent.mm</p><br>
+<p>/<em> 获取应用名称 </em>/<br>
+let name = getAppName("com.tencent.mm");<br>
+console.log(name);  // 微信</p><br>
+<p>/<em> 关闭应用 </em>/<br>
+kill("com.tencent.mm");<br>
+</code></pre></p><br>
+<hr><br>
+<h2>全局函数</h2><br>
+<h3>launch</h3><br>
+<h4>launch(packageName)</h4><br>
+<ul><br>
+<li><strong>packageName</strong> { string } - 包名</li><br>
+<li><strong>返回</strong> { boolean } - true 表示启动成功</li><br>
+</ul><br>
+<p>启动应用.</p><br>
+<pre><code class="language-js">/<em> 使用包名启动 </em>/<br>
+launch("com.tencent.mm");<br>
+<p>/<em> 使用别名启动 </em>/<br>
+launch("wechat");  /<em> 微信 </em>/<br>
+launch("alipay");  /<em> 支付宝 </em>/<br>
+launch("taobao");  /<em> 淘宝 </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h3>launchApp</h3><br>
+<h4>launchApp(appName)</h4><br>
+<ul><br>
+<li><strong>appName</strong> { string } - 应用名称</li><br>
+<li><strong>返回</strong> { boolean } - true 表示启动成功</li><br>
+</ul><br>
+<p>通过应用名称启动应用.</p><br>
+<pre><code class="language-js">launchApp("微信");<br>
+launchApp("支付宝");<br>
+launchApp("QQ");<br>
+</code></pre><br>
+<hr><br>
+<h3>launchPackage</h3><br>
+<h4>launchPackage(packageName)</h4><br>
+<ul><br>
+<li><strong>packageName</strong> { string } - 包名</li><br>
+<li><strong>返回</strong> { boolean } - true 表示启动成功</li><br>
+</ul><br>
+<p>启动应用(launch 的别名).</p><br>
+<pre><code class="language-js">launchPackage("com.tencent.mm");<br>
+</code></pre><br>
+<hr><br>
+<h3>getPackageName</h3><br>
+<h4>getPackageName(appName)</h4><br>
+<ul><br>
+<li><strong>appName</strong> { string } - 应用名称</li><br>
+<li><strong>返回</strong> { string | null } - 包名, 未找到返回 null</li><br>
+</ul><br>
+<p>根据应用名称获取包名.</p><br>
+<pre><code class="language-js">let pkg = getPackageName("微信");<br>
+console.log(pkg);  // com.tencent.mm<br>
+</code></pre><br>
+<hr><br>
+<h3>getAppName</h3><br>
+<h4>getAppName(packageName)</h4><br>
+<ul><br>
+<li><strong>packageName</strong> { string } - 包名</li><br>
+<li><strong>返回</strong> { string | null } - 应用名称, 未找到返回 null</li><br>
+</ul><br>
+<p>根据包名获取应用名称.</p><br>
+<pre><code class="language-js">let name = getAppName("com.tencent.mm");<br>
+console.log(name);  // 微信<br>
+</code></pre><br>
+<hr><br>
+<h3>openAppSetting</h3><br>
+<h4>openAppSetting(packageName)</h4><br>
+<ul><br>
+<li><strong>packageName</strong> { string } - 包名</li><br>
+<li><strong>返回</strong> { boolean } - true 表示打开成功</li><br>
+</ul><br>
+<p>打开应用设置页面.</p><br>
+<pre><code class="language-js">openAppSetting("com.tencent.mm");<br>
+</code></pre><br>
+<hr><br>
+<h3>launchSettings</h3><br>
+<h4>launchSettings()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { boolean } - true 表示打开成功</li><br>
+</ul><br>
+<p>打开系统设置.</p><br>
+<pre><code class="language-js">launchSettings();<br>
+</code></pre><br>
+<hr><br>
+<h3>uninstall</h3><br>
+<h4>uninstall(packageName)</h4><br>
+<ul><br>
+<li><strong>packageName</strong> { string } - 包名</li><br>
+<li><strong>返回</strong> { boolean } - true 表示操作成功</li><br>
+</ul><br>
+<p>卸载应用.</p><br>
+<pre><code class="language-js">uninstall("com.example.app");<br>
+</code></pre><br>
+<hr><br>
+<h3>kill</h3><br>
+<h4>kill(packageName)</h4><br>
+<ul><br>
+<li><strong>packageName</strong> { string } - 包名</li><br>
+<li><strong>返回</strong> { boolean } - true 表示关闭成功</li><br>
+</ul><br>
+<p>强制停止应用(需要 Root 权限).</p><br>
+<pre><code class="language-js">kill("com.tencent.mm");<br>
+</code></pre><br>
+<hr><br>
+<h3>openUrl</h3><br>
+<h4>openUrl(url)</h4><br>
+<ul><br>
+<li><strong>url</strong> { string } - URL 地址</li><br>
+<li><strong>返回</strong> { boolean } - true 表示打开成功</li><br>
+</ul><br>
+<p>打开 URL.</p><br>
+<pre><code class="language-js">/<em> 打开网页 </em>/<br>
+openUrl("https://www.baidu.com");<br>
+<p>/<em> 打开本地文件 </em>/<br>
+openUrl("file:///sdcard/document.pdf");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>startActivity</h3><br>
+<h4>startActivity(name)</h4><br>
+<ul><br>
+<li><strong>name</strong> { string } - Activity 名称</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>启动 Activity.</p><br>
+<pre><code class="language-js">/<em> 启动设置 </em>/<br>
+startActivity("android.settings.SETTINGS");<br>
+<p>/<em> 启动 WiFi 设置 </em>/<br>
+startActivity("android.settings.WIFI_SETTINGS");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>sendBroadcast</h3><br>
+<h4>sendBroadcast(action)</h4><br>
+<ul><br>
+<li><strong>action</strong> { string } - 广播动作</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>发送广播.</p><br>
+<pre><code class="language-js">sendBroadcast("android.intent.action.MEDIA_MOUNTED");<br>
+</code></pre><br>
+<hr><br>
+<h3>sendEmail</h3><br>
+<h4>sendEmail(options)</h4><br>
+<ul><br>
+<li><strong>options</strong> { Object } - 邮件选项</li><br>
+</ul><br>
+  - <strong>email</strong> { string | Array } - 收件人<br>
+  - <strong>subject</strong> { string } - 主题<br>
+  - <strong>text</strong> { string } - 内容<br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>发送邮件.</p><br>
+<pre><code class="language-js">sendEmail({<br>
+    email: "test@example.com",<br>
+    subject: "测试邮件",<br>
+    text: "这是邮件内容"<br>
+});<br>
+<p>/<em> 多个收件人 </em>/<br>
+sendEmail({<br>
+    email: ["user1@example.com", "user2@example.com"],<br>
+    subject: "通知",<br>
+    text: "邮件内容"<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>app 对象属性</h2><br>
+<h3>versionCode</h3><br>
+<h4>app.versionCode</h4><br>
+<ul><br>
+<li><strong>类型</strong> { number }</li><br>
+<li><strong>只读</strong></li><br>
+</ul><br>
+<p>RichAuto 应用版本号.</p><br>
+<pre><code class="language-js">console.log("版本号:", app.versionCode);<br>
+</code></pre><br>
+<hr><br>
+<h3>versionName</h3><br>
+<h4>app.versionName</h4><br>
+<ul><br>
+<li><strong>类型</strong> { string }</li><br>
+<li><strong>只读</strong></li><br>
+</ul><br>
+<p>RichAuto 应用版本名称.</p><br>
+<pre><code class="language-js">console.log("版本:", app.versionName);<br>
+</code></pre><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>应用启动器</h3><br>
+<pre><code class="language-js">function AppLauncher() {<br>
+    this.apps = {<br>
+        "微信": "com.tencent.mm",<br>
+        "QQ": "com.tencent.mobileqq",<br>
+        "支付宝": "com.eg.android.AlipayGphone",<br>
+        "淘宝": "com.taobao.taobao",<br>
+        "抖音": "com.ss.android.ugc.aweme"<br>
+    };<br>
+}<br>
+<p>AppLauncher.prototype.launch = function(name) {<br>
+    let pkg = this.apps[name];<br>
+    if (!pkg) {<br>
+        console.error("未知应用:", name);<br>
+        return false;<br>
+    }<br>
+    <br>
+    console.log("启动:", name);<br>
+    return launch(pkg);<br>
+};</p><br>
+<p>AppLauncher.prototype.showMenu = function() {<br>
+    let names = Object.keys(this.apps);<br>
+    let index = dialogs.select("选择应用", names);<br>
+    <br>
+    if (index &gt;= 0) {<br>
+        this.launch(names[index]);<br>
+    }<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let launcher = new AppLauncher();<br>
+launcher.showMenu();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>应用信息查询</h3><br>
+<pre><code class="language-js">function getAppInfo(packageName) {<br>
+    return {<br>
+        name: getAppName(packageName),<br>
+        package: packageName,<br>
+        installed: launch(packageName)  /<em> 尝试启动检测是否安装 </em>/<br>
+    };<br>
+}<br>
+<p>/<em> 批量查询 </em>/<br>
+let packages = [<br>
+    "com.tencent.mm",<br>
+    "com.tencent.mobileqq",<br>
+    "com.eg.android.AlipayGphone"<br>
+];</p><br>
+<p>packages.forEach(function(pkg) {<br>
+    let info = getAppInfo(pkg);<br>
+    console.log(info.name, ":", info.installed ? "已安装" : "未安装");<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>应用管理助手</h3><br>
+<pre><code class="language-js">function AppManager(packageName) {<br>
+    this.packageName = packageName;<br>
+    this.appName = getAppName(packageName);<br>
+}<br>
+<p>AppManager.prototype.start = function() {<br>
+    console.log("启动:", this.appName);<br>
+    return launch(this.packageName);<br>
+};</p><br>
+<p>AppManager.prototype.stop = function() {<br>
+    console.log("停止:", this.appName);<br>
+    return kill(this.packageName);<br>
+};</p><br>
+<p>AppManager.prototype.restart = function() {<br>
+    this.stop();<br>
+    sleep(1000);<br>
+    return this.start();<br>
+};</p><br>
+<p>AppManager.prototype.openSettings = function() {<br>
+    console.log("打开设置:", this.appName);<br>
+    return openAppSetting(this.packageName);<br>
+};</p><br>
+<p>AppManager.prototype.uninstall = function() {<br>
+    if (confirm("确认", <code>确定要卸载 ${this.appName} 吗?</code>)) {<br>
+        console.log("卸载:", this.appName);<br>
+        return uninstall(this.packageName);<br>
+    }<br>
+    return false;<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let wechat = new AppManager("com.tencent.mm");<br>
+wechat.start();<br>
+sleep(5000);<br>
+wechat.stop();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>批量启动应用</h3><br>
+<pre><code class="language-js">function launchApps(apps, interval) {<br>
+    interval = interval || 2000;<br>
+    let count = 0;<br>
+    <br>
+    apps.forEach(function(app) {<br>
+        let pkg = typeof app === "string" ? app : getPackageName(app);<br>
+        <br>
+        if (pkg) {<br>
+            console.log("启动:", getAppName(pkg) || pkg);<br>
+            if (launch(pkg)) {<br>
+                count++;<br>
+                sleep(interval);<br>
+            } else {<br>
+                console.error("启动失败:", pkg);<br>
+            }<br>
+        }<br>
+    });<br>
+    <br>
+    console.log(<code>成功启动 ${count}/${apps.length} 个应用</code>);<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+launchApps(["微信", "QQ", "支付宝"], 3000);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>应用监控</h3><br>
+<pre><code class="language-js">function watchApp(packageName, callback) {<br>
+    let appName = getAppName(packageName);<br>
+    console.log("开始监控:", appName);<br>
+    <br>
+    let wasRunning = false;<br>
+    <br>
+    setInterval(function() {<br>
+        /<em> 检测应用是否运行 </em>/<br>
+        let isRunning = currentPackage() === packageName;<br>
+        <br>
+        if (isRunning &amp;&amp; !wasRunning) {<br>
+            console.log(appName, "启动");<br>
+            callback({ type: "start", package: packageName });<br>
+        } else if (!isRunning &amp;&amp; wasRunning) {<br>
+            console.log(appName, "关闭");<br>
+            callback({ type: "stop", package: packageName });<br>
+        }<br>
+        <br>
+        wasRunning = isRunning;<br>
+    }, 1000);<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+watchApp("com.tencent.mm", function(event) {<br>
+    if (event.type === "start") {<br>
+        toast("微信启动了");<br>
+    } else {<br>
+        toast("微信关闭了");<br>
+    }<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h3>快速打开常用设置</h3><br>
+<pre><code class="language-js">function QuickSettings() {<br>
+    this.settings = {<br>
+        "WiFi": "android.settings.WIFI_SETTINGS",<br>
+        "蓝牙": "android.settings.BLUETOOTH_SETTINGS",<br>
+        "位置": "android.settings.LOCATION<em>SOURCE</em>SETTINGS",<br>
+        "应用管理": "android.settings.APPLICATION_SETTINGS",<br>
+        "显示": "android.settings.DISPLAY_SETTINGS",<br>
+        "声音": "android.settings.SOUND_SETTINGS",<br>
+        "存储": "android.settings.INTERNAL<em>STORAGE</em>SETTINGS",<br>
+        "日期时间": "android.settings.DATE_SETTINGS",<br>
+        "语言": "android.settings.LOCALE_SETTINGS",<br>
+        "无障碍": "android.settings.ACCESSIBILITY_SETTINGS"<br>
+    };<br>
+}<br>
+<p>QuickSettings.prototype.open = function(name) {<br>
+    let action = this.settings[name];<br>
+    if (action) {<br>
+        startActivity(action);<br>
+        return true;<br>
+    }<br>
+    return false;<br>
+};</p><br>
+<p>QuickSettings.prototype.showMenu = function() {<br>
+    let names = Object.keys(this.settings);<br>
+    let index = dialogs.select("快速设置", names);<br>
+    <br>
+    if (index &gt;= 0) {<br>
+        this.open(names[index]);<br>
+    }<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let settings = new QuickSettings();<br>
+settings.showMenu();<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见应用包名</h2><br>
+<pre><code class="language-js">/<em> 社交 </em>/<br>
+let WECHAT = "com.tencent.mm";           /<em> 微信 </em>/<br>
+let QQ = "com.tencent.mobileqq";         /<em> QQ </em>/<br>
+let WEIBO = "com.sina.weibo";            /<em> 微博 </em>/<br>
+<p>/<em> 电商 </em>/<br>
+let TAOBAO = "com.taobao.taobao";        /<em> 淘宝 </em>/<br>
+let JD = "com.jingdong.app.mall";        /<em> 京东 </em>/<br>
+let PINDUODUO = "com.xunmeng.pinduoduo"; /<em> 拼多多 </em>/</p><br>
+<p>/<em> 支付 </em>/<br>
+let ALIPAY = "com.eg.android.AlipayGphone"; /<em> 支付宝 </em>/</p><br>
+<p>/<em> 娱乐 </em>/<br>
+let DOUYIN = "com.ss.android.ugc.aweme"; /<em> 抖音 </em>/<br>
+let BILIBILI = "tv.danmaku.bili";        /<em> B站 </em>/<br>
+let NETEASE_MUSIC = "com.netease.cloudmusic"; /<em> 网易云音乐 </em>/</p><br>
+<p>/<em> 工具 </em>/<br>
+let CHROME = "com.android.chrome";       /<em> Chrome </em>/<br>
+let WECHAT_WORK = "com.tencent.wework";  /<em> 企业微信 </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>如何判断应用是否安装?</h3><br>
+<pre><code class="language-js">function isInstalled(packageName) {<br>
+    try {<br>
+        let name = getAppName(packageName);<br>
+        return name !== null;<br>
+    } catch (e) {<br>
+        return false;<br>
+    }<br>
+}<br>
+<p>if (isInstalled("com.tencent.mm")) {<br>
+    console.log("微信已安装");<br>
+}<br>
+</code></pre></p><br>
+<h3>如何获取当前应用?</h3><br>
+<pre><code class="language-js">/<em> 需要使用 currentPackage() 函数 </em>/<br>
+let current = currentPackage();<br>
+console.log("当前应用:", current);<br>
+console.log("应用名称:", getAppName(current));<br>
+</code></pre><br>
+<h3>启动应用后如何等待?</h3><br>
+<pre><code class="language-js">launch("com.tencent.mm");<br>
+sleep(3000);  /<em> 等待3秒让应用启动 </em>/<br>
+<p>/<em> 或者等待特定界面 </em>/<br>
+waitForActivity("com.tencent.mm.ui.LauncherUI");<br>
+</code></pre></p><br>
+<h3>kill() 需要什么权限?</h3><br>
+<p>需要 Root 权限或 ADB 授权:</p><br>
+<pre><code class="language-js">/<em> Root 方式 </em>/<br>
+if (kill("com.example.app")) {<br>
+    console.log("关闭成功");<br>
+}<br>
+<p>/<em> Shell 方式 </em>/<br>
+shell("am force-stop com.example.app", true);<br>
+</code></pre></p><br>
+<h3>如何发送自定义广播?</h3><br>
+<pre><code class="language-js">let intent = app.intent({<br>
+    action: "com.example.MY_ACTION",<br>
+    extras: {<br>
+        key1: "value1",<br>
+        key2: 123<br>
+    }<br>
+});<br>
+<p>sendBroadcast(intent);<br>
+</code></pre></p><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>权限</strong>: 某些操作需要特殊权限<br>
+2. <strong>Root</strong>: kill() 等功能需要 Root 权限<br>
+3. <strong>包名</strong>: 确保包名正确<br>
+4. <strong>等待</strong>: 启动应用后需要等待加载<br>
+5. <strong>版本</strong>: 不同 Android 版本行为可能不同<br>
+6. <strong>前台</strong>: 某些操作需要应用在前台<br>
+7. <strong>系统</strong>: 系统应用可能有限制<br>
+8. <strong>安全</strong>: 注意用户隐私和安全</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://developer.android.com/reference/android/content/pm/PackageManager">Android PackageManager</a></li><br>
+<li><a href="https://developer.android.com/reference/android/content/Intent">Android Intent</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

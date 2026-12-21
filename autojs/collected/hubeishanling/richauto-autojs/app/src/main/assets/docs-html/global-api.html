@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>Global 全局函数 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>Global 全局函数 API</h1><br>
+<p>全局函数是可以直接使用的常用函数, 无需通过对象调用.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 延迟 </em>/<br>
+sleep(1000);  /<em> 延迟 1 秒 </em>/<br>
+<p>/<em> 点击 </em>/<br>
+click(100, 200);</p><br>
+<p>/<em> 滑动 </em>/<br>
+swipe(100, 200, 300, 400, 500);</p><br>
+<p>/<em> 提示 </em>/<br>
+toast("Hello");</p><br>
+<p>/<em> 随机数 </em>/<br>
+let num = random(1, 10);<br>
+</code></pre></p><br>
+<hr><br>
+<h2>延迟函数</h2><br>
+<h3>sleep</h3><br>
+<h4>sleep(ms)</h4><br>
+<ul><br>
+<li><strong>ms</strong> { number } - 延迟时间(毫秒)</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>延迟执行.</p><br>
+<pre><code class="language-js">/<em> 延迟 1 秒 </em>/<br>
+sleep(1000);<br>
+<p>/<em> 延迟 2.5 秒 </em>/<br>
+sleep(2500);</p><br>
+<p>/<em> 在循环中使用 </em>/<br>
+for (let i = 0; i &lt; 10; i++) {<br>
+    console.log(i);<br>
+    sleep(500);  /<em> 每次延迟 0.5 秒 </em>/<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h2>坐标操作</h2><br>
+<h3>click</h3><br>
+<h4>click(x, y)</h4><br>
+<ul><br>
+<li><strong>x</strong> { number } - X 坐标</li><br>
+<li><strong>y</strong> { number } - Y 坐标</li><br>
+<li><strong>返回</strong> { boolean } - true 表示成功</li><br>
+</ul><br>
+<p>点击指定坐标.</p><br>
+<pre><code class="language-js">/<em> 点击坐标 </em>/<br>
+click(100, 200);<br>
+<p>/<em> 点击屏幕中心 </em>/<br>
+click(device.width / 2, device.height / 2);</p><br>
+<p>/<em> 循环点击 </em>/<br>
+for (let i = 0; i &lt; 5; i++) {<br>
+    click(100, 200);<br>
+    sleep(1000);<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>longClick</h3><br>
+<h4>longClick(x, y)</h4><br>
+<ul><br>
+<li><strong>x</strong> { number } - X 坐标</li><br>
+<li><strong>y</strong> { number } - Y 坐标</li><br>
+<li><strong>返回</strong> { boolean }</li><br>
+</ul><br>
+<p>长按指定坐标.</p><br>
+<pre><code class="language-js">longClick(100, 200);<br>
+</code></pre><br>
+<hr><br>
+<h3>press</h3><br>
+<h4>press(x, y, duration)</h4><br>
+<ul><br>
+<li><strong>x</strong> { number } - X 坐标</li><br>
+<li><strong>y</strong> { number } - Y 坐标</li><br>
+<li><strong>duration</strong> { number } - 按压时长(毫秒)</li><br>
+<li><strong>返回</strong> { boolean }</li><br>
+</ul><br>
+<p>按压指定坐标指定时长.</p><br>
+<pre><code class="language-js">/<em> 按压 2 秒 </em>/<br>
+press(100, 200, 2000);<br>
+</code></pre><br>
+<hr><br>
+<h3>swipe</h3><br>
+<h4>swipe(x1, y1, x2, y2, duration)</h4><br>
+<ul><br>
+<li><strong>x1</strong> { number } - 起点 X 坐标</li><br>
+<li><strong>y1</strong> { number } - 起点 Y 坐标</li><br>
+<li><strong>x2</strong> { number } - 终点 X 坐标</li><br>
+<li><strong>y2</strong> { number } - 终点 Y 坐标</li><br>
+<li><strong>duration</strong> { number } - 滑动时长(毫秒)</li><br>
+<li><strong>返回</strong> { boolean }</li><br>
+</ul><br>
+<p>滑动屏幕.</p><br>
+<pre><code class="language-js">/<em> 从左向右滑动 </em>/<br>
+swipe(100, 500, 900, 500, 500);<br>
+<p>/<em> 从上向下滑动 </em>/<br>
+swipe(500, 100, 500, 900, 500);</p><br>
+<p>/<em> 快速滑动 </em>/<br>
+swipe(100, 500, 900, 500, 100);</p><br>
+<p>/<em> 慢速滑动 </em>/<br>
+swipe(100, 500, 900, 500, 2000);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>gesture</h3><br>
+<h4>gesture(duration, ...points)</h4><br>
+<ul><br>
+<li><strong>duration</strong> { number } - 手势时长(毫秒)</li><br>
+<li><strong>points</strong> { Array } - 路径点坐标 [x, y]</li><br>
+<li><strong>返回</strong> { boolean }</li><br>
+</ul><br>
+<p>执行手势操作.</p><br>
+<pre><code class="language-js">/<em> 绘制 L 形 </em>/<br>
+gesture(1000, [100, 100], [100, 500], [500, 500]);<br>
+<p>/<em> 绘制圆形 </em>/<br>
+gesture(2000,<br>
+    [500, 500],<br>
+    [600, 500],<br>
+    [650, 550],<br>
+    [650, 650],<br>
+    [600, 700],<br>
+    [500, 700],<br>
+    [450, 650],<br>
+    [450, 550],<br>
+    [500, 500]<br>
+);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>gestures</h3><br>
+<h4>gestures(...gesturePaths)</h4><br>
+<ul><br>
+<li><strong>gesturePaths</strong> { Array } - 多个手势路径</li><br>
+<li><strong>返回</strong> { boolean }</li><br>
+</ul><br>
+<p>执行多点触控手势.</p><br>
+<pre><code class="language-js">/<em> 双指缩放 </em>/<br>
+gestures(<br>
+    [1000, [500, 500], [400, 400]],  /<em> 第一根手指 </em>/<br>
+    [1000, [600, 600], [700, 700]]   /<em> 第二根手指 </em>/<br>
+);<br>
+</code></pre><br>
+<hr><br>
+<h2>按键操作</h2><br>
+<h3>back</h3><br>
+<h4>back()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { boolean }</li><br>
+</ul><br>
+<p>按返回键.</p><br>
+<pre><code class="language-js">back();<br>
+sleep(500);<br>
+</code></pre><br>
+<hr><br>
+<h3>home</h3><br>
+<h4>home()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { boolean }</li><br>
+</ul><br>
+<p>按 Home 键.</p><br>
+<pre><code class="language-js">home();<br>
+</code></pre><br>
+<hr><br>
+<h3>recents</h3><br>
+<h4>recents()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { boolean }</li><br>
+</ul><br>
+<p>按最近任务键.</p><br>
+<pre><code class="language-js">recents();<br>
+</code></pre><br>
+<hr><br>
+<h3>powerDialog</h3><br>
+<h4>powerDialog()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { boolean }</li><br>
+</ul><br>
+<p>显示电源菜单.</p><br>
+<pre><code class="language-js">powerDialog();<br>
+</code></pre><br>
+<hr><br>
+<h3>notifications</h3><br>
+<h4>notifications()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { boolean }</li><br>
+</ul><br>
+<p>拉下通知栏.</p><br>
+<pre><code class="language-js">notifications();<br>
+</code></pre><br>
+<hr><br>
+<h3>quickSettings</h3><br>
+<h4>quickSettings()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { boolean }</li><br>
+</ul><br>
+<p>显示快速设置.</p><br>
+<pre><code class="language-js">quickSettings();<br>
+</code></pre><br>
+<hr><br>
+<h2>文本输入</h2><br>
+<h3>input</h3><br>
+<h4>input(text)</h4><br>
+<ul><br>
+<li><strong>text</strong> { string } - 输入文本</li><br>
+<li><strong>返回</strong> { boolean }</li><br>
+</ul><br>
+<p>输入文本(需要输入框已聚焦).</p><br>
+<pre><code class="language-js">/<em> 输入文本 </em>/<br>
+input("Hello World");<br>
+<p>/<em> 先点击输入框再输入 </em>/<br>
+click(100, 200);<br>
+sleep(500);<br>
+input("用户名");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>KeyCode</h3><br>
+<h4>KeyCode(keyName)</h4><br>
+<p>按键码常量.</p><br>
+<pre><code class="language-js">/<em> 发送按键 </em>/<br>
+KeyCode("KEYCODE_ENTER");  /<em> 回车 </em>/<br>
+KeyCode("KEYCODE_BACK");   /<em> 返回 </em>/<br>
+KeyCode("KEYCODE_HOME");   /<em> Home </em>/<br>
+</code></pre><br>
+<hr><br>
+<h2>剪贴板</h2><br>
+<h3>setClip</h3><br>
+<h4>setClip(text)</h4><br>
+<ul><br>
+<li><strong>text</strong> { string } - 文本内容</li><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>设置剪贴板内容.</p><br>
+<pre><code class="language-js">setClip("Hello World");<br>
+toast("已复制到剪贴板");<br>
+</code></pre><br>
+<hr><br>
+<h3>getClip</h3><br>
+<h4>getClip()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { string } - 剪贴板内容</li><br>
+</ul><br>
+<p>获取剪贴板内容.</p><br>
+<pre><code class="language-js">let text = getClip();<br>
+console.log("剪贴板:", text);<br>
+</code></pre><br>
+<hr><br>
+<h2>屏幕信息</h2><br>
+<h3>WIDTH / HEIGHT</h3><br>
+<h4>WIDTH</h4><br>
+<ul><br>
+<li><strong>类型</strong> { number }</li><br>
+<li><strong>只读</strong></li><br>
+</ul><br>
+<p>屏幕宽度(像素).</p><br>
+<h4>HEIGHT</h4><br>
+<ul><br>
+<li><strong>类型</strong> { number }</li><br>
+<li><strong>只读</strong></li><br>
+</ul><br>
+<p>屏幕高度(像素).</p><br>
+<pre><code class="language-js">console.log("屏幕尺寸:", WIDTH, "x", HEIGHT);<br>
+<p>/<em> 点击屏幕中心 </em>/<br>
+click(WIDTH / 2, HEIGHT / 2);<br>
+</code></pre></p><br>
+<hr><br>
+<h2>应用信息</h2><br>
+<h3>currentPackage</h3><br>
+<h4>currentPackage()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { string } - 当前包名</li><br>
+</ul><br>
+<p>获取当前前台应用包名.</p><br>
+<pre><code class="language-js">let pkg = currentPackage();<br>
+console.log("当前应用:", pkg);<br>
+<p>if (currentPackage() === "com.tencent.mm") {<br>
+    console.log("当前是微信");<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>currentActivity</h3><br>
+<h4>currentActivity()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { string } - 当前 Activity</li><br>
+</ul><br>
+<p>获取当前前台 Activity.</p><br>
+<pre><code class="language-js">let activity = currentActivity();<br>
+console.log("当前 Activity:", activity);<br>
+</code></pre><br>
+<hr><br>
+<h2>等待函数</h2><br>
+<h3>waitForActivity</h3><br>
+<h4>waitForActivity(activity[, timeout])</h4><br>
+<ul><br>
+<li><strong>activity</strong> { string } - Activity 名称</li><br>
+<li><strong>timeout</strong> { number } - 超时时间(毫秒), 默认 10000</li><br>
+<li><strong>返回</strong> { boolean }</li><br>
+</ul><br>
+<p>等待指定 Activity 出现.</p><br>
+<pre><code class="language-js">/<em> 启动应用 </em>/<br>
+launch("com.tencent.mm");<br>
+<p>/<em> 等待主界面 </em>/<br>
+waitForActivity(".ui.LauncherUI", 5000);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>waitForPackage</h3><br>
+<h4>waitForPackage(packageName[, timeout])</h4><br>
+<ul><br>
+<li><strong>packageName</strong> { string } - 包名</li><br>
+<li><strong>timeout</strong> { number } - 超时时间(毫秒)</li><br>
+<li><strong>返回</strong> { boolean }</li><br>
+</ul><br>
+<p>等待指定应用出现.</p><br>
+<pre><code class="language-js">launch("com.tencent.mm");<br>
+waitForPackage("com.tencent.mm", 5000);<br>
+</code></pre><br>
+<hr><br>
+<h2>随机数</h2><br>
+<h3>random</h3><br>
+<h4>random(min, max)</h4><br>
+<ul><br>
+<li><strong>min</strong> { number } - 最小值</li><br>
+<li><strong>max</strong> { number } - 最大值</li><br>
+<li><strong>返回</strong> { number } - 随机数</li><br>
+</ul><br>
+<p>生成随机数.</p><br>
+<pre><code class="language-js">/<em> 1-10 之间的随机数 </em>/<br>
+let num = random(1, 10);<br>
+<p>/<em> 随机延迟 </em>/<br>
+sleep(random(1000, 3000));</p><br>
+<p>/<em> 随机坐标 </em>/<br>
+click(random(100, 200), random(300, 400));<br>
+</code></pre></p><br>
+<hr><br>
+<h2>脚本控制</h2><br>
+<h3>exit</h3><br>
+<h4>exit()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { void }</li><br>
+</ul><br>
+<p>停止脚本.</p><br>
+<pre><code class="language-js">if (confirm("确认", "是否退出?")) {<br>
+    toast("正在退出...");<br>
+    exit();<br>
+}<br>
+</code></pre><br>
+<hr><br>
+<h3>isStopped</h3><br>
+<h4>isStopped()</h4><br>
+<ul><br>
+<li><strong>返回</strong> { boolean }</li><br>
+</ul><br>
+<p>判断脚本是否已停止.</p><br>
+<pre><code class="language-js">while (!isStopped()) {<br>
+    /<em> 循环执行 </em>/<br>
+    console.log("运行中...");<br>
+    sleep(1000);<br>
+}<br>
+</code></pre><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>自动点击</h3><br>
+<pre><code class="language-js">function autoClick(x, y, count, interval) {<br>
+    for (let i = 0; i &lt; count; i++) {<br>
+        if (isStopped()) {<br>
+            break;<br>
+        }<br>
+        <br>
+        console.log("点击第", i + 1, "次");<br>
+        click(x, y);<br>
+        sleep(interval);<br>
+    }<br>
+    <br>
+    toast("完成");<br>
+}<br>
+<p>/<em> 在 (100, 200) 点击 10 次, 间隔 1 秒 </em>/<br>
+autoClick(100, 200, 10, 1000);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>自动滑动</h3><br>
+<pre><code class="language-js">function autoSwipe(direction, count) {<br>
+    let x1, y1, x2, y2;<br>
+    <br>
+    switch (direction) {<br>
+        case "up":<br>
+            x1 = WIDTH / 2;<br>
+            y1 = HEIGHT * 0.8;<br>
+            x2 = WIDTH / 2;<br>
+            y2 = HEIGHT * 0.2;<br>
+            break;<br>
+        case "down":<br>
+            x1 = WIDTH / 2;<br>
+            y1 = HEIGHT * 0.2;<br>
+            x2 = WIDTH / 2;<br>
+            y2 = HEIGHT * 0.8;<br>
+            break;<br>
+        case "left":<br>
+            x1 = WIDTH * 0.8;<br>
+            y1 = HEIGHT / 2;<br>
+            x2 = WIDTH * 0.2;<br>
+            y2 = HEIGHT / 2;<br>
+            break;<br>
+        case "right":<br>
+            x1 = WIDTH * 0.2;<br>
+            y1 = HEIGHT / 2;<br>
+            x2 = WIDTH * 0.8;<br>
+            y2 = HEIGHT / 2;<br>
+            break;<br>
+    }<br>
+    <br>
+    for (let i = 0; i &lt; count; i++) {<br>
+        swipe(x1, y1, x2, y2, 500);<br>
+        sleep(1000);<br>
+    }<br>
+}<br>
+<p>/<em> 向上滑动 5 次 </em>/<br>
+autoSwipe("up", 5);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>随机点击</h3><br>
+<pre><code class="language-js">function randomClick(count, minX, maxX, minY, maxY) {<br>
+    for (let i = 0; i &lt; count; i++) {<br>
+        let x = random(minX, maxX);<br>
+        let y = random(minY, maxY);<br>
+        <br>
+        console.log("随机点击:", x, y);<br>
+        click(x, y);<br>
+        <br>
+        sleep(random(500, 1500));<br>
+    }<br>
+}<br>
+<p>/<em> 在指定区域随机点击 10 次 </em>/<br>
+randomClick(10, 100, 500, 200, 600);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>输入助手</h3><br>
+<pre><code class="language-js">function InputHelper() {}<br>
+<p>InputHelper.prototype.focusAndInput = function(x, y, text) {<br>
+    click(x, y);<br>
+    sleep(500);<br>
+    input(text);<br>
+    sleep(200);<br>
+};</p><br>
+<p>InputHelper.prototype.clearAndInput = function(x, y, text) {<br>
+    /<em> 点击输入框 </em>/<br>
+    click(x, y);<br>
+    sleep(500);<br>
+    <br>
+    /<em> 全选 </em>/<br>
+    KeyCode("KEYCODE<em>CTRL</em>LEFT");<br>
+    KeyCode("KEYCODE_A");<br>
+    sleep(100);<br>
+    <br>
+    /<em> 删除 </em>/<br>
+    KeyCode("KEYCODE_DEL");<br>
+    sleep(100);<br>
+    <br>
+    /<em> 输入 </em>/<br>
+    input(text);<br>
+};</p><br>
+<p>InputHelper.prototype.pasteText = function(text) {<br>
+    setClip(text);<br>
+    sleep(100);<br>
+    <br>
+    /<em> 粘贴 </em>/<br>
+    KeyCode("KEYCODE<em>CTRL</em>LEFT");<br>
+    KeyCode("KEYCODE_V");<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let helper = new InputHelper();<br>
+helper.focusAndInput(100, 200, "Hello");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>屏幕监控</h3><br>
+<pre><code class="language-js">function ScreenMonitor() {<br>
+    this.lastPackage = null;<br>
+}<br>
+<p>ScreenMonitor.prototype.start = function() {<br>
+    let self = this;<br>
+    <br>
+    setInterval(function() {<br>
+        let pkg = currentPackage();<br>
+        <br>
+        if (pkg !== self.lastPackage) {<br>
+            console.log("应用切换:", self.lastPackage, "-&gt;", pkg);<br>
+            self.lastPackage = pkg;<br>
+        }<br>
+    }, 1000);<br>
+};</p><br>
+<p>let monitor = new ScreenMonitor();<br>
+monitor.start();<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>click 和控件 click 的区别?</h3><br>
+<pre><code class="language-js">/<em> 坐标点击 - 点击屏幕坐标 </em>/<br>
+click(100, 200);<br>
+<p>/<em> 控件点击 - 点击 UI 控件 </em>/<br>
+let button = text("确定").findOne();<br>
+button.click();<br>
+</code></pre></p><br>
+<h3>如何实现随机延迟?</h3><br>
+<pre><code class="language-js">/<em> 固定延迟 </em>/<br>
+sleep(1000);<br>
+<p>/<em> 随机延迟 </em>/<br>
+sleep(random(1000, 3000));</p><br>
+<p>/<em> 自定义函数 </em>/<br>
+function randomSleep(min, max) {<br>
+    sleep(random(min, max));<br>
+}</p><br>
+<p>randomSleep(500, 1500);<br>
+</code></pre></p><br>
+<h3>如何处理脚本中断?</h3><br>
+<pre><code class="language-js">while (true) {<br>
+    if (isStopped()) {<br>
+        console.log("脚本已停止");<br>
+        break;<br>
+    }<br>
+    <br>
+    /<em> 执行任务 </em>/<br>
+    console.log("运行中...");<br>
+    sleep(1000);<br>
+}<br>
+</code></pre><br>
+<h3>坐标如何适配不同屏幕?</h3><br>
+<pre><code class="language-js">/<em> 使用比例 </em>/<br>
+let x = WIDTH <em> 0.5;   /</em> 屏幕宽度的 50% */<br>
+let y = HEIGHT <em> 0.3;  /</em> 屏幕高度的 30% */<br>
+click(x, y);<br>
+<p>/<em> 使用 scale 模块 </em>/<br>
+setScreenMetrics(1080, 1920);<br>
+click(540, 960);  /<em> 会自动缩放 </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>权限</strong>: 坐标操作需要无障碍服务<br>
+2. <strong>延迟</strong>: 操作间添加适当延迟<br>
+3. <strong>坐标</strong>: 注意不同分辨率的适配<br>
+4. <strong>中断</strong>: 长时间运行要检查 isStopped()<br>
+5. <strong>ROOT</strong>: 某些按键操作可能需要 ROOT<br>
+6. <strong>稳定性</strong>: 添加错误处理和重试<br>
+7. <strong>性能</strong>: 避免过于频繁的操作<br>
+8. <strong>测试</strong>: 在目标设备上充分测试</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="automator-api.md">Automator API</a></li><br>
+<li><a href="device-api.md">Device API</a></li><br>
+<li><a href="app-api.md">App API</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

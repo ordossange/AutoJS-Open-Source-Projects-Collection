@@ -1,0 +1,42 @@
+package org.shanling.richauto.ui.settings
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.content.SharedPreferences.OnSharedPreferenceChangeListener
+import android.util.AttributeSet
+import org.shanling.richauto.core.pref.Pref
+import org.shanling.richauto.network.UpdateChecker
+import org.shanling.richauto.network.UpdateChecker.PromptMode
+import org.shanling.richauto.theme.preference.MaterialPreference
+import org.shanling.richauto.R
+
+/**
+ * Created by SuperMonster003 on May 31, 2022.
+ */
+class CheckForUpdatesPreference : MaterialPreference, OnSharedPreferenceChangeListener {
+
+    constructor(context: Context, attrs: AttributeSet?, defStyleAttr: Int, defStyleRes: Int) : super(context, attrs, defStyleAttr, defStyleRes)
+
+    constructor(context: Context, attrs: AttributeSet?, defStyleAttr: Int) : super(context, attrs, defStyleAttr)
+
+    constructor(context: Context, attrs: AttributeSet?) : super(context, attrs)
+
+    constructor(context: Context) : super(context)
+
+    init {
+        Pref.registerOnSharedPreferenceChangeListener(this)
+        summaryProvider = SummaryProvider<CheckForUpdatesPreference> {
+            Pref.lastUpdatesCheckedTimeString?.let { prefContext.getString(R.string.text_last_updates_checked_time, it) }
+        }
+    }
+
+    override fun onClick() {
+        UpdateChecker.Builder(prefContext)
+            .setPromptMode(PromptMode.DIALOG)
+            .build().checkNow()
+        super.onClick()
+    }
+
+    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) = notifyChanged()
+
+}

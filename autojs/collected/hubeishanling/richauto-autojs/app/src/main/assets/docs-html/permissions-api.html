@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>Permissions 权限管理 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>Permissions 权限管理 API</h1><br>
+<p>Permissions 模块提供权限检查和请求功能, 用于管理应用所需的各种系统权限.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 检查悬浮窗权限 </em>/<br>
+if (!floaty.checkPermission()) {<br>
+    toast("需要悬浮窗权限");<br>
+    floaty.requestPermission();<br>
+}<br>
+<p>/<em> 检查无障碍权限 </em>/<br>
+if (!auto.service) {<br>
+    toast("需要无障碍权限");<br>
+    auto.waitFor();<br>
+}</p><br>
+<p>/<em> 检查存储权限 </em>/<br>
+if (!files.exists("/sdcard")) {<br>
+    toast("需要存储权限");<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见权限</h2><br>
+<h3>无障碍服务权限</h3><br>
+<p><strong>用途</strong>: 自动化操作、模拟点击、获取控件信息</p><br>
+<p><strong>检查</strong>:<br>
+<pre><code class="language-js">if (auto.service) {<br>
+    console.log("已授予无障碍权限");<br>
+} else {<br>
+    console.log("未授予无障碍权限");<br>
+}<br>
+</code></pre></p><br>
+<p><strong>请求</strong>:<br>
+<pre><code class="language-js">/<em> 等待用户授权 </em>/<br>
+auto.waitFor();<br>
+console.log("权限已授予");</p><br>
+<p>/<em> 或跳转到设置 </em>/<br>
+auto();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>悬浮窗权限</h3><br>
+<p><strong>用途</strong>: 显示悬浮窗、悬浮按钮</p><br>
+<p><strong>检查</strong>:<br>
+<pre><code class="language-js">if (floaty.checkPermission()) {<br>
+    console.log("已授予悬浮窗权限");<br>
+} else {<br>
+    console.log("未授予悬浮窗权限");<br>
+}<br>
+</code></pre></p><br>
+<p><strong>请求</strong>:<br>
+<pre><code class="language-js">floaty.requestPermission();<br>
+/<em> 用户需要手动开启 </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h3>存储权限</h3><br>
+<p><strong>用途</strong>: 读写文件、访问 SD 卡</p><br>
+<p><strong>检查</strong>:<br>
+<pre><code class="language-js">if (files.exists("/sdcard")) {<br>
+    console.log("可以访问存储");<br>
+} else {<br>
+    console.log("无法访问存储");<br>
+}<br>
+</code></pre></p><br>
+<p><strong>请求</strong>:<br>
+<pre><code class="language-js">/<em> Android 6.0+ 需要动态请求 </em>/<br>
+/<em> 首次运行时通常会自动请求 </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h3>截图权限</h3><br>
+<p><strong>用途</strong>: 屏幕截图、图像识别</p><br>
+<p><strong>检查</strong>:<br>
+<pre><code class="language-js">if (!requestScreenCapture()) {<br>
+    toast("需要截图权限");<br>
+    exit();<br>
+}<br>
+</code></pre></p><br>
+<p><strong>请求</strong>:<br>
+<pre><code class="language-js">/<em> 请求截图权限 </em>/<br>
+if (requestScreenCapture()) {<br>
+    console.log("截图权限已授予");<br>
+    let img = captureScreen();<br>
+    /<em> 使用截图 </em>/<br>
+} else {<br>
+    console.log("用户拒绝");<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>通知权限</h3><br>
+<p><strong>用途</strong>: 发送通知消息 (Android 13+)</p><br>
+<p><strong>检查</strong>:<br>
+<pre><code class="language-js">/<em> Android 13+ </em>/<br>
+if (device.sdkInt &gt;= 33) {<br>
+    /<em> 需要检查通知权限 </em>/<br>
+}<br>
+</code></pre></p><br>
+<p><strong>请求</strong>:<br>
+<pre><code class="language-js">/<em> 系统会在首次使用时请求 </em>/<br>
+notice("测试", "测试通知");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>Root 权限</h3><br>
+<p><strong>用途</strong>: 执行需要 Root 的命令</p><br>
+<p><strong>检查</strong>:<br>
+<pre><code class="language-js">/<em> 尝试执行 root 命令 </em>/<br>
+let result = shell("id", true);<br>
+if (result.code === 0 &amp;&amp; result.result.indexOf("uid=0") !== -1) {<br>
+    console.log("有 Root 权限");<br>
+} else {<br>
+    console.log("无 Root 权限");<br>
+}<br>
+</code></pre></p><br>
+<p><strong>请求</strong>:<br>
+<pre><code class="language-js">/<em> Root 需要用户手动授予 </em>/<br>
+/<em> 可以尝试执行 su 命令触发请求 </em>/<br>
+shell("su", true);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>后台弹出权限</h3><br>
+<p><strong>用途</strong>: 后台启动 Activity</p><br>
+<p><strong>检查</strong>:<br>
+<pre><code class="language-js">if (permissions.isBackgroundStartGranted) {<br>
+    console.log("已授予后台弹出权限");<br>
+}<br>
+</code></pre></p><br>
+<p><strong>请求</strong>:<br>
+<pre><code class="language-js">/<em> 需要在系统设置中手动开启 </em>/<br>
+permissions.backgroundStart.config();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>电池优化白名单</h3><br>
+<p><strong>用途</strong>: 避免应用被系统杀死</p><br>
+<p><strong>检查</strong>:<br>
+<pre><code class="language-js">/<em> 检查是否在白名单 </em>/<br>
+/<em> 需要通过系统 API </em>/<br>
+</code></pre></p><br>
+<p><strong>请求</strong>:<br>
+<pre><code class="language-js">/<em> 引导用户设置 </em>/<br>
+app.startActivity({<br>
+    action: "android.settings.REQUEST<em>IGNORE</em>BATTERY_OPTIMIZATIONS",<br>
+    data: "package:" + context.packageName<br>
+});<br>
+</code></pre></p><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>权限检查器</h3><br>
+<pre><code class="language-js">function PermissionChecker() {<br>
+    this.permissions = [];<br>
+}<br>
+<p>PermissionChecker.prototype.check = function(name, checkFunc, requestFunc) {<br>
+    let granted = checkFunc();<br>
+    <br>
+    this.permissions.push({<br>
+        name: name,<br>
+        granted: granted,<br>
+        request: requestFunc<br>
+    });<br>
+    <br>
+    return granted;<br>
+};</p><br>
+<p>PermissionChecker.prototype.checkAll = function() {<br>
+    let self = this;<br>
+    <br>
+    /<em> 无障碍 </em>/<br>
+    this.check("无障碍服务", function() {<br>
+        return auto.service !== null;<br>
+    }, function() {<br>
+        auto.waitFor();<br>
+    });<br>
+    <br>
+    /<em> 悬浮窗 </em>/<br>
+    this.check("悬浮窗", function() {<br>
+        return floaty.checkPermission();<br>
+    }, function() {<br>
+        floaty.requestPermission();<br>
+    });<br>
+    <br>
+    /<em> 截图 </em>/<br>
+    this.check("截图", function() {<br>
+        return requestScreenCapture(false);<br>
+    }, function() {<br>
+        requestScreenCapture();<br>
+    });<br>
+    <br>
+    /<em> 存储 </em>/<br>
+    this.check("存储", function() {<br>
+        return files.exists("/sdcard");<br>
+    }, function() {<br>
+        toast("请授予存储权限");<br>
+    });<br>
+};</p><br>
+<p>PermissionChecker.prototype.showReport = function() {<br>
+    console.log("===== 权限检查 =====");<br>
+    <br>
+    this.permissions.forEach(function(perm) {<br>
+        let status = perm.granted ? "✓" : "✗";<br>
+        console.log(<code>${status} ${perm.name}</code>);<br>
+    });<br>
+    <br>
+    let missing = this.permissions.filter(function(p) {<br>
+        return !p.granted;<br>
+    });<br>
+    <br>
+    if (missing.length &gt; 0) {<br>
+        console.log("\n缺少权限:");<br>
+        missing.forEach(function(p) {<br>
+            console.log("- " + p.name);<br>
+        });<br>
+        return false;<br>
+    } else {<br>
+        console.log("\n所有权限已授予!");<br>
+        return true;<br>
+    }<br>
+};</p><br>
+<p>PermissionChecker.prototype.requestMissing = function() {<br>
+    let missing = this.permissions.filter(function(p) {<br>
+        return !p.granted;<br>
+    });<br>
+    <br>
+    if (missing.length === 0) {<br>
+        return true;<br>
+    }<br>
+    <br>
+    let names = missing.map(function(p) { return p.name; });<br>
+    let message = "需要以下权限:\n\n" + names.join("\n");<br>
+    <br>
+    if (confirm("权限请求", message)) {<br>
+        missing.forEach(function(perm) {<br>
+            if (perm.request) {<br>
+                perm.request();<br>
+            }<br>
+        });<br>
+        return false;<br>
+    } else {<br>
+        toast("用户拒绝授权");<br>
+        return false;<br>
+    }<br>
+};</p><br>
+<p>/<em> 使用 </em>/<br>
+let checker = new PermissionChecker();<br>
+checker.checkAll();</p><br>
+<p>if (!checker.showReport()) {<br>
+    checker.requestMissing();<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>启动前权限检查</h3><br>
+<pre><code class="language-js">function checkRequiredPermissions() {<br>
+    let required = [<br>
+        {<br>
+            name: "无障碍服务",<br>
+            check: function() { return auto.service !== null; },<br>
+            request: function() { auto.waitFor(); }<br>
+        },<br>
+        {<br>
+            name: "悬浮窗",<br>
+            check: function() { return floaty.checkPermission(); },<br>
+            request: function() { floaty.requestPermission(); }<br>
+        }<br>
+    ];<br>
+    <br>
+    let missing = [];<br>
+    <br>
+    required.forEach(function(perm) {<br>
+        if (!perm.check()) {<br>
+            missing.push(perm);<br>
+        }<br>
+    });<br>
+    <br>
+    if (missing.length &gt; 0) {<br>
+        let names = missing.map(function(p) { return p.name; }).join("\n");<br>
+        <br>
+        if (confirm("需要权限", "请授予以下权限:\n\n" + names)) {<br>
+            missing.forEach(function(perm) {<br>
+                perm.request();<br>
+            });<br>
+        } else {<br>
+            toast("缺少必要权限");<br>
+            exit();<br>
+        }<br>
+        <br>
+        return false;<br>
+    }<br>
+    <br>
+    return true;<br>
+}<br>
+<p>/<em> 脚本启动时检查 </em>/<br>
+if (checkRequiredPermissions()) {<br>
+    console.log("权限检查通过, 开始执行");<br>
+    /<em> 主要逻辑 </em>/<br>
+} else {<br>
+    console.log("等待权限授予...");<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>权限恢复检测</h3><br>
+<pre><code class="language-js">function watchPermissions() {<br>
+    let lastAccessibility = auto.service !== null;<br>
+    <br>
+    setInterval(function() {<br>
+        let current = auto.service !== null;<br>
+        <br>
+        if (lastAccessibility &amp;&amp; !current) {<br>
+            /<em> 权限被撤销 </em>/<br>
+            console.error("无障碍服务已关闭");<br>
+            <br>
+            if (confirm("警告", "无障碍服务已关闭\n是否重新开启?")) {<br>
+                auto.waitFor();<br>
+            } else {<br>
+                exit();<br>
+            }<br>
+        } else if (!lastAccessibility &amp;&amp; current) {<br>
+            /<em> 权限被授予 </em>/<br>
+            console.log("无障碍服务已开启");<br>
+        }<br>
+        <br>
+        lastAccessibility = current;<br>
+    }, 5000);<br>
+}<br>
+<p>/<em> 监控权限状态 </em>/<br>
+watchPermissions();<br>
+</code></pre></p><br>
+<hr><br>
+<h3>权限请求助手</h3><br>
+<pre><code class="language-js">function requestPermissionWithGuide(name, checkFunc, guideText) {<br>
+    if (checkFunc()) {<br>
+        console.log(name + " 已授予");<br>
+        return true;<br>
+    }<br>
+    <br>
+    let message = name + " 未授予\n\n";<br>
+    if (guideText) {<br>
+        message += guideText;<br>
+    }<br>
+    <br>
+    alert("需要权限", message);<br>
+    return false;<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+requestPermissionWithGuide(<br>
+    "无障碍服务",<br>
+    function() { return auto.service !== null; },<br>
+    "1. 点击确定跳转到设置\n2. 找到本应用\n3. 开启服务"<br>
+);</p><br>
+<p>requestPermissionWithGuide(<br>
+    "悬浮窗权限",<br>
+    floaty.checkPermission,<br>
+    "1. 点击确定跳转到设置\n2. 允许显示悬浮窗"<br>
+);<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>如何判断是否有某个权限?</h3><br>
+<pre><code class="language-js">/<em> 无障碍 </em>/<br>
+let hasAccessibility = auto.service !== null;<br>
+<p>/<em> 悬浮窗 </em>/<br>
+let hasFloaty = floaty.checkPermission();</p><br>
+<p>/<em> 存储 </em>/<br>
+let hasStorage = files.exists("/sdcard");</p><br>
+<p>/<em> Root </em>/<br>
+let hasRoot = shell("id", true).code === 0;<br>
+</code></pre></p><br>
+<h3>权限被拒绝后怎么办?</h3><br>
+<pre><code class="language-js">if (!floaty.checkPermission()) {<br>
+    let retry = confirm(<br>
+        "需要权限",<br>
+        "悬浮窗权限未授予\n是否前往设置?"<br>
+    );<br>
+    <br>
+    if (retry) {<br>
+        floaty.requestPermission();<br>
+        /<em> 等待用户操作 </em>/<br>
+        sleep(3000);<br>
+        <br>
+        /<em> 再次检查 </em>/<br>
+        if (floaty.checkPermission()) {<br>
+            toast("权限已授予");<br>
+        } else {<br>
+            toast("仍未授予权限");<br>
+            exit();<br>
+        }<br>
+    } else {<br>
+        exit();<br>
+    }<br>
+}<br>
+</code></pre><br>
+<h3>如何自动请求多个权限?</h3><br>
+<pre><code class="language-js">function requestMultiplePermissions(permissions) {<br>
+    for (let i = 0; i &lt; permissions.length; i++) {<br>
+        let perm = permissions[i];<br>
+        <br>
+        if (!perm.check()) {<br>
+            console.log("请求权限:", perm.name);<br>
+            perm.request();<br>
+            <br>
+            /<em> 等待用户操作 </em>/<br>
+            sleep(2000);<br>
+            <br>
+            if (!perm.check()) {<br>
+                toast("未授予 " + perm.name);<br>
+                return false;<br>
+            }<br>
+        }<br>
+    }<br>
+    <br>
+    return true;<br>
+}<br>
+</code></pre><br>
+<h3>不同 Android 版本的权限差异?</h3><br>
+<pre><code class="language-js">if (device.sdkInt &gt;= 30) {<br>
+    /<em> Android 11+ 需要特殊存储权限 </em>/<br>
+    console.log("需要所有文件访问权限");<br>
+}<br>
+<p>if (device.sdkInt &gt;= 33) {<br>
+    /<em> Android 13+ 需要通知权限 </em>/<br>
+    console.log("需要通知权限");<br>
+}</p><br>
+<p>if (device.sdkInt &gt;= 23) {<br>
+    /<em> Android 6.0+ 需要动态权限 </em>/<br>
+    console.log("需要动态请求权限");<br>
+}<br>
+</code></pre></p><br>
+<h3>如何处理权限被永久拒绝?</h3><br>
+<pre><code class="language-js">/<em> 引导用户手动开启 </em>/<br>
+function openAppSettings() {<br>
+    app.startActivity({<br>
+        action: "android.settings.APPLICATION<em>DETAILS</em>SETTINGS",<br>
+        data: "package:" + context.packageName<br>
+    });<br>
+}<br>
+<p>if (!floaty.checkPermission()) {<br>
+    if (confirm("提示", "请在设置中手动开启悬浮窗权限")) {<br>
+        openAppSettings();<br>
+    }<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>用户体验</strong>: 在请求前说明原因<br>
+2. <strong>必要性</strong>: 只请求必要的权限<br>
+3. <strong>时机</strong>: 在需要时才请求<br>
+4. <strong>引导</strong>: 提供清晰的操作指引<br>
+5. <strong>检查</strong>: 使用前检查权限状态<br>
+6. <strong>降级</strong>: 没有权限时提供替代方案<br>
+7. <strong>版本</strong>: 注意不同 Android 版本的差异<br>
+8. <strong>测试</strong>: 在不同设备上测试权限流程</p><br>
+<hr><br>
+<h2>权限列表</h2><br>
+<h3>必需权限</h3><br>
+<ul><br>
+<li>无障碍服务 - 自动化核心</li><br>
+<li>存储权限 - 文件读写</li><br>
+</ul><br>
+<h3>常用权限</h3><br>
+<ul><br>
+<li>悬浮窗 - 显示悬浮窗口</li><br>
+<li>截图 - 屏幕截图和识别</li><br>
+</ul><br>
+<h3>可选权限</h3><br>
+<ul><br>
+<li>Root - 高级功能</li><br>
+<li>通知 - 发送通知</li><br>
+<li>后台弹出 - 后台启动</li><br>
+<li>电池优化 - 保持后台运行</li><br>
+</ul><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://developer.android.com/guide/topics/permissions/overview">Android Permissions</a></li><br>
+<li><a href="https://developer.android.com/guide/topics/ui/accessibility/service">Accessibility Service</a></li><br>
+<li><a href="https://developer.android.com/reference/android/Manifest.permission#SYSTEM<em>ALERT</em>WINDOW">System Alert Window</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

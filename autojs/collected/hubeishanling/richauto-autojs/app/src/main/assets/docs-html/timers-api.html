@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="color-scheme" content="light dark">
+    <title>Timers 定时器 API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            line-height: 1.7;
+            color: #333;
+            background: #f5f5f5;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #3498db;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #3498db;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+        }
+        
+        .sidebar li {
+            margin: 6px 0;
+        }
+        
+        .sidebar a {
+            color: #ecf0f1;
+            text-decoration: none;
+            display: block;
+            padding: 10px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-size: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar a:active {
+            background: #34495e;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 20px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            font-size: 28px;
+            line-height: 1.3;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin: 24px 0 12px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        
+        h3 {
+            color: #34495e;
+            margin: 20px 0 10px;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+        
+        h4 {
+            color: #555;
+            margin: 16px 0 8px;
+            font-size: 18px;
+        }
+        
+        h5, h6 {
+            color: #666;
+            margin: 14px 0 8px;
+            font-size: 16px;
+        }
+        
+        p {
+            margin: 12px 0;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 15px;
+            color: #e74c3c;
+            word-break: break-word;
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0;
+            line-height: 1.5;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            word-break: normal;
+        }
+        
+        ul, ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+        
+        li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-word;
+        }
+        
+        a:active {
+            color: #2980b9;
+        }
+        
+        hr {
+            border: none;
+            border-top: 2px solid #eee;
+            margin: 24px 0;
+        }
+        
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+            margin: 16px 0;
+            color: #555;
+            background: #f9f9f9;
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 15px;
+            overflow-x: auto;
+            display: block;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 16px 0;
+            border-radius: 6px;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 999;
+            touch-action: manipulation;
+        }
+        
+        .back-to-top.show {
+            opacity: 1;
+        }
+        
+        .back-to-top:active {
+            background: #2980b9;
+            transform: scale(0.95);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                display: none;
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .content {
+                padding: 70px 16px 20px;
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+            
+            h3 {
+                font-size: 18px;
+            }
+            
+            h4 {
+                font-size: 16px;
+            }
+            
+            pre {
+                padding: 12px;
+                font-size: 13px;
+                margin: 12px -8px;
+                border-radius: 6px;
+            }
+            
+            code {
+                font-size: 14px;
+            }
+            
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            
+            .container {
+                background: #2d2d2d;
+            }
+            
+            .content {
+                color: #e0e0e0;
+            }
+            
+            h1, h2, h3 {
+                color: #e0e0e0;
+            }
+            
+            h4, h5, h6 {
+                color: #c0c0c0;
+            }
+            
+            code {
+                background: #3a3a3a;
+                color: #ff6b6b;
+            }
+            
+            hr {
+                border-top-color: #444;
+            }
+            
+            blockquote {
+                background: #3a3a3a;
+                color: #c0c0c0;
+            }
+            
+            th, td {
+                border-color: #444;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="container">
+        <div class="sidebar">
+            <h2>API 文档</h2>
+            <ul><li><a href="app-api.html">App</a></li><li><a href="automator-api.html">Automator</a></li><li><a href="barcode-api.html">Barcode</a></li><li><a href="base64-api.html">Base64</a></li><li><a href="colors-api.html">Colors</a></li><li><a href="console-api.html">Console</a></li><li><a href="coordinates-api.html">Coordinates</a></li><li><a href="crypto-api.html">Crypto</a></li><li><a href="device-api.html">Device</a></li><li><a href="dialogs-api.html">Dialogs</a></li><li><a href="engines-api.html">Engines</a></li><li><a href="events-api.html">Events</a></li><li><a href="files-api.html">Files</a></li><li><a href="floaty-api.html">Floaty</a></li><li><a href="global-api.html">Global</a></li><li><a href="http-api.html">Http</a></li><li><a href="images-api.html">Images</a></li><li><a href="jsox-api.html">Jsox</a></li><li><a href="keys-api.html">Keys</a></li><li><a href="media-api.html">Media</a></li><li><a href="notice-api.html">Notice</a></li><li><a href="ocr-api.html">Ocr</a></li><li><a href="opencc-api.html">Opencc</a></li><li><a href="permissions-api.html">Permissions</a></li><li><a href="pinyin-api.html">Pinyin</a></li><li><a href="plugins-api.html">Plugins</a></li><li><a href="recorder-api.html">Recorder</a></li><li><a href="scale-api.html">Scale</a></li><li><a href="sensors-api.html">Sensors</a></li><li><a href="shell-api.html">Shell</a></li><li><a href="shizuku-api.html">Shizuku</a></li><li><a href="sqlite-api.html">Sqlite</a></li><li><a href="storages-api.html">Storages</a></li><li><a href="tasks-api.html">Tasks</a></li><li><a href="threads-api.html">Threads</a></li><li><a href="timers-api.html">Timers</a></li><li><a href="toast-api.html">Toast</a></li><li><a href="ui-api.html">Ui</a></li><li><a href="web-api.html">Web</a></li><li><a href="yolo-api.html">Yolo</a></li></ul>
+        </div>
+        <div class="content">
+            <h1>Timers 定时器 API</h1><br>
+<p>Timers 模块提供定时执行和延时执行功能, 包括 setTimeout, setInterval 等常用定时器方法.</p><br>
+<hr><br>
+<h2>快速开始</h2><br>
+<pre><code class="language-js">/<em> 延时执行 </em>/<br>
+setTimeout(function() {<br>
+    console.log("3 秒后执行");<br>
+}, 3000);<br>
+<p>/<em> 循环执行 </em>/<br>
+let count = 0;<br>
+let timerId = setInterval(function() {<br>
+    count++;<br>
+    console.log("执行次数:", count);<br>
+    if (count &gt;= 5) {<br>
+        clearInterval(timerId);<br>
+    }<br>
+}, 1000);<br>
+</code></pre></p><br>
+<hr><br>
+<h2>全局函数</h2><br>
+<h3>setTimeout</h3><br>
+<h4>setTimeout(callback, delay[, ...args])</h4><br>
+<ul><br>
+<li><strong>callback</strong> { function } - 回调函数</li><br>
+<li><strong>delay</strong> { number } - 延时时间 (毫秒)</li><br>
+<li><strong>args</strong> { any } - 可选参数, 传递给回调函数</li><br>
+<li><strong>返回</strong> { number } - 定时器 ID</li><br>
+</ul><br>
+<p>延时执行函数.</p><br>
+<pre><code class="language-js">/<em> 基本用法 </em>/<br>
+setTimeout(function() {<br>
+    console.log("1 秒后执行");<br>
+}, 1000);<br>
+<p>/<em> 传递参数 </em>/<br>
+setTimeout(function(name, age) {<br>
+    console.log(<code>姓名: ${name}, 年龄: ${age}</code>);<br>
+}, 2000, "张三", 25);</p><br>
+<p>/<em> 保存定时器 ID </em>/<br>
+let timerId = setTimeout(function() {<br>
+    console.log("这可能不会执行");<br>
+}, 5000);</p><br>
+<p>/<em> 可以取消 </em>/<br>
+clearTimeout(timerId);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>clearTimeout</h3><br>
+<h4>clearTimeout(id)</h4><br>
+<ul><br>
+<li><strong>id</strong> { number } - 定时器 ID</li><br>
+<li><strong>返回</strong> { boolean } - true 表示取消成功</li><br>
+</ul><br>
+<p>取消 setTimeout 定时器.</p><br>
+<pre><code class="language-js">let timerId = setTimeout(function() {<br>
+    console.log("不会执行");<br>
+}, 3000);<br>
+<p>/<em> 立即取消 </em>/<br>
+clearTimeout(timerId);<br>
+console.log("定时器已取消");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>setInterval</h3><br>
+<h4>setInterval(callback, interval[, ...args])</h4><br>
+<ul><br>
+<li><strong>callback</strong> { function } - 回调函数</li><br>
+<li><strong>interval</strong> { number } - 间隔时间 (毫秒)</li><br>
+<li><strong>args</strong> { any } - 可选参数, 传递给回调函数</li><br>
+<li><strong>返回</strong> { number } - 定时器 ID</li><br>
+</ul><br>
+<p>循环执行函数.</p><br>
+<pre><code class="language-js">/<em> 基本用法 </em>/<br>
+let count = 0;<br>
+let timerId = setInterval(function() {<br>
+    count++;<br>
+    console.log("执行次数:", count);<br>
+    <br>
+    if (count &gt;= 10) {<br>
+        clearInterval(timerId);<br>
+        console.log("停止执行");<br>
+    }<br>
+}, 1000);<br>
+<p>/<em> 传递参数 </em>/<br>
+setInterval(function(message) {<br>
+    console.log(message);<br>
+}, 2000, "每 2 秒执行一次");<br>
+</code></pre></p><br>
+<hr><br>
+<h3>clearInterval</h3><br>
+<h4>clearInterval(id)</h4><br>
+<ul><br>
+<li><strong>id</strong> { number } - 定时器 ID</li><br>
+<li><strong>返回</strong> { boolean } - true 表示取消成功</li><br>
+</ul><br>
+<p>取消 setInterval 定时器.</p><br>
+<pre><code class="language-js">let timerId = setInterval(function() {<br>
+    console.log("循环执行");<br>
+}, 1000);<br>
+<p>/<em> 5 秒后停止 </em>/<br>
+setTimeout(function() {<br>
+    clearInterval(timerId);<br>
+    console.log("已停止");<br>
+}, 5000);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>setImmediate</h3><br>
+<h4>setImmediate(callback[, ...args])</h4><br>
+<ul><br>
+<li><strong>callback</strong> { function } - 回调函数</li><br>
+<li><strong>args</strong> { any } - 可选参数, 传递给回调函数</li><br>
+<li><strong>返回</strong> { number } - 定时器 ID</li><br>
+</ul><br>
+<p>立即异步执行函数 (在下一个事件循环).</p><br>
+<pre><code class="language-js">console.log("1. 同步代码");<br>
+<p>setImmediate(function() {<br>
+    console.log("3. 异步执行 (setImmediate)");<br>
+});</p><br>
+<p>console.log("2. 同步代码");</p><br>
+<p>/* 输出顺序:<br>
+ * 1. 同步代码<br>
+ * 2. 同步代码<br>
+ * 3. 异步执行 (setImmediate)<br>
+ */<br>
+</code></pre></p><br>
+<hr><br>
+<h3>clearImmediate</h3><br>
+<h4>clearImmediate(id)</h4><br>
+<ul><br>
+<li><strong>id</strong> { number } - 定时器 ID</li><br>
+<li><strong>返回</strong> { boolean } - true 表示取消成功</li><br>
+</ul><br>
+<p>取消 setImmediate 定时器.</p><br>
+<pre><code class="language-js">let immediateId = setImmediate(function() {<br>
+    console.log("不会执行");<br>
+});<br>
+<p>clearImmediate(immediateId);<br>
+</code></pre></p><br>
+<hr><br>
+<h2>完整示例</h2><br>
+<h3>倒计时</h3><br>
+<pre><code class="language-js">/<em> 简单倒计时 </em>/<br>
+function countdown(seconds) {<br>
+    let remaining = seconds;<br>
+    <br>
+    console.log(<code>倒计时开始: ${remaining} 秒</code>);<br>
+    <br>
+    let timerId = setInterval(function() {<br>
+        remaining--;<br>
+        <br>
+        if (remaining &gt; 0) {<br>
+            console.log(<code>剩余: ${remaining} 秒</code>);<br>
+        } else {<br>
+            console.log("倒计时结束!");<br>
+            clearInterval(timerId);<br>
+        }<br>
+    }, 1000);<br>
+    <br>
+    return timerId;<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+countdown(10);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>定时任务</h3><br>
+<pre><code class="language-js">/<em> 定时执行任务并记录次数 </em>/<br>
+function scheduleTask(name, interval, maxCount) {<br>
+    let count = 0;<br>
+    <br>
+    let timerId = setInterval(function() {<br>
+        count++;<br>
+        console.log(<code>[${name}] 第 ${count} 次执行</code>);<br>
+        <br>
+        /<em> 达到次数后停止 </em>/<br>
+        if (maxCount &amp;&amp; count &gt;= maxCount) {<br>
+            clearInterval(timerId);<br>
+            console.log(<code>[${name}] 任务完成</code>);<br>
+        }<br>
+    }, interval);<br>
+    <br>
+    return timerId;<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+scheduleTask("签到", 5000, 10);  /<em> 每 5 秒执行一次, 共 10 次 </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h3>延时重试</h3><br>
+<pre><code class="language-js">/<em> 带重试的延时执行 </em>/<br>
+function retryWithDelay(task, maxRetries, delay) {<br>
+    let retries = 0;<br>
+    <br>
+    function attempt() {<br>
+        try {<br>
+            task();<br>
+            console.log("任务执行成功");<br>
+        } catch (e) {<br>
+            retries++;<br>
+            console.log(<code>任务失败 (${retries}/${maxRetries}):</code>, e.message);<br>
+            <br>
+            if (retries &lt; maxRetries) {<br>
+                console.log(<code>${delay}ms 后重试...</code>);<br>
+                setTimeout(attempt, delay);<br>
+            } else {<br>
+                console.log("达到最大重试次数, 放弃");<br>
+            }<br>
+        }<br>
+    }<br>
+    <br>
+    attempt();<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+retryWithDelay(function() {<br>
+    /<em> 模拟可能失败的任务 </em>/<br>
+    if (Math.random() &gt; 0.7) {<br>
+        console.log("任务执行中...");<br>
+    } else {<br>
+        throw new Error("任务失败");<br>
+    }<br>
+}, 5, 2000);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>心跳检测</h3><br>
+<pre><code class="language-js">/<em> 心跳机制 </em>/<br>
+function heartbeat(checkInterval, timeout, onTimeout) {<br>
+    let lastHeartbeat = Date.now();<br>
+    <br>
+    /<em> 更新心跳 </em>/<br>
+    function updateHeartbeat() {<br>
+        lastHeartbeat = Date.now();<br>
+        console.log("心跳更新");<br>
+    }<br>
+    <br>
+    /<em> 检查心跳 </em>/<br>
+    let checkTimer = setInterval(function() {<br>
+        let elapsed = Date.now() - lastHeartbeat;<br>
+        <br>
+        if (elapsed &gt; timeout) {<br>
+            console.log("心跳超时!");<br>
+            clearInterval(checkTimer);<br>
+            if (onTimeout) {<br>
+                onTimeout();<br>
+            }<br>
+        } else {<br>
+            console.log(<code>心跳正常 (距上次 ${elapsed}ms)</code>);<br>
+        }<br>
+    }, checkInterval);<br>
+    <br>
+    return {<br>
+        update: updateHeartbeat,<br>
+        stop: function() {<br>
+            clearInterval(checkTimer);<br>
+        }<br>
+    };<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+let hb = heartbeat(1000, 5000, function() {<br>
+    console.log("连接已断开");<br>
+});</p><br>
+<p>/<em> 定期更新心跳 </em>/<br>
+let updateTimer = setInterval(function() {<br>
+    hb.update();<br>
+}, 2000);</p><br>
+<p>/<em> 10 秒后停止更新, 触发超时 </em>/<br>
+setTimeout(function() {<br>
+    clearInterval(updateTimer);<br>
+}, 10000);<br>
+</code></pre></p><br>
+<hr><br>
+<h3>节流函数</h3><br>
+<pre><code class="language-js">/<em> 节流: 限制函数执行频率 </em>/<br>
+function throttle(func, wait) {<br>
+    let timerId = null;<br>
+    let lastExec = 0;<br>
+    <br>
+    return function() {<br>
+        let self = this;<br>
+        let args = arguments;<br>
+        let now = Date.now();<br>
+        let remaining = wait - (now - lastExec);<br>
+        <br>
+        if (remaining &lt;= 0) {<br>
+            /<em> 立即执行 </em>/<br>
+            if (timerId) {<br>
+                clearTimeout(timerId);<br>
+                timerId = null;<br>
+            }<br>
+            lastExec = now;<br>
+            func.apply(self, args);<br>
+        } else if (!timerId) {<br>
+            /<em> 等待剩余时间后执行 </em>/<br>
+            timerId = setTimeout(function() {<br>
+                lastExec = Date.now();<br>
+                timerId = null;<br>
+                func.apply(self, args);<br>
+            }, remaining);<br>
+        }<br>
+    };<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+let throttledLog = throttle(function(msg) {<br>
+    console.log("执行:", msg, "时间:", Date.now());<br>
+}, 1000);</p><br>
+<p>/<em> 快速调用多次, 但最多每秒执行一次 </em>/<br>
+for (let i = 0; i &lt; 10; i++) {<br>
+    setTimeout(function(index) {<br>
+        return function() {<br>
+            throttledLog(<code>调用 ${index}</code>);<br>
+        };<br>
+    }(i), i * 200);<br>
+}<br>
+</code></pre></p><br>
+<hr><br>
+<h3>防抖函数</h3><br>
+<pre><code class="language-js">/<em> 防抖: 延迟执行, 如果在等待期间再次调用则重新计时 </em>/<br>
+function debounce(func, wait) {<br>
+    let timerId = null;<br>
+    <br>
+    return function() {<br>
+        let self = this;<br>
+        let args = arguments;<br>
+        <br>
+        /<em> 清除旧定时器 </em>/<br>
+        if (timerId) {<br>
+            clearTimeout(timerId);<br>
+        }<br>
+        <br>
+        /<em> 设置新定时器 </em>/<br>
+        timerId = setTimeout(function() {<br>
+            func.apply(self, args);<br>
+        }, wait);<br>
+    };<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+let debouncedLog = debounce(function(msg) {<br>
+    console.log("执行:", msg);<br>
+}, 1000);</p><br>
+<p>/<em> 快速调用多次, 只执行最后一次 </em>/<br>
+debouncedLog("调用 1");<br>
+setTimeout(function() { debouncedLog("调用 2"); }, 100);<br>
+setTimeout(function() { debouncedLog("调用 3"); }, 500);<br>
+setTimeout(function() { debouncedLog("调用 4"); }, 800);</p><br>
+<p>/<em> 只会输出: "执行: 调用 4" (在最后一次调用的 1 秒后) </em>/<br>
+</code></pre></p><br>
+<hr><br>
+<h3>轮询检查</h3><br>
+<pre><code class="language-js">/<em> 轮询直到条件满足 </em>/<br>
+function pollUntil(condition, callback, interval, timeout) {<br>
+    let startTime = Date.now();<br>
+    let timerId;<br>
+    <br>
+    timerId = setInterval(function() {<br>
+        let elapsed = Date.now() - startTime;<br>
+        <br>
+        /<em> 检查超时 </em>/<br>
+        if (timeout &amp;&amp; elapsed &gt; timeout) {<br>
+            clearInterval(timerId);<br>
+            console.log("轮询超时");<br>
+            return;<br>
+        }<br>
+        <br>
+        /<em> 检查条件 </em>/<br>
+        if (condition()) {<br>
+            clearInterval(timerId);<br>
+            console.log("条件满足");<br>
+            callback();<br>
+        }<br>
+    }, interval);<br>
+    <br>
+    return timerId;<br>
+}<br>
+<p>/<em> 使用 </em>/<br>
+let isReady = false;</p><br>
+<p>/<em> 5 秒后设置为 true </em>/<br>
+setTimeout(function() {<br>
+    isReady = true;<br>
+}, 5000);</p><br>
+<p>/<em> 轮询检查 </em>/<br>
+pollUntil(<br>
+    function() { return isReady; },<br>
+    function() { console.log("已就绪, 开始执行任务"); },<br>
+    500,   /<em> 每 500ms 检查一次 </em>/<br>
+    10000  /<em> 超时时间 10 秒 </em>/<br>
+);<br>
+</code></pre></p><br>
+<hr><br>
+<h2>常见问题</h2><br>
+<h3>setTimeout 和 setInterval 的区别?</h3><br>
+<p><strong>setTimeout</strong>: 延时执行一次<br>
+<strong>setInterval</strong>: 循环执行多次</p><br>
+<pre><code class="language-js">/<em> setTimeout: 只执行一次 </em>/<br>
+setTimeout(function() {<br>
+    console.log("执行一次");<br>
+}, 1000);<br>
+<p>/<em> setInterval: 持续执行 </em>/<br>
+let count = 0;<br>
+let timerId = setInterval(function() {<br>
+    count++;<br>
+    console.log(<code>执行第 ${count} 次</code>);<br>
+}, 1000);<br>
+</code></pre></p><br>
+<h3>如何实现精确的定时?</h3><br>
+<p>JavaScript 定时器不是绝对精确的, 但可以使用一些技巧提高精度:</p><br>
+<pre><code class="language-js">/<em> 方法 1: 自适应修正 </em>/<br>
+function preciseInterval(callback, interval) {<br>
+    let expected = Date.now() + interval;<br>
+    <br>
+    function step() {<br>
+        let drift = Date.now() - expected;<br>
+        callback();<br>
+        expected += interval;<br>
+        setTimeout(step, Math.max(0, interval - drift));<br>
+    }<br>
+    <br>
+    setTimeout(step, interval);<br>
+}<br>
+<p>/<em> 方法 2: 使用 setInterval 但记录时间 </em>/<br>
+let lastTime = Date.now();<br>
+setInterval(function() {<br>
+    let now = Date.now();<br>
+    let delta = now - lastTime;<br>
+    console.log(<code>间隔: ${delta}ms</code>);<br>
+    lastTime = now;<br>
+}, 1000);<br>
+</code></pre></p><br>
+<h3>定时器会阻塞脚本吗?</h3><br>
+<p>不会。定时器是异步的, 不会阻塞主线程:</p><br>
+<pre><code class="language-js">console.log("1. 开始");<br>
+<p>setTimeout(function() {<br>
+    console.log("3. 定时器执行");<br>
+}, 1000);</p><br>
+<p>console.log("2. 继续执行");</p><br>
+<p>/* 输出顺序:<br>
+ * 1. 开始<br>
+ * 2. 继续执行<br>
+ * 3. 定时器执行<br>
+ */<br>
+</code></pre></p><br>
+<h3>如何停止所有定时器?</h3><br>
+<p>需要手动记录和清除:</p><br>
+<pre><code class="language-js">/<em> 记录所有定时器 ID </em>/<br>
+let timers = [];<br>
+<p>function createTimer(type, callback, time) {<br>
+    let id;<br>
+    if (type === "timeout") {<br>
+        id = setTimeout(callback, time);<br>
+    } else {<br>
+        id = setInterval(callback, time);<br>
+    }<br>
+    timers.push({ id: id, type: type });<br>
+    return id;<br>
+}</p><br>
+<p>function clearAllTimers() {<br>
+    timers.forEach(function(timer) {<br>
+        if (timer.type === "timeout") {<br>
+            clearTimeout(timer.id);<br>
+        } else {<br>
+            clearInterval(timer.id);<br>
+        }<br>
+    });<br>
+    timers = [];<br>
+    console.log("所有定时器已清除");<br>
+}</p><br>
+<p>/<em> 使用 </em>/<br>
+createTimer("timeout", function() { console.log("Timeout 1"); }, 1000);<br>
+createTimer("interval", function() { console.log("Interval 1"); }, 500);<br>
+createTimer("timeout", function() { console.log("Timeout 2"); }, 2000);</p><br>
+<p>/<em> 3 秒后清除所有 </em>/<br>
+setTimeout(clearAllTimers, 3000);<br>
+</code></pre></p><br>
+<h3>setImmediate 和 setTimeout(fn, 0) 的区别?</h3><br>
+<p><code>setImmediate</code> 在当前事件循环结束后立即执行, 而 <code>setTimeout(fn, 0)</code> 至少会有 1ms 的延迟:</p><br>
+<pre><code class="language-js">console.log("1");<br>
+<p>setTimeout(function() {<br>
+    console.log("3: setTimeout(0)");<br>
+}, 0);</p><br>
+<p>setImmediate(function() {<br>
+    console.log("2: setImmediate");<br>
+});</p><br>
+<p>console.log("4");</p><br>
+<p>/* 输出顺序可能是:<br>
+ * 1<br>
+ * 4<br>
+ * 2: setImmediate<br>
+ * 3: setTimeout(0)<br>
+ */<br>
+</code></pre></p><br>
+<hr><br>
+<h2>注意事项</h2><br>
+<p>1. <strong>时间单位</strong>: 所有时间参数都是毫秒 (1 秒 = 1000 毫秒)<br>
+2. <strong>最小延时</strong>: setTimeout 最小延时约为 4ms (浏览器限制)<br>
+3. <strong>定时器 ID</strong>: 返回的 ID 是数字, 用于取消定时器<br>
+4. <strong>脚本退出</strong>: 脚本退出时所有定时器会自动清除<br>
+5. <strong>内存泄漏</strong>: 忘记清除定时器可能导致内存泄漏<br>
+6. <strong>精度</strong>: 定时器不是绝对精确的, 可能有几毫秒误差<br>
+7. <strong>阻塞</strong>: 如果回调函数执行时间过长, 会影响定时器精度<br>
+8. <strong>this 指向</strong>: 定时器回调中的 this 指向全局对象, 需要时使用闭包保存</p><br>
+<hr><br>
+<h2>参考</h2><br>
+<ul><br>
+<li><a href="https://developer.mozilla.org/zh-CN/docs/Web/API/setTimeout">MDN - setTimeout</a></li><br>
+<li><a href="https://developer.mozilla.org/zh-CN/docs/Web/API/setInterval">MDN - setInterval</a></li><br>
+<li><a href="https://nodejs.org/api/timers.html">Node.js Timers</a></li><br>
+</ul>
+        </div>
+    </div>
+    <div class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Show/hide back to top button
+        window.addEventListener('scroll', function() {
+            const backToTop = document.querySelector('.back-to-top');
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('show');
+            } else {
+                backToTop.classList.remove('show');
+            }
+        });
+        
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
