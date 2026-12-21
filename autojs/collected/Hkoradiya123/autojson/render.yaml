@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: autojson
+    runtime: python
+    plan: free
+    buildCommand: >-
+      pip install --upgrade pip &&
+      pip install -r requirements.txt &&
+      PLAYWRIGHT_BROWSERS_PATH=/opt/render/project/.playwright-browsers python -m playwright install chromium
+    startCommand: >-
+      PLAYWRIGHT_BROWSERS_PATH=/opt/render/project/.playwright-browsers
+      python -m playwright install chromium &&
+      gunicorn app:app --bind 0.0.0.0:$PORT
+    healthCheckPath: /attendance
+    envVars:
+      - key: QSP_EMAIL
+        sync: false
+      - key: QSP_PASSWORD
+        sync: false
+      - key: PLAYWRIGHT_BROWSERS_PATH
+        value: /opt/render/project/.playwright-browsers
