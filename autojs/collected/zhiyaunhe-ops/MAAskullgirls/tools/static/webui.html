@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>MAAskullgirls · Prize Fight Companion</title>
+<link rel="icon" href="static/mark.svg" type="image/svg+xml">
+<script src="static/chart.umd.min.js"></script>
+<link rel="stylesheet" href="static/themes.css">
+<link rel="stylesheet" href="static/webui.css">
+<script src="static/theme-init.js"></script></head>
+<body data-tab="pf">
+<header class="app-header">
+  <a class="brand" href="./" aria-label="MAAskullgirls 首页"><span class="brand-mark" aria-hidden="true">✦</span><span>MAA<span class="brand-light">skullgirls</span><small>PRIZE FIGHT COMPANION</small></span></a>
+  <span id="connection" class="connection" role="status">连接中…</span>
+  <span class="dev-group">
+    <span id="mumu-label" class="device-label">MuMu</span><span id="mumu-dot" class="dev-dot" title="MuMu 模拟器状态"></span>
+    <button id="btn-mumu" class="ghost-btn" title="启动 MuMu 模拟器(未开时拉起并等待就绪)" onclick="mumuCmd('/api/mumu/launch')">启动 MuMu</button>
+    <button id="btn-game" class="ghost-btn" title="启动 Skullgirls Mobile (模拟器未开则先开机)" onclick="mumuCmd('/api/mumu/game')">启动游戏</button>
+    <button id="btn-mumu-off" class="ghost-btn warn" title="优雅关闭 MuMu (bot 运行中会先结束场次)" onclick="onMumuOffClick()">关机</button>
+    <span class="hdr-sep"></span>
+    <span class="theme-wrap">
+      <button id="theme-btn" class="ghost-btn" onclick="toggleThemeMenu(event)" title="切换界面主题" aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu">◑ 主题</button>
+      <div id="theme-menu" class="theme-menu" style="display:none;"></div>
+    </span>
+  </span>
+</header>
+<nav class="main-nav" aria-label="主要导航">
+  <span class="nav-caption">WORKSPACE / 工作台</span>
+  <button id="tab-pf" class="on" onclick="switchTab('pf')" aria-current="page"><span class="nav-icon" aria-hidden="true">◈</span><span>Prize Fight<small>竞技场控制台</small></span><span class="nav-num">01</span></button>
+  <button id="tab-daily" onclick="switchTab('daily')"><span class="nav-icon" aria-hidden="true">☷</span><span>Daily Tasks<small>每日任务</small></span><span class="nav-num">02</span></button>
+  <button id="tab-jjc" onclick="switchTab('jjc')"><span class="nav-icon" aria-hidden="true">▦</span><span>Event Schedule<small>JJC 日程</small></span><span class="nav-num">03</span></button>
+  <div class="nav-note"><span class="note-star" aria-hidden="true">✦</span><b>Every fight counts.</b><span>选好阵容，让循环继续。</span></div>
+  <div class="nav-foot"><span class="tiny-dot"></span> SKULLGIRLS MOBILE<span id="theme-caption">CANOPY NOIR</span></div>
+</nav>
+<main id="page-pf" class="page on">
+  <div class="page-heading"><div><span class="eyebrow">01 / AUTOMATION</span><h1>Prize Fight<span class="heading-dot">.</span></h1><p>你的阵容，你的节奏。掌控每一场战斗。</p></div><div class="run-actions">  <button id="startbtn" onclick="onStartClick()" style="display:none;">开始</button>
+  <button id="stopbtn" style="display:none;" onclick="onEndClick()">结束</button>
+</div></div>
+  <div id="demo-banner" class="module-note" hidden>演示预览 · 使用示例分数与存档截图，操作仅保存在内存，不连接模拟器。</div>
+  <section class="run-overview" aria-label="运行概览">
+    <div class="overview-intro"><span class="eyebrow">CURRENT SESSION / 当前场次</span><strong id="session-heading">选择场次，准备出发</strong><div><span id="status" class="pill IDLE">IDLE</span><span id="step">等待连接</span></div></div>
+    <div class="metric"><span class="metric-label">TOTAL SCORE / 总分</span><span id="h-score" class="stat">总分 <b>—</b></span></div>
+    <div class="metric"><span class="metric-label">WIN STREAK / 连胜</span><span id="h-streak" class="stat">连胜 <b>—</b></span></div>
+    <div class="metric"><span class="metric-label">FIGHTS / 场数</span><span id="fight" class="stat">—</span></div>
+  </section>
+  <div class="session-context">  <button id="sess-chip" class="sess-chip none pf-only" onclick="openSessionModal()">场次 未选</button>
+  <span id="queue-chip" class="queue-chip pf-only" hidden title="接力队列: 打完一场自动接下一场 (在「选择 PF 场次」弹窗里编辑)"></span>
+  <div id="rule-bar" class="pf-only">
+    <span class="rule-label">PF规则</span>
+    <div class="seg" id="ruleSeg"></div>
+    <span id="rule-applied" class="rule-applied"></span>
+  </div>
+</div>
+  <details class="settings-panel"><summary><span>运行设置 <small>目标 · 能量 · 休息策略</small></span><span class="settings-toggle">展开 / 收起 ＋</span></summary>  <span class="hdr-ctl">
+    <span class="stat">目标总分 <input aria-label="目标总分" id="in-target" class="inp" type="number" min="0" step="100000" placeholder="不限"></span>
+    <span class="stat">能量门槛 <input aria-label="能量门槛" id="in-energy" class="inp" type="number" min="1" max="10" step="1"></span>
+    <span class="stat"><label title="编队筛选是否只看喜爱角色：每次开始运行后的首次编队，会在游戏内按此勾选/清除喜爱筛选"><input type="checkbox" id="in-fav" checked> 喜爱筛选</label></span>
+    <span class="stat">每 <input aria-label="连续场数" id="in-restn" class="inp" type="number" min="0" step="1" value="0" style="width:64px;"> 场
+    休 <input aria-label="休息分钟" id="in-restm" class="inp" type="number" min="0" step="5" value="0" style="width:64px;"> 分钟</span>
+    <span class="stat">场地绑定 <input aria-label="PF 场地关键词" id="in-scene" class="inp" type="text" style="width:140px;" list="arena-dl" placeholder="场地名 或 #1" title="绑定后每次「开始」先走回 PF hub, 把该场居中再开打 (场地录入一天一次, 刷新线凌晨 01:00)。可填卡面英文名关键词 (如 MEDICI), 也可用 #1/#2 按轮播位置绑定 —— 位置法不依赖 OCR; 留空 = 就近开打"></span>
+    <span class="stat"><label title="总分达到「目标总分」时自动结束场次, 并优雅关闭 MuMu 模拟器 (走 MuMuManager control shutdown)"><input type="checkbox" id="in-closegoal"> 达标关模拟器</label></span>
+  </span>
+</details>
+  <details class="settings-panel"><summary><span>模拟器 & ADB <small>连接 · 地址 · 分端口</small></span><span class="settings-toggle">展开 / 收起 ＋</span></summary>
+  <span class="hdr-ctl">
+    <span class="stat"><label>模拟器 <span id="emu-status" class="pill IDLE">—</span></label></span>
+    <span class="stat">ADB 路径 <input aria-label="adb.exe 路径" id="in-adb-path" class="inp" type="text" style="width:270px;" placeholder="adb.exe 完整路径 (留空 = MAA 自动探测)"></span>
+    <span class="stat">地址 <input aria-label="ADB 地址" id="in-adb-addr" class="inp" type="text" style="width:130px;" placeholder="127.0.0.1:5555"></span>
+    <span class="stat">server 端口 <input aria-label="adb server 端口" id="in-adb-port" class="inp" type="number" min="0" max="65535" step="1" style="width:76px;" placeholder="0=默认" title="0 = 默认 5037。与后台巡检等服务共用 5037 时会被它们的 kill-server 踢掉, 建议单独配一个端口 (如 5038)"></span>
+    <span class="stat">MuMu 目录 <input aria-label="MuMu 目录" id="in-mumu-dir" class="inp" type="text" style="width:170px;" placeholder="MuMuManager.exe 所在目录"></span>
+    <button id="btn-adb-auto" class="mini-btn" onclick="autodetectAdbConfig()" title="找运行中的 MuMu / 常见安装位置, 并试连 5555/16384/7555 探测地址">自动检测</button>
+    <button id="btn-adb-save" class="mini-btn" onclick="saveAdbConfig()">保存连接设置</button>
+  </span>
+  <p class="pool-hint" id="adb-hint">连接参数存于 config.json（不入库）；保存后需重启服务生效。启停按钮在右上角：启动 MuMu / 启动游戏 / 关机。</p>
+</details>
+
+  <div class="pf-subnav">
+    <button id="subtab-run" class="on" onclick="switchPfSub('run')">运行监控</button>
+    <button id="subtab-chart" onclick="switchPfSub('chart')">战绩分析</button>
+    <button id="subtab-chain" onclick="switchPfSub('chain')">连刷编排</button>
+    <button id="subtab-roster" onclick="switchPfSub('roster')">仓库扫描</button>
+    <button id="subtab-coll" onclick="switchPfSub('coll')">收藏统计</button>
+  </div>
+  <div id="pf-run" class="pf-sub on">
+  <div id="runwrap">
+    <section class="log-card">
+      <div class="panel-heading"><span><i class="tiny-dot"></i> 运行日志 <small>ACTIVITY</small></span><button id="log-follow" class="text-btn" aria-pressed="true">跟随最新 ↓</button></div>
+      <div class="log-toolbar"><input id="log-search" class="inp" type="search" placeholder="搜索日志…" aria-label="搜索日志"><select id="log-level" class="inp" aria-label="日志级别"><option value="all">全部级别</option><option value="warn">警告 / 错误</option><option value="step">步骤</option></select><span id="log-count">0 条</span></div>
+      <div id="logpane" class="mono" tabindex="0" aria-label="运行日志"></div>
+      <div id="log-empty" class="log-empty" hidden>等待运行日志…</div>
+    </section>
+    <section id="shotpane">
+      <div class="panel-heading"><span>模拟器画面 <small>LIVE VIEW</small></span><span class="screen-tag">1280 × 720</span></div>
+      <div class="shot-stage"><img id="shot" alt="MuMu 模拟器最新游戏截图" hidden><div id="shot-empty" class="shot-empty"><span aria-hidden="true">▣</span><b>等待模拟器画面</b><p>启动 MuMu 并开始场次后，截图会自动更新。</p></div></div>
+      <div class="shot-footer"><span id="sideinfo">尚无截图</span><span id="shot-freshness">等待更新</span></div>
+      <div class="goal-panel"><div><span>目标进度</span><strong id="goal-label">未设上限</strong></div><progress id="goal-progress" value="0" max="100" aria-label="目标总分进度"></progress><div id="goal-eta" class="goal-eta" title="预计完成 = (目标分 − 当前分) ÷ 本场次每分钟得分。速率由本场历史记分点计算, 相邻间隔超过 3 分钟的空闲段 (结束/休息/过夜) 不计入; 未设目标分时只显示速率。">—</div></div>
+    </section>
+  </div>
+  </div>
+  <div id="pf-chart" class="pf-sub">
+  <div id="charts">
+    <div id="view-chips"></div>
+    <div id="stats-row"></div>
+    <div id="empty" style="display:none;">暂无数据 —— 等第一场结算后这里会长出曲线</div>
+    <div class="chart-card"><div class="chart-head">
+        <span class="chart-title" id="t-score">总 分</span><span id="v-score" class="chart-val v-gold"></span>
+        <span class="chart-sub" id="sub-score">悬浮查看每个采样点</span></div>
+      <div class="chart-body"><canvas id="ch-score"></canvas></div></div>
+    <div class="chart-card" id="delta-card"><div class="chart-head">
+        <span class="chart-title">单场收益</span><span id="v-delta" class="chart-val"></span>
+        <span class="chart-sub">相邻结算点差值</span></div>
+      <div class="chart-body"><canvas id="ch-delta"></canvas></div></div>
+    <div class="chart-card" id="cmp-card" style="display:none;"><div class="chart-head">
+        <span class="chart-title">场次对比</span>
+        <span class="chart-sub">总分对比为各场次收益累计（起点=0），更直观</span></div>
+      <table class="cmp-table" id="cmp-table"></table></div>
+    <div class="chart-card"><div class="chart-head">
+        <span class="chart-title">连 胜</span><span id="v-streak" class="chart-val v-green"></span>
+        <span class="chart-sub" id="sub-streak">推进曲线</span></div>
+      <div class="chart-body"><canvas id="ch-streak"></canvas></div></div>
+  </div>
+  </div>
+  <div id="pf-chain" class="pf-sub">
+  <div id="chainwrap">
+    <div class="chain-bar">
+      <label class="chain-toggle" title="勾选=启动连刷: 从链条第一节开跑, 一场达标自动接下一场; 手动点「结束」= 暂停整条连刷 (接力队列保留); 取消勾选=结束当前场次并清掉接力队列 (链条配置保留)">
+        <input type="checkbox" id="chain-on"> 连刷模式</label>
+      <button id="chain-scan" class="mini-btn" onclick="requestScan()" title="强制重扫: 待命中去 PF hub 把轮播扫一遍录入今日场地。平时不用点 —— 每天首次进 PF 会自动扫描, 刷新线 01:00">立即扫描场地</button>
+      <span id="chain-status" class="chain-status"></span>
+    </div>
+    <p class="pool-hint">方块 = 本次进 PF 扫描录入的场地 (最左 #1 固定是月场)。点方块接入链条, 自上而下连线即连刷顺序; 每节可填目标分 —— <b>达标才自动接下一节</b> (留空 = 刷到手动结束); 手动点「结束」= 暂停整条连刷, 队列保留。续跑: 重新勾选「连刷模式」(从链条头), 或直接开始某一节 (队列接着往下走)。场地每天轮换时, 槽位按位置自动跟新场走。</p>
+    <div class="chain-cols">
+      <section class="chain-pool dpanel"><div class="dpanel-title">今日场地</div><div id="arena-pool"></div></section>
+      <section class="chain-line dpanel"><div class="dpanel-title">连刷链条</div><div id="chain-list"></div></section>
+    </div>
+  </div>
+  </div>
+  <div id="pf-roster" class="pf-sub">
+  <div id="rosterwrap">
+    <div class="chain-bar">
+      <button id="roster-run" class="mini-btn primary" onclick="startRosterScan()" title="把角色仓库横向拖一遍: 每帧读卡面上方那条卡名, 按全局坐标合并去重, 扫描与「到头」判据都由服务端主循环执行">开始扫描</button>
+      <button id="roster-refresh" class="mini-btn" onclick="pollRoster(true)" title="只重新读一次进度/结果, 不重新扫描">刷新</button>
+      <span id="roster-status" class="chain-status"></span>
+    </div>
+    <p class="pool-hint">读卡面<b>上方那条装饰卡名</b>（如 <b>REGALLY BLONDE</b>），再按 <b>variants.json</b> 映射成角色。角色名<b>可重复</b>——同名卡的每一张都各算一张。⚠️ 扫描<b>不自动导航</b>：请先把游戏停在 <b>FIGHTERS（角色仓库）</b> 页再点「开始扫描」，停错页会在开扫前直接报错退出（不会对着主界面乱拖）。💡 <b>加速</b>：先在游戏里点右下<b>漏斗</b>筛选（比如只看钻石）再扫 —— 扫描器自适应网格，卡少一半拖拽就少一半。</p>
+    <div id="roster-kpi"></div>
+    <div class="chain-cols">
+      <section class="dpanel"><div class="dpanel-title">角色分布</div><div id="roster-chars"></div></section>
+      <section class="dpanel"><div class="dpanel-title">扫描进度</div><div id="roster-log" class="mono"></div></section>
+    </div>
+    <section class="dpanel"><div class="dpanel-title">同名多张 · 冲突</div><div id="roster-dups"></div></section>
+  </div>
+  </div>
+  <div id="pf-coll" class="pf-sub">
+  <div id="collwrap">
+    <div class="chain-bar">
+      <button id="coll-refresh" class="mini-btn primary" onclick="loadCollection(true)" title="重新聚合落盘的 roster.json (扫描完成后会自动刷新)">刷新统计</button>
+      <button id="coll-export" class="mini-btn" onclick="exportShowcase()" title="单文件炫耀页: 数据全部内嵌, 发给谁都能直接双击打开">导出炫耀页</button>
+      <span id="coll-status" class="chain-status"></span>
+    </div>
+    <section id="coll-score" class="dpanel" hidden>
+      <div id="coll-banner"></div>
+    </section>
+    <div id="coll-filters" class="coll-filters" hidden></div>
+    <div id="coll-meta" class="coll-meta" hidden></div>
+    <div id="coll-grid" class="coll-grid"></div>
+  </div>
+  </div>
+</main>
+<main id="page-daily" class="page"><div class="page-heading"><div><span class="eyebrow">02 / ROUTINES</span><h1>Daily Tasks<span class="heading-dot">.</span></h1><p>整理任务库，编排每日请求列表。</p></div><span class="heading-tag">任务编排</span></div><p class="module-note">当前模块保存任务顺序与配置；自动执行逻辑尚未接入。</p>
+  <div id="dailywrap">
+    <div id="task-pool" class="dpanel">
+      <div class="dpanel-title">任务库</div>
+      <div id="pool-list"></div>
+      <div class="pool-foot">
+        <button id="pool-all" class="mini-btn" title="勾选全部每日任务">全选</button>
+        <button id="pool-clear" class="mini-btn">清空</button>
+        <span class="pool-hint">☰ 组内拖动排序 · ✎ 改名 · 勾选进请求列表</span>
+      </div>
+    </div>
+    <div id="task-mid">
+      <div id="task-queue" class="dpanel">
+        <div class="dpanel-title">每日请求列表<span id="queue-count" class="q-count"></span></div>
+        <div id="queue-list"></div>
+        <div class="pool-foot"><span class="pool-hint">拖 ☰ 调整执行顺序 · ✕ 移除</span></div>
+      </div>
+      <div id="task-detail" class="dpanel">
+        <div class="dpanel-title">任务详情</div>
+        <div id="detail-body"></div>
+      </div>
+    </div>
+    <div id="daily-logwrap" class="dpanel">
+      <div class="dpanel-title">运行日志</div>
+      <div id="daily-log" class="mono"></div>
+    </div>
+  </div>
+</main>
+<main id="page-jjc" class="page"><div class="page-heading"><div><span class="eyebrow">03 / CALENDAR</span><h1>Event Schedule<span class="heading-dot">.</span></h1><p>今日活动、竞技场规则与配置历史，一目了然。</p></div><span class="heading-tag">SGM 游戏日</span></div>
+  <div id="jjcwrap">
+    <div class="jjc-bar">
+      <span class="jjc-src" id="jjc-src">读取中…</span>
+      <button id="jjc-refresh" class="mini-btn">刷新快照</button>
+    </div>
+    <div class="jpanel">
+      <div class="sect-title">今日 daily</div>
+      <div class="chips" id="jjc-daily"></div>
+    </div>
+    <div class="jpanel">
+      <div class="sect-title">当前各类 PF</div>
+      <div class="jjc-grid" id="jjc-grid"></div>
+    </div>
+    <div class="jpanel">
+      <div class="sect-title">场次默认条件
+        <span style="letter-spacing:0;color:var(--faint);">— 按归类标签取值，新建场次时套用；分数上限留空 = 无上限（打到手动停）</span>
+      </div>
+      <div id="cond-table" class="cond-table"><div style="color:var(--faint);padding:12px;">读取中…</div></div>
+      <div class="cond-actions">
+        <button id="cond-save" class="mini-btn primary" disabled>保存</button>
+        <button id="cond-reload" class="mini-btn">放弃修改</button>
+        <span id="cond-note" class="hint"></span>
+      </div>
+      <div class="sect-title" style="margin-top:14px;">归类名称
+        <span style="letter-spacing:0;color:var(--faint);">— 自起中文名里含这些词就直接归类，不依赖外部数据源</span>
+      </div>
+      <div id="cond-names" class="cond-names"></div>
+    </div>
+    <div class="jpanel">
+      <div class="sect-title">场次 × 规则 版本账本
+        <span style="letter-spacing:0;color:var(--faint);">— 仅记录配置变更，重复保存同值不产生版本</span>
+      </div>
+      <div id="jjc-versions"></div>
+    </div>
+  </div>
+</main>
+<div id="sess-modal" class="modal-mask" role="dialog" aria-modal="true" aria-labelledby="session-modal-title" style="display:none;">
+  <div class="modal">
+    <div id="session-modal-title" class="modal-title">选择 PF 场次</div>
+    <div id="arena-strip" class="queue-strip" hidden title="每天首次进 PF 自动扫描录入 (刷新线凌晨 01:00); 点场地名可填入下方新场次绑定"></div>
+    <div id="queue-strip" class="queue-strip" hidden></div>
+    <div id="sess-list"></div>
+    <div class="sess-new">
+      <input aria-label="新场次名称" id="new-sess-name" class="inp" placeholder="新场次名称" style="width:130px;">
+      <input aria-label="新场次分数上界" id="new-sess-target" class="inp" type="number" min="0" step="1000000" placeholder="分数上界" style="width:92px;">
+      <input aria-label="新场次能量门槛" id="new-sess-energy" class="inp" type="number" min="1" max="10" step="1" placeholder="能量" style="width:60px;">
+      <input aria-label="新场次连续场数" id="new-sess-restn" class="inp" type="number" min="0" step="1" placeholder="每N场" style="width:60px;">
+      <input aria-label="新场次休息分钟" id="new-sess-restm" class="inp" type="number" min="0" step="5" placeholder="休M分" style="width:60px;">
+      <input aria-label="新场次场地关键词" id="new-sess-scene" class="inp" type="text" placeholder="场地名 或 #1" list="arena-dl" style="width:92px;" title="可选: PF 场地绑定。卡面英文名关键词或 #N 位置 (1=最左, 固定是月场); 点上方「今日场地」可直填">
+      <div id="new-sess-rule" class="rule-mini"></div>
+      <button id="new-sess-btn" class="mini-btn">创建</button>
+    </div>
+    <div class="modal-foot">
+      <button id="sess-cancel" class="mini-btn">取消</button>
+      <button id="sess-pick" class="mini-btn" disabled>仅选择</button>
+      <button id="sess-child" class="mini-btn" disabled>建子场次</button>
+      <button id="sess-start" class="mini-btn primary" disabled>开始</button>
+    </div>
+  </div>
+</div>
+<datalist id="arena-dl"></datalist>
+<div id="notice" class="notice" role="alert" hidden></div>
+<script src="static/themes.js"></script>
+<script src="static/webui.js"></script></body></html>
