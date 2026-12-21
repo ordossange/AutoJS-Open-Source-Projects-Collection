@@ -1,0 +1,76 @@
+* 简介
+** charger
+   + *codes*\\
+     kernel/drivers/power/qpnp-smbcharger.c\\
+     kernel/drivers/power/smb1351-charger.c\\
+   + *dts*\\
+     kernel/arch/arm/boot/dts/appassionato/msm-pmi8994.dtsi ==> qcom,qpnp-smbcharger\\
+     kernel/arch/arm64/boot/dts/appassionato/msm8996-mtp.dtsi ==> qcom,smb1351-charger\\
+   + *Docs*\\
+     kernel/Documentation/devicetree/bindings/power/qpnp-smbcharger.txt\\
+     kernel/Documentation/devicetree/bindings/power/smb1351-charger.txt\\
+   + *sysfs*\\
+     /sys/class/power_supply/battery/ =>  qpnp-smbcharger.c\\
+     /sys/class/power_supplyusb-parallel => smb1351-charger.c\\
+   + *debug*:\\
+     echo 8> /proc/sys/kernel/printk #打印log
+     + Disable/enable USB the charger
+       adb root
+       adb wait-for-devices
+       adb shell setprop persist.usb.chgdisabled 1
+       adb root
+     + Disable/enable WI-FI the charger
+       adb wait-for-devices
+       adb shell setprop persist.adb.tcp.port 5555 && adb tcpip
+       adb connect <the target ip>
+       adb shell setprop persist.usb.chgdisabled 1
+** Fuel Gauge
+   + *codes*\\
+     kernel/drivers/power/qpnp-fg.c\\
+   + *dts*\\
+     kernel/arch/arm64/boot/dts/appassionato/msm-pmi8994.dtsi ==> qcom,qpnp-fg\\
+   + *Docs*\\
+     kernel/Documentation/devicetree/bindings/power/qpnp-fg.txt\\
+   + *sysfs*\\
+   + *debug*:\\
+     echo 8> /proc/sys/kernel/printk #打印log
+     echo 0xff > /sys/module/qpnp_fg/parameters/debug_mask #开启debug掩码
+     + read FG MEM_INTF
+       adb shell "echo 0xXXX > /sys/kernel/debug/fg_memif/address"
+       adb shell "echo 0xXX > /sys/kernel/debug/fg_memif/count"
+       adb shell "cat /sys/kernel/debug/fg_memif/data"
+     + write FG MEM_INTF
+       adb shell "echo 0xXXX > /sys/kernel/debug/fg_memif/address"
+       adb shell "echo 0xXX > /sys/kernel/debug/fg_memif/count"
+       adb shell "echo 0xXX > /sys/kernel/debug/fg_memif/data"
+** battery
+   + *codes*\\
+     kernel/drivers/power/qpnp-fg.c  => fg_batt_profile_init()\\
+     kernel/drivers/power/qpnp-smbcharger.c => smbchg_config_chg_battery_type()\\
+   + *dts*\\
+     kernel/arch/arm64/boot/dts/appassionato/msm8996-mtp.dtsi => qcom,battery-data
+     kernel/arch/arm64/boot/dts/appassionato/batterydata-byd-3000mah-4400mv.dtsi
+     kernel/arch/arm64/boot/dts/appassionato/batterydata-scud-3000mah-4400mv.dtsi
+   + *Docs*\\
+     kernel/Documentation/devicetree/bindings/batterydata/batterydata.txt
+   + *sysfs*\\
+   + *debug*:\\
+     echo 8> /proc/sys/kernel/printk #打印log
+     echo -n "func power_supply_changed_work +p" >/d/dynamic_debug/control
+     echo -n "file qpnp-smbcharger.c +p" >/d/ynamic_debug/control
+** bcl
+   + *codes*\\
+     kernel/drivers/power/battery_current_limit.c
+   + *dts*\\
+     kernel/arch/arm64/boot/dts/appassionato/msm8996.dtsi => qcom,bcl
+   + *Docs*\\
+     kernel/Documentation/devicetree/bindings/arm/msm/bcl.txt
+   + *sysfs*\\
+     /sys/class/power_supply/bcl/ =>不知干吗的
+   + *debug*:\\
+     echo 8> /proc/sys/kernel/printk #打印log
+     echo -n "func power_supply_changed_work +p" >/d/dynamic_debug/control
+     echo -n "file battery_current_limit.c +p" >/d/dynamic_debug/control
+* smb1351
+  smb1351是高通快充3.0技术芯片，该芯片使用i2c控制,充速度高达4.6A
+  当充电进入恒流快充和恒压快充时，会用到smb1351
