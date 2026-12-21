@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auto.js 多點找色抓取工具</title>
+    <style>
+        body {
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            margin: 0;
+            padding: 20px;
+            height: 100vh;
+            box-sizing: border-box;
+            display: flex;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .app-wrapper {
+            display: flex;
+            gap: 20px;
+            width: 80vw;
+            max-width: 1200px;
+            height: 100%;
+        }
+        .left-panel {
+            background-color: #1e1e1e;
+            padding: 15px 10px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 60px;
+            box-sizing: border-box;
+        }
+        .tool-btn {
+            background-color: transparent;
+            border: 2px solid transparent;
+            color: white;
+            font-size: 20px;
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .tool-btn:hover {
+            background-color: #333;
+        }
+        .tool-btn.active {
+            background-color: #4CAF50;
+            border-color: #4CAF50;
+        }
+        .zoom-control {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+        }
+        .zoom-control input[type=range] {
+            writing-mode: bt-lr; /* IE */
+            -webkit-appearance: slider-vertical; /* WebKit */
+            width: 8px;
+            height: 100%;
+            min-height: 150px;
+            margin: 10px 0;
+        }
+        .main-container {
+            display: flex;
+            flex: 1;
+            gap: 20px;
+            min-width: 0; /* needed for flex children to shrink */
+        }
+        .canvas-container {
+            border: 1px solid #333;
+            overflow: auto;
+            flex: 1;
+            background-color: #000;
+            position: relative;
+            border-radius: 8px;
+        }
+        .canvas-container.is-dragging {
+            cursor: grabbing !important;
+        }
+        .canvas-container.is-dragging canvas {
+            cursor: grabbing !important;
+        }
+        #zoomWrapper {
+            position: absolute;
+            transform-origin: top left;
+            transition: none;
+            display: none;
+        }
+        #selectionBox {
+            position: absolute;
+            border: 2px dashed #00ff00;
+            background-color: rgba(0, 255, 0, 0.2);
+            pointer-events: none;
+            display: none;
+            z-index: 10;
+        }
+        canvas {
+            display: block;
+            cursor: crosshair;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: pixelated;
+        }
+        .output-panel {
+            width: 350px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background-color: #1e1e1e;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-y: auto;
+        }
+        .output-panel h1 {
+            color: #ffcc00;
+            margin: 0 0 10px 0;
+            font-size: 24px;
+        }
+        .btn {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-danger {
+            background-color: #cc2200;
+        }
+        .btn:hover {
+            opacity: 0.9;
+        }
+        textarea {
+            width: 100%;
+            flex: 1;
+            min-height: 100px;
+            background-color: #121212;
+            color: #9cdcfe;
+            font-family: monospace;
+            padding: 10px;
+            border: 1px solid #444;
+            border-radius: 4px;
+            resize: none;
+            box-sizing: border-box;
+        }
+        .custom-textarea {
+            width: 100%;
+            flex: 0.5;
+            min-height: 80px;
+            background-color: #121212;
+            color: #9cdcfe;
+            font-family: monospace;
+            padding: 10px;
+            border: 1px solid #444;
+            border-radius: 4px;
+            box-sizing: border-box;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            line-height: 1.5;
+        }
+        .status {
+            font-size: 14px;
+            color: #aaaaaa;
+            margin-bottom: 10px;
+        }
+        .color-preview {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 1px solid #fff;
+            vertical-align: middle;
+            border-radius: 4px;
+        }
+        #markers {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+        }
+        .point-marker {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* 拖曳遮罩 */
+        #dropZoneOverlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(76, 175, 80, 0.2);
+            border: 4px dashed #4CAF50;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            pointer-events: none;
+        }
+        #dropZoneOverlay.active {
+            display: flex;
+        }
+        .drop-message {
+            font-size: 36px;
+            color: #fff;
+            background: rgba(0,0,0,0.7);
+            padding: 20px 40px;
+            border-radius: 10px;
+        }
+        .info-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background-color: #2a2a2a;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .divider {
+            width: 1px;
+            height: 20px;
+            background-color: #555;
+        }
+        /* Toast 提示框 */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: rgba(76, 175, 80, 0.95);
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 12px 20px;
+            position: fixed;
+            z-index: 10000;
+            left: 50%;
+            top: 20px;
+            transform: translateX(-50%);
+            font-size: 16px;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            opacity: 0;
+            transition: opacity 0.3s, top 0.3s;
+        }
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            top: 40px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast">提示訊息</div>
+
+    <div id="dropZoneOverlay">
+        <div class="drop-message">📁 放開滑鼠以載入圖片</div>
+    </div>
+
+    <div class="app-wrapper">
+    <div class="left-panel">
+        <div class="mode-control" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; width: 100%;">
+            <button id="modePoint" class="tool-btn active" title="滑鼠模式 (拖曳移動 / 點擊取色)">🖱️</button>
+            <button id="modeRegion" class="tool-btn" title="選定搜索區域 (拖曳畫框)">🔲</button>
+        </div>
+        <div style="width: 80%; height: 1px; background: #444; margin-bottom: 15px;"></div>
+        <div class="zoom-control">
+            <span style="font-size: 20px;" title="放大">🔍</span>
+            <span id="zoomText" style="font-size: 12px;">1.0x</span>
+            <input type="range" id="zoomRange" min="0.1" max="10" step="0.1" value="1">
+        </div>
+    </div>
+
+        <!-- 主要容器 -->
+        <div class="main-container">
+            <!-- 中間畫布 -->
+            <div class="canvas-container" id="canvasContainer">
+                <div id="emptyStateMsg" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #777; font-size: 24px; pointer-events: none; text-align: center; font-weight: bold;">
+                    <span style="font-size: 48px; opacity: 0.8;">📁</span><br>請拖曳圖片至此處載入
+                </div>
+                <div id="zoomWrapper">
+                    <canvas id="imgCanvas"></canvas>
+                    <div id="markers"></div>
+                    <div id="selectionBox"></div>
+                </div>
+            </div>
+
+            <!-- 右側輸出 -->
+            <div class="output-panel">
+                <h1>多點找色取色器</h1>
+                <span class="status" id="statusText">請拖曳圖片進來載入</span>
+                
+                <div id="infoPoint" class="info-bar">
+                <span>座標 X: <span id="coordX" style="color:#ffcc00; font-weight:bold;">-</span> Y: <span id="coordY" style="color:#ffcc00; font-weight:bold;">-</span></span>
+                <div class="divider"></div>
+                <div style="display:flex; align-items:center; gap:5px;">
+                    <span>顏色</span>
+                    <span id="currentColor" class="color-preview"></span>
+                    <span id="currentColorText" style="color:#ffcc00; font-weight:bold; font-family:monospace;">-</span>
+                </div>
+            </div>
+
+            <div id="infoRegion" class="info-bar" style="display:none;">
+                <span>起點 X: <span id="regX" style="color:#ffcc00; font-weight:bold;">-</span> Y: <span id="regY" style="color:#ffcc00; font-weight:bold;">-</span></span>
+                <div class="divider"></div>
+                <span>寬 W: <span id="regW" style="color:#ffcc00; font-weight:bold;">-</span> 高 H: <span id="regH" style="color:#ffcc00; font-weight:bold;">-</span></span>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: flex-end; margin: 5px 0 10px 0;">
+                <h3 style="margin: 0; font-size: 16px;">Auto.js 程式碼輸出</h3>
+                <button id="lockPointsBtn" class="btn" style="font-size: 12px; padding: 4px 8px; background-color: transparent; border: 1px solid #666; color: white; transition: all 0.2s;">🔓 點位未鎖定</button>
+            </div>
+                <textarea id="codeOutput" readonly>// 尚未選取特徵點</textarea>
+                
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn btn-danger" style="flex: 1;" onclick="resetAll()">🗑️ 清除所有資料</button>
+                    <button class="btn" style="flex: 1;" onclick="copyCode()">📋 複製代碼</button>
+                </div>
+
+                <h3 style="margin: 5px 0 0 0; font-size: 16px;">座標描述</h3>
+                <div id="descOutput" class="custom-textarea">// 尚未選取特徵點</div>
+                <button class="btn" onclick="copyDesc()">📋 複製描述</button>
+                
+                <div style="background: #2a2a2a; padding: 10px; border-radius: 4px; font-size: 12px; color: #ccc; margin-top: 15px;">
+                    <strong>操作說明：</strong><br>
+                    0. 直接<strong>拖曳圖片</strong>到網頁中載入。<br>
+                    1. 點擊第一下：設定為基準點。<br>
+                    2. 點擊第二下以上：計算相對偏移量。<br>
+                    3. 使用左側拉桿或<strong>滑鼠滾輪</strong>縮放圖片。<br>
+                    4. 點擊「複製代碼」即可貼上腳本。
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('imgCanvas');
+        const ctx = canvas.getContext('2d');
+        const markersContainer = document.getElementById('markers');
+        const statusText = document.getElementById('statusText');
+        const codeOutput = document.getElementById('codeOutput');
+        const descOutput = document.getElementById('descOutput');
+        const zoomRange = document.getElementById('zoomRange');
+        const zoomWrapper = document.getElementById('zoomWrapper');
+        const zoomText = document.getElementById('zoomText');
+        const dropZoneOverlay = document.getElementById('dropZoneOverlay');
+        const canvasContainer = document.getElementById('canvasContainer');
+        
+        let currentImage = null;
+        let firstPoint = null;
+        let points = [];
+        let currentScale = 1;
+        let currentRegion = null;
+        let isPointsLocked = false;
+
+        document.getElementById('lockPointsBtn').addEventListener('click', function() {
+            isPointsLocked = !isPointsLocked;
+            if (isPointsLocked) {
+                this.innerHTML = '🔒 點位已鎖定';
+                this.style.backgroundColor = 'rgba(76, 175, 80, 0.2)';
+                this.style.borderColor = '#4CAF50';
+                this.style.color = '#4CAF50';
+            } else {
+                this.innerHTML = '🔓 點位未鎖定';
+                this.style.backgroundColor = 'transparent';
+                this.style.borderColor = '#666';
+                this.style.color = 'white';
+            }
+        });
+
+        // 模式切換
+        let currentMode = 'point'; // 'point' 或 'region'
+        document.getElementById('modePoint').addEventListener('click', () => {
+            currentMode = 'point';
+            document.getElementById('modePoint').classList.add('active');
+            document.getElementById('modeRegion').classList.remove('active');
+            document.getElementById('infoPoint').style.display = 'flex';
+            document.getElementById('infoRegion').style.display = 'none';
+            canvasContainer.style.cursor = 'default';
+        });
+        document.getElementById('modeRegion').addEventListener('click', () => {
+            currentMode = 'region';
+            document.getElementById('modeRegion').classList.add('active');
+            document.getElementById('modePoint').classList.remove('active');
+            document.getElementById('infoPoint').style.display = 'none';
+            document.getElementById('infoRegion').style.display = 'flex';
+            canvasContainer.style.cursor = 'crosshair';
+        });
+
+        // 拖曳狀態變數
+        let isDragging = false;
+        let startX = 0;
+        let startY = 0;
+        let scrollLeftStart = 0;
+        let scrollTopStart = 0;
+        let hasMoved = false;
+
+        // 區域選取變數
+        let isDrawingRegion = false;
+        let regionStartPoint = null;
+
+        // 更新縮放的共用函數
+        function updateZoom(newScale, mouseX, mouseY) {
+            const oldScale = currentScale;
+            currentScale = Math.max(0.1, Math.min(10, newScale));
+            
+            zoomRange.value = currentScale;
+            zoomText.textContent = currentScale.toFixed(1) + 'x';
+            
+            // 如果提供了鼠標位置，則以鼠標為中心縮放
+            if (mouseX !== undefined && mouseY !== undefined) {
+                const unscaledX = (mouseX + canvasContainer.scrollLeft) / oldScale;
+                const unscaledY = (mouseY + canvasContainer.scrollTop) / oldScale;
+                
+                const newScaledX = unscaledX * currentScale;
+                const newScaledY = unscaledY * currentScale;
+                
+                zoomWrapper.style.transform = `scale(${currentScale})`;
+                markersContainer.style.setProperty('--zoom', currentScale);
+                
+                canvasContainer.scrollLeft = newScaledX - mouseX;
+                canvasContainer.scrollTop = newScaledY - mouseY;
+            } else {
+                zoomWrapper.style.transform = `scale(${currentScale})`;
+                markersContainer.style.setProperty('--zoom', currentScale);
+            }
+        }
+
+        // 拉桿縮放
+        zoomRange.addEventListener('input', function() {
+            updateZoom(parseFloat(this.value));
+        });
+
+        // 滾輪縮放
+        canvasContainer.addEventListener('wheel', function(e) {
+            if (!currentImage) return;
+            e.preventDefault();
+            
+            const delta = e.deltaY < 0 ? 1 : -1;
+            const speedFactor = currentScale * 0.1; 
+            const newScale = currentScale + (delta * Math.max(0.1, speedFactor));
+
+            const containerRect = canvasContainer.getBoundingClientRect();
+            const mouseX = e.clientX - containerRect.left;
+            const mouseY = e.clientY - containerRect.top;
+
+            updateZoom(newScale, mouseX, mouseY);
+        }, { passive: false });
+
+        // 拖曳功能
+        document.body.addEventListener('dragenter', function(e) {
+            e.preventDefault();
+            dropZoneOverlay.classList.add('active');
+        });
+        document.body.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'copy';
+        });
+        document.body.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            if (e.target === dropZoneOverlay) {
+                dropZoneOverlay.classList.remove('active');
+            }
+        });
+        document.body.addEventListener('drop', function(e) {
+            e.preventDefault();
+            dropZoneOverlay.classList.remove('active');
+            
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                const file = e.dataTransfer.files[0];
+                if (file.type.startsWith('image/')) {
+                    loadImageFile(file);
+                } else {
+                    alert('請拖曳圖片檔案！');
+                }
+            }
+        });
+
+        // 載入圖片
+        function loadImageFile(file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    currentImage = img;
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    
+                    document.getElementById('emptyStateMsg').style.display = 'none';
+                    zoomWrapper.style.display = 'block';
+
+                    // 自動計算一個合適的初始縮放比例，讓圖片適應容器大小
+                    const containerRect = canvasContainer.getBoundingClientRect();
+                    const scaleX = containerRect.width / img.width;
+                    const scaleY = containerRect.height / img.height;
+                    const fitScale = Math.min(scaleX, scaleY, 1);
+                    
+                    ctx.drawImage(img, 0, 0);
+                    
+                    if (isPointsLocked && firstPoint) {
+                        markersContainer.innerHTML = '';
+                        
+                        // 更新基準點
+                        if (firstPoint.x < canvas.width && firstPoint.y < canvas.height) {
+                            const p1Data = ctx.getImageData(firstPoint.x, firstPoint.y, 1, 1).data;
+                            firstPoint.color = rgbToHex(p1Data[0], p1Data[1], p1Data[2]);
+                            createMarker(firstPoint.x, firstPoint.y, true, p1Data[0], p1Data[1], p1Data[2]);
+                        }
+                        
+                        // 更新特徵點
+                        for (let i = 0; i < points.length; i++) {
+                            const pt = points[i];
+                            const actualX = firstPoint.x + pt.dx;
+                            const actualY = firstPoint.y + pt.dy;
+                            if (actualX >= 0 && actualX < canvas.width && actualY >= 0 && actualY < canvas.height) {
+                                const ptData = ctx.getImageData(actualX, actualY, 1, 1).data;
+                                pt.color = rgbToHex(ptData[0], ptData[1], ptData[2]);
+                                createMarker(actualX, actualY, false, ptData[0], ptData[1], ptData[2]);
+                            }
+                        }
+                        statusText.textContent = `圖片載入成功 (${img.width}x${img.height})，點位已重新掃描`;
+                        generateCode();
+                    } else {
+                        resetPoints();
+                        statusText.textContent = `圖片載入成功 (${img.width}x${img.height})`;
+                    }
+                    
+                    updateZoom(fitScale);
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // 取得顏色
+        function rgbToHex(r, g, b) {
+            return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
+        }
+
+        // 拖曳畫布與畫框事件
+        canvasContainer.addEventListener('mousedown', function(e) {
+            if (!currentImage) return;
+            if (e.button !== 0) return; // 只有左鍵
+
+            if (currentMode === 'point') {
+                isDragging = true;
+                hasMoved = false;
+                startX = e.clientX;
+                startY = e.clientY;
+                scrollLeftStart = canvasContainer.scrollLeft;
+                scrollTopStart = canvasContainer.scrollTop;
+                canvasContainer.classList.add('is-dragging');
+            } else if (currentMode === 'region') {
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                
+                const x = Math.floor((e.clientX - rect.left) * scaleX);
+                const y = Math.floor((e.clientY - rect.top) * scaleY);
+
+                if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) return;
+
+                isDrawingRegion = true;
+                regionStartPoint = { x, y };
+                currentRegion = { x, y, w: 0, h: 0 };
+                
+                const selectionBox = document.getElementById('selectionBox');
+                selectionBox.style.display = 'block';
+                selectionBox.style.left = x + 'px';
+                selectionBox.style.top = y + 'px';
+                selectionBox.style.width = '0px';
+                selectionBox.style.height = '0px';
+            }
+        });
+
+        window.addEventListener('mousemove', function(e) {
+            if (currentMode === 'point' && isDragging) {
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+                    hasMoved = true;
+                }
+                canvasContainer.scrollLeft = scrollLeftStart - dx;
+                canvasContainer.scrollTop = scrollTopStart - dy;
+            } else if (currentMode === 'region' && isDrawingRegion) {
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                
+                let x = Math.floor((e.clientX - rect.left) * scaleX);
+                let y = Math.floor((e.clientY - rect.top) * scaleY);
+                
+                // 限制在圖片範圍內
+                x = Math.max(0, Math.min(canvas.width, x));
+                y = Math.max(0, Math.min(canvas.height, y));
+
+                const rx = Math.min(x, regionStartPoint.x);
+                const ry = Math.min(y, regionStartPoint.y);
+                const rw = Math.abs(x - regionStartPoint.x);
+                const rh = Math.abs(y - regionStartPoint.y);
+
+                currentRegion = { x: rx, y: ry, w: rw, h: rh };
+
+                const selectionBox = document.getElementById('selectionBox');
+                selectionBox.style.left = rx + 'px';
+                selectionBox.style.top = ry + 'px';
+                selectionBox.style.width = rw + 'px';
+                selectionBox.style.height = rh + 'px';
+                
+                // 即時顯示數值
+                document.getElementById('regX').textContent = rx;
+                document.getElementById('regY').textContent = ry;
+                document.getElementById('regW').textContent = rw;
+                document.getElementById('regH').textContent = rh;
+                
+                generateCode();
+            }
+        });
+
+        window.addEventListener('mouseup', function(e) {
+            if (currentMode === 'point' && isDragging) {
+                isDragging = false;
+                canvasContainer.classList.remove('is-dragging');
+            } else if (currentMode === 'region' && isDrawingRegion) {
+                isDrawingRegion = false;
+                generateCode();
+            }
+        });
+
+        // 點擊畫布取色
+        canvas.addEventListener('mouseup', function(e) {
+            if (!currentImage) return;
+            if (e.button !== 0) return;
+            if (currentMode !== 'point') return; // 只有在 point 模式才取色
+            if (hasMoved) return; // 若有拖曳動作則不觸發取色
+
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const x = Math.floor((e.clientX - rect.left) * scaleX);
+            const y = Math.floor((e.clientY - rect.top) * scaleY);
+
+            if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) return;
+
+            const pixel = ctx.getImageData(x, y, 1, 1).data;
+            const hexColor = rgbToHex(pixel[0], pixel[1], pixel[2]);
+
+            document.getElementById('currentColor').style.backgroundColor = hexColor;
+            document.getElementById('currentColorText').textContent = hexColor;
+            document.getElementById('coordX').textContent = x;
+            document.getElementById('coordY').textContent = y;
+
+            addPoint(x, y, hexColor, pixel[0], pixel[1], pixel[2]);
+        });
+
+        function createMarker(x, y, isFirst, r, g, b) {
+            const marker = document.createElement('div');
+            marker.className = 'point-marker';
+            marker.style.left = x + 'px';
+            marker.style.top = y + 'px';
+
+            // 專業的 UI 設計通常不使用動態互補色 (容易產生髒髒的泥巴色)，
+            // 而是使用「高亮主色 + 純黑外框」，這在任何顏色的背景上都能保證 100% 的絕對可視度。
+            let mainColor = isFirst ? '#ff3333' : '#ffcc00';
+            let outlineColor = 'rgba(0, 0, 0, 0.85)';
+            let fillBg = isFirst ? 'rgba(255, 51, 51, 0.3)' : 'transparent';
+
+            // 1. Box: SVG rects that perfectly scale with the image zoom.
+            // 2. Arms: HTML divs in an inverse-scaled container, forcing them to maintain
+            //    constant screen size (3px thick, 24px long) regardless of zoom, while
+            //    perfectly tracking the outer edge of the SVG box using calc().
+            // NOTE: We use translate(0.5px, 0.5px) instead of left/top to completely bypass 
+            // the browser's subpixel layout rounding, ensuring mathematically perfect centering!
+            marker.innerHTML = `
+                <div style="position: absolute; left: 0; top: 0; width: 0; height: 0; transform: translate(0.5px, 0.5px) scale(calc(1 / var(--zoom))); pointer-events: none;">
+                    <!-- Top Arm -->
+                    <div style="position: absolute; left: -1.5px; bottom: calc(0.83px * var(--zoom)); width: 3px; height: 24px; background-color: ${mainColor}; box-shadow: 0 0 0 1px ${outlineColor};"></div>
+                    <!-- Bottom Arm -->
+                    <div style="position: absolute; left: -1.5px; top: calc(0.83px * var(--zoom)); width: 3px; height: 24px; background-color: ${mainColor}; box-shadow: 0 0 0 1px ${outlineColor};"></div>
+                    <!-- Left Arm -->
+                    <div style="position: absolute; top: -1.5px; right: calc(0.83px * var(--zoom)); width: 24px; height: 3px; background-color: ${mainColor}; box-shadow: 0 0 0 1px ${outlineColor};"></div>
+                    <!-- Right Arm -->
+                    <div style="position: absolute; top: -1.5px; left: calc(0.83px * var(--zoom)); width: 24px; height: 3px; background-color: ${mainColor}; box-shadow: 0 0 0 1px ${outlineColor};"></div>
+                </div>
+                <svg viewBox="0 0 1 1" style="position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible;">
+                    <!-- Inner outline (fixed 1px screen thickness) + Fill -->
+                    <rect x="0" y="0" width="1" height="1" fill="${fillBg}" 
+                          stroke="${outlineColor}" style="stroke-width: calc(1px / var(--zoom));" />
+                    <!-- Main box color (0.33 image pixels thick, scales with zoom) -->
+                    <rect x="-0.165" y="-0.165" width="1.33" height="1.33" fill="none" 
+                          stroke="${mainColor}" stroke-width="0.33" />
+                    <!-- Outer outline (fixed 1px screen thickness) -->
+                    <rect x="-0.33" y="-0.33" width="1.66" height="1.66" fill="none" 
+                          stroke="${outlineColor}" style="stroke-width: calc(1px / var(--zoom));" />
+                </svg>
+            `;
+
+            markersContainer.appendChild(marker);
+        }
+
+        function addPoint(x, y, color, r, g, b) {
+            if (firstPoint === null) {
+                firstPoint = { x: x, y: y, color: color };
+                createMarker(x, y, true, r, g, b);
+                statusText.textContent = `已設定基準點，請繼續點擊特徵點`;
+            } else {
+                const dx = x - firstPoint.x;
+                const dy = y - firstPoint.y;
+                points.push({ dx: dx, dy: dy, color: color });
+                createMarker(x, y, false, r, g, b);
+                statusText.textContent = `已添加特徵點 (${points.length})`;
+            }
+
+            generateCode();
+        }
+
+        function resetAll() {
+            firstPoint = null;
+            points = [];
+            currentRegion = null;
+            markersContainer.innerHTML = '';
+            document.getElementById('selectionBox').style.display = 'none';
+            
+            document.getElementById('regX').textContent = '-';
+            document.getElementById('regY').textContent = '-';
+            document.getElementById('regW').textContent = '-';
+            document.getElementById('regH').textContent = '-';
+            
+            generateCode();
+            
+            if (currentImage) {
+                statusText.textContent = `圖片載入成功 (${currentImage.width}x${currentImage.height})，請開始選取資料`;
+            }
+        }
+
+        function resetPoints() {
+            firstPoint = null;
+            points = [];
+            markersContainer.innerHTML = '';
+            generateCode();
+            if (currentImage) {
+                statusText.textContent = `圖片載入成功 (${currentImage.width}x${currentImage.height})，請點擊選擇基準點`;
+            }
+        }
+
+        function generateCode() {
+            let code = "";
+            let desc = "";
+
+            // 處理搜索區域
+            if (currentRegion && currentRegion.w > 0 && currentRegion.h > 0) {
+                code += `var region = [${currentRegion.x}, ${currentRegion.y}, ${currentRegion.w}, ${currentRegion.h}];\n`;
+                desc += `搜索區域: 座標(${currentRegion.x}, ${currentRegion.y}), 大小(${currentRegion.w}x${currentRegion.h})<br>`;
+            }
+
+            // 處理多點取色
+            if (firstPoint) {
+                if (code !== "") {
+                    code += "\n";
+                    desc += "<br>";
+                }
+                
+                code += `var firstColor = "${firstPoint.color}";\n`;
+                code += `var points = [\n`;
+                
+                desc += `基準點座標: (${firstPoint.x}, ${firstPoint.y})，顏色為 <span class="color-preview" style="background-color: ${firstPoint.color}; width: 12px; height: 12px; border: 1px solid #777;"></span> ${firstPoint.color}<br>`;
+                
+                for (let i = 0; i < points.length; i++) {
+                    const p = points[i];
+                    const isLast = i === points.length - 1;
+                    code += `    [${p.dx}, ${p.dy}, "${p.color}"]${isLast ? '' : ','}\n`;
+                    
+                    const actualX = firstPoint.x + p.dx;
+                    const actualY = firstPoint.y + p.dy;
+                    desc += `第 ${i+2} 點:  偏移[${p.dx}, ${p.dy}], <span class="color-preview" style="background-color: ${p.color}; width: 12px; height: 12px; border: 1px solid #777;"></span> ${p.color}  (座標: ${actualX}, ${actualY})<br>`;
+                }
+                code += `];\n`;
+            }
+
+            if (code === "") {
+                code = "// 尚未選取特徵點或區域";
+                desc = "// 尚未選取特徵點或區域";
+            }
+
+            codeOutput.value = code;
+            descOutput.innerHTML = desc;
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'show';
+            setTimeout(function(){ toast.className = toast.className.replace('show', ''); }, 2000);
+        }
+
+        function copyCode() {
+            codeOutput.select();
+            document.execCommand('copy');
+            showToast('代碼已複製！');
+        }
+
+        function copyDesc() {
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = descOutput.innerText;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempTextArea);
+            showToast('座標描述已複製！');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+******
+
+### Release History
+
+******
+
+# v1.1.1
+
+###### 2026/12/04
+
+* `Improvement` Rewrote the instructions shown in Plugin Center in three parts: getting started, using it in scripts and requirements
+* `Improvement` Updated the links to autojs6.com to their GitHub addresses (the domain expires in March 2027)
+
+# v1.1.0
+
+###### 2026/10/30
+
+* `Hint` Renamed to Paddle OCR (PP-OCRv3 Paddle Lite) with package name `io.github.supermonster003.autojs6.plugin.paddleocr.v3.paddlelite`, plugin ID `paddle-ocr-pp-ocrv3-paddle-lite`, and variant `v3-paddle-lite`; recognition works the same as in 1.0.6
+* `Hint` The original name Paddle OCR (PP-OCRv3) and package name now belong to the ONNX Runtime edition (from 2.0.0), which supports four ABIs and is recommended; an installed 1.0.6 will later upgrade to the ONNX Runtime edition, so install this plugin separately to keep using Paddle Lite
+* `Hint` Both can be installed at the same time, and scripts can select this plugin with `ocr.paddle(img, { variant: "v3-paddle-lite" })`; entries for 1.0.6 and earlier belong to the plugin before the rename
+* `Fix` The plugin process crashed when a large image followed small ones, and every later recognition failed; all recognition now runs on one fixed thread
+
+# v1.0.6
+
+###### 2026/10/10
+
+* `Hint` Packaged apps that use this version need AutoJs6 6.8.0 or later as the host; older hosts can package it only together with OpenCV
+* `Fix` Native failures during model loading or inference aborted the plugin process; they are now reported to the host as errors
+* `Improvement` libNative.so no longer exports OpenCV symbols and the APK no longer ships libopencv_java4.so, so it is smaller and packaged apps can use it alongside another OpenCV version
+* `Dependency` Remove the OpenCV Android AAR 4.8.0; only the statically linked OpenCV Android SDK 4.8.0 remains, verified by SHA-256 when downloaded
+
+# v1.0.5
+
+###### 2026/10/05
+
+* `Fix` SDK XML v4 parsing warnings with AGP 9.1 and APK native alignment checks incorrectly triggered by JVM unit-test assembly tasks, using shared build plugins 1.8.3
+* `Improvement` Raise compileSdk and targetSdk to 37 (Android 17); the plugin's behavior does not depend on the new target
+* `Improvement` Android App info icons share Icon Studio artwork and light/dark backgrounds while preserving transparent Plugin Center artwork and existing launcher choices
+
+# v1.0.4
+
+###### 2026/09/13
+
+* `Fix` Incomplete cleanup of temporary JNI references during initialization string conversion; initialization now stops promptly on JNI exceptions _[`issue #575`](https://github.com/SuperMonster003/AutoJs6/issues/575)_
+* `Fix` Plugin center version and ABI information matches the installed plugin APK
+* `Fix` Encoded image input is limited to 64 MiB and supports file descriptors and pipes
+* `Fix` Version dates use a consistent English format
+* `Improvement` Validate release APK versions, signing and the complete variant set before creating download artifacts
+* `Improvement` Images may contain at most 16777216 pixels; raw image buffers are limited to 64 MiB
+
+# v1.0.3
+
+###### 2026/09/12
+
+* `Fix` Paddle Lite crashed (SIGSEGV) when the first text detection of a process used a short image such as 1000 x 320; the detector is now warmed up once with a 960 x 960 blank image before the first real detection
+
+# v1.0.2
+
+###### 2026/09/12
+
+* `Fix` The `clean` task failed when the Paddle OCR native dependency cleanup flag was not initialized
+* `Improvement` Synced the OpenCV 4.8.0 native library to the NDK r28c (Clang 19.0.1) rebuild (donor: AutoJs6-Plugin-OpenCV); `libopencv_java4.so` for all 4 ABIs keeps 16 KB `PT_LOAD` alignment and ships with a provenance manifest
+
+# v1.0.1
+
+###### 2026/09/11
+
+* `Improvement` Build verification of 16 KB page alignment for 64-bit native libraries, including manifest contract checks and JSON reports
+
+# v1.0.0
+
+###### 2026/09/01
+
+* `Feature` Paddle OCR (PP-OCRv3) plugin service, with plugin ID `paddle-ocr-pp-ocrv3`, engine `paddle-ocr`, and variant `v3`
+* `Feature` Support discovering and invoking the plugin through `org.autojs.plugin.PADDLE_OCR`
+* `Feature` Support `ocr.paddle.recognizeText(image)` text recognition and `ocr.paddle.detect(image)` text detection for screenshots, local image files, and raw ARGB_8888 image input
+* `Feature` Bundle PaddleOCR PP-OCRv3 CPU models, running on Paddle Lite and OpenCV 4.8.0
+* `Feature` Multilingual resources for plugin information, instructions, README, and CHANGELOG: Spanish/French/Russian/Arabic/Japanese/Korean/English/Simplified Chinese/Hong Kong Traditional Chinese/Taiwan Traditional Chinese
+* `Improvement` Support ABI APK builds, including `arm64-v8a`/`armeabi-v7a` and `universal` packages
+* `Improvement` Release APK filenames include project name, version number, and ABI variant
+* `Improvement` Standardize the README layout and Gradle platform version management
