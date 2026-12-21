@@ -1,0 +1,1088 @@
+package org.autojs.autojs.ui.edit;
+
+import static org.autojs.autojs.model.script.Scripts.ACTION_ON_EXECUTION_FINISHED;
+import static org.autojs.autojs.model.script.Scripts.EXTRA_EXCEPTION_COLUMN_NUMBER;
+import static org.autojs.autojs.model.script.Scripts.EXTRA_EXCEPTION_LINE_NUMBER;
+import static org.autojs.autojs.model.script.Scripts.EXTRA_EXCEPTION_MESSAGE;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.graphics.Rect;
+import android.graphics.Color; // 导入Color类，用于颜色操作
+import android.graphics.PorterDuff; // 导入PorterDuff类，用于绘制模式
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Parcelable;
+import android.text.TextUtils;
+import android.util.AttributeSet;
+import android.util.SparseBooleanArray;
+import android.view.MotionEvent;
+import android.view.View;
+import android.webkit.WebView;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.PopupMenu;
+import android.widget.RelativeLayout;
+import android.widget.Toast;
+
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat; // 导入ContextCompat类，用于上下文兼容
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
+import androidx.fragment.app.FragmentManager;
+
+import com.afollestad.materialdialogs.MaterialDialog;
+import com.google.android.material.snackbar.Snackbar;
+import com.stardust.autojs.engine.JavaScriptEngine;
+import com.stardust.autojs.engine.ScriptEngine;
+import com.stardust.autojs.execution.ScriptExecution;
+import com.stardust.pio.PFiles;
+import com.stardust.util.BackPressedHandler;
+import com.stardust.util.Callback;
+import com.stardust.util.ViewUtils;
+
+import org.androidannotations.annotations.AfterViews;
+import org.androidannotations.annotations.EViewGroup;
+import org.androidannotations.annotations.ViewById;
+import org.autojs.autojs.Pref;
+
+import org.autojs.autojs.ui.main.web.EditorAppManager;
+import org.autojs.autoxjs.R;
+import org.autojs.autojs.autojs.AutoJs;
+import org.autojs.autojs.model.autocomplete.AutoCompletion;
+import org.autojs.autojs.model.autocomplete.CodeCompletion;
+import org.autojs.autojs.model.autocomplete.CodeCompletions;
+import org.autojs.autojs.model.autocomplete.Symbols;
+import org.autojs.autojs.model.indices.Module;
+import org.autojs.autojs.model.indices.Property;
+import org.autojs.autojs.model.script.Scripts;
+import org.autojs.autojs.tool.Observers;
+import org.autojs.autojs.ui.doc.ManualDialog;
+import org.autojs.autojs.ui.edit.completion.CodeCompletionBar;
+import org.autojs.autojs.ui.edit.debug.DebugBar;
+import org.autojs.autojs.ui.edit.editor.CodeEditor;
+import org.autojs.autojs.ui.edit.keyboard.FunctionsKeyboardHelper;
+import org.autojs.autojs.ui.edit.keyboard.FunctionsKeyboardView;
+import org.autojs.autojs.ui.edit.theme.Theme;
+import org.autojs.autojs.ui.edit.theme.Themes;
+import org.autojs.autojs.ui.edit.toolbar.DebugToolbarFragment;
+import org.autojs.autojs.ui.edit.toolbar.DebugToolbarFragment_;
+import org.autojs.autojs.ui.edit.toolbar.NormalToolbarFragment;
+import org.autojs.autojs.ui.edit.toolbar.NormalToolbarFragment_;
+import org.autojs.autojs.ui.edit.toolbar.SearchToolbarFragment;
+import org.autojs.autojs.ui.edit.toolbar.SearchToolbarFragment_;
+import org.autojs.autojs.ui.edit.toolbar.ToolbarFragment;
+import org.autojs.autojs.ui.log.LogActivityKt;
+import org.autojs.autojs.ui.widget.EWebView;
+import org.autojs.autojs.ui.widget.SimpleTextWatcher;
+
+import java.io.File;
+import java.util.List;
+import java.util.Objects;
+
+import io.reactivex.Observable;
+import io.reactivex.android.schedulers.AndroidSchedulers;
+import io.reactivex.schedulers.Schedulers;
+
+/**
+ * Created by Stardust on 2017/9/28.
+ */
+@SuppressLint("NonConstantResourceId")
+@EViewGroup(R.layout.editor_view)
+public class EditorView extends FrameLayout implements CodeCompletionBar.OnHintClickListener, FunctionsKeyboardView.ClickCallback, ToolbarFragment.OnMenuItemClickListener {
+
+    public static final String EXTRA_PATH = "path";
+    public static final String EXTRA_NAME = "name";
+    public static final String EXTRA_CONTENT = "content";
+    public static final String EXTRA_READ_ONLY = "readOnly";
+    public static final String EXTRA_SAVE_ENABLED = "saveEnabled";
+    public static final String EXTRA_RUN_ENABLED = "runEnabled";
+
+    @ViewById(R.id.editor)
+    CodeEditor mEditor;
+
+    @ViewById(R.id.code_completion_bar)
+    CodeCompletionBar mCodeCompletionBar;
+
+    @ViewById(R.id.input_method_enhance_bar)
+    View mInputMethodEnhanceBar;
+
+    @ViewById(R.id.symbol_bar)
+    CodeCompletionBar mSymbolBar;
+
+    @ViewById(R.id.functions)
+    ImageView mShowFunctionsButton;
+
+    @ViewById(R.id.functions_keyboard)
+    FunctionsKeyboardView mFunctionsKeyboard;
+
+    @ViewById(R.id.debug_bar)
+    DebugBar mDebugBar;
+
+    @ViewById(R.id.docs)
+    EWebView mDocsWebView;
+
+    @ViewById(R.id.drawer_layout)
+    DrawerLayout mDrawerLayout;
+
+    @ViewById(R.id.toggle_change)
+    ImageView mToggleChange;
+    @ViewById(R.id.toggle_doubt) // 通过ID注入疑问按钮
+    ImageView mToggleDoubt; // 疑问按钮实例
+    @ViewById(R.id.first_row_buttons)
+    LinearLayout mFirstRowButtons;
+
+    @ViewById(R.id.second_row_buttons)
+    LinearLayout mSecondRowButtons;
+
+    @ViewById(R.id.toggled_select)
+    ImageView mToggledSelect;
+
+    @ViewById(R.id.toggled_up)
+    ImageView mToggledUp;
+
+    @ViewById(R.id.toggled_copy)
+    ImageView mToggledCopy;
+
+    @ViewById(R.id.toggled_space)
+    ImageView mToggledSpace;
+
+    @ViewById(R.id.toggled_left)
+    ImageView mToggledLeft;
+
+    @ViewById(R.id.toggled_down)
+    ImageView mToggledDown;
+
+    @ViewById(R.id.toggled_right)
+    ImageView mToggledRight;
+
+
+    private String mName;
+    private Uri mUri;
+    private boolean mReadOnly = false;
+    private int mScriptExecutionId;
+    private AutoCompletion mAutoCompletion;
+    private Theme mEditorTheme;
+    private FunctionsKeyboardHelper mFunctionsKeyboardHelper;
+    private SparseBooleanArray mMenuItemStatus = new SparseBooleanArray();
+    private String mRestoredText;
+    private NormalToolbarFragment mNormalToolbar = new NormalToolbarFragment_();
+    private boolean mDebugging = false;
+    private BroadcastReceiver mOnRunFinishedReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (ACTION_ON_EXECUTION_FINISHED.equals(intent.getAction())) {
+                mScriptExecutionId = ScriptExecution.NO_ID;
+                if (mDebugging) {
+                    exitDebugging();
+                }
+                setMenuItemStatus(R.id.run, true);
+                String msg = intent.getStringExtra(EXTRA_EXCEPTION_MESSAGE);
+                int line = intent.getIntExtra(EXTRA_EXCEPTION_LINE_NUMBER, -1);
+                int col = intent.getIntExtra(EXTRA_EXCEPTION_COLUMN_NUMBER, 0);
+                if (line >= 1) {
+                    mEditor.jumpTo(line - 1, col);
+                }
+                if (msg != null) {
+                    showErrorMessage(msg);
+                }
+            }
+        }
+    };
+    private EditorMenu mEditorMenu;
+
+    public EditorView(Context context) {
+        super(context);
+    }
+
+    public EditorView(Context context, @Nullable AttributeSet attrs) {
+        super(context, attrs);
+    }
+
+    public EditorView(Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
+        super(context, attrs, defStyleAttr);
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        getContext().registerReceiver(mOnRunFinishedReceiver, new IntentFilter(ACTION_ON_EXECUTION_FINISHED));
+        if (getContext() instanceof BackPressedHandler.HostActivity) {
+            ((BackPressedHandler.HostActivity) getContext()).getBackPressedObserver().registerHandler(mFunctionsKeyboardHelper);
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        getContext().unregisterReceiver(mOnRunFinishedReceiver);
+        if (getContext() instanceof BackPressedHandler.HostActivity) {
+            ((BackPressedHandler.HostActivity) getContext()).getBackPressedObserver().unregisterHandler(mFunctionsKeyboardHelper);
+        }
+    }
+
+    public Uri getUri() {
+        return mUri;
+    }
+
+    public Observable<String> handleIntent(Intent intent) {
+        mName = intent.getStringExtra(EXTRA_NAME);
+        return handleText(intent)
+                .observeOn(AndroidSchedulers.mainThread())
+                .doOnNext(str -> {
+                    mReadOnly = intent.getBooleanExtra(EXTRA_READ_ONLY, false);
+                    boolean saveEnabled = intent.getBooleanExtra(EXTRA_SAVE_ENABLED, true);
+                    if (mReadOnly || !saveEnabled) {
+                        findViewById(R.id.save).setVisibility(View.GONE);
+                    }
+                    if (!intent.getBooleanExtra(EXTRA_RUN_ENABLED, true)) {
+                        findViewById(R.id.run).setVisibility(GONE);
+                    }
+                    if (mReadOnly) {
+                        mEditor.setReadOnly(true);
+                    }
+                });
+    }
+
+    public void setRestoredText(String text) {
+        mRestoredText = text;
+        mEditor.setText(text);
+    }
+
+    private Observable<String> handleText(Intent intent) {
+        String path = intent.getStringExtra(EXTRA_PATH);
+        String content = intent.getStringExtra(EXTRA_CONTENT);
+        if (content != null) {
+            setInitialText(content);
+            return Observable.just(content);
+        } else {
+            if (path == null) {
+                if (intent.getData() == null) {
+                    return Observable.error(new IllegalArgumentException("path and content is empty"));
+                } else {
+                    mUri = intent.getData();
+                }
+            } else {
+                mUri = Uri.fromFile(new File(path));
+            }
+            if (mName == null) {
+                mName = PFiles.getNameWithoutExtension(mUri.getPath());
+            }
+            return loadUri(mUri);
+        }
+    }
+
+    @SuppressLint("CheckResult")
+    private Observable<String> loadUri(final Uri uri) {
+        mEditor.setProgress(true);
+        return Observable.fromCallable(() -> PFiles.read(getContext().getContentResolver().openInputStream(uri)))
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .doOnNext(s -> {
+                    setInitialText(s);
+                    mEditor.setProgress(false);
+                });
+    }
+
+    private void setInitialText(String text) {
+        if (mRestoredText != null) {
+            mEditor.setText(mRestoredText);
+            mRestoredText = null;
+            return;
+        }
+        mEditor.setInitialText(text);
+    }
+
+    private void setMenuItemStatus(int id, boolean enabled) {
+        mMenuItemStatus.put(id, enabled);
+        ToolbarFragment fragment = (ToolbarFragment) getActivity().getSupportFragmentManager()
+                .findFragmentById(R.id.toolbar_menu);
+        if (fragment == null) {
+            mNormalToolbar.setMenuItemStatus(id, enabled);
+        } else {
+            fragment.setMenuItemStatus(id, enabled);
+        }
+    }
+
+    public boolean getMenuItemStatus(int id, boolean defValue) {
+        return mMenuItemStatus.get(id, defValue);
+    }
+
+    @AfterViews
+    void init() {
+        //setTheme(Theme.getDefault(getContext()));
+        setUpEditor();
+        setUpInputMethodEnhancedBar();
+        setUpFunctionsKeyboard();
+        setMenuItemStatus(R.id.save, false);
+        setToggle_change(); // 设置切换按钮点击监听
+
+        EditorAppManager.Companion.loadHomeDocument(mDocsWebView.getWebView()); // 加载保存的文档源（支持自定义源）
+
+        Themes.getCurrent(getContext())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(this::setTheme);
+        initNormalToolbar();
+    }
+
+    private void initNormalToolbar() {
+        mNormalToolbar.setOnMenuItemClickListener(this);
+        mNormalToolbar.setOnMenuItemLongClickListener(view -> {
+            if (view.getId() == R.id.run) {
+                debug();
+                return true;
+            }
+            return false;
+        });
+        Fragment fragment = getActivity().getSupportFragmentManager().findFragmentById(R.id.toolbar_menu);
+        if (fragment == null) {
+            showNormalToolbar();
+        }
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private void setUpFunctionsKeyboard() {
+        mFunctionsKeyboardHelper = FunctionsKeyboardHelper.with((Activity) getContext())
+                .setContent(mEditor)
+                .setFunctionsTrigger(mShowFunctionsButton)
+                .setFunctionsView(mFunctionsKeyboard)
+                .setEditView(mEditor.getCodeEditText())
+                .build();
+        mFunctionsKeyboard.setClickCallback(this);
+        // =============================================
+        // 👇 只加这一段！只提示！不影响任何功能！
+        // =============================================
+        mShowFunctionsButton.setOnTouchListener((v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_UP) {
+
+                // ========== 延迟 200 毫秒 再判断位置 ==========
+                v.postDelayed(() -> {
+                    int[] location = new int[2];
+                    mShowFunctionsButton.getLocationOnScreen(location);
+                    int buttonY = location[1];
+                    int screenHeight = getResources().getDisplayMetrics().heightPixels;
+
+                    boolean isButtonAtBottom = mShowFunctionsButton.getVisibility() == View.VISIBLE
+                            && buttonY > screenHeight * 0.8f;
+
+                    if (isButtonAtBottom) {
+                        // 判断软键盘是否弹出
+                        boolean isKeyboardShown = isSoftInputShown();
+                        if (isKeyboardShown) {
+                            // 弹出键盘: 显示提示2
+                            Toast.makeText(getContext(), "打开软键盘，不显示函数面板", Toast.LENGTH_SHORT).show();
+                        } else {
+                            // 未弹出键盘: 显示提示1
+                            Toast.makeText(getContext(), "关闭函数面板一次", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                }, 200);
+
+            }
+            return false;
+        });
+    }
+
+    /**
+     * 判断软键盘是否弹出
+     */
+    private boolean isSoftInputShown() {
+        final int SOFT_INPUT_THRESHOLD = 100;
+        View rootView = mShowFunctionsButton.getRootView();
+        Rect rect = new Rect();
+        rootView.getWindowVisibleDisplayFrame(rect);
+        int screenHeight = rootView.getResources().getDisplayMetrics().heightPixels;
+        int keyboardHeight = screenHeight - rect.bottom;
+        return keyboardHeight > SOFT_INPUT_THRESHOLD;
+    }
+
+    private void setUpInputMethodEnhancedBar() {
+        mSymbolBar.setCodeCompletions(Symbols.getSymbols());
+        mCodeCompletionBar.setOnHintClickListener(this);
+        mSymbolBar.setOnHintClickListener(this);
+        mAutoCompletion = new AutoCompletion(getContext(), mEditor.getCodeEditText());
+        mAutoCompletion.setAutoCompleteCallback(mCodeCompletionBar::setCodeCompletions);
+    }
+
+    private void setUpEditor() {
+        mEditor.getCodeEditText().addTextChangedListener(new SimpleTextWatcher(s -> {
+            setMenuItemStatus(R.id.save, mEditor.isTextChanged());
+            setMenuItemStatus(R.id.undo, mEditor.canUndo());
+            setMenuItemStatus(R.id.redo, mEditor.canRedo());
+        }));
+        mEditor.addCursorChangeCallback(this::autoComplete);
+        mEditor.getCodeEditText().setTextSize(Pref.getEditorTextSize((int) ViewUtils.pxToSp(getContext(), mEditor.getCodeEditText().getTextSize())));
+        mEditorMenu = new EditorMenu(this);
+    }
+
+    private void autoComplete(String line, int cursor) {
+        mAutoCompletion.onCursorChange(line, cursor);
+    }
+
+    public DebugBar getDebugBar() {
+        return mDebugBar;
+    }
+
+    public void setTheme(Theme theme) {
+        mEditorTheme = theme;
+        mEditor.setTheme(theme);
+        mInputMethodEnhanceBar.setBackgroundColor(theme.getImeBarBackgroundColor());
+        int textColor = theme.getImeBarForegroundColor();
+        mCodeCompletionBar.setTextColor(textColor);
+        mSymbolBar.setTextColor(textColor);
+        mShowFunctionsButton.setColorFilter(textColor);
+        invalidate();
+    }
+
+    public boolean onBackPressed() {
+        if (mDrawerLayout.isDrawerOpen(GravityCompat.START)) {
+            if (mDocsWebView.getIsTbs()) {
+                if (mDocsWebView.getWebViewTbs().canGoBack()) {
+                    mDocsWebView.getWebViewTbs().goBack();
+                } else {
+                    mDrawerLayout.closeDrawer(GravityCompat.START);
+                }
+            } else {
+                if (mDocsWebView.getWebView().canGoBack()) {
+                    mDocsWebView.getWebView().goBack();
+                } else {
+                    mDrawerLayout.closeDrawer(GravityCompat.START);
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public void onToolbarMenuItemClick(View view) {
+        switch (view.getId()) {
+            case R.id.run:
+                runAndSaveFileIfNeeded();
+                break;
+            case R.id.save:
+                saveFile();
+                break;
+            case R.id.undo:
+                undo();
+                break;
+            case R.id.redo:
+                redo();
+                break;
+            case R.id.replace:
+                replace();
+                break;
+            case R.id.find_next:
+                findNext();
+                break;
+            case R.id.find_prev:
+                findPrev();
+                break;
+            case R.id.cancel_search:
+                cancelSearch();
+                break;
+            case R.id.action_log:
+                LogActivityKt.start(getContext());
+                break;
+            case R.id.debug:
+                showOptionMenu(view, R.menu.menu_editor_debug);
+                break;
+            case R.id.jump:
+                showOptionMenu(view, R.menu.menu_editor_jump);
+                break;
+            case R.id.edit:
+                showOptionMenu(view, R.menu.menu_editor_edit);
+                break;
+            case R.id.others:
+                showOptionMenu(view, R.menu.menu_editor);
+                break;
+        }
+    }
+
+    void showOptionMenu(View view, int menuId) {
+        PopupMenu popupMenu = new PopupMenu(getContext(), view);
+        popupMenu.inflate(menuId);
+        popupMenu.setOnMenuItemClickListener(mEditorMenu::onOptionsItemSelected);
+        popupMenu.show();
+    }
+
+    @SuppressLint("CheckResult")
+    public void runAndSaveFileIfNeeded() {
+        save().observeOn(AndroidSchedulers.mainThread())
+                .subscribe(s -> run(true), Observers.toastMessage());
+    }
+
+    public ScriptExecution run(boolean showMessage) {
+        if (showMessage) {
+            Snackbar.make(this, R.string.text_start_running, Snackbar.LENGTH_SHORT).show();
+        }
+        // TODO: 2018/10/24
+        ScriptExecution execution = Scripts.INSTANCE.runWithBroadcastSender(new File(mUri.getPath()));
+        if (execution == null) {
+            return null;
+        }
+        mScriptExecutionId = execution.getId();
+        setMenuItemStatus(R.id.run, false);
+        return execution;
+    }
+
+    public void undo() {
+        mEditor.undo();
+    }
+
+    public void redo() {
+        mEditor.redo();
+    }
+
+    public Observable<String> save() {
+        String path = mUri.getPath();
+        String backPath = path + ".b_a_k";
+        PFiles.move(path, backPath);
+        return Observable.just(mEditor.getText())
+                .observeOn(Schedulers.io())
+                .doOnNext(s -> PFiles.write(getContext().getContentResolver().openOutputStream(mUri), s))
+                .observeOn(AndroidSchedulers.mainThread())
+                .doOnNext(s -> {
+                    mEditor.markTextAsSaved();
+                    setMenuItemStatus(R.id.save, false);
+                })
+                .doOnNext(s -> new File(backPath).delete());
+    }
+
+    public void forceStop() {
+        doWithCurrentEngine(ScriptEngine::forceStop);
+    }
+
+    private void doWithCurrentEngine(Callback<ScriptEngine> callback) {
+        ScriptExecution execution = AutoJs.getInstance().getScriptEngineService().getScriptExecution(mScriptExecutionId);
+        if (execution != null) {
+            ScriptEngine engine = execution.getEngine();
+            if (engine != null) {
+                callback.call(engine);
+            }
+        }
+    }
+
+    @SuppressLint("CheckResult")
+    public void saveFile() {
+        // hideKeyboardInput();
+        save()
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(Observers.emptyConsumer(), e -> {
+                    e.printStackTrace();
+                    Toast.makeText(getContext(), e.getMessage(), Toast.LENGTH_SHORT).show();
+                });
+    }
+
+    void findNext() {
+        mEditor.findNext();
+    }
+
+    void findPrev() {
+        mEditor.findPrev();
+    }
+
+    void cancelSearch() {
+        showNormalToolbar();
+    }
+
+    private void showNormalToolbar() {
+        getActivity().getSupportFragmentManager().beginTransaction()
+                .replace(R.id.toolbar_menu, mNormalToolbar)
+                .commitAllowingStateLoss();
+    }
+
+    FragmentActivity getActivity() {
+        Context context = getContext();
+        while (!(context instanceof Activity) && context instanceof ContextWrapper) {
+            context = ((ContextWrapper) context).getBaseContext();
+        }
+        return (FragmentActivity) context;
+    }
+
+    void replace() {
+        mEditor.replaceSelection();
+    }
+
+    public String getName() {
+        return mName;
+    }
+
+    public boolean isTextChanged() {
+        return mEditor.isTextChanged();
+    }
+
+    public void showConsole() {
+        doWithCurrentEngine(engine -> ((JavaScriptEngine) engine).getRuntime().console.show());
+    }
+
+    public void openByOtherApps() {
+        if (mUri != null) {
+            Scripts.INSTANCE.openByOtherApps(mUri);
+        }
+    }
+
+    public void beautifyCode() {
+        mEditor.beautifyCode();
+    }
+
+    public void selectEditorTheme() {
+        mEditor.setProgress(true);
+        Themes.getAllThemes(getContext())
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(themes -> {
+                    mEditor.setProgress(false);
+                    selectEditorTheme(themes);
+                });
+    }
+
+    public void selectTextSize() {
+        new TextSizeSettingDialogBuilder(getContext())
+                .initialValue((int) ViewUtils.pxToSp(getContext(), mEditor.getCodeEditText().getTextSize()))
+                .callback(this::setTextSize)
+                .show();
+    }
+
+    public void setTextSize(int value) {
+        Pref.setEditorTextSize(value);
+        mEditor.getCodeEditText().setTextSize(value);
+    }
+
+    public void setTextSizePlus() {
+        int value = (int) ViewUtils.pxToSp(getContext(), mEditor.getCodeEditText().getTextSize());
+        Pref.setEditorTextSize(Math.min(value + 2, 60));
+        mEditor.getCodeEditText().setTextSize(Math.min(value + 2, 60));
+    }
+
+    public void setTextSizeMinus() {
+        int value = (int) ViewUtils.pxToSp(getContext(), mEditor.getCodeEditText().getTextSize());
+        Pref.setEditorTextSize(Math.max(value - 2, 2));
+        mEditor.getCodeEditText().setTextSize(Math.max(value - 2, 2));
+    }
+
+    private void selectEditorTheme(List<Theme> themes) {
+        int i = themes.indexOf(mEditorTheme);
+        if (i < 0) {
+            i = 0;
+        }
+        new MaterialDialog.Builder(getContext())
+                .title(R.string.text_editor_theme)
+                .items(themes)
+                .itemsCallbackSingleChoice(i, (dialog, itemView, which, text) -> {
+                    setTheme(themes.get(which));
+                    Themes.setCurrent(themes.get(which).getName());
+                    return true;
+                })
+                .show();
+    }
+
+    public CodeEditor getEditor() {
+        return mEditor;
+    }
+
+    public void find(String keywords, boolean usingRegex) throws CodeEditor.CheckedPatternSyntaxException {
+        mEditor.find(keywords, usingRegex);
+        showSearchToolbar(false);
+    }
+
+    private void showSearchToolbar(boolean showReplaceItem) {
+        SearchToolbarFragment searchToolbarFragment = SearchToolbarFragment_.builder()
+                .arg(SearchToolbarFragment.ARGUMENT_SHOW_REPLACE_ITEM, showReplaceItem)
+                .build();
+        searchToolbarFragment.setOnMenuItemClickListener(this);
+        getActivity().getSupportFragmentManager().beginTransaction()
+                .replace(R.id.toolbar_menu, searchToolbarFragment)
+                .commit();
+    }
+
+    public void replace(String keywords, String replacement, boolean usingRegex) throws CodeEditor.CheckedPatternSyntaxException {
+        mEditor.replace(keywords, replacement, usingRegex);
+        showSearchToolbar(true);
+    }
+
+    public void replaceAll(String keywords, String replacement, boolean usingRegex) throws CodeEditor.CheckedPatternSyntaxException {
+        mEditor.replaceAll(keywords, replacement, usingRegex);
+    }
+
+    public void debug() {
+        DebugToolbarFragment debugToolbarFragment = DebugToolbarFragment_.builder()
+                .build();
+        getActivity().getSupportFragmentManager().beginTransaction()
+                .replace(R.id.toolbar_menu, debugToolbarFragment)
+                .commit();
+        mDebugBar.setVisibility(VISIBLE);
+        mInputMethodEnhanceBar.setVisibility(GONE);
+        mDebugging = true;
+    }
+
+    public void exitDebugging() {
+        FragmentManager fragmentManager = getActivity().getSupportFragmentManager();
+        Fragment fragment = fragmentManager.findFragmentById(R.id.toolbar_menu);
+        if (fragment instanceof DebugToolbarFragment) {
+            ((DebugToolbarFragment) fragment).detachDebugger();
+        }
+        showNormalToolbar();
+        mEditor.setDebuggingLine(-1);
+        mDebugBar.setVisibility(GONE);
+        mInputMethodEnhanceBar.setVisibility(VISIBLE);
+        mDebugging = false;
+    }
+
+    private void showErrorMessage(String msg) {
+        Snackbar.make(EditorView.this, getResources().getString(R.string.text_error) + ": " + msg, Snackbar.LENGTH_LONG)
+                .setAction(R.string.text_detail, v -> LogActivityKt.start(getContext()))
+                .show();
+    }
+
+    @Override
+    public void onHintClick(CodeCompletions completions, int pos) {
+        CodeCompletion completion = completions.get(pos);
+        mEditor.insert(completion.getInsertText());
+    }
+
+    @Override
+    public void onHintLongClick(CodeCompletions completions, int pos) {
+        CodeCompletion completion = completions.get(pos);
+        if (Objects.equals(completion.getHint(), "/")) {
+            getEditor().toggleComment();
+            return;
+        }
+        if (completion.getUrl() == null) return;
+
+
+
+        String url = completion.getUrl();
+        String finalUrl;
+        if (EditorAppManager.Companion.isCurrentSourceLocal(getContext())) { // 如果是本地文档
+            // 服务由 EditorAppManager 统一管理，端口是随机的，不能再写死 8080
+            String base = EditorAppManager.Companion.localDocBaseUrl(mDocsWebView.getWebView());
+            finalUrl = base == null ? url : EditorAppManager.Companion.docUrl(base, url);
+        } else {
+            finalUrl = EditorAppManager.Companion.docUrl(
+                    EditorAppManager.Companion.currentSourceUri(getContext()), url); // 拼接在线URL
+        }
+
+        showManual(finalUrl, completion.getHint());
+    }
+
+
+    private void showManual(String absUrl, String title) {
+        // 不再拼接！直接使用传进来的完整地址！
+        new ManualDialog(getContext())
+                .title(title)
+                .url(absUrl)
+                .pinToLeft(v -> {
+                    WebView webView = mDocsWebView.getWebView();
+                    webView.loadUrl(absUrl);
+                    // 强制滚动定位（绝杀）
+                    try {
+                        if (absUrl.contains("id=")) {
+                            webView.postDelayed(() -> {
+                                String id = absUrl.split("id=")[1];
+                                webView.evaluateJavascript(
+                                        "document.getElementById('" + id + "').scrollIntoView()",
+                                        null
+                                );
+                            }, 100);
+                        }
+                    } catch (Exception ignored) {
+                        // 出错也不崩溃
+                    }
+                    mDrawerLayout.openDrawer(GravityCompat.START);
+
+                })
+                .show();
+    }
+
+    @Override
+    public void onModuleLongClick(Module module) {
+
+
+        String url = module.getUrl();
+        String finalUrl;
+        if (EditorAppManager.Companion.isCurrentSourceLocal(getContext())) { // 如果是本地文档
+            String base = EditorAppManager.Companion.localDocBaseUrl(mDocsWebView.getWebView());
+            finalUrl = base == null ? url : EditorAppManager.Companion.docUrl(base, url); // 拼接本地URL
+        } else { // 否则
+            finalUrl = EditorAppManager.Companion.docUrl(
+                    EditorAppManager.Companion.currentSourceUri(getContext()), url); // 拼接在线URL
+        }
+
+        showManual(finalUrl, module.getName());
+    }
+
+    @Override
+    public void onPropertyClick(Module m, Property property) {
+        String p = property.getKey();
+        if (!property.isVariable()) {
+            p = p + "()";
+        }
+        //全局则,直接插入,否则 键+.+属性名
+        if (property.isGlobal()) {
+            mEditor.insert(p);
+        } else {
+            mEditor.insert(m.getName() + "." + p);
+        }
+        // 不是是变量
+        if (!property.isVariable()) {
+            //是否往左移动一格  ture 就是不给移动,  写 false 就是给移动  不写默认false是移动的
+            if (!property.isStationary()) {
+                mEditor.moveCursor(-1);
+            }
+        }
+        //隐藏函数面板
+        mFunctionsKeyboardHelper.hideFunctionsLayout(true);
+    }
+
+    @Override
+    public void onPropertyLongClick(Module m, Property property) {
+
+
+        // 2. 完全保留你原有的url判断逻辑
+        String url;
+        if (TextUtils.isEmpty(property.getUrl())) {
+            url = m.getUrl();
+        } else {
+            url = property.getUrl();
+        }
+
+        // 3. 根据文档源正确拼接最终地址（本地端口是随机的，由 EditorAppManager 提供）
+        String finalUrl;
+        if (EditorAppManager.Companion.isCurrentSourceLocal(getContext())) { // 如果是本地文档
+            String base = EditorAppManager.Companion.localDocBaseUrl(mDocsWebView.getWebView());
+            finalUrl = base == null ? url : EditorAppManager.Companion.docUrl(base, url); // 拼接本地URL
+        } else { // 否则
+            finalUrl = EditorAppManager.Companion.docUrl(
+                    EditorAppManager.Companion.currentSourceUri(getContext()), url); // 拼接在线URL
+        }
+
+        // 4. 打开文档
+        showManual(finalUrl, property.getKey());
+
+
+    }
+
+    // @+id/toggle_change onToggle_changeClick
+    public void setToggle_change() {
+        // 从偏好设置中读取切换状态并恢复
+        SharedPreferences sp = getContext().getSharedPreferences("EditorView", Context.MODE_PRIVATE);
+        boolean isToggled = sp.getBoolean("toggle_state", false);
+        // 如果是新快捷栏
+        if (isToggled) {
+            // 如果之前是切换状态，切换到显示控制按钮
+            mCodeCompletionBar.setVisibility(View.GONE);
+            mFirstRowButtons.setVisibility(View.VISIBLE);
+            mSecondRowButtons.setVisibility(View.VISIBLE);
+            mToggleDoubt.setVisibility(View.VISIBLE);// 疑问按钮显示
+            mShowFunctionsButton.post(() -> {
+                mShowFunctionsButton.setImageResource(R.drawable.ic_node_js_black);// 切换图标为node_js
+                mShowFunctionsButton.setColorFilter(null);// 清除 ColorFilter
+                mShowFunctionsButton.setImageTintList(null);// 同时清除 tint（如果 XML 或之前代码设置了 tint）
+            });
+            RelativeLayout.LayoutParams params = (RelativeLayout.LayoutParams) mSymbolBar.getLayoutParams();
+            params.removeRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
+            params.addRule(RelativeLayout.ALIGN_PARENT_TOP, RelativeLayout.TRUE);
+            params.addRule(RelativeLayout.RIGHT_OF, R.id.first_row_buttons);
+            params.height = dpToPx(70);
+            mSymbolBar.setLayoutParams(params);
+        }
+
+        mToggleChange.setOnClickListener(v -> {
+            // 切换代码补全栏和控制按钮的可见性   新快捷键栏
+            if (mCodeCompletionBar.getVisibility() == View.VISIBLE) {
+                // 隐藏代码补全栏，显示控制按钮
+                mCodeCompletionBar.setVisibility(View.GONE);// 代码补全栏隐藏
+                mFirstRowButtons.setVisibility(View.VISIBLE);// 第一行按钮显示
+                mSecondRowButtons.setVisibility(View.VISIBLE);// 第二行按钮显示
+                mToggleDoubt.setVisibility(View.VISIBLE);// 疑问按钮显示
+                mShowFunctionsButton.post(() -> {
+                    mShowFunctionsButton.setImageResource(R.drawable.ic_node_js_black); // 切换图标为node_js
+                    // 清除 ColorFilter
+                    mShowFunctionsButton.setColorFilter(null);
+                    // 同时清除 tint（如果 XML 或之前代码设置了 tint）
+                    mShowFunctionsButton.setImageTintList(null);
+                });
+                // 设置symbol_bar在复制按钮右边
+                RelativeLayout.LayoutParams params = (RelativeLayout.LayoutParams) mSymbolBar.getLayoutParams();
+                params.removeRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
+                // params.removeRule(RelativeLayout.ALIGN_PARENT_LEFT);
+                params.addRule(RelativeLayout.ALIGN_PARENT_TOP, RelativeLayout.TRUE); // 靠顶部
+                params.addRule(RelativeLayout.RIGHT_OF, R.id.first_row_buttons); // 设置在第一行按钮的右边
+                // 设置高度为35dp
+                params.height = dpToPx(70);
+                mSymbolBar.setLayoutParams(params);
+                // 保存切换状态
+                sp.edit().putBoolean("toggle_state", true).apply();
+            } else {
+                // 旧快捷键栏
+                mFirstRowButtons.setVisibility(View.GONE);// 第一行按钮隐藏
+                mSecondRowButtons.setVisibility(View.GONE);// 第二行按钮隐藏
+                mToggleDoubt.setVisibility(View.GONE);// 疑问按钮隐藏
+                mShowFunctionsButton.post(() -> {
+                    mShowFunctionsButton.setImageResource(R.drawable.ic_ali_fx); // 切换图标为swap_horiz
+                    mShowFunctionsButton.setColorFilter(Color.parseColor("#222329"), PorterDuff.Mode.SRC_IN);
+                });
+                // 恢复symbol_bar到默认位置
+                RelativeLayout.LayoutParams params = (RelativeLayout.LayoutParams) mSymbolBar.getLayoutParams();
+                params.removeRule(RelativeLayout.RIGHT_OF);
+                params.removeRule(RelativeLayout.ALIGN_PARENT_TOP);
+                // params.addRule(RelativeLayout.BELOW, R.id.functions); // 设置在functions的下边
+                params.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM, RelativeLayout.TRUE); // 靠底部
+                // params.addRule(RelativeLayout.ALIGN_PARENT_LEFT, RelativeLayout.TRUE);
+                // 设置高度为35dp
+                params.height = dpToPx(35);
+                mSymbolBar.setLayoutParams(params);
+                // 显示代码补全栏，隐藏控制按钮
+                mCodeCompletionBar.setVisibility(View.VISIBLE);// 代码补全栏显示
+
+                // 保存切换状态
+                sp.edit().putBoolean("toggle_state", false).apply();
+            }
+        });
+        mToggleDoubt.setOnClickListener(v -> {
+            new android.app.AlertDialog.Builder(getContext())
+                    .setTitle("快捷键提示")
+                    .setMessage("长按快捷键\"<\" 控制左光标\n长按快捷键\">\" 控制右光标")
+                    .setPositiveButton("确定", null)
+                    .show();
+        });
+        // 设置控制按钮的点击监听
+        setControlButtonListeners();
+    }
+
+    /**
+     * 将 dp 值转换为像素值
+     *
+     * @param dp dp 值
+     * @return 像素值
+     */
+    private int dpToPx(int dp) {
+        return (int) (dp * getContext().getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private void setControlButtonListeners() {
+        // 选择按钮点击事件 - 智能递进式选择
+        mToggledSelect.setOnClickListener(v -> {
+            mEditor.performSmartSelection();
+        });
+
+        // 上移按钮点击事件
+        mToggledUp.setOnClickListener(v -> {
+            mEditor.moveUpLine(mEditor.getLeftRightActive());
+        });
+
+        // 复制按钮点击事件
+        mToggledCopy.setOnClickListener(v -> {
+            mEditor.smartCopy();
+        });
+
+        // 空格键点击事件
+        mToggledSpace.setOnClickListener(v -> {
+            mEditor.insert("\t");
+        });
+
+        // 左移按钮点击事件
+        mToggledLeft.setOnClickListener(v -> {
+            mEditor.moveCursor(-1, mEditor.getLeftRightActive());
+        });
+        // 左箭头按钮 - 长按：向左选择文本
+        mToggledLeft.setOnLongClickListener(v -> {
+            int left_right_Active = mEditor.getLeftRightActive();
+            if (left_right_Active == 1) {
+                // 再次长按，恢复状态
+                left_right_Active = 0;
+                mToggledLeft.getDrawable().setColorFilter(getOriginalTextColor(), PorterDuff.Mode.SRC_IN); // 恢复原始颜色
+            } else {
+                // 恢复右移按钮图标颜色
+                if (left_right_Active == 2) {
+                    mToggledRight.getDrawable().setColorFilter(getOriginalTextColor(), PorterDuff.Mode.SRC_IN);
+                }
+                // 第一次长按
+                left_right_Active = 1;
+                mToggledLeft.getDrawable().setColorFilter(Color.GREEN, PorterDuff.Mode.SRC_IN); // 设置图标为绿色
+                Toast.makeText(getContext(), "控制左光标", Toast.LENGTH_SHORT).show();
+
+            }
+            mEditor.setLeftRightActive(left_right_Active);
+            return true; // 消费长按事件
+        });
+        // 下移按钮点击事件
+        mToggledDown.setOnClickListener(v -> {
+            mEditor.moveDownLine(mEditor.getLeftRightActive());
+        });
+
+        // 右移按钮点击事件
+        mToggledRight.setOnClickListener(v -> {
+            mEditor.moveCursor(1, mEditor.getLeftRightActive());
+        });
+        // 右箭头按钮 - 长按：向右选择文本
+        mToggledRight.setOnLongClickListener(v -> {
+            int left_right_Active = mEditor.getLeftRightActive();
+            if (left_right_Active == 2) {
+                // 再次长按，恢复状态
+                left_right_Active = 0;
+                mToggledRight.getDrawable().setColorFilter(getOriginalTextColor(), PorterDuff.Mode.SRC_IN); // 恢复原始颜色
+            } else {
+                // 恢复左移按钮图标颜色
+                if (left_right_Active == 1) {
+                    mToggledLeft.getDrawable().setColorFilter(getOriginalTextColor(), PorterDuff.Mode.SRC_IN);
+                }
+                // 第一次长按
+                left_right_Active = 2;
+                mToggledRight.getDrawable().setColorFilter(Color.GREEN, PorterDuff.Mode.SRC_IN); // 设置图标为绿色
+                Toast.makeText(getContext(), "控制右光标", Toast.LENGTH_SHORT).show();
+
+            }
+            mEditor.setLeftRightActive(left_right_Active);
+            return true; // 消费长按事件
+        });
+    }
+
+    // 获取原始文本颜色
+    private int getOriginalTextColor() {
+        return ContextCompat.getColor(getContext(), android.R.color.secondary_text_light);
+    }
+
+    public int getScriptExecutionId() {
+        return mScriptExecutionId;
+    }
+
+    @Nullable
+    public ScriptExecution getScriptExecution() {
+        return AutoJs.getInstance().getScriptEngineService().getScriptExecution(mScriptExecutionId);
+    }
+
+    @Nullable
+    @Override
+    protected Parcelable onSaveInstanceState() {
+        Bundle bundle = new Bundle();
+        Parcelable superData = super.onSaveInstanceState();
+        bundle.putParcelable("super_data", superData);
+        bundle.putInt("script_execution_id", mScriptExecutionId);
+        return bundle;
+    }
+
+    @Override
+    protected void onRestoreInstanceState(Parcelable state) {
+        Bundle bundle = (Bundle) state;
+        Parcelable superData = bundle.getParcelable("super_data");
+        mScriptExecutionId = bundle.getInt("script_execution_id", ScriptExecution.NO_ID);
+        super.onRestoreInstanceState(superData);
+        setMenuItemStatus(R.id.run, mScriptExecutionId == ScriptExecution.NO_ID);
+    }
+
+    public void destroy() {
+        mEditor.destroy();
+        mAutoCompletion.shutdown();
+    }
+}
