@@ -1,0 +1,321 @@
+{
+ "actions": [],
+ "creation": "2026-06-08 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "tracking_section",
+  "enable_tracking",
+  "keep_wake_lock",
+  "sampling_section",
+  "distance_filter_m",
+  "heartbeat_seconds",
+  "column_break_sampling",
+  "high_accuracy",
+  "min_accuracy_m",
+  "max_batch_size",
+  "reliability_section",
+  "auto_close_after_hours",
+  "tracking_gap_minutes",
+  "keep_low_accuracy_fixes",
+  "column_break_reliability",
+  "anchor_accuracy_m",
+  "offsite_warn",
+  "retention_section",
+  "retention_days",
+  "consent_section",
+  "tracking_policy_version",
+  "tracking_consent_text",
+  "payroll_section",
+  "overtime_week_start",
+  "overtime_weekly_hours",
+  "default_time_category",
+  "column_break_payroll",
+  "default_burden_pct",
+  "supervision_section",
+  "send_supervisor_digest",
+  "photo_section",
+  "require_job_photos",
+  "min_photos_per_interval",
+  "column_break_photo",
+  "allow_photo_skip",
+  "require_skip_reason",
+  "navigation_section",
+  "disable_browser_back"
+ ],
+ "fields": [
+  {
+   "fieldname": "tracking_section",
+   "fieldtype": "Section Break",
+   "label": "Location Tracking"
+  },
+  {
+   "default": "1",
+   "description": "Master switch. When off, the kiosk never samples or records location.",
+   "fieldname": "enable_tracking",
+   "fieldtype": "Check",
+   "label": "Enable Location Tracking"
+  },
+  {
+   "default": "1",
+   "description": "Hold a Screen Wake Lock while clocked in and active so the screen stays on. On by default since v1.480.0 (decided 2026-09-17): a phone that sleeps in a pocket stops reporting, and the tracking gaps that produced cost more than the battery does.",
+   "fieldname": "keep_wake_lock",
+   "fieldtype": "Check",
+   "label": "Keep Screen Awake While Active"
+  },
+  {
+   "fieldname": "sampling_section",
+   "fieldtype": "Section Break",
+   "label": "Sampling (Battery vs. Detail)"
+  },
+  {
+   "default": "25",
+   "description": "Record a new point only after the employee has moved at least this many meters from the last recorded point.",
+   "fieldname": "distance_filter_m",
+   "fieldtype": "Int",
+   "label": "Distance Filter (meters)"
+  },
+  {
+   "default": "300",
+   "description": "Even when stationary, record a heartbeat point at least this often (seconds).",
+   "fieldname": "heartbeat_seconds",
+   "fieldtype": "Int",
+   "label": "Heartbeat Interval (seconds)"
+  },
+  {
+   "fieldname": "column_break_sampling",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "description": "Request high-accuracy GPS. More precise but significantly higher battery drain. Off by default.",
+   "fieldname": "high_accuracy",
+   "fieldtype": "Check",
+   "label": "High Accuracy GPS"
+  },
+  {
+   "default": "100",
+   "description": "Fixes whose reported accuracy is worse than this many meters are stored as Low Accuracy when \"Keep Low-Accuracy Fixes\" is on, and discarded otherwise (0 = accept all).",
+   "fieldname": "min_accuracy_m",
+   "fieldtype": "Int",
+   "label": "Minimum Accuracy (meters)"
+  },
+  {
+   "default": "50",
+   "description": "Maximum number of points sent per network request (also the server-side cap).",
+   "fieldname": "max_batch_size",
+   "fieldtype": "Int",
+   "label": "Max Batch Size"
+  },
+  {
+   "fieldname": "reliability_section",
+   "fieldtype": "Section Break",
+   "label": "Reliability"
+  },
+  {
+   "default": "14",
+   "description": "An interval still Open or Paused this many hours after it started is closed by the hourly sweeper (workforce/sweeper.py): end time = the pause time if paused, else the last location fix, else start + this limit. The employee and their supervisor are emailed and the interval is flagged Auto-closed so the hours get a second look.",
+   "fieldname": "auto_close_after_hours",
+   "fieldtype": "Int",
+   "label": "Auto-close After (hours)"
+  },
+  {
+   "default": "15",
+   "description": "A stretch of a clock-in with no location fix longer than this many minutes is a tracking gap. Drives the interval's Tracking Health, the gap segments on the Location Timeline, and the stale badge on the live map.",
+   "fieldname": "tracking_gap_minutes",
+   "fieldtype": "Int",
+   "label": "Tracking Gap (minutes)"
+  },
+  {
+   "default": "1",
+   "description": "Store fixes worse than the minimum accuracy as Low Accuracy rows instead of rejecting them. They still prove the phone was reporting (so they count toward tracking coverage) and the timeline draws them hollow; they are excluded from distance and stop detection.",
+   "fieldname": "keep_low_accuracy_fixes",
+   "fieldtype": "Check",
+   "label": "Keep Low-Accuracy Fixes"
+  },
+  {
+   "fieldname": "column_break_reliability",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "50",
+   "description": "The accuracy (meters) the kiosk tries to reach for the clock-in / clock-out anchor fix before giving up and using the best fix it saw. Anchors are what the off-site check compares against the project site.",
+   "fieldname": "anchor_accuracy_m",
+   "fieldtype": "Int",
+   "label": "Anchor Accuracy Target (meters)"
+  },
+  {
+   "default": "1",
+   "description": "Show the technician an off-site sheet (\"You're 3.2 km from the site. Clock in anyway?\") when the clock-in fix is outside the project's geofence. The server flags the interval as off-site regardless of this setting; this only decides whether the person is asked.",
+   "fieldname": "offsite_warn",
+   "fieldtype": "Check",
+   "label": "Warn When Clocking In Off-site"
+  },
+  {
+   "fieldname": "retention_section",
+   "fieldtype": "Section Break",
+   "label": "Data Retention"
+  },
+  {
+   "default": "0",
+   "description": "Automatically delete location logs older than this many days (0 = keep forever). Runs daily. Keep-forever since v1.480.0 (decided 2026-09-17): the trail is the evidence behind a corrected timesheet, and a 90-day purge deleted it before the questions arrived.",
+   "fieldname": "retention_days",
+   "fieldtype": "Int",
+   "label": "Retention (days)"
+  },
+  {
+   "description": "What the Kremio app shows before it asks for location permission, and records each person's acceptance of (Time Clock Consent). The /kiosk page shows its own short note.",
+   "fieldname": "consent_section",
+   "fieldtype": "Section Break",
+   "label": "Location Notice (Kremio)"
+  },
+  {
+   "default": "1",
+   "description": "Change this whenever you change the notice. Everyone then sees the new notice and accepts it again before the app tracks them.",
+   "fieldname": "tracking_policy_version",
+   "fieldtype": "Data",
+   "label": "Notice Version",
+   "length": 64
+  },
+  {
+   "default": "**Your location while you are on the clock**\n\nWhile you are clocked in and working, the Kremio app records your phone's location, including when the screen is off or you are using other apps. Your phone shows a notification the whole time it is recording.\n\nRecording stops when you take a break and when you clock out, whether you clock out in the app, at the kiosk, or a manager or the system ends your shift.\n\nKremio also records your location once when you clock in, switch jobs or clock out, as the kiosk does. That happens even if you don't accept this notice.\n\nYour location is used to confirm your time on job sites and to check that tracking worked. You can see your own trail, and so can the managers who review time and job sites.\n\nTurning location off never stops you from clocking in or out.",
+   "fieldname": "tracking_consent_text",
+   "fieldtype": "Markdown Editor",
+   "label": "Notice Text"
+  },
+  {
+   "fieldname": "payroll_section",
+   "fieldtype": "Section Break",
+   "label": "Payroll & Costing"
+  },
+  {
+   "default": "Sunday",
+   "description": "First day of the FLSA workweek used for the weekly overtime split on the payroll export.",
+   "fieldname": "overtime_week_start",
+   "fieldtype": "Select",
+   "label": "Workweek Starts On",
+   "options": "Sunday\nMonday"
+  },
+  {
+   "default": "40",
+   "description": "Hours in a workweek beyond which hours are overtime. There is no daily overtime rule (Utah).",
+   "fieldname": "overtime_weekly_hours",
+   "fieldtype": "Float",
+   "label": "Overtime After (hours per week)"
+  },
+  {
+   "fieldname": "column_break_payroll",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "description": "Employer burden (payroll taxes, insurance, benefits) added on top of the hourly rate for job costing, used when an Employee Pay Rate row leaves its own Burden % blank. Costing only; never reaches the payroll provider.",
+   "fieldname": "default_burden_pct",
+   "fieldtype": "Percent",
+   "label": "Default Burden %"
+  },
+  {
+   "fieldname": "supervision_section",
+   "fieldtype": "Section Break",
+   "label": "Supervision"
+  },
+  {
+   "default": "1",
+   "description": "Send each supervisor a 06:45 digest of yesterday: hours per person, auto-closed intervals, tracking gaps, off-site clock-ins and pending time correction requests for their team. HR Managers get the whole company. Nobody gets an empty one.",
+   "fieldname": "send_supervisor_digest",
+   "fieldtype": "Check",
+   "label": "Send Supervisor Digest"
+  },
+  {
+   "fieldname": "photo_section",
+   "fieldtype": "Section Break",
+   "label": "Job Photo Capture"
+  },
+  {
+   "default": "0",
+   "description": "Master switch for the capture gate. ON: a technician cannot switch projects or clock out of an interval without either attaching a photo or recording a skip reason. Enforced SERVER-SIDE in api/time_kiosk.py — client-only validation on a field device is not enforcement, it is a suggestion. OFF (default): the photo table and the kiosk camera still work, nothing is required.",
+   "fieldname": "require_job_photos",
+   "fieldtype": "Check",
+   "label": "Require a Photo per Job"
+  },
+  {
+   "default": "1",
+   "depends_on": "require_job_photos",
+   "description": "How many photos satisfy the gate. Photos still queued on the device (upload status Pending) COUNT — the requirement is that the job was photographed, not that a cellular upload succeeded while the technician was standing in a mechanical room.",
+   "fieldname": "min_photos_per_interval",
+   "fieldtype": "Int",
+   "label": "Minimum Photos per Interval"
+  },
+  {
+   "fieldname": "column_break_photo",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "depends_on": "require_job_photos",
+   "description": "Let a technician close an interval with no photo by giving a reason. Turning this OFF makes the gate a hard block with no escape hatch: a genuine case (customer refused permission, camera broken, nothing visible to photograph) then has no way through except calling the office. Leave ON unless leadership has decided otherwise.",
+   "fieldname": "allow_photo_skip",
+   "fieldtype": "Check",
+   "label": "Allow Skipping"
+  },
+  {
+   "default": "1",
+   "depends_on": "eval:doc.require_job_photos && doc.allow_photo_skip",
+   "description": "Require text with a skip. An unexplained skip is a data point about the process rather than a failure by the technician, but a blank one tells you nothing at all.",
+   "fieldname": "require_skip_reason",
+   "fieldtype": "Check",
+   "label": "Skip Reason is Mandatory"
+  },
+  {
+   "fieldname": "navigation_section",
+   "fieldtype": "Section Break",
+   "label": "Phone Navigation"
+  },
+  {
+   "default": "0",
+   "description": "Leave unticked. Tick it only if the kiosk misbehaves on a phone's Back button (for example, iPhones asking for location or camera permission again): it turns off Back and Forward between kiosk tabs and sheets and in the Report a problem form, so Back leaves the kiosk as it did before v1.534.0. Takes effect the next time the kiosk is opened.",
+   "fieldname": "disable_browser_back",
+   "fieldtype": "Check",
+   "label": "Turn Off Browser Back in the Kiosk"
+  },
+  {
+   "fieldname": "default_time_category",
+   "fieldtype": "Link",
+   "label": "Default Time Category",
+   "options": "Activity Type",
+   "description": "Pre-selected when a technician starts a job, so the common case is one tap. A time category is REQUIRED to clock in as of v1.485.0, and this is what stops that being friction. The requirement is not bureaucracy: an interval with no activity type produces a Timesheet Detail row with no activity_type, and ERPNext refuses to SUBMIT such a Timesheet — naming a row index rather than the job. Left unset, the accountant discovers the problem on payroll day, days after the person who could have answered it in a second has gone home. Leave blank to force an explicit choice every time."
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-11 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Workforce",
+ "name": "Time Kiosk Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "HR Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

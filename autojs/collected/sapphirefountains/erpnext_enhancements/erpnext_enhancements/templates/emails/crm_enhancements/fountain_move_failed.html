@@ -1,0 +1,31 @@
+{# A fountain-move request could not be converted into CRM records.
+   Context: req, final (bool — we have stopped retrying), attempts, max_attempts,
+   error_summary (already truncated), request_url.
+
+   A FRAGMENT — chrome comes from email_style.wrap() in fountain_move/notify.py,
+   which passes tone-appropriate framing; the retry state is stated in words as
+   well as colour, because Gmail's forced dark mode may recolour the callout.
+
+   NOTE: no autoescape in frappe's Jinja env. The customer is NEVER copied on
+   this; our plumbing is not their problem. #}
+{% import "erpnext_enhancements/templates/emails/_components.html" as ee %}
+
+{{ ee.rich(req.first_name|e ~ " " ~ req.last_name|e ~ " submitted a request" ~ (" in " ~ req.city|e if req.city else "") ~ " that has not turned into a lead. <b>Their details are safe</b> — nothing was lost — but no opportunity exists yet, so nobody is working it.") }}
+
+{% if final %}
+{{ ee.callout("Attempt " ~ attempts ~ " of " ~ max_attempts ~ ". Automatic retries have stopped — this needs a person.", "danger") }}
+{% else %}
+{{ ee.callout("Attempt " ~ attempts ~ " of " ~ max_attempts ~ ". It will be retried automatically.", "warning") }}
+{% endif %}
+
+{{ ee.kv([
+	("Contact", req.email ~ " · " ~ sf_phone(req.phone)),
+	("Purchased at", req.purchase_location)
+]) }}
+
+{{ ee.h("What went wrong") }}
+{{ ee.code(error_summary) }}
+
+{{ ee.button(request_url, "Open the request") }}
+
+{{ ee.note_rich("The full traceback is in the Diagnostics section, and there is a <b>Retry Conversion</b> button once the cause is fixed. The most common cause is configuration rather than a bug: an unset Default Opportunity Owner, or a Lead Source / Value Stream that no longer exists. Check <b>ERPNext Enhancements Settings &rarr; Fountain Move Defaults</b> first.") }}

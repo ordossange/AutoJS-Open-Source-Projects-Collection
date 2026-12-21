@@ -1,0 +1,216 @@
+{
+ "actions": [],
+ "creation": "2024-05-23 10:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "transport_type",
+  "supplier",
+  "vehicle",
+  "vehicle_log",
+  "traveler",
+  "leg",
+  "cargo",
+  "column_break_1",
+  "pickup_location",
+  "dropoff_location",
+  "section_break_1",
+  "pickup_datetime",
+  "arrival_datetime",
+  "return_datetime",
+  "column_break_2",
+  "booking_reference",
+  "cost_section",
+  "estimated_cost",
+  "cost",
+  "billable",
+  "column_break_cost",
+  "paid_by",
+  "paid_by_traveler",
+  "attachment",
+  "expense_claim",
+  "booking_group"
+ ],
+ "fields": [
+  {
+   "fieldname": "transport_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Transport Type",
+   "options": "Rental/Third Party\nCompany Fleet\nTaxi/Rideshare\nPersonal Vehicle",
+   "reqd": 1
+  },
+  {
+   "depends_on": "eval:doc.transport_type && !['Company Fleet','Personal Vehicle'].includes(doc.transport_type)",
+   "fieldname": "supplier",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Supplier",
+   "options": "Supplier"
+  },
+  {
+   "depends_on": "eval:doc.transport_type=='Company Fleet'",
+   "description": "Optional: pick the fleet vehicle when it is set up in ERPNext. A Vehicle Log can only be created for a row that has one.",
+   "fieldname": "vehicle",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Vehicle",
+   "options": "Vehicle"
+  },
+  {
+   "fieldname": "vehicle_log",
+   "fieldtype": "Link",
+   "label": "Vehicle Log",
+   "no_copy": 1,
+   "options": "Vehicle Log",
+   "read_only": 1
+  },
+  {
+   "description": "Leave blank when the whole crew uses this transport.",
+   "fieldname": "traveler",
+   "fieldtype": "Link",
+   "ignore_user_permissions": 1,
+   "label": "Traveler",
+   "options": "Employee"
+  },
+  {
+   "description": "Getting there, getting back, or getting around during the trip. Plan a Trip sets it; the trip checklist uses it to tell whether everyone has a way there and a way back.",
+   "fieldname": "leg",
+   "fieldtype": "Select",
+   "label": "Leg",
+   "options": "\nOutbound\nReturn\nDuring Trip"
+  },
+  {
+   "description": "What is on the truck or trailer: the fountain, equipment, materials. Shown on everyone's itinerary.",
+   "fieldname": "cargo",
+   "fieldtype": "Small Text",
+   "label": "Hauling"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "pickup_location",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Pickup Location"
+  },
+  {
+   "fieldname": "dropoff_location",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Drop-off Location"
+  },
+  {
+   "fieldname": "section_break_1",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "pickup_datetime",
+   "fieldtype": "Datetime",
+   "label": "Pickup Time"
+  },
+  {
+   "description": "For a drive: when you get there. Plan a Trip asks for it as the end of the drive.",
+   "fieldname": "arrival_datetime",
+   "fieldtype": "Datetime",
+   "label": "Arrives"
+  },
+  {
+   "fieldname": "return_datetime",
+   "fieldtype": "Datetime",
+   "label": "Return Time"
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "booking_reference",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Booking Reference"
+  },
+  {
+   "fieldname": "cost_section",
+   "fieldtype": "Section Break",
+   "label": "Cost"
+  },
+  {
+   "fieldname": "estimated_cost",
+   "fieldtype": "Currency",
+   "label": "Estimated Cost"
+  },
+  {
+   "description": "Company Fleet usage is informational only — it is never reimbursed.",
+   "fieldname": "cost",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Cost"
+  },
+  {
+   "default": "0",
+   "fieldname": "billable",
+   "fieldtype": "Check",
+   "label": "Billable"
+  },
+  {
+   "fieldname": "column_break_cost",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Company",
+   "fieldname": "paid_by",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Paid By",
+   "options": "Company\nEmployee",
+   "reqd": 1
+  },
+  {
+   "depends_on": "eval:doc.paid_by=='Employee'",
+   "fieldname": "paid_by_traveler",
+   "fieldtype": "Link",
+   "ignore_user_permissions": 1,
+   "label": "Paid By Traveler",
+   "mandatory_depends_on": "eval:doc.paid_by=='Employee'",
+   "options": "Employee"
+  },
+  {
+   "description": "The receipt for this cost. Booking paperwork (a boarding pass, a confirmation, a rental agreement, a bill of lading) goes on its booking: Attach a file on that booking's card in Plan a Trip.",
+   "fieldname": "attachment",
+   "fieldtype": "Attach",
+   "label": "Receipt"
+  },
+  {
+   "fieldname": "expense_claim",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "Expense Claim",
+   "no_copy": 1,
+   "options": "Expense Claim",
+   "read_only": 1
+  },
+  {
+   "description": "Rows booked together share this id, so Plan a Trip can show one flight, room or vehicle with everyone on it. Set by Plan a Trip.",
+   "fieldname": "booking_group",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Booking Group",
+   "read_only": 1
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-09-26 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Travel Management",
+ "name": "Trip Ground Transport",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

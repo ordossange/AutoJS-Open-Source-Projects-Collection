@@ -1,0 +1,116 @@
+[project]
+name = "erpnext_enhancements"
+authors = [
+    { name = "Sapphire Fountains", email = "info@sapphirefountains.com"}
+]
+description = "Customizations and enhancements to ERPNext."
+requires-python = ">=3.10"
+readme = "README.md"
+dynamic = ["version"]
+dependencies = [
+    "google-generativeai",
+    "google-analytics-data",
+    "google-api-python-client",
+    "google-auth",
+    "google-auth-httplib2",
+    "google-auth-oauthlib",
+    # api/telephony.py imports twilio at module top (webhook signature
+    # validation + Voice access-token JWTs). The used APIs are stable across
+    # 8.x-9.x; the bound guards against a breaking 10.x.
+    "twilio>=8,<10",
+    # water_engineering/packet.py appends the plan-specific CAD drawing PDFs after
+    # the app-generated sheets into one submittal packet — the one step wkhtmltopdf
+    # can't do. pypdf is PURE PYTHON (a wheel, no system libraries), so it installs
+    # the way twilio/google-* do; it is NOT the stripe-SDK case below (that avoids a
+    # heavy SDK, not all packages). Used only in the server-side combined-PDF path,
+    # which is gated behind the prod PDF-backend fix (docs/pdf-generation.md).
+    "pypdf>=4,<6",
+    # claude_chat/ calls Claude through the official Anthropic SDK (ADR 0020). Pure-Python
+    # wheels whose dependencies fit inside frappe 16.61's own pins (pydantic 2, typing_extensions
+    # 4.15+; its HTTP client is the separate httpx2 package). Imported lazily, so a bench that has
+    # not installed it yet loads the app and the feature reports itself not ready. An app deploy
+    # does not run `bench setup requirements`: see claude_chat/README.md, setup step 1.
+    "anthropic>=2.5,<3",
+    # NOTE: stripe_payments deliberately adds NO Stripe SDK dependency — the host
+    # is a managed server where packages can't be pip-installed. It talks to the
+    # Stripe REST API with `requests` (a Frappe dependency) and hand-rolls webhook
+    # signature verification, mirroring the QuickBooks Online client.
+    # "frappe~=16.0.0" # Installed and managed by bench.
+]
+
+[build-system]
+requires = ["flit_core >=3.4,<4"]
+build-backend = "flit_core.buildapi"
+
+[tool.bench]
+# frappe-dependencies must be a table, not a list.
+# Strict versioning is required (Lower and Upper bound).
+[tool.bench.frappe-dependencies]
+frappe = ">=16.0.0,<17.0.0"
+
+# These dependencies are only installed when developer mode is enabled
+[tool.bench.dev-dependencies]
+faker = "~=18.0.0"
+responses = "~=0.23.0"
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = [
+    "F",
+    "E",
+    "W",
+    "I",
+    "UP",
+    "B",
+    "RUF",
+]
+ignore = [
+    "B017", # assertRaises(Exception) - should be more specific
+    "B018", # useless expression, not assigned to anything
+    "B023", # function doesn't bind loop variable - will have last iteration's value
+    "B904", # raise inside except without from
+    "E101", # indentation contains mixed spaces and tabs
+    "E402", # module level import not at top of file
+    "E501", # line too long
+    "E741", # ambiguous variable name
+    "F401", # "unused" imports
+    "F403", # can't detect undefined names from * import
+    "F405", # can't detect undefined names from * import
+    "F722", # syntax error in forward type annotation
+    "W191", # indentation contains tabs
+    # RUF001/2/3 flag "ambiguous" Unicode that is deliberate typography here, not a
+    # homoglyph attack: en dashes in prose, the multiplication sign in dimensions
+    # like 1920x1080, and a true minus sign in the water-engineering text. Auto-
+    # fixing them would rewrite the docstrings and user-facing strings into ASCII
+    # and quietly degrade the writing, so they are ignored rather than "cleaned".
+    # Verified 2026-08-06: all 50 occurrences were EN DASH, MULTIPLICATION SIGN or
+    # MINUS SIGN. If a genuinely confusable identifier ever appears, that is what
+    # F821 (a hard CI gate) and code review are for.
+    "RUF001", # ambiguous character in a string
+    "RUF002", # ambiguous character in a docstring
+    "RUF003", # ambiguous character in a comment
+    # UP038 wants `isinstance(x, int | str)` instead of `isinstance(x, (int, str))`.
+    # Ruff's own rule documentation says of the form it is asking for: "Note that this
+    # results in slower code. Ignore this rule if the performance of an isinstance or
+    # issubclass check is a concern." Rewriting 36 call sites into a shape the linter
+    # itself documents as slower is the wrong trade, and several of ours sit in
+    # per-row serialisers. Ignored on the rule author's own advice rather than fixed.
+    "UP038", # non-pep604 isinstance — the pep604 form is slower, per ruff's own docs
+]
+typing-modules = ["frappe.types.DF"]
+
+# Per-file exceptions. Kept deliberately short: a rule that needs silencing across many
+# directories is a rule that belongs in `ignore` above, where it is visible.
+[tool.ruff.lint.per-file-ignores]
+# RUF012 wants `typing.ClassVar` on mutable class attributes. All five occurrences are
+# fake/stub classes inside bench-free test suites, where the annotation buys nothing and
+# the class exists only to be instantiated once by the test that defines it.
+"erpnext_enhancements/tests/*" = ["RUF012"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "tab"
+docstring-code-format = true

@@ -1,0 +1,235 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "SPOST-.#####",
+ "creation": "2026-09-22 14:00:00.000000",
+ "description": "One post, to one or more social accounts. Drafted, approved by a second person, then queued and published by the outbox (TASK-2026-01481).",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "status",
+  "column_break_post",
+  "scheduled_at",
+  "campaign",
+  "network_check",
+  "content_section",
+  "body",
+  "link",
+  "link_title",
+  "link_description",
+  "media",
+  "youtube_section",
+  "video_title",
+  "video_tags",
+  "column_break_youtube",
+  "video_thumbnail",
+  "youtube_playlist_id",
+  "targets_section",
+  "targets",
+  "approval_section",
+  "approver",
+  "column_break_approval",
+  "approved_at"
+ ],
+ "fields": [
+  {
+   "description": "For finding it in ERPNext. Not published.",
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Title",
+   "reqd": 1
+  },
+  {
+   "default": "Draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "no_copy": 1,
+   "options": "Draft\nPending Approval\nApproved\nScheduled\nPublishing\nPublished\nPartially Published\nFailed\nCanceled",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_post",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Site time. Blank publishes as soon as the post is approved.",
+   "fieldname": "scheduled_at",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Publish At"
+  },
+  {
+   "fieldname": "campaign",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Campaign",
+   "options": "Campaign"
+  },
+  {
+   "description": "What each network would refuse, filled in on every save. It must be empty before the post can be queued: a problem found here is one nobody finds in public.",
+   "fieldname": "network_check",
+   "fieldtype": "Small Text",
+   "label": "Network Check",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "content_section",
+   "fieldtype": "Section Break",
+   "label": "Content"
+  },
+  {
+   "fieldname": "body",
+   "fieldtype": "Text",
+   "label": "Post Text"
+  },
+  {
+   "fieldname": "link",
+   "fieldtype": "Data",
+   "label": "Link",
+   "options": "URL"
+  },
+  {
+   "depends_on": "eval:doc.link",
+   "description": "The headline of the link's preview. LinkedIn does not read the page, so a link post there needs this.",
+   "fieldname": "link_title",
+   "fieldtype": "Data",
+   "label": "Link Title",
+   "length": 399
+  },
+  {
+   "depends_on": "eval:doc.link",
+   "fieldname": "link_description",
+   "fieldtype": "Small Text",
+   "label": "Link Description"
+  },
+  {
+   "fieldname": "media",
+   "fieldtype": "Table",
+   "label": "Photos and Videos",
+   "options": "Social Post Media"
+  },
+  {
+   "collapsible": 1,
+   "description": "Used only when the post goes to a YouTube channel. The post text becomes the video's description.",
+   "fieldname": "youtube_section",
+   "fieldtype": "Section Break",
+   "label": "YouTube"
+  },
+  {
+   "description": "The video's public title on YouTube (the post's Title above is only for finding it in ERPNext). Up to 100 characters, no < or >.",
+   "fieldname": "video_title",
+   "fieldtype": "Data",
+   "label": "Video Title",
+   "length": 100
+  },
+  {
+   "description": "Comma-separated. YouTube allows 500 characters in all.",
+   "fieldname": "video_tags",
+   "fieldtype": "Small Text",
+   "label": "Tags"
+  },
+  {
+   "fieldname": "column_break_youtube",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "A JPEG or PNG image, ideally 1280x720. Custom thumbnails need a verified YouTube channel; if YouTube refuses it, the video still publishes.",
+   "fieldname": "video_thumbnail",
+   "fieldtype": "Link",
+   "label": "Thumbnail",
+   "options": "Marketing Media Asset"
+  },
+  {
+   "description": "Add the video to this playlist (the ID from the playlist's URL, list=...).",
+   "fieldname": "youtube_playlist_id",
+   "fieldtype": "Data",
+   "label": "Playlist ID"
+  },
+  {
+   "fieldname": "targets_section",
+   "fieldtype": "Section Break",
+   "label": "Where It Goes"
+  },
+  {
+   "fieldname": "targets",
+   "fieldtype": "Table",
+   "label": "Accounts",
+   "options": "Social Post Target",
+   "reqd": 1
+  },
+  {
+   "description": "Once approved, the text, link, media, accounts and publish time are locked: what goes out is exactly what was approved.",
+   "fieldname": "approval_section",
+   "fieldtype": "Section Break",
+   "label": "Approval"
+  },
+  {
+   "fieldname": "approver",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_approval",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "approved_at",
+   "fieldtype": "Datetime",
+   "label": "Approved At",
+   "no_copy": 1,
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-09-22 22:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Marketing",
+ "name": "Social Post",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager"
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Marketing Team",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Marketing Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "title",
+ "track_changes": 1
+}

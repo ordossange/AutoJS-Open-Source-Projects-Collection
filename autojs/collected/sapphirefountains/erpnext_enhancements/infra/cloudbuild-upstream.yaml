@@ -1,0 +1,120 @@
+# Moves Frappe and ERPNext to two named release tags, never to a branch head. Run it with
+# both substitutions set, for example:
+#   gcloud builds triggers run app-upstream-prod --branch=main \
+#     --substitutions=_FRAPPE_TAG=v16.60.2,_ERPNEXT_TAG=v16.60.0
+# A run without both, or with anything other than a tag like v16.60.2, stops here before it
+# connects to the VM. On the VM, infra/bench_update.sh checks the tags again, checks that
+# both Redis instances answer, takes a database backup, checks out the two tags and runs
+# `bench setup requirements`, the Redis check again, `bench --site all migrate` and `bench
+# build`; a person in a shell runs the same script the same way.
+# Runbook: infra/README.md, section 13.
+#
+# The tags reach the shell as environment variables (FRAPPE_TAG, ERPNEXT_TAG), not as text
+# substituted into the script, and are used only after they match the pattern.
+#
+# Nothing here restarts through bench: there is no supervisorctl on these VMs, and
+# restart_systemd_on_update is not set. Leave it unset -- bench's systemd restart stops
+# whatever frappe-bench.target Requires, and these VMs have no such target. The
+# `systemctl restart frappe-bench` below does the restart, on a VM cut over to gunicorn
+# and on one still on the development Procfile alike. See infra/cloudbuild-deploy.yaml.
+#
+# One run at a time: the remote shell holds the deploy user's lock,
+# ~/.frappe-bench-deploy.lock, from its first command to the restart, as a deploy does, and
+# the script itself holds the bench's lock, <bench>/.deploy.lock, for the whole update. See
+# the note in infra/cloudbuild-deploy.yaml. A downgrade cannot be allowed from here: the
+# script refuses a tag lower than what is installed unless a person sets ALLOW_DOWNGRADE=1
+# in a shell on the VM.
+#
+# On a VM where bench-run is installed (infra/docs/deploy-sudo.md), the frappe user's part is
+# `bench-run upstream <tags>`, the one program the deploy user may run as frappe there; it
+# checks both tags again and runs the same script. Elsewhere it is the `bash -c` below, as
+# before. See the note in infra/cloudbuild-deploy.yaml.
+#
+# Not behind the prod deploy's approval (v1.877.0). As written, neither this file nor the automatic
+# update (infra/upstream_auto.py, which runs the same remote command) moves this app:
+# bench_update.sh's `upstream` checks out frappe and erpnext alone (UPSTREAM_APPS), so
+# erpnext_enhancements stays at the commit last deployed, and `bench setup requirements`, `migrate`
+# and `build` run that code. The bench_update.sh that runs is the VM's copy, the deployed one, on
+# both branches below; nothing here fetches it. But this file, cloudbuild-upstream-auto.yaml and
+# upstream_auto.py are themselves taken from main's tip (a run names --branch=main, and the schedule
+# runs on main), with the deploy key, and the deploy account's sudo rules let that key run
+# `bench-run deploy` as well as `upstream`. So a merged change to any of them reaches prod on its
+# next run with no approval, and could deploy main from there: review a PR that touches them as a
+# prod change. Runbook: infra/WORKFLOW.md, "Approving a prod deploy".
+steps:
+  - name: 'google/cloud-sdk:latest'
+    id: 'Update Upstream Apps'
+    entrypoint: 'sh'
+    secretEnv: ['DEPLOY_SSH_KEY']
+    env:
+      - 'FRAPPE_TAG=$_FRAPPE_TAG'
+      - 'ERPNEXT_TAG=$_ERPNEXT_TAG'
+    args:
+      - '-c'
+      - |
+        set -e
+        # tag check: begin
+        for TAG in "$$FRAPPE_TAG" "$$ERPNEXT_TAG"; do
+          if [ "$$(printf '%s' "$$TAG" | wc -l)" -ne 0 ] || \
+            ! printf '%s' "$$TAG" | grep -Eq '^v16\.[0-9]+\.[0-9]+$$'; then
+            echo "❌  _FRAPPE_TAG and _ERPNEXT_TAG must both be release tags like v16.60.2 (got '$$FRAPPE_TAG' and '$$ERPNEXT_TAG'); nothing was changed"
+            exit 1
+          fi
+        done
+        # tag check: end
+
+        mkdir -p /root/.ssh && chmod 700 /root/.ssh
+        echo "$$DEPLOY_SSH_KEY" > /root/.ssh/id_rsa
+        chmod 600 /root/.ssh/id_rsa
+        ssh-keygen -y -f /root/.ssh/id_rsa > /root/.ssh/id_rsa.pub 2>/dev/null
+
+        VM="$_VM_NAME"
+        ZONE="$_VM_ZONE"
+        STATUS=$(gcloud compute instances describe "$$VM" --zone="$$ZONE" \
+          --format="value(status)" 2>/dev/null || echo "NOT_FOUND")
+
+        if [ "$$STATUS" != "RUNNING" ]; then
+          if [ "$_ALLOW_SKIP" = "true" ]; then
+            echo "⚠️  $$VM is $$STATUS — skipping"
+            exit 0
+          else
+            echo "❌  $$VM is $$STATUS — aborting"
+            exit 1
+          fi
+        fi
+
+        echo "🚀 Updating frappe to $$FRAPPE_TAG and erpnext to $$ERPNEXT_TAG on $$VM"
+        gcloud compute ssh deploy@"$$VM" \
+          --zone="$$ZONE" \
+          --ssh-key-file=/root/.ssh/id_rsa \
+          --tunnel-through-iap \
+          --command="exec 9>>\$$HOME/.frappe-bench-deploy.lock && \
+            flock --verbose -w 900 9 && \
+            if [ -x /usr/local/lib/sapphire-deploy/bench-run ]; then \
+            if sudo -n -l /bin/bash >/dev/null 2>&1; then \
+            echo 'WARNING: deploy can still sudo a root shell on this VM, so the narrow sudo rules are not in force (infra/docs/deploy-sudo.md)' >&2; fi && \
+            if id -nG | tr ' ' '\n' | grep -qxE 'docker|lxd|disk'; then \
+            echo 'WARNING: deploy is in docker, lxd or disk, which reach root without sudo (infra/docs/deploy-sudo.md)' >&2; fi && \
+            sudo -n -u frappe /usr/local/lib/sapphire-deploy/bench-run upstream $$FRAPPE_TAG $$ERPNEXT_TAG; else \
+            sudo -u frappe bash -c 'cd /home/frappe/frappe-bench && \
+            export PATH=\$$PATH:/home/frappe/.local/bin && \
+            bash apps/erpnext_enhancements/infra/bench_update.sh upstream $$FRAPPE_TAG $$ERPNEXT_TAG'; fi && \
+            sudo systemctl restart frappe-bench && \
+            exec 9>&-"
+        echo "✅  $$VM updated"
+
+# 3300s: 2400s for the update and its backup, plus up to 900s waiting for another run to
+# finish (one lock wait).
+timeout: '3300s'
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+substitutions:
+  _ALLOW_SKIP: 'false'
+  _FRAPPE_TAG: ''
+  _ERPNEXT_TAG: ''
+
+availableSecrets:
+  secretManager:
+    - versionName: projects/$PROJECT_ID/secrets/DEPLOY_SSH_KEY/versions/latest
+      env: 'DEPLOY_SSH_KEY'

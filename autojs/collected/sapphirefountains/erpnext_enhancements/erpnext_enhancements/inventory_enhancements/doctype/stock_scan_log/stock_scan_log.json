@@ -1,0 +1,494 @@
+{
+ "actions": [],
+ "autoname": "format:SCAN-{YYYY}-{#####}",
+ "creation": "2026-09-23 12:00:00.000000",
+ "description": "One save on the Stock Scan page (/stock-scan): who moved what, where, and the stock voucher it posted. Written by the page, never by hand.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "posted_at",
+  "posted_by",
+  "action",
+  "status",
+  "column_break_head",
+  "item_code",
+  "item_name",
+  "qty",
+  "stock_uom",
+  "where_section",
+  "warehouse",
+  "from_warehouse",
+  "project",
+  "column_break_where",
+  "purchase_order",
+  "purchase_order_item",
+  "voucher_type",
+  "voucher_no",
+  "store_run_section",
+  "supplier",
+  "rate",
+  "receipt_total",
+  "receipt_number",
+  "receipt_photo",
+  "bought_on",
+  "recorded_late",
+  "column_break_store_run",
+  "store_run",
+  "store_run_reason",
+  "no_job",
+  "reorder_level_seen",
+  "non_stock_item",
+  "created_item",
+  "repeat_unstocked",
+  "bin_section",
+  "putaway_rule",
+  "qty_before",
+  "column_break_bin",
+  "rule_changes",
+  "review_section",
+  "needs_review",
+  "reviewed",
+  "reviewed_by",
+  "reviewed_on",
+  "column_break_review",
+  "review_note",
+  "undo_section",
+  "undone_by",
+  "undone_at",
+  "column_break_undo",
+  "scanned_code",
+  "client_ref"
+ ],
+ "fields": [
+  {
+   "fieldname": "posted_at",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Posted At",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "posted_by",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Posted By",
+   "options": "User",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "action",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Action",
+   "options": "Take\nReceive\nAdd Without PO\nMove\nStore Run\nAssign\nUnassign\nMove To\nCount\nBoneyard",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "default": "Posted",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Posted\nUndone",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_head",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Item",
+   "options": "Item",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "description": "As it was when scanned. Fetched once, so renaming the Item later neither rewrites history nor trips this log's immutability check on the next review save.",
+   "fetch_from": "item_code.item_name",
+   "fetch_if_empty": 1,
+   "fieldname": "item_name",
+   "fieldtype": "Data",
+   "label": "Item Name",
+   "read_only": 1
+  },
+  {
+   "description": "In the item's stock UOM. Always positive; the Action says which way it moved.",
+   "fieldname": "qty",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Qty",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "stock_uom",
+   "fieldtype": "Link",
+   "label": "Stock UOM",
+   "options": "UOM",
+   "read_only": 1
+  },
+  {
+   "fieldname": "where_section",
+   "fieldtype": "Section Break",
+   "label": "Where"
+  },
+  {
+   "description": "The scanned location. Stock was taken from it, received into it, or moved into it.",
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Location",
+   "options": "Warehouse",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "depends_on": "eval:in_list(['Move', 'Move To', 'Boneyard'], doc.action)",
+   "fieldname": "from_warehouse",
+   "fieldtype": "Link",
+   "label": "Moved From",
+   "options": "Warehouse",
+   "read_only": 1
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Job",
+   "options": "Project",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_where",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.action=='Receive'",
+   "fieldname": "purchase_order",
+   "fieldtype": "Link",
+   "label": "Purchase Order",
+   "options": "Purchase Order",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.action=='Receive'",
+   "fieldname": "purchase_order_item",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Purchase Order Item",
+   "read_only": 1
+  },
+  {
+   "fieldname": "voucher_type",
+   "fieldtype": "Link",
+   "label": "Voucher Type",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "voucher_no",
+   "fieldtype": "Dynamic Link",
+   "label": "Voucher",
+   "options": "voucher_type",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.action=='Store Run'",
+   "fieldname": "store_run_section",
+   "fieldtype": "Section Break",
+   "label": "Store Run"
+  },
+  {
+   "fieldname": "supplier",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Store",
+   "options": "Supplier",
+   "read_only": 1
+  },
+  {
+   "description": "Each, before tax, as printed on the receipt.",
+   "fieldname": "rate",
+   "fieldtype": "Currency",
+   "label": "Unit Price",
+   "read_only": 1
+  },
+  {
+   "description": "The paper receipt's total, tax included, as the technician entered it. Every line of one run carries the same total; it is what the card is charged.",
+   "fieldname": "receipt_total",
+   "fieldtype": "Currency",
+   "label": "Receipt Total",
+   "read_only": 1
+  },
+  {
+   "fieldname": "receipt_number",
+   "fieldtype": "Data",
+   "label": "Receipt Number",
+   "read_only": 1
+  },
+  {
+   "description": "The receipt photo this line was saved with. The same file is attached to the line's Purchase Receipt.",
+   "fieldname": "receipt_photo",
+   "fieldtype": "Data",
+   "label": "Receipt Photo",
+   "read_only": 1
+  },
+  {
+   "fieldname": "bought_on",
+   "fieldtype": "Date",
+   "label": "Bought On",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "Recorded on a later day than it was bought. POL-0602 §4.7 asks for the same day.",
+   "fieldname": "recorded_late",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "Recorded Late",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_store_run",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The run id. Every line, and every Purchase Receipt, from one trip carries the same value.",
+   "fieldname": "store_run",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "Store Run",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "store_run_reason",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Reason",
+   "options": "\nA stocked item was out\nNot something we stock\nOnly for this job",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "The technician chose No job: bought for safety or for the shop.",
+   "fieldname": "no_job",
+   "fieldtype": "Check",
+   "label": "No Job (Safety or Shop)",
+   "read_only": 1
+  },
+  {
+   "description": "The item's reorder level in ERPNext when the run was recorded. An item with a reorder rule is a stocked item (a rule that reorders at 0 has level 0), which is what the reason is read against.",
+   "fieldname": "reorder_level_seen",
+   "fieldtype": "Float",
+   "label": "Minimum When Bought",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "Maintain Stock is off on the item, so the receipt added no stock.",
+   "fieldname": "non_stock_item",
+   "fieldtype": "Check",
+   "label": "Not a Stock Item",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "The technician created this Item while recording the store run (POL-0602 §4.8). It survives an Undo.",
+   "fieldname": "created_item",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "Created the Item",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "Consider adding it to the kit (POL-0602 §4.7).",
+   "fieldname": "repeat_unstocked",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "Unstocked, Bought Twice in 60 Days",
+   "read_only": 1
+  },
+  {
+   "collapsible": 0,
+   "depends_on": "eval:in_list(['Assign', 'Unassign', 'Move To', 'Count', 'Boneyard'], doc.action)",
+   "fieldname": "bin_section",
+   "fieldtype": "Section Break",
+   "label": "Bin Assignment"
+  },
+  {
+   "description": "The Putaway Rule that puts this item on the bin (Assign, Unassign, or Move To with \"make it the item's home\"; for Boneyard, the rule disabled at the bin the stock left).",
+   "fieldname": "putaway_rule",
+   "fieldtype": "Link",
+   "label": "Putaway Rule",
+   "options": "Putaway Rule",
+   "read_only": 1
+  },
+  {
+   "description": "Count: what the system showed at the bin before the count was recorded.",
+   "fieldname": "qty_before",
+   "fieldtype": "Float",
+   "label": "Qty Before",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_bin",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "What this save changed outside a voucher, so Undo can put it back: each Putaway Rule (created here, or its previous Disabled value) and each Item Default whose warehouse was cleared (with the warehouse it had).",
+   "fieldname": "rule_changes",
+   "fieldtype": "Code",
+   "label": "Rule Changes",
+   "options": "JSON",
+   "read_only": 1
+  },
+  {
+   "fieldname": "review_section",
+   "fieldtype": "Section Break",
+   "label": "Review"
+  },
+  {
+   "default": "0",
+   "description": "Stock added without a purchase order (Add Without PO or Store Run). Purchasing confirms the source, the price and any Item created with it.",
+   "fieldname": "needs_review",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "Needs Review",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "depends_on": "needs_review",
+   "fieldname": "reviewed",
+   "fieldtype": "Check",
+   "label": "Reviewed"
+  },
+  {
+   "depends_on": "reviewed",
+   "fieldname": "reviewed_by",
+   "fieldtype": "Link",
+   "label": "Reviewed By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "depends_on": "reviewed",
+   "fieldname": "reviewed_on",
+   "fieldtype": "Datetime",
+   "label": "Reviewed On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_review",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "needs_review",
+   "fieldname": "review_note",
+   "fieldtype": "Small Text",
+   "label": "Review Note"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "undo_section",
+   "fieldtype": "Section Break",
+   "label": "Undo and Source"
+  },
+  {
+   "fieldname": "undone_by",
+   "fieldtype": "Link",
+   "label": "Undone By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "undone_at",
+   "fieldtype": "Datetime",
+   "label": "Undone At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_undo",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "What was scanned or searched to reach this item, when known.",
+   "fieldname": "scanned_code",
+   "fieldtype": "Data",
+   "label": "Scanned Code",
+   "read_only": 1
+  },
+  {
+   "description": "The page's key for this save. A retried or double-tapped save carries the same key and returns this row instead of posting twice.",
+   "fieldname": "client_ref",
+   "fieldtype": "Data",
+   "label": "Client Reference",
+   "read_only": 1,
+   "unique": 1
+  }
+ ],
+ "in_create": 1,
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-10-14 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Inventory Enhancements",
+ "name": "Stock Scan Log",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Stock Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Stock User"
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Inventory Clerk"
+  }
+ ],
+ "sort_field": "posted_at",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "item_name",
+ "track_changes": 1
+}

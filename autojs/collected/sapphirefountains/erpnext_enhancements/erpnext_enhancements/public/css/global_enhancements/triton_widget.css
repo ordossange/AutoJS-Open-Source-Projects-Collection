@@ -1,0 +1,1182 @@
+/* Triton embedded assistant — floating widget.
+ *
+ * What this styles: the global floating Triton chat assistant — the FAB, the
+ * slide-out chat panel (header, model picker, context chips, message bubbles,
+ * streaming cursor / "thinking" disclosure / tool-step timeline), the session
+ * history overlay, inline chart/mermaid widgets, and the mobile layout. Driven by
+ * the global_enhancements/triton_widget.js script.
+ *
+ * Loaded via: hooks.py `app_include_css`
+ *   ("/assets/erpnext_enhancements/css/global_enhancements/triton_widget.css").
+ */
+
+.triton-fab {
+	position: fixed;
+	right: 24px;
+	bottom: 24px;
+	width: 52px;
+	height: 52px;
+	border-radius: 50%;
+	background: linear-gradient(135deg, #1f6feb, #0a3d91);
+	color: #fff;
+	font-size: 26px;
+	line-height: 52px;
+	text-align: center;
+	cursor: pointer;
+	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+	z-index: 1040;
+	border: none;
+	transition: transform 0.18s cubic-bezier(0.18, 0.89, 0.32, 1.28), box-shadow 0.15s ease;
+	user-select: none;
+}
+.triton-fab:hover {
+	transform: translateY(-2px) scale(1.05);
+	box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+}
+/* Press feedback + a settled "open" state (slightly shrunk, rotated trident). */
+.triton-fab:active {
+	transform: scale(0.88);
+}
+.triton-fab.triton-fab-open {
+	transform: rotate(8deg) scale(0.94);
+}
+.triton-fab.triton-hidden {
+	display: none;
+}
+
+.triton-panel {
+	position: fixed;
+	right: 24px;
+	bottom: 88px;
+	width: 410px;
+	max-width: calc(100vw - 32px);
+	height: 640px;
+	max-height: calc(100vh - 120px);
+	background: var(--card-bg, #fff);
+	color: var(--text-color, #1f272e);
+	border: 1px solid var(--border-color, #e2e6e9);
+	border-radius: 12px;
+	box-shadow: 0 16px 48px rgba(0, 0, 0, 0.28);
+	z-index: 1041;
+	/* Always rendered so enter AND exit can animate; hidden via opacity +
+	   visibility (visibility flips after the transform so it stays clickable
+	   until the close animation finishes). Springs out from the FAB corner. */
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	transform-origin: bottom right;
+	opacity: 0;
+	visibility: hidden;
+	transform: translateY(16px) scale(0.96);
+	pointer-events: none;
+	transition: opacity 0.2s ease,
+		transform 0.26s cubic-bezier(0.18, 0.89, 0.32, 1.28),
+		visibility 0s linear 0.26s;
+}
+.triton-panel.triton-visible {
+	opacity: 1;
+	visibility: visible;
+	transform: translateY(0) scale(1);
+	pointer-events: auto;
+	transition: opacity 0.2s ease,
+		transform 0.34s cubic-bezier(0.18, 0.89, 0.32, 1.28),
+		visibility 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+	/* Keep the functional transforms (they place the panels) but remove the
+	   spring/slide motion by snapping transitions and one-shot animations. */
+	.triton-fab,
+	.triton-panel,
+	.triton-history-panel {
+		transition-duration: 0.01ms;
+		transition-timing-function: linear;
+	}
+	.triton-messages.triton-fresh > * {
+		animation-duration: 0.01ms;
+	}
+	/* The upload hairline still moves — it is information, not decoration — but it
+	   snaps to each reported position instead of easing between them. */
+	.triton-attach-chip .triton-attach-progress {
+		transition-duration: 0.01ms;
+	}
+}
+
+.triton-header {
+	display: flex;
+	align-items: center;
+	/* Wraps rather than overflowing. Phase 3 added a surface switcher and an expand
+	   control to a bar that was already budgeted to the pixel (see the max-width note
+	   on the selects below), and on a phone-width panel no amount of shrinking fits
+	   eight controls on one line. Wrapping costs a second row only when it is actually
+	   needed -- flex-wrap does nothing while everything fits -- and it hides no control,
+	   which shrinking far enough eventually would. */
+	flex-wrap: wrap;
+	gap: 4px;
+	padding: 10px 12px;
+	background: linear-gradient(135deg, #1f6feb, #0a3d91);
+	color: #fff;
+	flex: 0 0 auto;
+}
+.triton-header .triton-logo {
+	font-size: 18px;
+	flex: 0 0 auto;
+}
+.triton-header .triton-title {
+	font-weight: 600;
+	font-size: 14px;
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* Compact model + persona pickers living on the gradient header. Keeps the
+   native controls (and their native dropdowns) for the best mobile experience.
+   max-width is 92px, not 104px, so the two sit side by side without pushing
+   the icon buttons off the 410px header. */
+.triton-header .triton-model-select,
+.triton-header .triton-persona-select {
+	/* Shrinkable, not fixed. `min-width: 0` is the load-bearing half: without it a
+	   flex item refuses to shrink below its content width and the row overflows
+	   instead of compressing. Still capped, so on a wide panel they do not sprawl. */
+	flex: 1 1 auto;
+	min-width: 0;
+	max-width: 88px;
+	background: rgba(255, 255, 255, 0.16);
+	color: #fff;
+	border: 1px solid rgba(255, 255, 255, 0.25);
+	border-radius: 6px;
+	font-size: 12px;
+	font-family: inherit;
+	padding: 4px 6px;
+	cursor: pointer;
+	transition: background 0.15s ease;
+}
+.triton-header .triton-model-select:hover,
+.triton-header .triton-persona-select:hover {
+	background: rgba(255, 255, 255, 0.28);
+}
+.triton-header .triton-model-select:focus,
+.triton-header .triton-persona-select:focus {
+	outline: none;
+	box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.4);
+}
+/* The dropdown list renders on the OS surface — keep its text readable. */
+.triton-header .triton-model-select option,
+.triton-header .triton-persona-select option,
+.triton-header .triton-persona-select optgroup {
+	color: #1f272e;
+}
+
+/* Persona rows reuse .triton-history-item (which is a column) but need the
+   label and the edit/delete actions side by side. */
+.triton-persona-item {
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+.triton-persona-item .triton-persona-label {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+	flex: 1 1 auto;
+	cursor: pointer;
+}
+.triton-persona-item .triton-persona-actions {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	flex: 0 0 auto;
+}
+/* .triton-icon-btn is styled white-on-gradient for the header; these sit on
+   the light card surface, so they need their own colours. */
+.triton-persona-item .triton-icon-btn {
+	background: transparent;
+	border: none;
+	color: #6b7a89;
+	width: 24px;
+	height: 24px;
+	border-radius: 5px;
+	cursor: pointer;
+	font-size: 12px;
+	line-height: 24px;
+	text-align: center;
+	padding: 0;
+	transition: background 0.15s ease, color 0.15s ease;
+}
+.triton-persona-item .triton-icon-btn:hover {
+	background: rgba(0, 0, 0, 0.06);
+	color: #1f272e;
+}
+.triton-header .triton-icon-btn {
+	background: rgba(255, 255, 255, 0.15);
+	border: none;
+	color: #fff;
+	width: 26px;
+	height: 26px;
+	border-radius: 6px;
+	cursor: pointer;
+	font-size: 13px;
+	line-height: 26px;
+	text-align: center;
+	flex: 0 0 auto;
+	transition: background 0.15s ease, transform 0.12s ease;
+}
+.triton-header .triton-icon-btn:hover {
+	background: rgba(255, 255, 255, 0.3);
+}
+.triton-header .triton-icon-btn:active {
+	transform: scale(0.86);
+}
+
+.triton-context-bar {
+	flex: 0 0 auto;
+	padding: 8px 12px;
+	border-bottom: 1px solid var(--border-color, #e2e6e9);
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+	background: var(--subtle-fg, #f7f9fa);
+}
+.triton-context-add {
+	font-size: 12px;
+	border: 1px dashed var(--primary, #1f6feb);
+	color: var(--primary, #1f6feb);
+	background: transparent;
+	border-radius: 14px;
+	padding: 2px 10px;
+	cursor: pointer;
+}
+.triton-context-add:hover {
+	background: rgba(31, 111, 235, 0.08);
+}
+.triton-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+	background: rgba(31, 111, 235, 0.1);
+	color: var(--primary, #1f6feb);
+	border-radius: 14px;
+	padding: 2px 8px;
+	max-width: 220px;
+}
+.triton-chip .triton-chip-label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.triton-chip .triton-chip-x {
+	cursor: pointer;
+	font-weight: 700;
+	opacity: 0.7;
+}
+.triton-chip .triton-chip-x:hover {
+	opacity: 1;
+}
+
+.triton-messages {
+	flex: 1 1 auto;
+	overflow-y: auto;
+	padding: 14px;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+.triton-msg {
+	max-width: 90%;
+	font-size: 13px;
+	line-height: 1.5;
+	word-wrap: break-word;
+}
+.triton-msg.triton-user {
+	align-self: flex-end;
+	background: var(--primary, #1f6feb);
+	color: #fff;
+	padding: 8px 12px;
+	border-radius: 12px 12px 2px 12px;
+}
+.triton-msg.triton-assistant {
+	align-self: flex-start;
+}
+.triton-msg.triton-assistant .triton-bubble {
+	background: var(--subtle-fg, #f1f3f5);
+	color: var(--text-color, #1f272e);
+	padding: 8px 12px;
+	border-radius: 12px 12px 12px 2px;
+}
+.triton-msg.triton-assistant .triton-bubble p:last-child {
+	margin-bottom: 0;
+}
+/* Morning briefing: a wider, accented card so the daily summary reads as a
+   distinct briefing rather than an ordinary reply. */
+.triton-msg.triton-briefing {
+	max-width: 100%;
+	width: 100%;
+}
+.triton-msg.triton-briefing .triton-bubble {
+	background: linear-gradient(180deg, rgba(31, 111, 235, 0.06), var(--subtle-fg, #f1f3f5));
+	border-left: 3px solid var(--primary, #1f6feb);
+	border-radius: 10px;
+}
+.triton-msg.triton-assistant .triton-bubble pre {
+	white-space: pre-wrap;
+	background: rgba(0, 0, 0, 0.05);
+	padding: 8px;
+	border-radius: 6px;
+	overflow-x: auto;
+}
+
+.triton-status {
+	font-size: 11px;
+	color: var(--text-muted, #8d99a6);
+	font-style: italic;
+	align-self: flex-start;
+}
+.triton-thinking {
+	font-size: 12px;
+	margin-top: 6px;
+}
+.triton-thinking summary {
+	cursor: pointer;
+	color: var(--text-muted, #8d99a6);
+}
+.triton-thinking .triton-thinking-body {
+	color: var(--text-muted, #8d99a6);
+	padding: 6px 0 0 4px;
+	border-left: 2px solid var(--border-color, #e2e6e9);
+	padding-left: 8px;
+	margin-top: 4px;
+}
+.triton-thinking .triton-thinking-body p {
+	margin: 0 0 6px;
+}
+.triton-thinking .triton-thinking-body p:last-child {
+	margin-bottom: 0;
+}
+
+.triton-sources {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 8px;
+}
+.triton-source {
+	font-size: 11px;
+	background: var(--subtle-fg, #eef1f3);
+	border: 1px solid var(--border-color, #e2e6e9);
+	border-radius: 10px;
+	padding: 2px 8px;
+	color: var(--text-color, #1f272e);
+	text-decoration: none;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.triton-source:hover {
+	border-color: var(--primary, #1f6feb);
+	color: var(--primary, #1f6feb);
+}
+
+.triton-action-card {
+	align-self: flex-start;
+	width: 92%;
+	border: 1px solid var(--border-color, #e2e6e9);
+	border-left: 3px solid var(--primary, #1f6feb);
+	border-radius: 8px;
+	padding: 10px;
+	background: var(--card-bg, #fff);
+	font-size: 12px;
+}
+.triton-action-card.triton-risk-high {
+	border-left-color: #d9534f;
+}
+.triton-action-card .triton-action-summary {
+	font-weight: 600;
+	margin-bottom: 4px;
+}
+.triton-action-card .triton-action-desc {
+	color: var(--text-muted, #6c7680);
+	margin-bottom: 8px;
+}
+.triton-action-card .triton-action-btns {
+	display: flex;
+	gap: 8px;
+}
+.triton-action-card .triton-action-btns button {
+	font-size: 12px;
+	border-radius: 6px;
+	padding: 4px 12px;
+	border: 1px solid var(--border-color, #d1d8dd);
+	cursor: pointer;
+}
+.triton-action-card .triton-approve {
+	background: var(--primary, #1f6feb);
+	color: #fff;
+	border-color: var(--primary, #1f6feb);
+}
+.triton-action-card .triton-decline {
+	background: transparent;
+}
+.triton-action-card .triton-action-resolved {
+	font-weight: 600;
+}
+.triton-action-card .triton-action-resolved.ok {
+	color: #28a745;
+}
+.triton-action-card .triton-action-resolved.no {
+	color: #d9534f;
+}
+
+.triton-input-bar {
+	flex: 0 0 auto;
+	border-top: 1px solid var(--border-color, #e2e6e9);
+	padding: 10px;
+	display: flex;
+	gap: 8px;
+	align-items: flex-end;
+}
+.triton-input-bar textarea {
+	flex: 1 1 auto;
+	resize: none;
+	border: 1px solid var(--border-color, #d1d8dd);
+	border-radius: 8px;
+	padding: 8px 10px;
+	font-size: 13px;
+	max-height: 120px;
+	min-height: 38px;
+	background: var(--control-bg, #fff);
+	color: var(--text-color, #1f272e);
+	font-family: inherit;
+}
+.triton-input-bar .triton-send {
+	flex: 0 0 auto;
+	background: var(--primary, #1f6feb);
+	color: #fff;
+	border: none;
+	border-radius: 8px;
+	width: 38px;
+	height: 38px;
+	cursor: pointer;
+	font-size: 16px;
+}
+.triton-input-bar .triton-send:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+/* ---- attachments --------------------------------------------------------
+ * The tray sits between the transcript and the composer — not up in the
+ * context bar, which lives above the message list and would put the file you
+ * just picked at the opposite end of a 640px panel from the box you are typing
+ * in. It collapses entirely when empty rather than reserving a strip of
+ * padding, because most turns have no attachment. */
+/* Google's Drive mark, sized by context rather than by a fixed width, so the button and
+   the chips can differ without a second copy of the artwork. `flex: 0 0 auto` because the
+   chip is a flex row and an SVG with no intrinsic width otherwise collapses to nothing. */
+.triton-drive-icon {
+	width: 1.15em;
+	height: 1.15em;
+	flex: 0 0 auto;
+	vertical-align: -0.2em;
+	/* The logo carries its own colour and must not inherit the button's. */
+	color: inherit;
+}
+
+.triton-msg-attachment .triton-drive-icon {
+	margin-right: 4px;
+}
+
+/* The sprite is a definition, not a picture: it must occupy no space and never paint. */
+.triton-svg-defs {
+	position: absolute;
+	width: 0;
+	height: 0;
+	overflow: hidden;
+}
+
+.triton-attach-bar {
+	flex: 0 0 auto;
+	padding: 8px 10px 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+	background: var(--card-bg, #fff);
+}
+.triton-attach-bar.is-empty {
+	display: none;
+}
+.triton-attach-chip {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+	background: var(--subtle-fg, #f7f9fa);
+	border: 1px solid var(--border-color, #e2e6e9);
+	color: var(--text-color, #1f272e);
+	border-radius: 8px;
+	padding: 4px 8px;
+	max-width: 100%;
+	/* The progress bar is an absolutely positioned child clipped by this. */
+	overflow: hidden;
+}
+.triton-attach-chip .triton-attach-icon {
+	flex: 0 0 auto;
+	font-size: 13px;
+	line-height: 1;
+}
+/* The name is the part that gives, not the size or the ✕: a filename is
+   arbitrarily long and the two things beside it are fixed and small. */
+.triton-attach-chip .triton-attach-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	max-width: 190px;
+}
+.triton-attach-chip .triton-attach-meta {
+	flex: 0 0 auto;
+	color: var(--text-muted, #8d99a6);
+	font-variant-numeric: tabular-nums;
+}
+.triton-attach-chip .triton-attach-x {
+	flex: 0 0 auto;
+	background: transparent;
+	border: none;
+	padding: 0 0 0 2px;
+	color: inherit;
+	cursor: pointer;
+	font-weight: 700;
+	opacity: 0.6;
+	line-height: 1;
+}
+.triton-attach-chip .triton-attach-x:hover {
+	opacity: 1;
+}
+/* A failed upload keeps its chip and states the reason in the meta slot, so it
+   reads as "this did not go" rather than disappearing — which is
+   indistinguishable from success. */
+.triton-attach-chip.is-failed {
+	border-color: #d9534f;
+	background: rgba(217, 83, 79, 0.08);
+}
+.triton-attach-chip.is-failed .triton-attach-meta {
+	color: #d9534f;
+	white-space: normal;
+}
+/* Progress as a hairline along the bottom of the chip rather than a separate
+   bar: it cannot reflow the tray as it grows, and the chip is already the thing
+   the eye is on. Width is written by paintProgress(). */
+.triton-attach-chip .triton-attach-progress {
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	height: 2px;
+	width: 0;
+	background: var(--primary, #1f6feb);
+	transition: width 0.15s linear;
+}
+
+/* ---- the "Triton is not linked to your Google account" card --------------
+ * A full-width occupant of the same tray as the chips, not a dialog. A dialog is
+ * not available to this panel at all: `.modal` is z-index 1040 and `.triton-panel`
+ * is 1041 (see the panel rule above), so anything opened as one renders BEHIND the
+ * thing that opened it — the same constraint raiseDriveDialog() works around for
+ * Google's own picker. The tray already knows how to collapse when it is empty, so
+ * the card gets counted there rather than given a layout of its own. */
+.triton-attach-empty {
+	flex: 1 1 100%;
+	box-sizing: border-box;
+	border: 1px solid var(--border-color, #e2e6e9);
+	/* A left rule rather than a tinted panel: this is guidance, not a failure, and the
+	   failed-chip red six rules up is the colour that means something went wrong. */
+	border-left: 3px solid var(--primary, #1f6feb);
+	border-radius: 8px;
+	background: var(--subtle-fg, #f7f9fa);
+	color: var(--text-color, #1f272e);
+	padding: 8px 10px;
+	font-size: 12px;
+	line-height: 1.45;
+}
+.triton-attach-empty-head {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+}
+.triton-attach-empty-title {
+	flex: 1 1 auto;
+	font-weight: 600;
+}
+.triton-attach-empty-x {
+	flex: 0 0 auto;
+	background: transparent;
+	border: none;
+	padding: 0 0 0 2px;
+	color: inherit;
+	cursor: pointer;
+	font-weight: 700;
+	opacity: 0.6;
+	line-height: 1;
+}
+.triton-attach-empty-x:hover {
+	opacity: 1;
+}
+/* `white-space: normal` is stated rather than inherited. The tray's own occupants are
+   single-line chips and the failed-chip rule has to state the same thing next door;
+   this is prose and must wrap. */
+.triton-attach-empty-body,
+.triton-attach-empty-note {
+	margin: 6px 0 0;
+	white-space: normal;
+}
+.triton-attach-empty-note {
+	color: var(--text-muted, #8d99a6);
+	font-size: 11px;
+}
+.triton-attach-empty-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin-top: 8px;
+}
+/* One shape for the anchor and the button, so "Connect Google" and "I have connected"
+   read as siblings; the anchor carries the extra resets because it is a link. */
+.triton-attach-empty-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font: inherit;
+	font-size: 12px;
+	line-height: 1;
+	padding: 6px 10px;
+	border-radius: 6px;
+	border: 1px solid var(--border-color, #d1d8dd);
+	background: var(--card-bg, #fff);
+	color: var(--text-color, #1f272e);
+	cursor: pointer;
+	text-decoration: none;
+	transition: background 0.15s ease, color 0.15s ease;
+}
+.triton-attach-empty-btn:hover {
+	background: rgba(31, 111, 235, 0.08);
+	color: var(--primary, #1f6feb);
+	text-decoration: none;
+}
+.triton-attach-empty-btn.is-primary {
+	background: var(--primary, #1f6feb);
+	border-color: var(--primary, #1f6feb);
+	color: #fff;
+}
+.triton-attach-empty-btn.is-primary:hover {
+	background: var(--primary, #1f6feb);
+	color: #fff;
+	opacity: 0.9;
+}
+.triton-attach-empty-btn:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+/* The re-check verdict sits on its own line BESIDE the button rather than replacing
+   it, so "still not linked" cannot be read as "nothing happened". */
+.triton-attach-empty-status {
+	flex: 1 1 100%;
+	color: var(--text-muted, #8d99a6);
+	font-size: 11px;
+	white-space: normal;
+}
+
+/* The two composer buttons. 34px against the send button's 38px so the primary
+   action stays the largest target, and `align-items: flex-end` on the bar keeps
+   all three pinned to the bottom as autoGrow expands the textarea to its 120px
+   cap. Ghost styling for the same reason: these are not the send button. */
+.triton-input-bar .triton-search,
+.triton-input-bar .triton-location,
+.triton-input-bar .triton-attach,
+.triton-input-bar .triton-attach-drive {
+	flex: 0 0 auto;
+	background: transparent;
+	border: 1px solid var(--border-color, #d1d8dd);
+	color: var(--text-muted, #8d99a6);
+	border-radius: 8px;
+	width: 34px;
+	height: 38px;
+	cursor: pointer;
+	font-size: 15px;
+	line-height: 1;
+	transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+.triton-input-bar .triton-search:hover,
+.triton-input-bar .triton-location:hover,
+.triton-input-bar .triton-attach:hover,
+.triton-input-bar .triton-attach-drive:hover {
+	background: rgba(31, 111, 235, 0.08);
+	color: var(--primary, #1f6feb);
+}
+.triton-input-bar .triton-search:active,
+.triton-input-bar .triton-location:active,
+.triton-input-bar .triton-attach:active,
+.triton-input-bar .triton-attach-drive:active {
+	transform: scale(0.9);
+}
+/* Web search toggle. Pressed is a filled chip rather than a tinted one, so a
+   glance at the composer says whether the next message will hit Google Search. */
+.triton-input-bar .triton-search.is-active,
+.triton-input-bar .triton-location.is-active,
+.triton-input-bar .triton-search.is-active:hover {
+	background: var(--primary, #1f6feb);
+	border-color: var(--primary, #1f6feb);
+	color: #fff;
+}
+.triton-input-bar .triton-attach.is-hidden,
+.triton-input-bar .triton-attach-drive.is-hidden {
+	display: none;
+}
+/* The file input is real markup so it resolves into state.els with everything
+   else; `hidden` already hides it, and this stops a stylesheet from ever
+   un-hiding it into the middle of the composer. */
+.triton-file-input {
+	display: none !important;
+}
+
+/* Drop target. An overlay on the panel rather than on the message list, because
+   a file dropped on the composer or the header is the same intent. It is a
+   ::after on the panel itself — safe here, unlike a position:fixed child, which
+   the panel's own transform would capture and its overflow:hidden would clip. */
+.triton-panel.is-dropping::after {
+	content: "";
+	position: absolute;
+	inset: 6px;
+	border: 2px dashed var(--primary, #1f6feb);
+	border-radius: 10px;
+	background: rgba(31, 111, 235, 0.06);
+	pointer-events: none;
+	z-index: 3;
+}
+
+/* Pills under a sent user bubble. Not links, deliberately: nothing here carries
+   a URL, so there is nothing to make clickable and no file path handed to the
+   browser. The bubble is solid --primary with white text, so these invert. */
+.triton-msg-attachments {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-top: 6px;
+}
+.triton-msg-attachment {
+	font-size: 11px;
+	background: rgba(255, 255, 255, 0.2);
+	border-radius: 10px;
+	padding: 1px 8px;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+
+.triton-empty {
+	margin: auto;
+	text-align: center;
+	color: var(--text-muted, #8d99a6);
+	font-size: 13px;
+	padding: 20px;
+}
+.triton-empty .triton-empty-icon {
+	font-size: 34px;
+	display: block;
+	margin-bottom: 8px;
+}
+
+/* ---- new-chat / session-switch entrance ---------------------------------- */
+@keyframes tritonFresh {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+.triton-messages.triton-fresh > * {
+	animation: tritonFresh 0.32s cubic-bezier(0.18, 0.89, 0.32, 1.28) both;
+}
+
+/* ---- session history overlay -------------------------------------------- */
+.triton-history-panel {
+	position: absolute;
+	inset: 0;
+	z-index: 5;
+	background: var(--card-bg, #fff);
+	display: flex;
+	flex-direction: column;
+	transform: translateX(100%);
+	transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.triton-history-panel.triton-history-open {
+	transform: translateX(0);
+}
+.triton-history-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 12px;
+	background: linear-gradient(135deg, #1f6feb, #0a3d91);
+	color: #fff;
+	font-weight: 600;
+	font-size: 14px;
+	flex: 0 0 auto;
+}
+.triton-history-list {
+	flex: 1 1 auto;
+	overflow-y: auto;
+	padding: 8px;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.triton-history-item {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 2px;
+	width: 100%;
+	text-align: left;
+	background: transparent;
+	border: none;
+	border-radius: 8px;
+	padding: 10px 12px;
+	cursor: pointer;
+	transition: background 0.12s ease;
+}
+.triton-history-item:hover {
+	background: var(--subtle-fg, #f1f3f5);
+}
+.triton-history-item.active {
+	background: rgba(31, 111, 235, 0.1);
+}
+.triton-history-title {
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--text-color, #1f272e);
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.triton-history-when {
+	font-size: 11px;
+	color: var(--text-muted, #8d99a6);
+}
+.triton-history-empty {
+	margin: auto;
+	text-align: center;
+	color: var(--text-muted, #8d99a6);
+	font-size: 13px;
+	padding: 24px;
+}
+
+/* ---- mobile ------------------------------------------------------------- */
+@media (max-width: 480px) {
+	.triton-fab {
+		right: 16px;
+		bottom: 16px;
+	}
+	.triton-panel {
+		right: 8px;
+		left: 8px;
+		top: 8px;
+		bottom: 8px;
+		width: auto;
+		max-width: none;
+		height: auto;
+		max-height: none;
+	}
+	/* Free up header width for the model picker on narrow screens. */
+	.triton-header .triton-title {
+		display: none;
+	}
+}
+
+/* ===================================================================
+   Fluid streaming: typewriter cursor, live "thinking" header, and the
+   tool/agent step timeline. (Consumes Triton's existing SSE events.)
+   =================================================================== */
+
+/* Blinking caret at the end of the answer while it streams in. */
+.triton-streaming .triton-bubble::after {
+	content: "▍";
+	display: inline-block;
+	margin-left: 1px;
+	color: var(--primary, #1f6feb);
+	animation: tritonCursor 1s steps(1, end) infinite;
+}
+@keyframes tritonCursor {
+	0%, 49% { opacity: 1; }
+	50%, 100% { opacity: 0; }
+}
+
+/* Thinking disclosure: shimmer the label while active, calm once settled. */
+.triton-thinking summary {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	list-style: none;
+}
+.triton-thinking summary::-webkit-details-marker {
+	display: none;
+}
+.triton-think-label {
+	font-weight: 500;
+}
+.triton-thinking:not(.triton-thinking-done) .triton-think-label {
+	background: linear-gradient(
+		90deg,
+		var(--text-muted, #8d99a6) 25%,
+		var(--primary, #1f6feb) 50%,
+		var(--text-muted, #8d99a6) 75%
+	);
+	background-size: 200% 100%;
+	-webkit-background-clip: text;
+	background-clip: text;
+	-webkit-text-fill-color: transparent;
+	color: transparent;
+	animation: tritonShimmer 1.6s linear infinite;
+}
+.triton-think-timer {
+	color: var(--text-muted, #8d99a6);
+	font-variant-numeric: tabular-nums;
+}
+@keyframes tritonShimmer {
+	0% { background-position: 200% 0; }
+	100% { background-position: -200% 0; }
+}
+
+/* Tool / agent step timeline: a settling checklist instead of one status line. */
+.triton-steps {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	margin: 2px 0 6px;
+}
+.triton-step {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	font-size: 11px;
+	color: var(--text-muted, #8d99a6);
+	animation: tritonStepIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.triton-step-dot {
+	width: 11px;
+	height: 11px;
+	flex: 0 0 auto;
+	box-sizing: border-box;
+	border-radius: 50%;
+	border: 2px solid var(--border-color, #e2e6e9);
+	border-top-color: var(--primary, #1f6feb);
+}
+.triton-step.is-active .triton-step-dot {
+	animation: tritonSpin 0.7s linear infinite;
+}
+.triton-step.is-done {
+	opacity: 0.75;
+}
+.triton-step.is-done .triton-step-dot {
+	position: relative;
+	border-color: var(--primary, #1f6feb);
+	background: var(--primary, #1f6feb);
+	animation: none;
+}
+.triton-step.is-done .triton-step-dot::after {
+	content: "";
+	position: absolute;
+	left: 2px;
+	top: 0;
+	width: 3px;
+	height: 6px;
+	border: solid #fff;
+	border-width: 0 1.5px 1.5px 0;
+	transform: rotate(45deg);
+}
+@keyframes tritonSpin {
+	to { transform: rotate(360deg); }
+}
+@keyframes tritonStepIn {
+	from { opacity: 0; transform: translateY(3px); }
+	to { opacity: 1; transform: none; }
+}
+
+/* Respect reduced-motion: keep everything legible but static. */
+@media (prefers-reduced-motion: reduce) {
+	.triton-streaming .triton-bubble::after,
+	.triton-thinking:not(.triton-thinking-done) .triton-think-label,
+	.triton-step.is-active .triton-step-dot,
+	.triton-step {
+		animation: none;
+	}
+	.triton-thinking:not(.triton-thinking-done) .triton-think-label {
+		-webkit-text-fill-color: var(--text-muted, #8d99a6);
+		color: var(--text-muted, #8d99a6);
+	}
+}
+
+/* ===================================================================
+   Inline widgets: charts (frappe-charts), mermaid diagrams, and the
+   pointer note for visualizations that need the full Triton app.
+   =================================================================== */
+.triton-chart {
+	margin-top: 8px;
+	padding: 8px;
+	background: var(--subtle-fg, #f1f3f5);
+	border: 1px solid var(--border-color, #e2e6e9);
+	border-radius: 8px;
+}
+.triton-chart-title {
+	font-size: 12px;
+	font-weight: 600;
+	margin-bottom: 4px;
+	color: var(--text-color, #1f272e);
+}
+.triton-chart-host {
+	min-height: 220px;
+}
+.triton-chart-table {
+	width: 100%;
+	font-size: 12px;
+	border-collapse: collapse;
+}
+.triton-chart-table td {
+	padding: 2px 6px;
+	border-bottom: 1px solid var(--border-color, #e2e6e9);
+}
+.triton-chart-table td:last-child {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+.triton-mermaid {
+	margin: 8px 0;
+	padding: 10px;
+	background: var(--card-bg, #fff);
+	border: 1px solid var(--border-color, #e2e6e9);
+	border-radius: 8px;
+	overflow-x: auto;
+	text-align: center;
+}
+.triton-mermaid svg {
+	max-width: 100%;
+	height: auto;
+}
+
+.triton-viz-note {
+	margin-top: 8px;
+	font-size: 11px;
+	color: var(--text-muted, #8d99a6);
+	background: var(--subtle-fg, #f1f3f5);
+	border: 1px dashed var(--border-color, #e2e6e9);
+	border-radius: 8px;
+	padding: 6px 10px;
+}
+
+/* ===================================================================== *
+ * Inline citations and the sources row.
+ *
+ * These rules arrived with ADR 0009 Phase 3 and are the only part of that
+ * phase that outlived it. v1.426.0 retired the Google Chat mirror and the
+ * coworker surface the rest of this block styled -- the unread badge, the
+ * surface tabs, the expand control and ~300 lines of `.triton-chat-*` -- but
+ * decision #7's citation rendering was always Triton's own and is still live
+ * on every answer the widget streams.
+ * ===================================================================== */
+/* Inline citations in a Triton answer (decision #7's addition). The sources
+   dropdown above is UNCHANGED; these sit inside the message body beside it. */
+.ee-citation {
+	display: inline-block;
+	margin: 0 1px;
+	padding: 0 4px;
+	border-radius: 4px;
+	background: rgba(0, 160, 221, 0.16);
+	color: var(--primary, #00a0dd);
+	font-size: 10px;
+	font-weight: 700;
+	text-decoration: none;
+	vertical-align: 1px;
+}
+.ee-citation.is-flat {
+	background: var(--subtle-fg, #f1f3f5);
+	color: var(--text-muted, #8d99a6);
+	cursor: default;
+}
+
+/* Manifest-backed sources row (approved 2026-08-10; decision #7 otherwise says
+   "preserve exactly", and the pre-Phase-3 rendering above is untouched and is
+   still what a turn with no manifest gets).
+   
+   Two additions to the chip, and only two: a [k] marker matching the inline
+   marker in the answer, and an emphasis for the entries the model actually
+   cited. Uncited entries are dimmed rather than hidden — the row is the full
+   retrieved set, which is the property decision #7 was protecting. */
+.triton-source-k {
+	display: inline-block;
+	margin-right: 5px;
+	min-width: 13px;
+	padding: 0 3px;
+	border-radius: 6px;
+	background: var(--border-color, #e2e6e9);
+	color: var(--text-muted, #8d99a6);
+	font-size: 9px;
+	font-weight: 700;
+	line-height: 13px;
+	text-align: center;
+	vertical-align: 1px;
+}
+.triton-source.is-cited {
+	border-color: var(--primary, #1f6feb);
+	font-weight: 600;
+}
+.triton-source.is-cited .triton-source-k {
+	background: var(--primary, #1f6feb);
+	color: #fff;
+}
+/* Not colour alone: an uncited chip is also dimmed, and a cited one is also
+   bolder, so the distinction survives a monochrome display and a colour-vision
+   difference. */
+.triton-sources-manifest .triton-source:not(.is-cited) {
+	opacity: 0.68;
+}
+
+/* Touch: the visual 26px is a pointer-device size. A finger needs ~44px, and
+   §4.12 asks for it explicitly. The header wraps, so buying the height back
+   costs a second row on a phone rather than an unreachable control -- which
+   is the right trade in that direction. */
+@media (hover: none) {
+	.triton-header .triton-icon-btn {
+		width: 40px;
+		height: 40px;
+		line-height: 40px;
+		font-size: 16px;
+	}
+	.triton-header .triton-model-select,
+	.triton-header .triton-persona-select {
+		min-height: 36px;
+		font-size: 13px;
+	}
+}
+
+/* Very narrow panels (a 360px phone gives ~328px of panel). Let the two
+   pickers share a full row of their own rather than fighting the icons for
+   space -- they are the only controls here that carry text and therefore the
+   only ones that genuinely need width. */
+@media (max-width: 480px) {
+	.triton-header .triton-model-select,
+	.triton-header .triton-persona-select {
+		flex: 1 1 40%;
+		max-width: none;
+	}
+}

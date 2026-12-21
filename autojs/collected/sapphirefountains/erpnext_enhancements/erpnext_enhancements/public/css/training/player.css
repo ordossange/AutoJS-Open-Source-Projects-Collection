@@ -1,0 +1,4785 @@
+/*
+ * Learner player styles. TWO hosts load this file: the portal page
+ * (www/training.html) and the Desk Page, plus the authoring canvas and the preview
+ * harness, which render lesson content with the learner's own renderer.
+ *
+ * Theming is therefore three-way, not two — see the block above the dark palette.
+ * A website page carries no desk data-theme attribute and follows the kiosk and
+ * itinerary convention (a local --tr-* palette switched by prefers-color-scheme);
+ * the desk always stamps data-theme, having already resolved its own "automatic"
+ * mode. Honouring only the media query is what put a dark player inside a light
+ * desk, and that reads as the page being broken rather than as a disagreement
+ * about the theme.
+ *
+ * Semantic answer colours stay literal — "correct" must not shift with a palette
+ * edit, in either theme. That is why --tr-ok / --tr-bad inside .tr-quiz have no
+ * dark variant while the rest of the palette does; it is a decision, not an
+ * oversight, and it has been mistaken for one.
+ *
+ * --tr-* IS DECLARED IN THIS FILE AND NOWHERE ELSE. The canvas (tc-) and the desk
+ * host (tl-) both read these names and must never declare them: a second
+ * declaration site is how the authoring surface stops matching what the learner
+ * sees, which is the one thing the canvas exists to guarantee.
+ *
+ * The palette alone is not enough. Frappe's website stylesheet declares explicit
+ * colours on h1-h6, a, strong, label and body, and an inherited colour loses to an
+ * explicit one — so those elements never received --tr-text at all. See the "reset
+ * against the host" section below; it is not cosmetic tidying, it is the reason
+ * the page was readable at all.
+ *
+ * Mobile-first and deliberately narrow. A learner works through this on a phone
+ * on site, so: one column, 16px base (never smaller — a form the reader zooms is
+ * a form they skim), and every interactive target >= 44px. Only two breakpoints,
+ * because every extra one is another layout nobody tests:
+ *
+ *   >= 900px    the column widens to 1000px
+ *   >= 1200px   the column widens to 1280px
+ *
+ * CLASS CONTRACT WITH THE SCRIPTS — and read this before editing.
+ *
+ * This file was once written against a vocabulary the scripts do not use. Of the
+ * 138 classes they emit, 130 had no rule here; of the 43 defined here, 35 were
+ * emitted by nothing. The stylesheet was describing an earlier design (.tr-header,
+ * .tr-main, .tr-bar, .tr-coverage, .tr-checkpoint, .tr-block--video) while the
+ * scripts had moved to another (.tr-subhead, .tr-view, .tr-bottom, .tr-video-meter,
+ * .tr-video-takeover, .tr-block-video). The page still looked styled, because the
+ * eight classes that did overlap included :root and .tr-shell — and that was worse
+ * than no styling, since .tr-shell was a grid and both the template and player.js
+ * put it on a different element, nesting the grid inside one 260px column of
+ * itself. Every text node wrapped one word per line.
+ *
+ * tests/test_training_player_css_contract.py now asserts, on every CI run, that
+ * every class the scripts render has a rule here and that no rule here styles an
+ * element nothing renders. Nothing at runtime catches this: an unstyled element is
+ * not an error, it just renders wrongly, and only a person looking at the page can
+ * tell. Keep that test passing and the two halves cannot drift again.
+ *
+ * The tree the scripts actually build:
+ *   #training-root.tr-shell            (the Jinja mount; player.js adds no wrapper)
+ *     > header.tr-subhead              view title, back, lesson meter
+ *     > main.tr-view                   the view body
+ *     > footer.tr-bottom               the one action that advances the lesson
+ *   blocks     .tr-block + .tr-block-{text,image,pdf,video,embed,callout,file}
+ *   video      .tr-video, .tr-video-meter*, .tr-video-takeover (checkpoint overlay)
+ *   quiz       .tr-quiz > .tr-q > .tr-q-options > .tr-opt, then .tr-review/.tr-rev
+ * State classes are .is-* so a state never collides with a block type.
+ *
+ * Two scripts also inject a small fallback stylesheet into <head> at mount
+ * (video.js's #tr-video-structural-css, quiz.js's ensureStyles). Those land AFTER
+ * this file and win equal-specificity ties, which is why several rules below are
+ * deliberately compounded (.tr-quiz .tr-opt rather than .tr-opt).
+ *
+ * The sticky bottom bar carries env(safe-area-inset-bottom) so the button is not
+ * under the iOS home indicator; .tr-shell reserves matching space at the end of
+ * the column, or the bar covers the last block of every lesson.
+ */
+
+/*
+ * Design tokens. One source of truth for the learner page; the `:root .tr-quiz`
+ * block far below re-declares --tr-bg (and --tr-accent) to keep the quiz's own
+ * injected fallback stylesheet in step — a var cannot reference the name it
+ * shadows, so those two literals must be edited here AND there together.
+ *
+ * Elevation is a two-step ladder, not one stamp on everything: --tr-shadow lifts
+ * an ordinary card off the page; --tr-shadow-lg is for the surfaces that float
+ * ABOVE the page (the checkpoint panel, the unfinished-submit modal), so depth
+ * reads as hierarchy rather than as one uniform drop shadow. Semantic answer
+ * colours stay literal elsewhere and never enter this block.
+ */
+:root {
+	--tr-bg: #f3f2fb;
+	--tr-surface: #ffffff;
+	--tr-surface-alt: #eceaf6;
+	--tr-text: #1a1830;
+	/* #5f6488 clears WCAG AA (4.5:1) on both --tr-bg and --tr-surface; it carries
+	   every eyebrow, chip and meta line under it, so anything thinner is a contrast
+	   failure on a product that issues compliance certificates. */
+	--tr-muted: #5f6488;
+	--tr-border: #e2e0f0;
+	/* Aurora: a violet accent, with a violet→cyan gradient for the hero surfaces
+	   (the primary CTA, progress fills, the completion score). --tr-accent is the
+	   flat fallback for everywhere a gradient will not do — a border, an SVG
+	   stroke, a rgba() tint — and --tr-accent-grad paints the surfaces that carry
+	   the identity. Keep both in step. */
+	--tr-accent: #7c3aed;
+	--tr-accent-grad: linear-gradient(135deg, #7c3aed 0%, #06b6d4 100%);
+	/* A text-safe variant of the gradient for the surfaces that carry WHITE label
+	   text — the primary CTA and the quiz submit button. Its cyan end is deepened
+	   to #0e7490 so white clears WCAG AA (>= 4.5:1, measured 5.36–5.70) across the
+	   whole label; --tr-accent-grad keeps the brighter #06b6d4 for the decorative
+	   meter fills, which carry no text. Theme-independent (white on it is legible on
+	   either ground), so it is declared once here and not redefined in dark. */
+	--tr-cta-grad: linear-gradient(135deg, #7c3aed 0%, #0e7490 100%);
+	--tr-accent-soft: #ede9fe;
+	--tr-accent-text: #ffffff;
+	/* In-content links (lesson prose, callouts). Light is the accent itself; dark
+	   needs a violet lighter than the accent to clear AA on the surface card
+	   (#8b5cf6 sits at 4.14:1 there — just under). See the dark block. */
+	--tr-link: var(--tr-accent);
+	/* Semantic status colours, separate from the brand accent: a "passed" grade and
+	   a "needs rework" one carry meaning the violet accent should not. Used by the
+	   work-submission chips (WI-071 Phase F). */
+	--tr-ok: #059669;
+	--tr-ok-soft: #d1fae5;
+	--tr-warn: #d97706;
+	--tr-warn-soft: #fef3c7;
+	--tr-shadow: 0 1px 2px rgba(16, 38, 54, 0.04), 0 6px 16px rgba(16, 38, 54, 0.06);
+	--tr-shadow-lg: 0 12px 32px rgba(12, 34, 54, 0.16);
+	--tr-radius: 16px;
+}
+
+/*
+ * Dark, three ways, because the player now has two hosts that answer "is it dark?"
+ * differently.
+ *
+ *   1. The PORTAL page carries no data-theme attribute at all, so `:not([data-theme="light"])`
+ *      matches and prefers-color-scheme decides. Byte-identical to the behaviour
+ *      this file has always had.
+ *   2. The DESK stamps data-theme="light" or "dark" on <html> and ALWAYS stamps one:
+ *      theme_switcher.js resolves its own "automatic" mode through matchMedia before
+ *      setting the attribute. So the guard on the media block is what stops a learner
+ *      whose OS is dark and whose desk theme is light from getting a dark player
+ *      inside a light desk -- which is what happened before this, and read as the
+ *      page being broken rather than as a theme disagreement.
+ *   3. data-theme="dark" is the explicit desk choice and wins in both directions.
+ *
+ * The two dark blocks are deliberate duplicates: a media block and a plain rule
+ * cannot share one declaration list, and the alternative (a second layer of
+ * indirection through "source" variables) costs more to read than it saves to
+ * write. tests/test_training_desk_theme.py asserts they stay identical, which is
+ * the failure mode that matters -- one edited and the other not.
+ */
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--tr-bg: #0a0b14;
+		--tr-surface: #161829;
+		--tr-surface-alt: #1e2138;
+		--tr-text: #f0f1fa;
+		--tr-muted: #8b93b8;
+		--tr-border: #292b45;
+		--tr-accent: #8b5cf6;
+		--tr-accent-grad: linear-gradient(135deg, #a855f7 0%, #22d3ee 100%);
+		--tr-accent-soft: #241a40;
+		--tr-accent-text: #ffffff;
+		/* Lighter than the accent so a lesson link clears AA on the surface card
+		   (#a78bfa = 6.45:1 vs #8b5cf6's 4.14:1). --tr-cta-grad is inherited from
+		   :root; it is white-safe on either ground so it needs no dark variant. */
+		--tr-link: #a78bfa;
+		--tr-ok: #34d399;
+		--tr-ok-soft: #0e2e22;
+		--tr-warn: #fbbf24;
+		--tr-warn-soft: #332708;
+		--tr-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.42);
+		--tr-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
+	}
+}
+
+:root[data-theme="dark"] {
+	--tr-bg: #0a0b14;
+	--tr-surface: #161829;
+	--tr-surface-alt: #1e2138;
+	--tr-text: #f0f1fa;
+	--tr-muted: #8b93b8;
+	--tr-border: #292b45;
+	--tr-accent: #8b5cf6;
+	--tr-accent-grad: linear-gradient(135deg, #a855f7 0%, #22d3ee 100%);
+	--tr-accent-soft: #241a40;
+	--tr-accent-text: #ffffff;
+	/* Lighter than the accent so a lesson link clears AA on the surface card
+	   (#a78bfa = 6.45:1 vs #8b5cf6's 4.14:1). --tr-cta-grad is inherited from
+	   :root; it is white-safe on either ground so it needs no dark variant. */
+	--tr-link: #a78bfa;
+	--tr-ok: #34d399;
+	--tr-ok-soft: #0e2e22;
+	--tr-warn: #fbbf24;
+	--tr-warn-soft: #332708;
+	--tr-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.42);
+	--tr-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+
+.tr-shell {
+	max-width: 720px;
+	margin: 0 auto;
+	/* Bottom padding clears the sticky action bar (its own height plus the
+	   safe-area inset it already absorbs). */
+	padding: 0 12px calc(96px + env(safe-area-inset-bottom));
+	box-sizing: border-box;
+	color: var(--tr-text);
+	font-size: 16px;
+	line-height: 1.5;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* -------------------------------------------------------- resume banner */
+
+/* The first thing on the catalogue, and the only block there that is about what
+   this person was already doing. `b.resume` has been on the boot payload since the
+   module shipped; until v1.429.0 the only control that used it was on the course
+   view, two clicks further in, under six other blocks. */
+.tr-resume {
+	margin: 0 0 16px;
+	padding: 16px 18px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+	box-shadow: var(--tr-shadow);
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	align-items: flex-start;
+}
+
+.tr-resume-eyebrow {
+	margin: 0;
+	color: var(--tr-muted);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+}
+
+.tr-resume-title {
+	margin: 0;
+	font-size: 1.125rem;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+
+/* The CTA carries the gradient identity, same as every other primary action. Its
+   appearance comes from .tr-button-primary; this only gives it room and a touch
+   floor, because on a phone this is the button the whole page exists to offer. */
+.tr-resume-go {
+	margin-top: 6px;
+	min-height: 44px;
+}
+
+/* ------------------------------------------------------------- video chapters */
+
+/* A clickable contents list under a lesson video. Only drawn for a real <video>:
+   an External Embed is a cross-origin iframe with no currentTime and no seek, so
+   the list would render and do nothing, which is worse than its absence.
+
+   Nothing here affects watch credit. A forward seek makes media time outrun wall
+   time and the two-clock sampler credits nothing for the span jumped over, so a
+   coverage gate cannot be passed by clicking through the chapters -- and jumping
+   BACK costs nothing either, because the per-second bitmap is idempotent. */
+.tr-video-chapters {
+	list-style: none;
+	margin: 8px 0 0;
+	padding: 0;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+	overflow: hidden;
+}
+
+.tr-video-chapter + .tr-video-chapter {
+	border-top: 1px solid var(--tr-border);
+}
+
+.tr-video-chapter-go {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	width: 100%;
+	/* The touch floor, because on a phone this is a target beside a playing video
+	   and a mis-tap costs the learner their place. */
+	min-height: 44px;
+	padding: 10px 12px;
+	border: 0;
+	background: none;
+	color: var(--tr-text);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.tr-video-chapter-go:hover,
+.tr-video-chapter-go:focus-visible {
+	background: var(--tr-surface-alt);
+}
+
+/* Tabular so the times form a column rather than a ragged edge. */
+.tr-video-chapter-at {
+	flex: 0 0 auto;
+	min-width: 3.5em;
+	color: var(--tr-muted);
+	font-variant-numeric: tabular-nums;
+	font-size: 0.875rem;
+}
+
+.tr-video-chapter-title {
+	flex: 1 1 auto;
+}
+
+/* -------------------------------------------------- reset against the host */
+
+/*
+ * This page is rendered INSIDE Frappe's website stylesheet, and that stylesheet
+ * sets explicit colours on the element types we use most:
+ *
+ *     h1,h2,h3,h4,h5,h6 { color: #171717 }      a { color: #171717 }
+ *     body              { color: #525252 }      strong { color: #383838 }
+ *     label             { color: #777 }         button { color: var(--text-color) }
+ *
+ * `.tr-shell` sets `color: var(--tr-text)`, but an inherited value loses to any
+ * explicit declaration no matter how specific the inheriting selector is. So every
+ * one of those elements escaped our palette and kept a near-black light-theme
+ * colour — which on our dark surface rendered "Your training" as a black heading on
+ * a black background, invisible until you selected the text. The muted paragraph
+ * beside it was legible only because `.tr-empty` happens to declare a colour.
+ *
+ * Nothing about this is theme-detection: our dark palette was applying correctly.
+ * Inheritance simply never reached the elements that mattered. So state the colour
+ * on them rather than relying on the cascade to carry it down.
+ *
+ * Scoped to `.tr-shell` so it cannot leak into the surrounding site chrome.
+ */
+
+.tr-shell h1,
+.tr-shell h2,
+.tr-shell h3,
+.tr-shell h4,
+.tr-shell h5,
+.tr-shell h6,
+.tr-shell p,
+.tr-shell li,
+.tr-shell dt,
+.tr-shell dd,
+.tr-shell strong,
+.tr-shell b,
+.tr-shell label,
+.tr-shell figcaption,
+.tr-shell small {
+	color: var(--tr-text);
+}
+
+/* Headings also inherit a 500 weight and a 0.5rem bottom margin from the host.
+   Ours set their own weight; the margin is reset here so a heading never carries
+   spacing the component did not ask for. */
+.tr-shell h1,
+.tr-shell h2,
+.tr-shell h3,
+.tr-shell h4,
+.tr-shell h5,
+.tr-shell h6 {
+	margin-top: 0;
+}
+
+/* Links keep the accent rather than the host's #06c, which does not sit in this
+   palette and is close to unreadable on the dark surface. --tr-link is the accent
+   in light and a lighter violet in dark, where the accent itself misses AA on a
+   surface card. */
+.tr-shell a {
+	color: var(--tr-link);
+	text-decoration: underline;
+}
+
+/* Buttons inherit `color: var(--text-color)` from the host, a desk variable that
+   is not defined on a website page — so it resolves to nothing and the label
+   falls back to the UA default. Every button class here sets its own colour; this
+   is the backstop for any that is added later without one. */
+.tr-shell button {
+	color: inherit;
+	font-family: inherit;
+}
+
+/* The host paints the page body white and its own text mid-grey. The template's
+   inline block already sets the background from --tr-bg; this makes sure any text
+   that ends up a direct child of the shell is ours too. */
+.tr-shell {
+	color: var(--tr-text);
+}
+
+/* ------------------------------------------------------------------- basics */
+
+.tr-boot,
+.tr-empty {
+	text-align: center;
+	color: var(--tr-muted);
+	padding: 48px 16px;
+}
+
+.tr-error {
+	text-align: center;
+	color: #e03636;
+	padding: 48px 16px;
+}
+
+.tr-btn {
+	flex: 0 0 auto;
+	min-height: 44px;
+	min-width: 44px;
+	padding: 10px 20px;
+	border: 1px solid var(--tr-border);
+	border-radius: 10px;
+	background: var(--tr-surface);
+	color: var(--tr-text);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+.tr-btn:active:not([disabled]) { filter: brightness(0.94); }
+
+/* Why the primary action is disabled — a locked "Complete" with no reason is a
+   support ticket. */
+.tr-gate-reasons {
+	margin: 0 0 12px;
+	padding: 10px 12px;
+	border-radius: 10px;
+	background: var(--tr-surface-alt);
+	color: var(--tr-muted);
+	font-size: 0.85rem;
+}
+
+/* --------------------------------------------------------------- block card */
+
+.tr-block {
+	background: var(--tr-surface);
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	box-shadow: var(--tr-shadow);
+	padding: 16px;
+	margin-bottom: 14px;
+	overflow-wrap: break-word;
+}
+
+.tr-block h1, .tr-block h2, .tr-block h3 { line-height: 1.25; margin: 0 0 8px; }
+.tr-block p { margin: 0 0 10px; }
+.tr-block p:last-child { margin-bottom: 0; }
+.tr-block img { max-width: 100%; height: auto; border-radius: 8px; display: block; }
+
+/* ------------------------------------------------------------------ outline */
+
+.tr-outline {
+	list-style: none;
+	margin: 0 0 16px;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+/* -------------------------------------------------------------- video media */
+
+.tr-video {
+	width: 100%;
+	height: auto;
+	display: block;
+	border: 0;
+	border-radius: 8px;
+	background: #000;
+}
+
+/* ------------------------------------------------------------------- shell */
+
+/*
+ * player.js appends exactly three direct children to the mount (.tr-shell):
+ *   <header class="tr-subhead">  view title, back button, lesson meter
+ *   <main class="tr-view">       the view body
+ *   <footer class="tr-bottom">   the action that advances the lesson
+ * go() clears all three on every view change, so each has to disappear when a
+ * view leaves it empty rather than leave a padded stripe behind.
+ *
+ * Out of scope here, styled in their own sections: the catalog cards and .tr-chip,
+ * the .tr-outline rows, the .tr-block column, and the .tr-result* review screen
+ * that renderResults() and quiz.js share. The .tr-button family is the controls
+ * section's; the only button rules below are placement and the 44px floor.
+ *
+ * NOTE for whoever owns .tr-shell: the @media (min-width: 900px) grid still in
+ * this file places .tr-header/.tr-main/.tr-outline, none of which player.js
+ * emits any more. Left as-is it auto-places the three children above into a
+ * 260px column — the two-narrow-columns bug described in player.js. Nothing in
+ * this section can fix that from the outside, and nothing here touches .tr-shell.
+ */
+
+.tr-subhead {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 14px 0 10px;
+	background: var(--tr-bg);
+}
+
+/* loading() clears the header and appends nothing, so during every fetch the
+   padding alone would push the spinner down by 24px. (Every rendered view does
+   give the header an h1.tr-title, so this only ever fires between views.) */
+.tr-subhead:empty {
+	display: none;
+}
+
+/* Lesson view only — renderLesson() adds .is-sticky after appending the meter,
+   so the title and progress stay on screen while the blocks scroll. The negative
+   side margins cover .tr-shell's 12px gutters; without them content scrolls
+   visibly through the gap on each side of the bar. */
+.tr-subhead.is-sticky {
+	position: sticky;
+	top: 0;
+	z-index: 20;
+	margin: 0 -12px;
+	padding: 12px 12px 10px;
+	border-bottom: 1px solid var(--tr-border);
+}
+
+/* Back button + title on one line (course and lesson views only). */
+.tr-subhead-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 44px;
+}
+
+.tr-subhead-row > .tr-button {
+	flex: 0 0 auto;
+	min-height: 44px;
+}
+
+.tr-subhead-row > .tr-title {
+	flex: 1 1 auto;
+	/* Without this a long lesson title refuses to shrink and widens the row. */
+	min-width: 0;
+}
+
+/* The quiz view appends its back button straight to the header with no row
+   wrapper; in the column it would otherwise stretch edge to edge. */
+.tr-subhead > .tr-button {
+	align-self: flex-start;
+	min-height: 44px;
+}
+
+/* One h1 per view: catalog, course, lesson, quiz, results and sign-off all use
+   this class, three of them as a direct child of the header column. */
+.tr-title {
+	margin: 0;
+	/* The view's anchor. Opened up from 1.3rem and tightened so the page has a
+	   clear top of the type scale — the old scale topped out here at barely above
+	   a card title, and the only large element in the whole app was the post-quiz
+	   score. balance keeps a two-line lesson title from breaking one word onto
+	   its own line. */
+	font-size: 1.5rem;
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: -0.01em;
+	text-wrap: balance;
+	overflow-wrap: break-word;
+}
+
+/* -------------------------------------------------------------------- view */
+
+.tr-view {
+	display: block;
+}
+
+/* go() calls main.focus() so a screen reader is told which view it landed on.
+   That focus is programmatic and must not paint a ring for a mouse user —
+   keyboard users still get the global :focus-visible outline. */
+.tr-view:focus:not(:focus-visible) {
+	outline: none;
+}
+
+/* openCourse() and openLesson() drop a bare recovery button into the view under
+   a .tr-error panel, outside any wrapper. Centred to sit under the centred
+   error rather than orphaned against the left edge. */
+.tr-view > .tr-button {
+	display: block;
+	margin: 0 auto;
+	min-height: 44px;
+}
+
+.tr-loading {
+	text-align: center;
+	color: var(--tr-muted);
+	padding: 48px 16px;
+}
+
+.tr-loading::before {
+	content: "";
+	display: block;
+	width: 22px;
+	height: 22px;
+	margin: 0 auto 12px;
+	border: 2px solid var(--tr-border);
+	border-top-color: var(--tr-accent);
+	border-radius: 50%;
+	animation: tr-spin 700ms linear infinite;
+}
+
+@keyframes tr-spin {
+	to { transform: rotate(360deg); }
+}
+
+.tr-course-summary,
+.tr-lesson-summary {
+	margin: 0 0 16px;
+	color: var(--tr-muted);
+	/* Prose keeps a readable measure once the column widens past 900px. */
+	max-width: 62ch;
+	overflow-wrap: break-word;
+}
+
+/* The lesson's block column. Spacing is deliberately NOT set here: .tr-block
+   carries its own margin-bottom, and a gap on top of it would double every
+   gutter. Flex only so that margin never collapses into the summary above. */
+.tr-blocks {
+	display: flex;
+	flex-direction: column;
+}
+
+/* -------------------------------------------------------------- bottom bar */
+
+/* Sticky, not fixed: it spans the column rather than the viewport and rides up
+   to the bottom of the screen while lesson content scrolls underneath.
+   .tr-shell already reserves ~96px at the end of the column so the bar settles
+   clear of the last block. The side margins cover the shell's 12px gutters.
+   Column layout because four of the six footers (course resume, refusal + OK,
+   results, sign-off) append their buttons straight to <footer> with no wrapper
+   and read as stacked full-width targets on a phone. */
+.tr-bottom {
+	position: sticky;
+	bottom: 0;
+	z-index: 30;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin: 16px -12px 0;
+	padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+	background: var(--tr-surface);
+	border-top: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius) var(--tr-radius) 0 0;
+}
+
+/* The catalog, the loading state, and a course with no open lesson all leave
+   the footer empty; an empty bar is a surface-coloured stripe pinned across the
+   bottom of the screen. */
+.tr-bottom:empty {
+	display: none;
+}
+
+/* Buttons appended straight to the footer: the resume button (course), OK
+   (refusal), Continue / Try again / Back (results), Back to your courses
+   (sign-off). Their appearance belongs to the controls rules — this is only the
+   touch floor, because on a phone this bar is the whole interaction. */
+.tr-bottom > .tr-button {
+	min-height: 44px;
+}
+
+/* role="status" aria-live="polite": either the gate reasons or the ready line. */
+.tr-bottom-status {
+	min-width: 0;
+	font-size: 0.9rem;
+	color: var(--tr-muted);
+}
+
+/* .tr-gate-reasons carries a bottom margin for use inside a view; in the bar and
+   in the refusal box the flex gap already provides it. The shared rule itself is
+   left alone. */
+.tr-bottom-status .tr-gate-reasons,
+.tr-refusal .tr-gate-reasons {
+	margin-bottom: 0;
+}
+
+/* finishLesson()'s catch renders the shared .tr-error panel into the footer,
+   where its full-page 48px padding becomes a 140px stripe with nothing in it.
+   Scoped to the bar only; the panel's own rule is untouched. */
+.tr-bottom > .tr-error {
+	padding: 4px 0;
+	text-align: left;
+}
+
+/* renderBottomBar() puts exactly one button here — quiz or finish, never both.
+   The row survives in case a second ever joins it. */
+.tr-bottom-actions {
+	display: flex;
+	gap: 8px;
+}
+
+.tr-bottom-actions > * {
+	flex: 1 1 auto;
+	min-height: 44px;
+}
+
+/* Not a disabled look. player.js refuses to disable this button on purpose —
+   the local gate is only a guess and a dead button with no way to ask why is
+   how a learner ends up emailing support. A dashed underline hints that the
+   press may come back with a reason, and changes no fill or text contrast. */
+.tr-bottom-actions .tr-button.is-tentative {
+	text-decoration: underline dashed;
+	text-underline-offset: 3px;
+}
+
+/* setBusy() toggles .is-busy on the mount while completeLesson is in flight.
+   The bar is the only thing a learner can press during it, and a second tap
+   sends a second completion. */
+.is-busy .tr-bottom-actions,
+.is-busy .tr-bottom > .tr-button {
+	pointer-events: none;
+	opacity: 0.6;
+}
+
+/* ------------------------------------------------------------------- gates */
+
+/* Semantic, so literal — "ready" must not move with the palette. */
+.tr-gate-ok {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: #2e9e4f;
+	font-weight: 600;
+}
+
+.tr-gate-ok::before {
+	content: "✓";
+	font-weight: 700;
+}
+
+/* The server refused the finish: role="alert", replaces the whole bar, and
+   reads as a stop rather than as advice. Body size stays at 16px — the reasons
+   inside are instructions the learner has to act on. */
+.tr-refusal {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 12px;
+	border: 1px solid #e03636;
+	border-radius: 10px;
+	background: rgba(224, 54, 54, 0.1);
+	color: var(--tr-text);
+}
+
+.tr-refusal > p {
+	margin: 0;
+	color: #e03636;
+	font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- sign-off */
+
+.tr-signoff {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 16px;
+	background: var(--tr-surface);
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	box-shadow: var(--tr-shadow);
+}
+
+.tr-signoff > p {
+	margin: 0;
+}
+
+/* The same panel above a course outline rather than instead of it (E1). Flatter
+   and quieter than the standalone view: here it is a status line the learner
+   reads on the way past, not the whole screen. A modifier on the base class
+   rather than a class of its own -- `tests/test_training_player_css_contract.py`
+   requires a rule for every standalone class the scripts emit, and styles
+   `is-*` modifiers as `.base.is-state`. */
+/* "Lesson 4 of 20 - 3 done" / "3 of 20 lessons done". Rendered in both the lesson
+   header and the course view from the SAME courseCounter(), so the two can never
+   disagree; muted because it is orientation, not an instruction. */
+/* How long a sign-off request has been waiting. Muted by default -- most of a
+   queue is not urgent -- and `.is-stale` only once the row passes the site's own
+   `default_escalate_after_days`, which arrives on the row rather than being
+   guessed at here. */
+.tr-queue-age {
+	margin-top: 2px;
+	color: var(--tr-muted);
+	font-size: 0.85rem;
+}
+
+.tr-queue-age.is-stale {
+	color: var(--tr-bad, #b42318);
+	font-weight: 600;
+}
+
+.tr-course-place {
+	margin: 0 0 6px;
+	color: var(--tr-muted);
+	font-size: 0.9rem;
+}
+
+.tr-signoff.is-banner {
+	gap: 8px;
+	margin-bottom: 20px;
+	box-shadow: none;
+	border-left: 3px solid var(--tr-accent, var(--tr-border));
+}
+
+/* Course-authored instructions: what the supervisor expects of the learner, so
+   it is lifted out of the surrounding paragraphs. */
+.tr-signoff-what {
+	padding: 12px;
+	border-radius: 10px;
+	background: var(--tr-surface-alt);
+}
+
+/* Who the request went to. Emphasised rather than muted, unlike the note below
+   it: this is the one line on the view that reports something the system has
+   actually done on the learner's behalf, and it is the answer to the question
+   they are on this screen to ask. */
+.tr-signoff-who {
+	font-weight: 600;
+}
+
+.tr-signoff-note {
+	color: var(--tr-muted);
+	font-size: 0.9rem;
+}
+
+/* ------------------------------------------------------------------- meter */
+
+/* role="progressbar", built by meter(). Used in the lesson header and inside a
+   catalog card, so it carries no outer margin — the context spaces it, and the
+   header's flex gap already does. */
+.tr-meter {
+	box-sizing: border-box;
+	height: 8px;
+	/* A 1px edge because the track sits on --tr-bg in the header and on
+	   --tr-surface in a card, and --tr-surface-alt is near-invisible on the first. */
+	border: 1px solid var(--tr-border);
+	border-radius: 999px;
+	background: var(--tr-surface-alt);
+	overflow: hidden;
+}
+
+/* Width is set inline by meter() and starts at 0 — never set it here. */
+.tr-meter-fill {
+	height: 100%;
+	border-radius: inherit;
+	background: var(--tr-accent);
+	background-image: var(--tr-accent-grad);
+	/* Aurora: meter() writes the width one frame after mount, so the fill grows
+	   0 → value; a light highlight sweeps across it once (::after below). Under
+	   reduced motion meter() sets the final width directly and the sweep is off. */
+	transition: width 800ms cubic-bezier(0.22, 1, 0.36, 1);
+	position: relative;
+	overflow: hidden;
+}
+
+/* One-shot highlight that crosses the fill as it grows. Clipped to the fill by
+   its own overflow:hidden, so it reads as light travelling along the bar. */
+.tr-meter-fill::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, 0.5) 50%, transparent 100%);
+	transform: translateX(-120%);
+	animation: tr-meter-sweep 900ms ease 0.15s 1;
+}
+
+@keyframes tr-meter-sweep {
+	to { transform: translateX(120%); }
+}
+
+/* --------------------------------------------------------------- utilities */
+
+/* Visible to a screen reader, not to the eye — the lock/done state of an outline
+   row and the correct/wrong mark on a result row are glyphs marked aria-hidden,
+   and this is the text that replaces them. */
+.tr-sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	border: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tr-meter-fill { transition: none; }
+	.tr-meter-fill::after { animation: none; }
+	/* The ring stays as a static "still working" mark. */
+	.tr-loading::before { animation: none; }
+}
+
+/* Divides assigned work from the optional library on the catalog. The two are
+   separate server-side and must stay visually separate: a due course buried among
+   things nobody has to do is the same as not showing it. */
+.tr-section-title {
+	margin: 24px 0 12px;
+	font-size: 1rem;
+	font-weight: 700;
+	color: var(--tr-muted);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+/* ------------------------------------------------------- block type + buttons */
+
+/* Block type modifiers. Most types want the card exactly as .tr-block gives it;
+   these three do not, because their content already carries its own edge. */
+.tr-block-video,
+.tr-block-embed { padding: 12px; }
+
+/* A full-bleed image reads better without the card's inner gutter fighting its
+   own rounded corners. */
+.tr-block-image { padding: 12px; }
+
+.tr-block-text,
+.tr-block-pdf,
+.tr-block-file { /* the default card is correct for these */ }
+
+/* player.js's button variants. The base .tr-button carries the 44px floor, the
+   border and the type; these only change emphasis.
+
+   Compounded as .tr-button.<variant> ON PURPOSE. The base .tr-button rule lives
+   in the buttons section far BELOW these, so a single-class .tr-button-primary
+   loses every equal-specificity tie to it — its `background`, `border` and
+   `color` shorthands all reset here to the base's surface values, and the
+   "primary" CTA rendered as a plain surface button (its accent and, once added,
+   its gradient never showed). player.js always emits the base and the variant
+   together (`el(.., "tr-button tr-button-primary")`), so the two-class selector
+   matches the same elements and simply outranks the base instead of racing it. */
+.tr-button.tr-button-primary {
+	border-color: var(--tr-accent);
+	background: var(--tr-accent);
+	/* Aurora: the primary CTA carries the violet→cyan gradient — the text-safe
+	   --tr-cta-grad (deepened cyan end), because this button has a WHITE label and
+	   the brighter --tr-accent-grad cyan fails contrast under it. --tr-accent above
+	   is the flat fallback if the gradient var is ever missing. */
+	background-image: var(--tr-cta-grad);
+	color: var(--tr-accent-text);
+}
+
+/* Back / secondary navigation. Quiet, but still a 44px target — "← All courses"
+   is pressed as often as anything else on the page. Compounded for the same
+   ordering reason as .tr-button-primary above — otherwise the base repaints its
+   transparent background and muted text back to the surface default. */
+.tr-button.tr-button-quiet {
+	border-color: transparent;
+	background: transparent;
+	color: var(--tr-muted);
+	padding-left: 10px;
+	padding-right: 10px;
+}
+
+/* The resume action on the course view: it is the only thing a learner comes to
+   that screen to press, so it spans the column rather than sitting in a corner. */
+.tr-button-wide {
+	display: block;
+	width: 100%;
+	text-align: center;
+}
+
+/* ------------------------------------------------------------- breakpoints */
+
+/* Nothing in the shell moves at 900px except the action bar; the column simply
+   widens (owned by .tr-shell). Stacked, the bar eats a third of a laptop screen,
+   so the status and the action sit side by side once there is room. */
+@media (min-width: 900px) {
+	.tr-bottom {
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-end;
+	}
+
+	.tr-bottom-status {
+		flex: 1 1 auto;
+	}
+
+	.tr-bottom-actions {
+		flex: 0 0 auto;
+	}
+
+	/* The refusal box and its OK button become one row; the reasons take the
+	   slack so the button stays a button. */
+	.tr-bottom > .tr-refusal {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+}
+
+/* ------------------------------------------------------------------ catalog */
+
+/* The course grid. One column on a phone; two from 900px — the only widths this
+   file knows about. */
+.tr-cards {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 14px;
+	margin: 4px 0 16px;
+}
+
+@media (min-width: 900px) {
+	.tr-cards {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 16px;
+	}
+}
+
+.tr-card {
+	display: flex;
+	flex-direction: column;
+	background: var(--tr-surface);
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	box-shadow: var(--tr-shadow);
+	/* Clips the cover to the card's rounded top corners. */
+	overflow: hidden;
+	/* Aurora: lift + glow on hover/focus, a small dip on press. */
+	transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+		box-shadow 220ms ease, border-color 220ms ease;
+}
+
+/* focus-within so a keyboard user tabbing onto the card's Resume button gets the
+   same lift a pointer hover does. The glow is the accent-soft tint — barely there
+   in light, a violet bloom on the dark ground. */
+.tr-card:hover,
+.tr-card:focus-within {
+	transform: translateY(-4px);
+	border-color: var(--tr-accent);
+	box-shadow: 0 10px 28px var(--tr-accent-soft), var(--tr-shadow);
+}
+
+.tr-card:active {
+	transform: scale(0.99);
+}
+
+/* The progress fill brightens a touch as the card rises. */
+.tr-card:hover .tr-meter-fill,
+.tr-card:focus-within .tr-meter-fill {
+	filter: brightness(1.12);
+}
+
+.tr-card-cover {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	height: auto;
+	aspect-ratio: 16 / 9;
+	object-fit: cover;
+	/* Holds the box open while a lazy cover loads, so the grid does not reflow
+	   under the reader's thumb. */
+	background: var(--tr-surface-alt);
+}
+
+.tr-card-body {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 16px;
+	/* Fills the card so .tr-card-actions can be pushed to the bottom: side by
+	   side at 900px, neighbouring cards carry unequal summaries and their
+	   buttons would otherwise land at different heights. */
+	flex: 1 1 auto;
+}
+
+.tr-card-title {
+	margin: 0;
+	font-size: 1.2rem;
+	font-weight: 700;
+	line-height: 1.25;
+	letter-spacing: -0.01em;
+	overflow-wrap: break-word;
+}
+
+.tr-card-summary {
+	margin: 0;
+	color: var(--tr-muted);
+	overflow-wrap: break-word;
+}
+
+.tr-card-chips {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+/* The shared meter() helper: this card's progress bar and, with a different
+   label, the lesson subhead. (It is the renamed .tr-progress.) player.js puts
+   role=progressbar and aria-valuenow on the wrapper, so the bar itself carries
+   no text and the fill is written as an inline width. meter() now writes that
+   width one frame after mount, so the fill animates in from 0 (Aurora "meter
+   fill"); the transition and gradient live in the .tr-meter-fill rule above. */
+.tr-meter {
+	height: 8px;
+	border-radius: 999px;
+	background: var(--tr-surface-alt);
+	overflow: hidden;
+}
+
+.tr-meter-fill {
+	height: 100%;
+	width: 0;
+	background: var(--tr-accent);
+	background-image: var(--tr-accent-grad);
+}
+
+/* Reads out the meter immediately above it, so it is pulled back against the
+   body's 10px gap rather than floating between the two. */
+.tr-card-progress {
+	margin: -4px 0 0;
+	color: var(--tr-muted);
+	font-size: 0.85rem;
+}
+
+.tr-card-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin-top: auto;
+	padding-top: 6px;
+}
+
+/* Start / Resume / Review — full width when it is alone, sharing the row with
+   the awaiting-sign-off chip when there is one. Two-class specificity so this
+   layout beats whatever flex the shared .tr-button rule sets; 44px restated
+   because this is the only tap target on the card. */
+.tr-card-actions .tr-button {
+	flex: 1 1 auto;
+	min-height: 44px;
+}
+
+/* Status pills: weight, due date, minutes, and the outline's per-lesson meta.
+   Non-interactive, so the 44px rule does not apply — they must not read as
+   tappable. */
+.tr-chip {
+	display: inline-flex;
+	align-items: center;
+	padding: 4px 10px;
+	border: 1px solid var(--tr-border);
+	border-radius: 999px;
+	background: var(--tr-surface-alt);
+	color: var(--tr-muted);
+	font-size: 0.85rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.tr-chip-required {
+	background: var(--tr-accent-soft);
+	border-color: var(--tr-accent);
+	color: var(--tr-text);
+}
+
+/* Optional and pending both mean "no pressure": lighter than Required without
+   spending a second colour on the distinction. */
+.tr-chip-optional,
+.tr-chip-pending {
+	border-style: dashed;
+}
+
+/* A date more than a week out is information, not a warning — full contrast, no
+   colour. */
+.tr-chip-due {
+	color: var(--tr-text);
+}
+
+.tr-chip-due-soon {
+	background: var(--tr-accent-soft);
+	border-color: var(--tr-accent);
+	color: var(--tr-text);
+}
+
+/* Literal, like .tr-error: an overdue required course is a compliance failure
+   and must not change meaning when someone edits the palette. */
+.tr-chip-overdue {
+	background: rgba(224, 54, 54, 0.12);
+	border-color: #e03636;
+	color: #e03636;
+	font-weight: 700;
+}
+
+/* quiz.js's ensureStyles() appends a <style id="tr-quiz-styles"> to
+   document.head the first time a quiz mounts, and never removes it. It declares
+   a bare `.tr-chip` for its own pass/fail pills — display:inline-block,
+   padding:.125rem .625rem, font-size:.8125rem — which outranks the rule above on
+   source order alone, so from the first quiz onwards every catalog and outline
+   chip silently changes shape. Only the three properties it sets need restating,
+   at container specificity where they survive it; colour and border it never
+   touches. These are the only three places player.js calls chip(). */
+.tr-card-chips .tr-chip,
+.tr-card-actions .tr-chip,
+.tr-outline-meta .tr-chip,
+.tr-record-meta .tr-chip {
+	display: inline-flex;
+	align-items: center;
+	padding: 4px 10px;
+	font-size: 0.85rem;
+}
+
+/* "Waiting for your supervisor" is a sentence, not a label — let it wrap rather
+   than push the button off the card. */
+.tr-card-actions .tr-chip {
+	flex: 0 1 auto;
+	white-space: normal;
+}
+
+/* ------------------------------------------------------------ outline rows */
+
+/* The only state text a screen reader gets for an outline row and for a graded
+   question: both mark their glyph aria-hidden and put the real word ("Locked",
+   "In progress", "Correct") in one of these. Defined here because player.js
+   emits it in exactly these two components and nowhere else. Not display:none —
+   that would take it out of the accessibility tree, which is the entire point of
+   the span. */
+.tr-sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	border: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* A chapter heading, rendered as a bare <li> in the same <ol> as the lessons,
+   so it has to opt out of the row treatment entirely. */
+.tr-outline-chapter {
+	margin: 14px 0 2px;
+	color: var(--tr-muted);
+	font-size: 0.85rem;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.tr-outline-chapter:first-child {
+	margin-top: 0;
+}
+
+.tr-outline-row {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	width: 100%;
+	min-height: 44px;
+	padding: 10px 12px;
+	box-sizing: border-box;
+	border: 1px solid var(--tr-border);
+	border-radius: 10px;
+	background: var(--tr-surface);
+	color: var(--tr-text);
+}
+
+/* Status marker (🔒 ✓ ◐ ○). Decoration only — the row is a plain <li>, the tap
+   target is the Open/Review button at its end, and player.js marks this
+   aria-hidden with a .tr-sr-only sibling carrying the word. Note that the
+   glyph is the *whole* of the done / in-progress / not-started distinction:
+   outlineRow() stamps no class for those three, so there is no is-done or
+   is-active hook to colour and none is written here. line-height matches the
+   title so it sits on the first line of the text rather than centring on a row
+   that a lock reason has made three lines tall. */
+.tr-outline-glyph {
+	flex: 0 0 20px;
+	text-align: center;
+	line-height: 1.5;
+	color: var(--tr-muted);
+}
+
+.tr-outline-text {
+	/* min-width:0 lets a long lesson title wrap instead of stretching the row
+	   and shoving the button out of the card. */
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.tr-outline-title {
+	display: block;
+	font-weight: 600;
+	overflow-wrap: break-word;
+}
+
+.tr-outline-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin-top: 6px;
+}
+
+
+.tr-outline-row > .tr-button {
+	flex: 0 0 auto;
+	align-self: center;
+	min-height: 44px;
+}
+
+/* The one state outlineRow() actually stamps. Recessed, and with no button
+   inside it there is nothing here to press. */
+.tr-outline-row.is-locked {
+	background: var(--tr-surface-alt);
+	color: var(--tr-muted);
+}
+
+/* ---------------------------------------------------------------- results */
+
+/* The pass/fail panel. quiz.js's own review screen is div.tr-quiz.tr-result and
+   can be rendered into the same <main>, so :not(.tr-quiz) keeps the two screens
+   from wearing each other's layout — text-align:center would otherwise centre
+   the entire quiz review. It matters for a second reason: the .tr-quiz rule in
+   quiz.js's injected stylesheet rebinds --tr-bg and --tr-accent on that element,
+   so any of our rules landing on it would read a different palette. */
+.tr-result:not(.tr-quiz) {
+	background: var(--tr-surface);
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	box-shadow: var(--tr-shadow);
+	padding: 20px 16px;
+	margin: 4px 0 16px;
+	text-align: center;
+}
+
+/* Literal: the verdict must not move with the theme. Same specificity as the
+   rule above and deliberately after it. */
+.tr-result.is-passed {
+	border-color: #2e9e4f;
+	background: rgba(46, 158, 79, 0.08);
+}
+
+.tr-result.is-failed {
+	border-color: #e03636;
+	background: rgba(224, 54, 54, 0.08);
+}
+
+.tr-result-score {
+	font-size: 2.4rem;
+	font-weight: 700;
+	line-height: 1.1;
+}
+
+.tr-result.is-passed .tr-result-score { color: #2e9e4f; }
+.tr-result.is-failed .tr-result-score { color: #e03636; }
+
+.tr-result-line {
+	margin: 10px 0 0;
+}
+
+/* The first line is the verdict sentence; anything after it is the attempts
+   count. Stepped back with colour only — "1 attempt left" decides whether they
+   keep going and is not something to shrink. */
+.tr-result-line + .tr-result-line {
+	color: var(--tr-muted);
+}
+
+.tr-result-questions {
+	list-style: none;
+	margin: 0 0 16px;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+/* One graded question. The glyph is positioned rather than laid out because
+   player.js appends the mark, a screen-reader label and up to two <p> as flat
+   siblings with no wrapper — as a flex row they would all share one line. The
+   left padding clears the glyph. */
+.tr-result-question {
+	position: relative;
+	padding: 14px 16px 14px 42px;
+	border: 1px solid var(--tr-border);
+	border-left-width: 4px;
+	border-radius: 10px;
+	background: var(--tr-surface);
+}
+
+.tr-result-glyph {
+	position: absolute;
+	left: 16px;
+	top: 14px;
+	font-weight: 700;
+	line-height: 1.5; /* sits on the first line of .tr-result-text */
+}
+
+/* The ✓ / ✗ carries the verdict on its own — the colour and the thick edge are
+   reinforcement, not the only signal. */
+.tr-result-question.is-correct { border-left-color: #2e9e4f; }
+.tr-result-question.is-correct .tr-result-glyph { color: #2e9e4f; }
+.tr-result-question.is-wrong { border-left-color: #e03636; }
+.tr-result-question.is-wrong .tr-result-glyph { color: #e03636; }
+
+.tr-result-text {
+	margin: 0;
+	overflow-wrap: break-word;
+}
+
+/* Only ever what the server sent back. Set as an aside under the question so it
+   never reads as "the right answer was…" — that text is not in this payload.
+   Full body size: this is the one place a wrong answer gets explained. */
+.tr-result-explanation {
+	margin: 8px 0 0;
+	padding: 10px 12px;
+	border-radius: 10px;
+	background: var(--tr-surface-alt);
+	color: var(--tr-muted);
+	overflow-wrap: break-word;
+}
+
+/* Nothing in these three components animates — every state change here comes
+   from a full re-render by player.js — so there is no prefers-reduced-motion
+   block to pair with them. Add one alongside any transition introduced later. */
+
+/* ------------------------------------------------------------ block parts */
+
+/* Inner pieces of a content block, all of them built by blocks.js `card()`:
+   section.tr-block.tr-block-{type} > [h3.tr-block-heading] + div.tr-block-body,
+   with an optional p.tr-block-caption appended last by `finish()`.
+
+   NOTE for whoever owns the `.tr-block` base rule: the live type modifiers are
+   single-dash — tr-block-richtext, -callout, -image, -pdf, -video, -embed,
+   -file, -divider, -unknown. The `.tr-block--video, .tr-block--embed` rule in
+   the blocks section is double-dashed and matches nothing. Same for
+   `.tr-block--pdf .tr-pdf-open`; the PDF action is `.tr-doc-open` now.
+
+   Two-class selectors below are deliberate: the generic `.tr-block h3` /
+   `.tr-block p` rules in that base section would otherwise out-specify these.
+   These type-modifier rules must also stay *after* the `.tr-block` base rule —
+   they are single-class and win only on order. */
+
+.tr-block > .tr-block-heading {
+	font-size: 1.05rem;
+	font-weight: 700;
+	line-height: 1.3;
+	margin: 0 0 10px;
+}
+
+.tr-block-body > *:last-child { margin-bottom: 0; }
+
+/* Rich Text and Callout HTML is author-written and injected verbatim, so it can
+   contain anything. Keep wide content scrolling inside the card rather than
+   pushing the whole page sideways on a phone. */
+.tr-block-body pre,
+.tr-block-body table {
+	display: block;
+	max-width: 100%;
+	overflow-x: auto;
+}
+
+.tr-block-body ul,
+.tr-block-body ol { padding-left: 22px; margin: 0 0 10px; }
+
+.tr-block > .tr-block-caption {
+	margin: 10px 0 0;
+	color: var(--tr-muted);
+	font-size: 0.88rem;
+	line-height: 1.4;
+}
+
+/* A Callout carries role="note" and is the author saying "read this bit". It is
+   the same card as Rich Text otherwise, so the rail is the only thing that sets
+   it apart — without this rule the block type is invisible to the learner. */
+.tr-block-callout {
+	border-left: 4px solid var(--tr-accent);
+	background: var(--tr-accent-soft);
+}
+
+/* An advisory line inside a block ("this is played by another site…"). */
+.tr-block .tr-block-note {
+	margin: 12px 0 0;
+	padding: 10px 12px;
+	border-radius: 10px;
+	background: var(--tr-surface-alt);
+	color: var(--tr-muted);
+	font-size: 0.9rem;
+	line-height: 1.45;
+}
+
+/* In an unknown/failed block, and in an embed with no URL, the note is the
+   first thing in its parent so it has nothing to sit under. */
+.tr-block .tr-block-note:first-child { margin-top: 0; }
+
+/* The "warn" tone means something the learner expected is missing (image, PDF,
+   file, video player). Literal red, matching .tr-error — it is a failure state,
+   not a themed accent. Text stays --tr-text so the message itself keeps full
+   contrast in both schemes; the colour is carried by the rail and the tint. */
+.tr-block .tr-block-note-warn {
+	border-left: 3px solid #e03636;
+	border-radius: 0 10px 10px 0;
+	background: rgba(224, 54, 54, 0.1);
+	color: var(--tr-text);
+}
+
+/* A Divider block is a rule, not a card: undo the surface the shared
+   .tr-block rule gives it. */
+.tr-block-divider {
+	background: none;
+	border: 0;
+	box-shadow: none;
+	padding: 0;
+	margin: 20px 0;
+}
+
+.tr-divider {
+	border: 0;
+	height: 1px;
+	background: var(--tr-border);
+	margin: 0;
+}
+
+/* A block type this app version cannot render, or one whose renderer threw.
+   Dashed and flat so it reads as a gap in the lesson rather than as content. */
+.tr-block-unknown {
+	border-style: dashed;
+	box-shadow: none;
+	background: var(--tr-surface-alt);
+}
+
+/* Rich Text, Image, PDF, Video, External Embed and Downloadable File get no
+   modifier rule of their own on purpose — the card is `.tr-block` and the parts
+   below carry everything else. The classes exist as hooks, not oversights. */
+
+/* ------------------------------------------------------------------- image */
+
+/* The image is wrapped in a real <button> so it is keyboard- and
+   screen-reader-reachable; strip the button chrome but keep the hit area. */
+.tr-image-tap {
+	display: block;
+	width: 100%;
+	min-height: 44px;
+	padding: 0;
+	border: 0;
+	background: none;
+	border-radius: 8px;
+	touch-action: manipulation;
+	-webkit-appearance: none;
+	appearance: none;
+}
+
+/* blocks.js attaches the click handler and the aria-label together, only once
+   the signed URL resolves. Until then — and forever, if it never resolves — the
+   button is inert, so key the zoom cursor off the label rather than promising a
+   lightbox that will not open. */
+.tr-image-tap[aria-label] { cursor: zoom-in; }
+
+.tr-image {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	/* Centre a picture narrower than the column instead of stranding it left. */
+	margin: 0 auto;
+	border-radius: 8px;
+}
+
+/* ---------------------------------------------------------------- lightbox */
+
+/* Full-screen image overlay. Appended to <body>, not into .tr-shell, so it
+   inherits none of the shell's type or palette and every colour here is stated
+   outright. Above the sticky bar (z-index 30) and the toast (40) — it is modal,
+   nothing may show through or be tapped past it. Any click anywhere dismisses
+   it, hence zoom-out, which the image inherits. */
+.tr-lightbox {
+	position: fixed;
+	inset: 0;
+	z-index: 100;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	/* Clips an image that overflows before max-height applies, and stops a
+	   scroll gesture on the overlay chaining to the page behind it. */
+	overflow: hidden;
+	overscroll-behavior: contain;
+	/* Top padding clears both the notch and the close button parked in it. */
+	padding: calc(env(safe-area-inset-top) + 60px) 16px calc(16px + env(safe-area-inset-bottom));
+	background: rgba(0, 0, 0, 0.92);
+	cursor: zoom-out;
+	animation: tr-lightbox-in 120ms ease-out;
+}
+
+/* The overlay is a tabindex="-1" dialog container that blocks.js focuses on
+   open so Escape reaches it. It is not a control, and the global :focus-visible
+   rule would otherwise ring the entire scrim in accent blue. */
+.tr-lightbox:focus,
+.tr-lightbox:focus-visible { outline: none; }
+
+@keyframes tr-lightbox-in {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
+
+.tr-lightbox-image {
+	max-width: 100%;
+	max-height: 100%;
+	width: auto;
+	height: auto;
+	display: block;
+	object-fit: contain;
+	border-radius: 8px;
+}
+
+/* Literal white on the literal black scrim: this control sits over arbitrary
+   photography, not over a themed surface, so it must not follow the palette.
+   48px square keeps it a glove-sized target, and the top offset carries the
+   safe-area inset so it never lands under a notch or a status bar. */
+.tr-lightbox-close {
+	position: absolute;
+	top: calc(env(safe-area-inset-top) + 8px);
+	right: 8px;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 48px;
+	min-height: 48px;
+	padding: 0;
+	border: 1px solid rgba(255, 255, 255, 0.35);
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.16);
+	color: #ffffff;
+	font-size: 28px;
+	line-height: 1;
+	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-appearance: none;
+	appearance: none;
+}
+
+.tr-lightbox-close:active { background: rgba(255, 255, 255, 0.3); }
+
+/* --------------------------------------------------------------- documents */
+
+/* Holds the actions of a PDF block. Only the open link today; it stays a flex
+   row so a second action does not need a layout rewrite. */
+.tr-doc-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 12px;
+}
+
+/* Styled on the link itself, not as `.tr-doc-row .tr-doc-open`: the PDF block
+   puts it in a row, the Downloadable File block appends it straight to the
+   block body with no wrapper, and both must look the same. Full width on a
+   phone; the cap stops a lone "Download" stretching across a desktop column,
+   and sits above the widest phone card so it never bites on mobile. */
+.tr-doc-open {
+	display: flex;
+	width: 100%;
+	max-width: 360px;
+	justify-content: center;
+	text-decoration: none;
+}
+
+/* Countdown / "tick the box" line. It is an aria-live region whose text
+   changes every second, so reserve a line to stop the card twitching. */
+.tr-doc-status {
+	min-height: 1.4em;
+	margin: 0 0 12px;
+	color: var(--tr-muted);
+	font-size: 0.9rem;
+}
+
+/* There is no per-page PDF telemetry, so this checkbox IS the gate — it has to
+   be impossible to miss and easy to hit with a gloved thumb. Full-width, 2px
+   border, 56px of target. The <label> is the target; the box itself is 24px. */
+.tr-doc-ack {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 56px;
+	padding: 12px 14px;
+	border: 2px solid var(--tr-border);
+	border-radius: 10px;
+	background: var(--tr-surface-alt);
+	color: var(--tr-text);
+	font-weight: 600;
+	line-height: 1.35;
+	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+.tr-doc-ack input[type="checkbox"] {
+	flex: 0 0 auto;
+	width: 24px;
+	height: 24px;
+	margin: 0;
+	accent-color: var(--tr-accent);
+	cursor: inherit;
+}
+
+/* Locked until the dwell timer elapses. Dimmed, not hidden: the learner needs
+   to see what they are working towards. :has is an enhancement — without it
+   the row simply stays at full strength, which is not a broken state. */
+.tr-doc-ack:has(input:disabled) {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
+/* Acknowledged. Green matches .tr-outline-item.is-done for "this is settled",
+   and stays literal for the same reason: it is meaning, not theme. The tick is
+   one-way, so blocks.js re-disables the box on change — this rule sits after
+   the locked rule at equal specificity precisely to win that overlap back, for
+   the cursor as well as the dimming. */
+.tr-doc-ack:has(input:checked) {
+	opacity: 1;
+	cursor: default;
+	border-color: #2e9e4f;
+	background: rgba(46, 158, 79, 0.12);
+}
+
+.tr-doc-ack:has(input:checked) input[type="checkbox"] { accent-color: #2e9e4f; }
+
+/* ----------------------------------------------------------------- buttons */
+
+/* Shared vocabulary: blocks.js only ever puts `.tr-button .tr-button-secondary`
+   on the <a class="tr-doc-open">, but player.js puts `.tr-button` on real
+   <button>s with -primary / -quiet / -wide modifiers. This base rule serves
+   both — if the controls section also defines it, keep one copy, not two. The
+   text-decoration and appearance resets are what let an <a> wear it. */
+.tr-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 44px;
+	min-width: 44px;
+	padding: 11px 18px;
+	border: 1px solid var(--tr-border);
+	border-radius: 10px;
+	background: var(--tr-surface);
+	color: var(--tr-text);
+	font: inherit;
+	font-weight: 600;
+	text-align: center;
+	text-decoration: none;
+	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-appearance: none;
+	appearance: none;
+	/* Aurora: a spring dip on press and a soft focus halo (below) both ride this. */
+	transition: transform 130ms cubic-bezier(0.34, 1.56, 0.64, 1),
+		filter 130ms ease, box-shadow 200ms ease;
+}
+
+.tr-button:active:not([disabled]):not([aria-disabled="true"]) {
+	transform: scale(0.96);
+	filter: brightness(0.94);
+}
+
+/* Aurora focus halo: a clear accent ring plus a soft outer glow, so keyboard
+   focus reads on the dark ground. Scoped to the player's own controls. */
+.tr-button:focus-visible,
+.tr-shell a:focus-visible,
+.tr-shell button:focus-visible {
+	outline: 2px solid var(--tr-accent);
+	outline-offset: 2px;
+	box-shadow: 0 0 0 6px var(--tr-accent-soft);
+}
+
+/* An <a> waiting on a signed URL has no href yet, so it is not even focusable:
+   aria-disabled is the only signal there is. pointer-events keeps a tap from
+   starting the dwell timer for a document that will never open. */
+.tr-button[disabled],
+.tr-button[aria-disabled="true"] {
+	opacity: 0.5;
+	cursor: not-allowed;
+	pointer-events: none;
+}
+
+/* Secondary: tinted rather than solid, so it stays quieter than the accent-
+   filled primary in the sticky bar while still reading as the thing to press. */
+.tr-button-secondary {
+	border-color: var(--tr-accent);
+	background: var(--tr-accent-soft);
+	color: var(--tr-text);
+}
+
+/* ------------------------------------------------------------------- embed */
+
+/* Third-party iframe. No wrapper element is rendered, so the frame carries its
+   own 16:9 box. Black backing so a slow-loading player does not flash the page
+   background through the frame, matching the video surface. */
+.tr-embed-frame {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	aspect-ratio: 16 / 9;
+	border: 0;
+	border-radius: 10px;
+	background: #000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tr-lightbox { animation: none; }
+}
+
+/* ------------------------------------------------------------------- video */
+
+/*
+ * video.js injects a small structural stylesheet (#tr-video-structural-css) at
+ * runtime: the scrim's position and z-index are anti-skip machinery, so they
+ * travel with the code that depends on them. That <style> is appended to <head>
+ * AFTER this file, so on equal specificity IT wins. Every rule below that has to
+ * REPLACE one of its declarations is therefore qualified with .tr-video (the
+ * wrapper class, added by the Video constructor); rules that only add properties
+ * are left unqualified. Do not "tidy" those qualifiers away — the affected
+ * declarations silently revert.
+ *
+ * Wrapper tree, in DOM order:
+ *   .tr-video > .tr-video-el
+ *             > .tr-video-scrim    (checkpoint question, hidden)
+ *             > .tr-video-takeover (other-tab notice, hidden)
+ *             > .tr-video-notice   (transient status line, hidden)
+ *             > .tr-video-meter    (watch coverage)
+ * The meter is the last flow child and sits under the picture; scrim, takeover
+ * and notice are absolutely positioned against the wrapper. self.requestFullscreen
+ * fullscreens the WRAPPER, never the <video>, precisely so the overlay survives —
+ * nothing in this section may use position: fixed, which is viewport-relative and
+ * would be left behind by the fullscreen element.
+ *
+ * The class contract in this file's own header (.tr-video-wrap > .tr-video, plus
+ * .tr-coverage and .tr-checkpoint) is the early-phase vocabulary; video.js emits
+ * none of those names, so nothing here targets them.
+ *
+ * Scrim and notice keep the structural sheet's opaque black backgrounds on
+ * purpose. They sit over the PICTURE, not over a surface, so they must not
+ * follow the palette — a --tr-surface scrim in light mode is a white sheet over
+ * a video, which reads as a broken frame rather than an overlay.
+ */
+
+.tr-video-el {
+	max-width: 100%;
+	/* Letterbox, never crop: coverage is graded against what was actually shown.
+	   The bars are the media's own black, not a themed surface. */
+	background: #000;
+	object-fit: contain;
+	/* A portrait clip at height:auto is nearly two viewports tall on a phone,
+	   which pushes the meter — and the lesson's own controls — off screen. */
+	max-height: 70vh;
+}
+
+/* ...except in fullscreen, where that cap would defeat the point of it. Kept as
+   two rules, not one list: an unsupported selector invalidates a whole list. */
+.tr-video:fullscreen .tr-video-el {
+	max-height: none;
+}
+
+.tr-video:-webkit-full-screen .tr-video-el {
+	max-height: none;
+}
+
+/* ------------------------------------------------------------- video meter */
+
+/* The meter is the last child of a black wrapper, so it needs its own opaque
+   background and an explicit colour: the structural fallback (rgba(0,0,0,.06)
+   over #000, inheriting the block's dark --tr-text) is invisible in light mode.
+   Wraps rather than crushes the track when the label runs long. */
+.tr-video .tr-video-meter {
+	flex-wrap: wrap;
+	background: var(--tr-surface);
+	color: var(--tr-muted);
+	border-top: 1px solid var(--tr-border);
+	padding: 8px 10px;
+	font-size: 0.85rem;
+}
+
+.tr-video .tr-video-meter-track {
+	height: 6px;
+	min-width: 96px;
+	background: var(--tr-surface-alt);
+	border-radius: 999px;
+	overflow: hidden;
+}
+
+/* The fill's width is set inline by video.js from the SERVER's coverage figure.
+   Never set a width here, and never key anything off the local estimate. */
+.tr-video .tr-video-meter-fill {
+	background: var(--tr-accent);
+	background-image: var(--tr-accent-grad);
+	border-radius: 999px;
+	transition: width 240ms ease;
+}
+
+.tr-video-meter-label {
+	/* Shrinkable, not fixed: "Watched 61% of 80% needed" is the longest string
+	   the label ever holds and it must wrap on a 320px phone rather than push
+	   itself out of the meter. */
+	flex: 0 1 auto;
+	/* Tabular figures: the percentage is rewritten on every heartbeat and
+	   proportional digits make the whole line twitch as it climbs. */
+	font-variant-numeric: tabular-nums;
+}
+
+/* Gate cleared. The class lands on the WRAPPER, so it reaches both parts. */
+.tr-video-gate-met .tr-video-meter-fill {
+	background: #2e9e4f;
+}
+
+.tr-video-gate-met .tr-video-meter-label {
+	color: var(--tr-text);
+	font-weight: 600;
+}
+
+/* Not colour alone: the only other cue that the gate is met is a bar that
+   happens to be longer, which is no cue at all. */
+.tr-video-gate-met .tr-video-meter-label::after {
+	content: " ✓";
+	color: #2e9e4f;
+	font-weight: 700;
+}
+
+/* ------------------------------------------------------------ video notice */
+
+.tr-video .tr-video-notice {
+	box-sizing: border-box;
+	max-width: min(80%, 32rem);
+	border-radius: 10px;
+	font-size: 0.9rem;
+	line-height: 1.35;
+	box-shadow: var(--tr-shadow);
+	/* role="status" and never a target. It sits above the scrim (z-index 30 vs
+	   20) directly over the panel, so without this it eats taps meant for the
+	   Answer button — which is exactly when it is on screen ("Choose an answer
+	   first."). */
+	pointer-events: none;
+	animation: tr-video-notice-in 160ms ease-out;
+}
+
+/* Toggled via [hidden], so display:none -> block restarts this on every notice.
+   The end state must keep the structural translateX(-50%) centering. */
+@keyframes tr-video-notice-in {
+	from {
+		opacity: 0;
+		transform: translate(-50%, 6px);
+	}
+	to {
+		opacity: 1;
+		transform: translate(-50%, 0);
+	}
+}
+
+/* -------------------------------------------------------- video checkpoint */
+
+/* Positioned against the WRAPPER, never the viewport — see the section header.
+   The position/inset/z-index are restated from video.js's structural sheet so
+   this file is readable on its own and the two cannot quietly disagree. */
+.tr-video .tr-video-scrim,
+.tr-video .tr-video-takeover {
+	position: absolute;
+	inset: 0;
+	z-index: 20;
+	/* Centring is done by the panel's auto margins instead of align-items:center,
+	   which in a scrolling flex box puts the TOP of an over-tall panel above the
+	   scroll origin where it can never be reached. The panel routinely IS taller
+	   than the box: the scrim is only as tall as the video it covers. */
+	align-items: flex-start;
+	/* Landscape fullscreen on a notched phone lays the cutout over the panel. */
+	padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left));
+	overscroll-behavior: contain;
+	-webkit-overflow-scrolling: touch;
+}
+
+.tr-video-panel {
+	/* The structural sheet gives this width:100%; without border-box its own
+	   padding and border push the card wider than the scrim that contains it. */
+	box-sizing: border-box;
+	/* Pairs with align-items:flex-start above — centres when it fits, scrolls
+	   from the top when it does not. */
+	margin: auto;
+	background: var(--tr-surface);
+	color: var(--tr-text);
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	/* Floats over the video on the checkpoint scrim, so it takes the deeper step
+	   of the ladder to read as above the picture rather than on it. */
+	box-shadow: var(--tr-shadow-lg);
+	padding: 16px;
+	text-align: left;
+}
+
+/* The takeover panel's heading, body and button carry no classes of their own
+   (only the button is classed, .tr-video-btn); in the checkpoint panel every
+   element is classed, so these element selectors stay scoped to the takeover. */
+.tr-video-takeover .tr-video-panel {
+	text-align: center;
+}
+
+.tr-video-takeover .tr-video-panel h4 {
+	font-size: 1.05rem;
+	font-weight: 700;
+	line-height: 1.3;
+	margin: 0 0 8px;
+}
+
+/* Also the only gap above the Take over button — it is a bare child of the
+   panel, not wrapped in .tr-video-actions. */
+.tr-video-takeover .tr-video-panel p {
+	margin: 0 0 14px;
+	color: var(--tr-muted);
+}
+
+.tr-video-question {
+	font-size: 1.05rem;
+	font-weight: 700;
+	line-height: 1.3;
+	margin: 0 0 4px;
+}
+
+.tr-video-options {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+/* The <li> is the visible row but the <label> inside it is the real hit target,
+   so the label carries the padding and stretches to fill: a bordered row with a
+   smaller clickable area inside it is a row that ignores half its taps. The
+   structural sheet sets padding:6px 0 and align-items:flex-start here. */
+.tr-video .tr-video-option {
+	align-items: stretch;
+	padding: 0;
+	border: 1px solid var(--tr-border);
+	border-radius: 10px;
+	background: var(--tr-surface);
+	color: var(--tr-text);
+}
+
+.tr-video-option-label {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	/* 22px of padding plus a 20px control: 44px even for a one-word option. */
+	min-height: 44px;
+	padding: 11px 14px;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+.tr-video-option-label input {
+	flex: 0 0 auto;
+	width: 20px;
+	height: 20px;
+	margin: 0;
+	accent-color: var(--tr-accent);
+}
+
+/* The option text is an unclassed <span> and a flex item, so it needs its own
+   min-width:0 — the one on the label only lets the label shrink. Author-entered
+   answers include part numbers and URLs, which have no break opportunity. */
+.tr-video-option-label > span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+/* Keyboard focus lands on the input inside (the global :focus-visible rule draws
+   the ring on it); lift the whole row so the caret is findable at arm's length. */
+.tr-video-option:focus-within {
+	border-color: var(--tr-accent);
+}
+
+/* video.js renders native radios/checkboxes and never toggles a class on an
+   option — not while the question is open, and not after grading either: the
+   answered panel is re-rendered from scratch with a verdict and the option list
+   is gone. So the selected look must come from the control's own state, and
+   there are deliberately NO .is-selected/.is-correct/.is-wrong rules here; they
+   would be dead CSS for a DOM this file never sees. Where :has() is
+   unsupported, the checked native control remains the cue. */
+.tr-video-option:has(input:checked) {
+	border-color: var(--tr-accent);
+	background: var(--tr-accent-soft);
+}
+
+.tr-video-hint {
+	margin: 8px 0 0;
+	color: var(--tr-muted);
+	font-size: 0.9rem;
+}
+
+.tr-video-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin-top: 14px;
+}
+
+.tr-video-btn {
+	flex: 0 0 auto;
+	min-height: 44px;
+	min-width: 44px;
+	padding: 10px 20px;
+	border: 1px solid var(--tr-border);
+	border-radius: 10px;
+	background: var(--tr-surface);
+	color: var(--tr-text);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+.tr-video-btn-primary {
+	border-color: var(--tr-accent);
+	background: var(--tr-accent);
+	color: var(--tr-accent-text);
+}
+
+/* Skip is deliberately quiet, but still a full 44px target: it is the escape
+   hatch someone reaches for one-handed, on site, in gloves. */
+.tr-video-btn-link {
+	padding: 10px 12px;
+	border-color: transparent;
+	background: none;
+	color: var(--tr-muted);
+	font-weight: 500;
+	text-decoration: underline;
+}
+
+/* Set while the answer is in flight, and cleared again if it fails to save. */
+.tr-video-btn[disabled] {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.tr-video-btn:active:not([disabled]) {
+	filter: brightness(0.94);
+}
+
+/* Spinner while a checkpoint answer is in flight (video.js sets aria-busy on the
+   submit button). currentColor so the ring reads on the accent-filled primary; the
+   tr-spin keyframes are shared with the loading indicator. */
+.tr-video-btn[aria-busy="true"]::before {
+	content: "";
+	display: inline-block;
+	width: 14px;
+	height: 14px;
+	margin-right: 8px;
+	vertical-align: -2px;
+	border: 2px solid currentColor;
+	border-top-color: transparent;
+	border-radius: 50%;
+	animation: tr-spin 700ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tr-video-btn[aria-busy="true"]::before { animation: none; }
+}
+
+/* All three outcomes — "Correct", "Not quite", "Here is the answer" — are
+   rendered with this one class and no state class of any kind, so the wording is
+   the only signal available and colouring the element would be a lie on two of
+   the three. Neutral on purpose; do not add .is-correct here expecting video.js
+   to set it. */
+.tr-video-verdict {
+	font-size: 1.15rem;
+	font-weight: 700;
+	line-height: 1.25;
+	margin: 0 0 8px;
+}
+
+.tr-video-explanation {
+	margin: 0;
+	padding: 10px 12px;
+	border-radius: 10px;
+	background: var(--tr-surface-alt);
+	font-size: 0.95rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tr-video .tr-video-meter-fill {
+		transition: none;
+	}
+
+	.tr-video .tr-video-notice {
+		animation: none;
+	}
+}
+
+/* -------------------------------------------------------------------- quiz */
+
+/* quiz.js ships a self-contained fallback stylesheet (its `ensureStyles`) and
+   appends it to <head> at mount, so it always lands after this file's <link>
+   and wins every equal-specificity tie. That shapes the whole section:
+
+     1. It declares its own palette *on .tr-quiz* — including two names that
+        collide with ours, --tr-bg and --tr-accent, which in dark mode paint a
+        near-white sticky header behind light text. The block below re-points
+        every variable the fallback reads, so the rules it wins render in the
+        house palette anyway. That is what lets this section leave .tr-btn
+        alone: the fallback's `.tr-btn` beats the controls section's, but with
+        --tr-line/--tr-bg/--tr-fg re-pointed it does so in our colours.
+        Both blocks, and only these, can be deleted with the fallback sheet.
+     2. Rules here are scoped one class deeper than the fallback's, and where
+        the fallback is itself nested (.tr-opt.is-on .tr-opt-mark, .tr-ring,
+        .tr-rev-head) the real parent is named too. */
+:root .tr-quiz {
+	/* Keep in step with :root — a var cannot reference the name it shadows. */
+	--tr-bg: #f3f2fb;
+	--tr-accent: #7c3aed;
+	/* The fallback's private names; safe to alias, nothing else reads them. */
+	--tr-fg: var(--tr-text);
+	--tr-muted-c: var(--tr-muted);
+	--tr-line: var(--tr-border);
+	--tr-ok: #2e9e4f;
+	--tr-bad: #e03636;
+	/* The fallback centres the quiz in 52rem of its own; inside .tr-view that
+	   just makes it narrower than every other block in the column. */
+	max-width: none;
+	margin: 0;
+	color: var(--tr-text);
+	font-size: 16px;
+	line-height: 1.5;
+}
+
+/* The same three-way shape as the root palette above, for the two names the quiz's
+   injected fallback stylesheet reads. Kept in step with it by hand: a var cannot
+   reference the name it shadows, so these two literals have to be edited here and
+   in :root together. The semantic answer colours (--tr-ok / --tr-bad) are NOT
+   here on purpose -- see the note at the top of this file: "correct" must not
+   shift with a palette edit, and a learner who learns that green means right
+   should not have to relearn it in the dark. */
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .tr-quiz {
+		--tr-bg: #0a0b14;
+		--tr-accent: #8b5cf6;
+	}
+}
+
+:root[data-theme="dark"] .tr-quiz {
+	--tr-bg: #0a0b14;
+	--tr-accent: #8b5cf6;
+}
+
+.tr-quiz,
+.tr-quiz * { box-sizing: border-box; }
+
+/* `hidden` is how quiz.js pages one question at a time and how it shows and
+   hides Back/Next/the error line. .tr-btn belongs to another section and could
+   reasonably become inline-flex there, which would silently unhide Back on
+   every desktop quiz — so the guard is not optional. */
+.tr-quiz [hidden] { display: none !important; }
+
+/* Safe to pin: player.js drops .is-sticky from .tr-subhead when it enters the
+   quiz view and never re-adds it, so nothing else is holding the top of the
+   viewport here. z-index only has to clear the question cards below it. */
+.tr-quiz .tr-quiz-head {
+	position: sticky;
+	top: 0;
+	z-index: 3;
+	background: var(--tr-bg);
+	padding: 8px 0 10px;
+}
+
+.tr-quiz .tr-quiz-meta {
+	color: var(--tr-muted);
+	font-size: 0.85rem;
+}
+
+.tr-quiz .tr-quiz-dots {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px;
+	margin-top: 6px;
+}
+
+/* The visible dot is 10px; the button around it is a 44px-tall target with the
+   mark drawn by ::after, so the hit area is the affordance and the dot is only
+   the picture. Narrower than it is tall on purpose — the strip is horizontal,
+   and 44px-wide dots wrap a ten-question quiz onto three rows. border,
+   background and box-shadow are zeroed because the fallback draws its dot on
+   the button itself, which at this size is a 44px ring around nothing. */
+.tr-quiz .tr-quiz-dots .tr-dot {
+	position: relative;
+	flex: 0 0 auto;
+	width: 32px;
+	height: 44px;
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+.tr-quiz .tr-quiz-dots .tr-dot::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 10px;
+	height: 10px;
+	margin: -5px 0 0 -5px;
+	border: 1px solid var(--tr-border);
+	border-radius: 50%;
+	background: var(--tr-surface);
+}
+
+.tr-quiz .tr-quiz-dots .tr-dot.is-done::after {
+	border-color: var(--tr-accent);
+	background: var(--tr-accent);
+}
+
+/* "Where I am" is a ring, not a fill, because the current question is usually
+   also an unanswered one — the two states have to be readable together. */
+.tr-quiz .tr-quiz-dots .tr-dot.is-current::after {
+	width: 14px;
+	height: 14px;
+	margin: -7px 0 0 -7px;
+	border-color: var(--tr-accent);
+	box-shadow: 0 0 0 3px var(--tr-accent-soft);
+}
+
+.tr-quiz .tr-quiz-list {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.tr-quiz .tr-quiz-empty {
+	margin: 0;
+	padding: 40px 16px;
+	color: var(--tr-muted);
+	text-align: center;
+}
+
+/* Submit failed and the attempt was NOT spent — the learner can press again.
+   Literal red: this is a failure state, not an accent. Also rendered on the
+   result screen, where Try again can fail the same way. */
+.tr-quiz .tr-quiz-error {
+	margin: 10px 0;
+	padding: 10px 12px;
+	border: 1px solid rgba(224, 54, 54, 0.4);
+	border-radius: 10px;
+	background: rgba(224, 54, 54, 0.1);
+	color: #e03636;
+	font-size: 0.92rem;
+}
+
+/* ----------------------------------------------------------- quiz question */
+
+/* [data-qid] is on every card and is here for weight, not for matching: the
+   fallback's `.tr-quiz.is-paged .tr-q { border-top: 0 }` ties with a plain
+   three-class selector and, landing later, would strip the card's top border
+   on exactly the phone widths that page. */
+.tr-quiz .tr-quiz-list .tr-q[data-qid] {
+	padding: 16px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+	box-shadow: var(--tr-shadow);
+}
+
+/* Below 720px quiz.js shows one card at a time and marks the wrap .is-paged;
+   above it every card is on screen, so the one a dot jumped to has to be
+   findable. Marking it while paged would be noise — it is the only card. */
+.tr-quiz:not(.is-paged) .tr-quiz-list .tr-q.is-current {
+	border-color: var(--tr-accent);
+}
+
+.tr-quiz .tr-q-num {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--tr-muted);
+	font-size: 0.8rem;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+/* "Select one" / "Select all that apply", beside the question number.
+
+   Load-bearing rather than decorative. A Multiple Choice question is graded on
+   the EXACT set — tick two of the three right answers and the whole question
+   scores zero — and before this badge the only thing telling a learner apart from
+   a single-choice question was a grey line of hint text and a 4px difference in
+   the corner radius of the tick boxes. Somebody who reads it as "pick the best
+   answer", picks one of the correct options and is marked wrong cannot tell that
+   from the right answer being missing, and reports it as the latter.
+
+   So the multi variant is the one that carries the accent; "Select one" stays
+   quiet, because that is the case nobody gets wrong. */
+.tr-quiz .tr-q-kind {
+	padding: 2px 8px;
+	border-radius: 999px;
+	border: 1px solid var(--tr-border);
+	color: var(--tr-muted);
+	font-size: 0.7rem;
+	font-weight: 700;
+	text-transform: none;
+	letter-spacing: 0;
+}
+
+.tr-quiz .tr-q-kind.is-multi {
+	border-color: var(--tr-accent);
+	background: var(--tr-accent-soft);
+	color: var(--tr-accent);
+}
+
+/* Only rendered when a question is worth more than one point, so it should
+   read as a badge rather than as part of the "QUESTION 3" label. */
+.tr-quiz .tr-q-points {
+	margin-left: auto;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: var(--tr-surface-alt);
+	text-transform: none;
+	letter-spacing: 0;
+}
+
+.tr-quiz .tr-q-text {
+	margin: 8px 0 12px;
+	font-size: 1.05rem;
+	font-weight: 650;
+	overflow-wrap: break-word;
+}
+
+/* Authored Text Editor HTML: it arrives with its own <p>s and may carry an
+   image, so both need house margins and the media cap. */
+.tr-quiz .tr-q-text p { margin: 0 0 8px; }
+.tr-quiz .tr-q-text p:last-child { margin-bottom: 0; }
+.tr-quiz .tr-q-text img { max-width: 100%; height: auto; border-radius: 8px; }
+
+.tr-quiz .tr-q-hint {
+	margin-bottom: 8px;
+	color: var(--tr-muted);
+	font-size: 0.85rem;
+}
+
+/* The running count under a multi-select question's options. Carries .tr-q-hint
+   too, so it only overrides the margin: the hint sits ABOVE the options and this
+   sits below them, which is where the answer being counted is.
+
+   It exists because the chip says how many to pick and nothing said how many you
+   had — and on a four-option question that has scrolled the first option off a
+   phone screen, that is the half you cannot see. */
+.tr-quiz .tr-q-count {
+	margin: 8px 0 0;
+	font-variant-numeric: tabular-nums;
+}
+
+/* Accented only once there is something to count, so "Nothing selected yet"
+   stays quiet rather than reading as a warning. */
+.tr-quiz .tr-q-count-on {
+	color: var(--tr-accent);
+	font-weight: 650;
+}
+
+/* Carries .tr-q-hint as well, so it only has to overrule the colour: an
+   authoring fault the learner cannot do anything about (the question drew with
+   no options). Literal red — it means broken, not "emphasis". */
+.tr-quiz .tr-q-broken { color: #e03636; }
+
+/* ------------------------------------------------------------ quiz options */
+
+.tr-quiz .tr-q-options {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+/* The whole row is the control — the <div> carries role=radio/checkbox and
+   tabindex, there is no real input to click. Hence the full-width hit area,
+   and the select guard so a firm tap on a phone does not start a text
+   selection instead of answering. quiz.js applies exactly one state class
+   here, .is-on; it never grades an option in place (the graded view is a fresh
+   render of .tr-rev cards), so there is deliberately no correct/wrong rule. */
+.tr-quiz .tr-q-options .tr-opt {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	min-height: 44px;
+	padding: 11px 14px;
+	border: 1px solid var(--tr-border);
+	border-radius: 10px;
+	background: var(--tr-surface);
+	color: var(--tr-text);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-user-select: none;
+	user-select: none;
+	transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+@media (hover: hover) {
+	.tr-quiz .tr-q-options .tr-opt:hover { border-color: var(--tr-muted); }
+}
+
+/* Picked, not yet graded. Accent and weight only — nothing green, nothing with
+   a tick, because "I chose this" must not be readable as "and it was right". */
+.tr-quiz .tr-q-options .tr-opt.is-on {
+	border-color: var(--tr-accent);
+	background: var(--tr-accent-soft);
+	font-weight: 600;
+}
+
+/* The radio/checkbox glyph. Square for multi-select, round for single,
+   matching what the role already tells a screen reader. */
+.tr-quiz .tr-q-options .tr-opt-mark {
+	flex: 0 0 auto;
+	width: 22px;
+	height: 22px;
+	/* Nudged onto the cap-height of the first line of the label. */
+	margin-top: 1px;
+	border: 2px solid var(--tr-border);
+	border-radius: 50%;
+	background: var(--tr-surface);
+}
+
+.tr-quiz .tr-q-options .tr-opt[role="checkbox"] .tr-opt-mark { border-radius: 6px; }
+
+/* The mark span has no children, so the filled centre is an inset shadow. */
+.tr-quiz .tr-q-options .tr-opt.is-on .tr-opt-mark {
+	border-color: var(--tr-accent);
+	background: var(--tr-accent);
+	box-shadow: inset 0 0 0 3px var(--tr-surface);
+}
+
+.tr-quiz .tr-opt-text {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow-wrap: break-word;
+}
+
+/* Short Answer input. 16px exactly and never less: iOS Safari zooms the page on
+   focus for anything smaller and does not zoom back out. */
+.tr-quiz .tr-input {
+	width: 100%;
+	min-height: 44px;
+	padding: 10px 14px;
+	border: 1px solid var(--tr-border);
+	border-radius: 10px;
+	background: var(--tr-surface);
+	color: var(--tr-text);
+	font: inherit;
+	font-size: 16px;
+}
+
+.tr-quiz .tr-input::placeholder { color: var(--tr-muted); }
+
+/* --------------------------------------------------------- quiz action bar */
+
+/* Sticky rather than fixed: it belongs to the quiz, and the quiz is the one
+   view where player.js leaves .tr-bottom empty, so nothing of its own is
+   already sitting there. The safe-area inset keeps Submit clear of the iOS
+   home indicator. */
+.tr-quiz .tr-quiz-foot {
+	position: sticky;
+	bottom: 0;
+	z-index: 2;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-top: 16px;
+	padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+	border-top: 1px solid var(--tr-border);
+	background: var(--tr-bg);
+}
+
+/* "Submitting…" is wider than "Submit"; let the bar wrap rather than let the
+   label squeeze the button under its 44px floor. */
+.tr-quiz .tr-quiz-foot .tr-btn { flex: 0 0 auto; }
+
+/* margin-left is zeroed here and re-applied only in the quiz footer: the
+   fallback sets `margin-left:auto` on every .tr-btn-primary, which throws the
+   modal's and the result screen's buttons to the far edge. */
+.tr-quiz .tr-btn-primary {
+	margin-left: 0;
+	border-color: var(--tr-accent);
+	background: var(--tr-accent);
+	/* Text-safe gradient — white label, same reason as .tr-button-primary. */
+	background-image: var(--tr-cta-grad);
+	color: var(--tr-accent-text);
+}
+
+.tr-quiz .tr-btn-ghost {
+	border-color: transparent;
+	background: transparent;
+	color: var(--tr-muted);
+}
+
+/* Submit latches while the request is in flight and quiz.js marks it aria-busy.
+   A button that still looks pressable during a slow upload gets pressed again,
+   and a double submit costs the learner an attempt only a manager can restore. */
+.tr-quiz .tr-btn[aria-busy="true"] { opacity: 0.7; cursor: progress; }
+
+/* Submit sits hard right, away from Back/Next — spending an attempt should not
+   be under the thumb that was tapping Next a second ago. */
+.tr-quiz .tr-quiz-foot .tr-btn-primary { margin-left: auto; }
+
+/* -------------------------------------------------------------- quiz modal */
+
+/* Confirm dialog for submitting with questions unanswered. quiz.js appends it
+   inside .tr-quiz, so it has to clear the player's own layers (bottom bar 30,
+   toast 40) from in there, or the learner confirms against a control they
+   cannot see. */
+.tr-quiz .tr-modal {
+	position: fixed;
+	inset: 0;
+	z-index: 50;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 16px;
+	background: rgba(0, 0, 0, 0.55);
+}
+
+.tr-quiz .tr-modal-box {
+	width: 100%;
+	max-width: 420px;
+	max-height: 100%;
+	overflow-y: auto;
+	padding: 20px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+	/* A modal over the scrim — the deeper step, same as the checkpoint panel. */
+	box-shadow: var(--tr-shadow-lg);
+}
+
+.tr-quiz .tr-modal-title {
+	margin: 0 0 8px;
+	font-size: 1.1rem;
+	font-weight: 700;
+}
+
+.tr-quiz .tr-modal-text {
+	margin: 0 0 16px;
+	color: var(--tr-muted);
+}
+
+/* Both buttons grow instead of shrinking: two 44px targets side by side do not
+   fit a 320px screen at their natural width, and wrapping beats cramping. */
+.tr-quiz .tr-modal-row {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 8px;
+}
+
+.tr-quiz .tr-modal-row .tr-btn { flex: 1 1 auto; }
+
+/* ------------------------------------------------------------- quiz result */
+
+/* player.js renders a summary card of its own under the same .tr-result name,
+   so everything here is compounded with .tr-quiz — quiz.js's graded view is
+   .tr-quiz.tr-result and only that element should pick these up. */
+.tr-quiz.tr-result { padding-top: 4px; }
+
+.tr-quiz .tr-result-head {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 16px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+	box-shadow: var(--tr-shadow);
+}
+
+.tr-quiz .tr-ring {
+	position: relative;
+	flex: 0 0 auto;
+	width: 96px;
+	height: 96px;
+}
+
+/* quiz.js draws the arc with stroke-dashoffset from 3 o'clock; the rotation
+   starts it at the top. */
+.tr-quiz .tr-ring svg {
+	width: 100%;
+	height: 100%;
+	transform: rotate(-90deg);
+}
+
+.tr-quiz .tr-ring circle {
+	fill: none;
+	stroke-width: 8;
+	stroke-linecap: round;
+}
+
+.tr-quiz .tr-ring .tr-ring-bg { stroke: var(--tr-border); }
+
+/* Pass/fail is meaning, so the stroke stays literal. The ring always carries
+   one of the two classes, so is-pass need not be the default. */
+.tr-quiz .tr-ring.is-pass .tr-ring-fg { stroke: #2e9e4f; }
+.tr-quiz .tr-ring.is-fail .tr-ring-fg { stroke: #e03636; }
+
+.tr-quiz .tr-ring-label {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 1.25rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.tr-quiz .tr-result-side {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+/* align-self keeps the chip the width of its own text inside the column. */
+.tr-quiz .tr-chip {
+	display: inline-block;
+	align-self: flex-start;
+	padding: 3px 10px;
+	border-radius: 999px;
+	background: var(--tr-surface-alt);
+	color: var(--tr-text);
+	font-size: 0.85rem;
+	font-weight: 700;
+}
+
+.tr-quiz .tr-chip.is-pass {
+	background: rgba(46, 158, 79, 0.14);
+	color: #2e9e4f;
+}
+
+.tr-quiz .tr-chip.is-fail {
+	background: rgba(224, 54, 54, 0.14);
+	color: #e03636;
+}
+
+.tr-quiz .tr-muted {
+	color: var(--tr-muted);
+	font-size: 0.88rem;
+}
+
+/* Free text the server chose to send back with the grade. The colour is stated
+   because the fallback renders it muted, which on this surface is thin. */
+.tr-quiz .tr-result-note {
+	margin: 12px 0 0;
+	padding: 12px 14px;
+	border-radius: 10px;
+	background: var(--tr-surface-alt);
+	color: var(--tr-text);
+}
+
+.tr-quiz .tr-result-h {
+	margin: 20px 0 10px;
+	color: var(--tr-muted);
+	font-size: 1rem;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+/* Nothing here is urgent and both buttons matter equally, so the result footer
+   gives back the sticky treatment it inherits from .tr-quiz-foot. Compounded
+   rather than nested so it does not depend on source order — the element
+   carries both classes. */
+.tr-quiz .tr-quiz-foot.tr-result-foot {
+	position: static;
+	margin-top: 20px;
+	border-top: 0;
+	background: none;
+}
+
+.tr-quiz .tr-quiz-foot.tr-result-foot .tr-btn { flex: 1 1 auto; }
+.tr-quiz .tr-quiz-foot.tr-result-foot .tr-btn-primary { margin-left: 0; }
+
+/* ------------------------------------------------------------- quiz review */
+
+.tr-quiz .tr-review {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.tr-quiz .tr-rev {
+	padding: 14px 16px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+}
+
+.tr-quiz .tr-rev-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	color: var(--tr-muted);
+	font-size: 0.8rem;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.tr-quiz .tr-rev-num { font-weight: 700; }
+
+/* Sized down and de-tracked: it sits inside the uppercase header row and must
+   not inherit that letter-spacing. margin-left is zeroed because the fallback
+   spaces the chip by margin and this row spaces by gap. */
+.tr-quiz .tr-chip-sm {
+	margin-left: 0;
+	padding: 1px 8px;
+	font-size: 0.75rem;
+	text-transform: none;
+	letter-spacing: 0;
+}
+
+/* "3/5". Tabular figures so the column does not jitter down the review list. */
+.tr-quiz .tr-rev-pts {
+	margin-left: auto;
+	font-variant-numeric: tabular-nums;
+	text-transform: none;
+	letter-spacing: 0;
+}
+
+.tr-quiz .tr-rev-text {
+	margin: 8px 0 0;
+	color: var(--tr-text);
+	font-weight: 650;
+	overflow-wrap: break-word;
+}
+
+.tr-quiz .tr-rev-text p { margin: 0 0 6px; }
+.tr-quiz .tr-rev-text p:last-child { margin-bottom: 0; }
+.tr-quiz .tr-rev-text img { max-width: 100%; height: auto; border-radius: 8px; }
+
+/* What this learner picked. Neutral — the chip in the header already carries
+   the verdict, and colouring the answer too says it twice. Also rendered with
+   .tr-muted for "Not answered", so it is declared after that utility and keeps
+   its own size while taking the muted colour. */
+.tr-quiz .tr-rev-mine {
+	margin-top: 8px;
+	font-size: 0.95rem;
+}
+
+/* Only rendered when the server chose to reveal the key, so it is information
+   rather than a scold: a quiet marginal rule. The colour is stated because the
+   fallback paints this line green, which reads as "you got it right". */
+.tr-quiz .tr-rev-key {
+	margin-top: 4px;
+	padding-left: 10px;
+	border-left: 2px solid var(--tr-border);
+	color: var(--tr-text);
+	font-size: 0.95rem;
+}
+
+.tr-quiz .tr-rev-why {
+	margin-top: 10px;
+	padding: 10px 12px;
+	border-radius: 10px;
+	background: var(--tr-surface-alt);
+	color: var(--tr-text);
+	font-size: 0.95rem;
+}
+
+.tr-quiz .tr-rev-why p { margin: 0 0 6px; }
+.tr-quiz .tr-rev-why p:last-child { margin-bottom: 0; }
+.tr-quiz .tr-rev-why img { max-width: 100%; height: auto; border-radius: 8px; }
+
+/* The AI's reasoning, and the learner's push-back against it (v1.490.0, ADR 0015).
+
+   Quieter than `.tr-rev-why`, which is the AUTHOR's explanation: on a review
+   screen the teaching is the thing worth reading, and the machine's reasoning is
+   there to be checked rather than absorbed.
+
+   Duplicated from the self-contained blob in quiz.js on purpose -- that blob
+   exists so the quiz is legible when mounted somewhere this stylesheet was never
+   loaded (the authoring preview, a dialog), and `test_training_player_css_contract`
+   reads THIS file. A class in one and not the other renders unstyled on the real
+   player, which is not an error and which only a person looking at the page can
+   see. */
+.tr-quiz .tr-rev-ai {
+	margin-top: 10px;
+	font-size: 0.875rem;
+	font-style: italic;
+	color: var(--tr-muted);
+}
+
+.tr-quiz .tr-rev-dispute {
+	margin-top: 12px;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+}
+
+.tr-quiz .tr-rev-dispute-note {
+	width: 100%;
+	font: inherit;
+	font-size: 0.875rem;
+	padding: 8px;
+	border-radius: 8px;
+	border: 1px solid var(--tr-border);
+	background: var(--tr-surface);
+	color: var(--tr-text);
+	resize: vertical;
+}
+
+.tr-quiz .tr-rev-dispute-said {
+	font-size: 0.875rem;
+	color: var(--tr-muted);
+}
+
+/* ------------------------------------------------------------- quiz motion */
+
+@media (prefers-reduced-motion: reduce) {
+	.tr-quiz .tr-q-options .tr-opt { transition: none; }
+
+	/* goTo() passes behavior:"smooth" explicitly, which wins over this property;
+	   it is set anyway for the engines that treat the preference as a veto on
+	   scripted smooth scrolling. */
+	.tr-quiz,
+	.tr-quiz * { scroll-behavior: auto; }
+}
+
+/* ------------------------------------------------------------- breakpoints */
+
+/* The column simply widens. There is no left rail: the lesson outline is an <ol>
+   that player.js renders INSIDE .tr-view, not as a sibling of it, so the grid
+   this file used to declare here (grid-template-areas "outline main") placed
+   three children that no longer exist and auto-placed the real ones into a
+   260px column. That was the bug, not a missing feature. */
+@media (min-width: 900px) {
+	.tr-shell { max-width: 1000px; }
+}
+
+@media (min-width: 1200px) {
+	.tr-shell { max-width: 1280px; }
+}
+
+/* ---------------------------------------------------------------- ask the author
+ *
+ * The learner side of `training/qa.py`, which had no caller at all until v1.303.0.
+ * Collapsed by default: a lesson is a place to watch a video, and a permanently open
+ * form under every one of them competes with the thing the learner came for.
+ */
+/* Help — the glossary panel, above Ask-the-author on a lesson and below the quiz.
+ *
+ * Same disclosure shape as .tr-qa and the leaderboard, so the three collapsed panels a
+ * learner meets read as one family rather than three features. Colours come from the
+ * declared palette with literal fallbacks, the way the rest of this stylesheet does it,
+ * because player.css is pulled into the authoring canvas too and a var() that resolves
+ * to nothing there would render the panel unstyled rather than merely off-palette. */
+/* The disclosure sits in the sticky header row now, so it anchors the panel that opens
+ * beneath it — hence `position: relative`, without which the absolute panel escapes to
+ * the viewport. `margin-left: auto` pushes it past the title, which grows to fill the row.
+ *
+ * The margin-top / border-top separator it used to carry went with the move: that was
+ * dividing it from the lesson content it sat under, and there is nothing above it now. */
+.tr-help {
+	position: relative;
+	flex: 0 0 auto;
+	margin-left: auto;
+}
+
+/* Outlined, not filled, and the gradient is in the border rather than behind the
+   label. Two stacked backgrounds do it: a flat surface clipped to the padding box
+   sits on top of the gradient clipped to the border box, so the gradient shows only
+   in the 1px the border occupies. A filled button here would compete with the
+   lesson title it stands beside — this is a way out of the page, not the action on
+   it. */
+.tr-help-toggle {
+	font-weight: 600;
+	min-height: 36px;
+	padding: 0.3rem 0.85rem;
+	border: 1px solid transparent;
+	border-radius: var(--tr-radius, 8px);
+	background-image: linear-gradient(var(--tr-surface, #fff), var(--tr-surface, #fff)),
+		var(--tr-accent-grad);
+	background-origin: border-box;
+	background-clip: padding-box, border-box;
+	color: var(--tr-accent, #2b6cb0);
+}
+
+.tr-help-toggle:hover,
+.tr-help-toggle[aria-expanded="true"] {
+	background-image: linear-gradient(var(--tr-accent-soft, #e6f0fa), var(--tr-accent-soft, #e6f0fa)),
+		var(--tr-accent-grad);
+}
+
+/* A panel over the content rather than a block pushing it down. It hangs off the
+   header, so it must scroll itself: a lesson matches around fifty-seven terms and a
+   list that long would otherwise run off the bottom of the screen with no way back
+   to the lesson. Right-aligned because the button is at the end of the row, and
+   capped at the viewport width so it cannot hang off the edge of a phone. */
+.tr-help-body {
+	position: absolute;
+	right: 0;
+	top: calc(100% + 6px);
+	z-index: 30;
+	width: min(30rem, 92vw);
+	max-height: 60vh;
+	overflow-y: auto;
+	padding: 0.85rem 1rem;
+	border: 1px solid var(--tr-border, #d8dde2);
+	border-radius: var(--tr-radius, 8px);
+	background: var(--tr-surface, #fff);
+	box-shadow: var(--tr-shadow-lg, 0 12px 32px rgba(15, 23, 42, 0.18));
+	text-align: left;
+}
+
+.tr-help-term {
+	padding: 0.75rem 0;
+	border-bottom: 1px solid var(--tr-border, #d8dde2);
+}
+
+.tr-help-term:last-child {
+	border-bottom: 0;
+}
+
+.tr-help-word {
+	margin: 0 0 0.25rem;
+	font-size: 1rem;
+	font-weight: 700;
+	color: var(--tr-text, #17212b);
+}
+
+/* A glossary word, marked where the lesson first uses it. A button so it is reachable by
+ * Tab and announced as something you can act on, painted back down to look like prose —
+ * a real button in the middle of a paragraph would break the line and read as a control
+ * rather than as a word with more behind it. The dotted underline is the whole signal, and
+ * `cursor: help` is the second half of it on a desktop. */
+.tr-gloss {
+	display: inline;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-bottom: 1px dotted var(--tr-accent, #2b6cb0);
+	background: none;
+	color: inherit;
+	font: inherit;
+	line-height: inherit;
+	text-align: inherit;
+	cursor: help;
+}
+
+.tr-gloss:hover,
+.tr-gloss:focus-visible {
+	background: var(--tr-accent-soft, #e6f0fa);
+	outline: none;
+}
+
+/* The tooltip. Inline-block rather than absolutely positioned: a floating layer has to be
+ * kept off the edge of every viewport by hand, and this has to work on a phone held in one
+ * hand in daylight. Letting it take its place in the flow costs a reflow of the paragraph
+ * and nothing else. */
+.tr-gloss-pop {
+	display: block;
+	margin: 0.4rem 0;
+	padding: 0.5rem 0.65rem;
+	border-left: 3px solid var(--tr-accent, #2b6cb0);
+	border-radius: 0 4px 4px 0;
+	background: var(--tr-surface-alt, #f4f6f8);
+	font-size: 0.9rem;
+	line-height: 1.45;
+}
+
+.tr-gloss-word {
+	display: block;
+	color: var(--tr-text, #17212b);
+}
+
+.tr-gloss-trap {
+	display: block;
+	color: var(--tr-warn, #d97706);
+	font-weight: 600;
+	font-size: 0.85rem;
+}
+
+.tr-gloss-plain {
+	display: block;
+	color: var(--tr-text, #17212b);
+}
+
+.tr-gloss-more {
+	margin-top: 0.35rem;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--tr-accent, #2b6cb0);
+	font: inherit;
+	font-size: 0.85rem;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+/* The trap line sits ABOVE the definition, and is styled to interrupt. Somebody who
+ * believes they already know the word does not read the definition underneath it —
+ * telling them first that it does not mean what they think is the thing that makes
+ * them read on. */
+.tr-help-trap {
+	margin: 0 0 0.35rem;
+	padding: 0.35rem 0.5rem;
+	border-left: 3px solid var(--tr-warn, #d97706);
+	background: var(--tr-warn-soft, #fef3c7);
+	color: var(--tr-text, #17212b);
+	font-size: 0.9rem;
+}
+
+.tr-help-plain {
+	margin: 0 0 0.35rem;
+	color: var(--tr-text, #17212b);
+}
+
+/* A container now rather than a paragraph: `explanation` is a Text Editor field and 473 of
+ * the seeded entries carry more than one <p>. The browser's default paragraph margins are
+ * far too loose inside a side panel, so they are set here and the last one is flattened —
+ * otherwise every term ends with a gap the panel did not ask for. */
+.tr-help-more {
+	margin: 0 0 0.35rem;
+	color: var(--tr-muted, #5c6670);
+	font-size: 0.92rem;
+}
+
+.tr-help-more p {
+	margin: 0 0 0.4rem;
+}
+
+.tr-help-more p:last-child {
+	margin-bottom: 0;
+}
+
+.tr-help-example {
+	margin: 0 0 0.35rem;
+	color: var(--tr-muted, #5c6670);
+	font-size: 0.92rem;
+}
+
+.tr-help-example-label {
+	font-weight: 600;
+	color: var(--tr-text, #17212b);
+}
+
+/* The example reads as one sentence after the label, so its first paragraph stays on the
+ * label's line. An example long enough to need a second one gets it as a block. */
+.tr-help-example-body {
+	margin-left: 0.3rem;
+}
+
+.tr-help-example-body p {
+	margin: 0 0 0.4rem;
+}
+
+.tr-help-example-body p:first-child {
+	display: inline;
+}
+
+.tr-help-example-body p:last-child {
+	margin-bottom: 0;
+}
+
+.tr-help-seealso {
+	margin: 0;
+	color: var(--tr-muted, #5c6670);
+	font-size: 0.85rem;
+}
+
+/* Each See also is a way to reach that term, so it is a button painted as a link rather
+ * than a word in a sentence. `see_also` is a plain text field, so one of these can name a
+ * term that no longer exists — the panel answers that with a sentence, which is why this is
+ * not styled as a dead-ended anchor. */
+.tr-help-seealso-link {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--tr-accent, #2b6cb0);
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+.tr-help-search {
+	margin: 0 0 0.6rem;
+}
+
+.tr-help-search-input {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 0.4rem 0.55rem;
+	border: 1px solid var(--tr-line, #d6dbe0);
+	border-radius: 4px;
+	background: var(--tr-surface, #fff);
+	color: var(--tr-text, #17212b);
+	font: inherit;
+	font-size: 0.92rem;
+}
+
+/* The second step, offered rather than taken. Full width so it reads as an action on the
+ * panel rather than a control floating beside the results above it. */
+.tr-help-search-all {
+	display: block;
+	width: 100%;
+	margin: 0.4rem 0 0;
+	text-align: left;
+	font-size: 0.9rem;
+}
+
+.tr-help-found {
+	margin: 0;
+}
+
+.tr-help-found-head {
+	margin: 0.8rem 0 0.4rem;
+	color: var(--tr-muted, #5c6670);
+	font-size: 0.8rem;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+/* A term the reader went looking for, rather than one the lesson uses. Marked so the panel
+ * does not blur "this word is in front of you" with "you asked about this word". */
+.tr-help-term.is-elsewhere {
+	border-left: 2px solid var(--tr-line, #d6dbe0);
+	padding-left: 0.5rem;
+}
+
+.tr-help-term.is-focused {
+	background: var(--tr-accent-soft, #e6f0fa);
+}
+
+.tr-help-draft {
+	margin: 0.35rem 0 0;
+	color: var(--tr-muted, #5c6670);
+	font-size: 0.8rem;
+	font-style: italic;
+}
+
+/* Why something is missing, not just that it is. A panel that silently drops words
+ * teaches a learner that Help is unreliable; one that states the rule teaches the rule. */
+.tr-help-note {
+	margin: 0.75rem 0 0;
+	color: var(--tr-muted, #5c6670);
+	font-size: 0.85rem;
+}
+
+.tr-help-error {
+	margin: 0;
+	color: var(--tr-bad, #b42318);
+}
+
+.tr-qa {
+	margin-top: 1.5rem;
+	border-top: 1px solid var(--tr-border, #d8dde2);
+	padding-top: 1rem;
+}
+
+.tr-qa-toggle {
+	font-weight: 600;
+}
+
+.tr-qa-body {
+	margin-top: 0.75rem;
+}
+
+.tr-qa-ask {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	margin-bottom: 1.25rem;
+}
+
+.tr-qa-label {
+	font-size: 0.9rem;
+	color: var(--tr-muted, #6c7680);
+}
+
+.tr-qa-input {
+	width: 100%;
+	box-sizing: border-box;
+	font: inherit;
+	padding: 0.5rem;
+	border: 1px solid var(--tr-border, #d8dde2);
+	border-radius: 6px;
+	background: var(--tr-surface, #fff);
+	color: inherit;
+	/* Vertical only: a textarea a learner can drag wider escapes the column on a
+	   phone, and there is nothing useful to the right of it. */
+	resize: vertical;
+}
+
+.tr-qa-heading {
+	font-size: 0.95rem;
+	margin: 1rem 0 0.5rem;
+}
+
+.tr-qa-thread {
+	border-left: 3px solid var(--tr-border, #d8dde2);
+	padding: 0.25rem 0 0.25rem 0.75rem;
+	margin-bottom: 0.75rem;
+}
+
+.tr-qa-question {
+	margin: 0 0 0.35rem;
+	font-weight: 600;
+	/* Learner-typed text. `white-space: pre-wrap` so the line breaks they typed
+	   survive, and `overflow-wrap` so one long unbroken string cannot widen the
+	   column on a phone. */
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.tr-qa-answer {
+	margin: 0;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+/* -------------------------------------------------------------------- the board
+ *
+ * The learner side of `training/gamification.py`, which had no caller until
+ * v1.305.0. Collapsed by default and rendered not at all when the feature is off —
+ * a permanently empty "Leaderboard" heading reads as broken rather than as
+ * switched off.
+ */
+.tr-board {
+	margin-top: 2rem;
+	border-top: 1px solid var(--tr-border, #d8dde2);
+	padding-top: 1rem;
+}
+
+.tr-board-toggle {
+	font-weight: 600;
+}
+
+.tr-board-body {
+	margin-top: 0.75rem;
+	/* The table has six columns and this page is opened on phones. Scroll the
+	   table rather than the document: a body that scrolls sideways takes the whole
+	   catalog with it. */
+	overflow-x: auto;
+}
+
+.tr-board-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.95rem;
+}
+
+.tr-board-table th,
+.tr-board-table td {
+	text-align: left;
+	padding: 0.4rem 0.6rem;
+	border-bottom: 1px solid var(--tr-border, #d8dde2);
+	white-space: nowrap;
+}
+
+.tr-board-table th {
+	font-size: 0.8rem;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	color: var(--tr-muted, #6c7680);
+}
+
+/* The row the learner came to find. Weight and a rule rather than colour alone,
+   so it survives a colour-blind reader and a monochrome print. */
+.tr-board-table tr.is-me td {
+	font-weight: 700;
+	border-left: 3px solid var(--tr-accent, #2f6fed);
+}
+
+.tr-board-table tr.is-me td:first-child {
+	padding-left: 0.35rem;
+}
+
+/* --------------------------------------------------- learner stats + reward
+ *
+ * The reward backend — Training Learner Stat and Training Badge Award — shipped
+ * complete and unseen: points, streaks and badges were computed on every
+ * completion and shown to the learner nowhere. These are the surfaces that show
+ * them — the catalog home strip (youStrip), the course-completion screen
+ * (renderComplete), and the transcript (renderRecord, over get_my_transcript,
+ * mapped in the transport and never called). All server-fed and best-effort: the
+ * strip is not drawn for a learner who has earned nothing, and the completion
+ * screen renders only the reward keys that arrived. Semantic/recognition colours
+ * (the pass mark, the badge medal) stay literal, like every other meaning cue in
+ * this file — they must not move with the palette.
+ */
+
+/* Shared by the home strip and the completion screen so the two cannot drift. */
+.tr-stat-row {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 10px;
+	margin: 4px 0 18px;
+}
+
+.tr-stat {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	padding: 14px 10px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+	box-shadow: var(--tr-shadow);
+	text-align: center;
+}
+
+.tr-stat-num {
+	font-size: 1.5rem;
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: -0.02em;
+	/* Tabular figures keep the three tiles optically aligned across widths. */
+	font-variant-numeric: tabular-nums;
+}
+
+.tr-stat-label {
+	font-size: 0.75rem;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--tr-muted);
+}
+
+/* ---------------------------------------------------------------- cohorts */
+
+.tr-cohorts {
+	margin: 4px 0 20px;
+}
+
+.tr-cohort {
+	padding: 12px 14px;
+	margin-bottom: 8px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+	box-shadow: var(--tr-shadow);
+}
+
+.tr-cohort-name {
+	font-weight: 600;
+}
+
+.tr-cohort-meta {
+	margin-top: 3px;
+	font-size: 0.8rem;
+	color: var(--tr-muted);
+}
+
+/* --------------------------------------------------------------- sessions */
+
+.tr-sessions {
+	margin: 4px 0 20px;
+}
+
+.tr-session {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 14px;
+	margin-bottom: 8px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+	box-shadow: var(--tr-shadow);
+}
+
+.tr-session-info {
+	flex: 1;
+	min-width: 0;
+}
+
+.tr-session-title {
+	font-weight: 600;
+}
+
+.tr-session-meta {
+	margin-top: 3px;
+	font-size: 0.8rem;
+	color: var(--tr-muted);
+}
+
+.tr-session-join {
+	flex: none;
+	padding: 8px 16px;
+	border-radius: var(--tr-radius);
+	background: var(--tr-accent);
+	color: var(--tr-accent-text);
+	font-weight: 600;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ evaluations */
+
+.tr-evals {
+	margin: 4px 0 20px;
+}
+
+.tr-eval {
+	padding: 12px 14px;
+	margin-bottom: 8px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+	box-shadow: var(--tr-shadow);
+}
+
+.tr-eval-title {
+	font-weight: 600;
+}
+
+.tr-eval-meta {
+	margin-top: 3px;
+	font-size: 0.8rem;
+	color: var(--tr-muted);
+}
+
+/* ---------------------------------------------------------- announcements */
+
+.tr-announcements {
+	margin: 4px 0 20px;
+}
+
+.tr-announcement {
+	padding: 12px 14px;
+	margin-bottom: 8px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+	box-shadow: var(--tr-shadow);
+}
+
+.tr-announcement.is-pinned {
+	border-left: 3px solid var(--tr-accent);
+}
+
+.tr-announcement-title {
+	font-weight: 600;
+}
+
+.tr-announcement-body {
+	margin-top: 4px;
+	font-size: 0.9rem;
+	color: var(--tr-muted);
+	white-space: pre-wrap;
+}
+
+/* ------------------------------------------------------- work submissions */
+
+.tr-submissions {
+	margin: 4px 0 20px;
+}
+
+.tr-submission {
+	padding: 12px 14px;
+	margin-bottom: 8px;
+	border: 1px solid var(--tr-border);
+	border-left: 3px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+	box-shadow: var(--tr-shadow);
+}
+
+/* The left edge and the chip carry the verdict: neutral while it waits, green
+   once passed, amber when it has been sent back for rework. */
+.tr-submission.is-passed {
+	border-left-color: var(--tr-ok);
+}
+
+.tr-submission.is-rework {
+	border-left-color: var(--tr-warn);
+}
+
+.tr-submission-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 10px;
+}
+
+.tr-submission-title {
+	font-weight: 600;
+	min-width: 0;
+}
+
+.tr-submission-status {
+	flex: none;
+	padding: 2px 10px;
+	border-radius: 999px;
+	font-size: 0.72rem;
+	font-weight: 600;
+	white-space: nowrap;
+	background: var(--tr-accent-soft);
+	color: var(--tr-muted);
+}
+
+.tr-submission.is-passed .tr-submission-status {
+	background: var(--tr-ok-soft);
+	color: var(--tr-ok);
+}
+
+.tr-submission.is-rework .tr-submission-status {
+	background: var(--tr-warn-soft);
+	color: var(--tr-warn);
+}
+
+.tr-submission-meta {
+	margin-top: 3px;
+	font-size: 0.8rem;
+	color: var(--tr-muted);
+}
+
+.tr-submission-feedback {
+	margin-top: 8px;
+	padding: 8px 10px;
+	border-radius: 10px;
+	background: var(--tr-surface-alt);
+}
+
+.tr-submission-feedback-label {
+	font-size: 0.7rem;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--tr-muted);
+}
+
+.tr-submission-feedback-body {
+	margin-top: 2px;
+	font-size: 0.9rem;
+	color: var(--tr-text);
+	white-space: pre-wrap;
+}
+
+/* The lesson-view hand-in box. */
+.tr-submit {
+	margin: 20px 0 8px;
+	padding: 16px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+	box-shadow: var(--tr-shadow);
+}
+
+.tr-submit-title {
+	margin: 0;
+	font-size: 1.05rem;
+}
+
+.tr-submit-intro {
+	margin: 4px 0 12px;
+	font-size: 0.9rem;
+	color: var(--tr-muted);
+}
+
+.tr-submit-form {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.tr-submit-label {
+	font-size: 0.85rem;
+	font-weight: 600;
+}
+
+.tr-submit-file {
+	font-size: 0.9rem;
+}
+
+.tr-submit-note {
+	width: 100%;
+	padding: 8px 10px;
+	border: 1px solid var(--tr-border);
+	border-radius: 10px;
+	background: var(--tr-bg);
+	color: var(--tr-text);
+	font: inherit;
+	resize: vertical;
+	box-sizing: border-box;
+}
+
+.tr-submit-note:focus {
+	outline: 2px solid var(--tr-accent);
+	outline-offset: 1px;
+}
+
+.tr-submit-hint {
+	margin: 2px 0 0;
+	min-height: 1em;
+	font-size: 0.8rem;
+	color: var(--tr-warn);
+}
+
+/* ------------------------------------------------------------- completion */
+
+.tr-complete {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	padding: 8px 0 4px;
+	text-align: center;
+}
+
+/* The finished mark. Literal green, like the quiz verdict and the gate line. It
+   springs in on mount (Aurora completion); reduced motion shows it at rest. */
+.tr-complete-mark {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 76px;
+	height: 76px;
+	margin-bottom: 6px;
+	border-radius: 50%;
+	background: rgba(46, 158, 79, 0.14);
+	color: #2e9e4f;
+	font-size: 2.2rem;
+	font-weight: 700;
+	line-height: 1;
+	animation: tr-complete-pop 500ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes tr-complete-pop {
+	from { transform: scale(0.6); opacity: 0; }
+	to { transform: scale(1); opacity: 1; }
+}
+
+.tr-complete-line {
+	margin: 0;
+	color: var(--tr-muted);
+}
+
+/* Aurora: the earned score is the accent violet — solid, not gradient-clipped.
+   A clipped violet→cyan gradient failed contrast at its cyan end on the light
+   ground (2.43:1 as large text), and no single gradient clears both grounds
+   without being theme-aware; a solid accent passes in both (light 5.13:1, dark
+   4.46:1) and the confetti, count-up and mark-pop carry the celebration. */
+.tr-complete-score {
+	font-size: 2.4rem;
+	font-weight: 700;
+	line-height: 1.1;
+	letter-spacing: -0.02em;
+	color: var(--tr-accent);
+}
+
+/* Completion reuses the shared stat tiles; give them room under the score. */
+.tr-complete .tr-stat-row {
+	width: 100%;
+	margin-top: 16px;
+}
+
+.tr-new-badges {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: 100%;
+	margin-bottom: 8px;
+}
+
+.tr-new-badge {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 14px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+	box-shadow: var(--tr-shadow);
+	text-align: left;
+}
+
+/* Recognition gold, warm against the cool page and literal for the same reason
+   as the pass mark. A badge with no artwork still reads as an award — a ★ glyph
+   sits here, never a broken image. */
+.tr-new-badge-medal {
+	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	background: radial-gradient(circle at 35% 30%, #ffe6a3, #d99b1f);
+	color: #7a5410;
+	font-size: 1.25rem;
+	overflow: hidden;
+}
+
+.tr-new-badge-img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.tr-new-badge-text {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.tr-new-badge-name {
+	font-weight: 700;
+	overflow-wrap: break-word;
+}
+
+.tr-new-badge-desc {
+	margin-top: 2px;
+	color: var(--tr-muted);
+	font-size: 0.88rem;
+	overflow-wrap: break-word;
+}
+
+/* --------------------------------------------------------------- my record */
+
+.tr-record-open {
+	margin-top: 20px;
+}
+
+.tr-record {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.tr-record-row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 14px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+	box-shadow: var(--tr-shadow);
+}
+
+.tr-record-main {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.tr-record-title {
+	font-weight: 700;
+	overflow-wrap: break-word;
+}
+
+.tr-record-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin-top: 8px;
+}
+
+.tr-record-cert {
+	flex: 0 0 auto;
+}
+
+/* ------------------------------------------------------------------ motion
+ *
+ * Phase 3 of the training SPA redesign: a small, reduced-motion-safe animation
+ * vocabulary layered onto the existing render model — no framework, no new
+ * dependency. Every animation here is gated behind prefers-reduced-motion at the
+ * foot of the section, and the scripts write the final state directly when motion
+ * is off (quiz.js ring(), player.js countUp/confetti), so nothing depends on an
+ * animation actually running. New non-state classes stay in the class contract:
+ * .tr-confetti is emitted by renderComplete; .is-entering is a state class and is
+ * exempt.
+ */
+
+/* View entrance. player.js toggles .is-entering on <main.tr-view> after each
+   go(), reflowing between remove and add so it restarts on every view. */
+@keyframes tr-view-in {
+	from { opacity: 0; transform: translateY(6px); }
+	to { opacity: 1; transform: none; }
+}
+
+.tr-view.is-entering {
+	animation: tr-view-in 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* The score ring sweeps from empty to the grade; quiz.js sets the start and end
+   offsets a frame apart so this transition has something to interpolate. */
+.tr-quiz .tr-ring .tr-ring-fg {
+	transition: stroke-dashoffset 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Tactile answering: the option mark fills with a small spring and a completed
+   progress dot eases rather than snaps. Selection state only — no correctness is
+   expressed here, matching the no-answer-key-in-the-browser rule. */
+.tr-quiz .tr-q-options .tr-opt-mark {
+	transition: background-color 160ms ease, border-color 160ms ease,
+		box-shadow 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.tr-quiz .tr-quiz-dots .tr-dot::after {
+	transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+/* The in-video checkpoint panel rises onto the scrim rather than appearing under
+   the learner's thumb. Covers the takeover panel too — both share the class. */
+@keyframes tr-video-panel-in {
+	from { opacity: 0; transform: translateY(12px) scale(0.985); }
+	to { opacity: 1; transform: none; }
+}
+
+.tr-video .tr-video-panel {
+	animation: tr-video-panel-in 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Completion celebration. renderComplete drops a full-bleed <canvas.tr-confetti>
+   behind the card and counts the score and reward tiles up; the canvas is inert
+   and never captures a tap. Content is lifted above it. */
+.tr-confetti {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	z-index: 0;
+}
+
+.tr-complete {
+	position: relative;
+}
+
+.tr-complete > * {
+	position: relative;
+	z-index: 1;
+}
+
+/* Shape-matched loading skeleton (player.js loading() → skel()), replacing the
+   blank spinner so a hop between views reads as the next screen loading. Each
+   placeholder's width and height are set inline. */
+.tr-skeleton {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 8px 0;
+}
+
+.tr-skel {
+	border-radius: 8px;
+	background: linear-gradient(90deg, var(--tr-surface-alt) 25%, var(--tr-border) 37%, var(--tr-surface-alt) 63%);
+	background-size: 400% 100%;
+	animation: tr-shimmer 1.3s ease infinite;
+}
+
+@keyframes tr-shimmer {
+	from { background-position: 100% 0; }
+	to { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tr-view.is-entering,
+	.tr-video .tr-video-panel,
+	.tr-skel,
+	.tr-complete-mark {
+		animation: none;
+	}
+
+	.tr-quiz .tr-ring .tr-ring-fg,
+	.tr-quiz .tr-q-options .tr-opt-mark,
+	.tr-quiz .tr-quiz-dots .tr-dot::after {
+		transition: none;
+	}
+
+	/* Aurora interactions collapse to their static end state: the card and button
+	   keep their hover colour, glow and focus halo but do not move. */
+	.tr-card,
+	.tr-button {
+		transition: none;
+	}
+
+	.tr-card:hover,
+	.tr-card:focus-within,
+	.tr-card:active,
+	.tr-button:active:not([disabled]):not([aria-disabled="true"]) {
+		transform: none;
+	}
+}
+
+/* ------------------------------------------------------ interactive blocks
+ *
+ * Phase 4 of the training SPA redesign: authorable interactive content beyond
+ * text and media — a tap-through checklist, a flip-deck of flashcards, a diagram
+ * with hotspots, and collapsible accordion sections — plus a tone on the existing
+ * Callout. Rendered by blocks.js from JSON the author edits in the builder and the
+ * server sanitises at publish. An accent left-rail marks a block the learner acts
+ * on rather than only reads. All selection/flip/open state lives in .is-* classes.
+ */
+
+.tr-block-checklist,
+.tr-block-flashcards,
+.tr-block-hotspots,
+.tr-block-accordion {
+	border-left: 4px solid var(--tr-accent);
+}
+
+/* ---- Callout tones (data attribute, so a new tone needs no new class) ---- */
+
+/* Semantic, so literal — a warning must not turn into an accent when the palette
+   is edited. The base .tr-block-callout keeps the accent look for info/none. */
+.tr-block-callout[data-tone="tip"] {
+	border-left-color: #2e9e4f;
+	background: rgba(46, 158, 79, 0.08);
+}
+
+.tr-block-callout[data-tone="warning"] {
+	border-left-color: #d98523;
+	background: rgba(217, 133, 35, 0.1);
+}
+
+.tr-block-callout[data-tone="danger"] {
+	border-left-color: #e03636;
+	background: rgba(224, 54, 54, 0.09);
+}
+
+/* ---- checklist ---- */
+
+.tr-checklist {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.tr-checklist-item {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	width: 100%;
+	min-height: 44px;
+	padding: 11px 14px;
+	border: 1px solid var(--tr-border);
+	border-radius: 10px;
+	background: var(--tr-surface-alt);
+	color: var(--tr-text);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-appearance: none;
+	appearance: none;
+	transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.tr-checklist-item:active { filter: brightness(0.98); }
+.tr-checklist-item.is-on { border-color: #2e9e4f; background: rgba(46, 158, 79, 0.08); }
+
+.tr-checklist-num {
+	flex: 0 0 auto;
+	font-variant-numeric: tabular-nums;
+	font-weight: 700;
+	color: var(--tr-muted);
+	min-width: 1.1em;
+}
+
+.tr-checklist-item.is-on .tr-checklist-num { color: #2e9e4f; }
+
+/* The tick box; the mark is drawn with a border trick so there is no glyph font
+   dependency. Empty until checked. */
+.tr-checklist-box {
+	flex: 0 0 auto;
+	width: 22px;
+	height: 22px;
+	margin-top: 1px;
+	border: 2px solid var(--tr-border);
+	border-radius: 6px;
+	position: relative;
+	transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.tr-checklist-item.is-on .tr-checklist-box {
+	border-color: #2e9e4f;
+	background: #2e9e4f;
+}
+
+.tr-checklist-item.is-on .tr-checklist-box::after {
+	content: "";
+	position: absolute;
+	left: 6px;
+	top: 2px;
+	width: 6px;
+	height: 11px;
+	border: solid #fff;
+	border-width: 0 2px 2px 0;
+	transform: rotate(45deg);
+}
+
+.tr-checklist-text {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow-wrap: break-word;
+	line-height: 1.4;
+}
+
+.tr-checklist-item.is-on .tr-checklist-text {
+	color: var(--tr-muted);
+	text-decoration: line-through;
+	text-decoration-color: rgba(46, 158, 79, 0.5);
+}
+
+/* ---- flashcards ---- */
+
+.tr-deck {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	align-items: center;
+}
+
+.tr-flashcard {
+	width: 100%;
+	min-height: 150px;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+	perspective: 1000px;
+	touch-action: manipulation;
+	-webkit-appearance: none;
+	appearance: none;
+}
+
+.tr-flashcard-inner {
+	position: relative;
+	width: 100%;
+	min-height: 150px;
+	transform-style: preserve-3d;
+	transition: transform 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.tr-flashcard.is-flipped .tr-flashcard-inner { transform: rotateY(180deg); }
+
+.tr-flashcard-face {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 8px;
+	padding: 18px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface-alt);
+	-webkit-backface-visibility: hidden;
+	backface-visibility: hidden;
+	text-align: left;
+}
+
+.tr-flashcard-front {
+	background: var(--tr-surface);
+}
+
+.tr-flashcard-back {
+	transform: rotateY(180deg);
+	background: var(--tr-accent-soft);
+}
+
+.tr-flashcard-label {
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--tr-muted);
+}
+
+.tr-flashcard-text {
+	font-size: 1.1rem;
+	font-weight: 600;
+	line-height: 1.35;
+	overflow-wrap: break-word;
+}
+
+.tr-deck-dots {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+}
+
+.tr-deck-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--tr-border);
+	transition: width 200ms ease, background-color 200ms ease;
+}
+
+.tr-deck-dot.is-on {
+	width: 18px;
+	background: var(--tr-accent);
+}
+
+/* ---- image hotspots ---- */
+
+.tr-hotspots {
+	position: relative;
+	display: block;
+	line-height: 0;
+}
+
+.tr-hotspots-image {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	height: auto;
+	border-radius: 8px;
+}
+
+.tr-hotspot {
+	position: absolute;
+	transform: translate(-50%, -50%);
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+	z-index: 1;
+	touch-action: manipulation;
+	-webkit-appearance: none;
+	appearance: none;
+}
+
+.tr-hotspot-dot {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+	background: var(--tr-accent);
+	color: var(--tr-accent-text);
+	font-size: 0.8rem;
+	font-weight: 700;
+	line-height: 1;
+	box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.65), 0 2px 6px rgba(0, 0, 0, 0.3);
+	transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.tr-hotspot.is-open { z-index: 3; }
+.tr-hotspot.is-open .tr-hotspot-dot { transform: scale(1.15); }
+
+/* The label pops above the pin. Hidden (not display:none) until open so it can
+   carry a transition; a pin with no label is simply an empty bubble that never
+   opens usefully, which the author sees in preview. */
+.tr-hotspot-tip {
+	position: absolute;
+	left: 50%;
+	bottom: calc(100% + 8px);
+	transform: translateX(-50%);
+	min-width: 90px;
+	max-width: 200px;
+	padding: 8px 10px;
+	border-radius: 8px;
+	background: var(--tr-text);
+	color: var(--tr-bg);
+	font-size: 0.82rem;
+	line-height: 1.35;
+	text-align: center;
+	box-shadow: var(--tr-shadow-lg);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 140ms ease;
+}
+
+.tr-hotspot.is-open .tr-hotspot-tip { opacity: 1; }
+
+/* ---- accordion ---- */
+
+.tr-accordion {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.tr-accordion-item {
+	border: 1px solid var(--tr-border);
+	border-radius: 10px;
+	overflow: hidden;
+	background: var(--tr-surface);
+}
+
+.tr-accordion-head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	min-height: 48px;
+	padding: 12px 14px;
+	border: 0;
+	background: var(--tr-surface-alt);
+	color: var(--tr-text);
+	font: inherit;
+	font-weight: 600;
+	text-align: left;
+	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-appearance: none;
+	appearance: none;
+}
+
+.tr-accordion-title {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow-wrap: break-word;
+}
+
+/* A chevron drawn from a border, rotated when the panel opens. */
+.tr-accordion-chevron {
+	flex: 0 0 auto;
+	width: 9px;
+	height: 9px;
+	border: solid var(--tr-muted);
+	border-width: 0 2px 2px 0;
+	transform: rotate(45deg);
+	transition: transform 200ms ease;
+}
+
+.tr-accordion-item.is-open .tr-accordion-chevron { transform: rotate(-135deg); }
+
+.tr-accordion-body {
+	padding: 12px 14px;
+	line-height: 1.55;
+	overflow-wrap: break-word;
+}
+
+.tr-accordion-body > *:first-child { margin-top: 0; }
+.tr-accordion-body > *:last-child { margin-bottom: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+	.tr-flashcard-inner,
+	.tr-deck-dot,
+	.tr-hotspot-dot,
+	.tr-hotspot-tip,
+	.tr-accordion-chevron,
+	.tr-checklist-item,
+	.tr-checklist-box {
+		transition: none;
+	}
+}
+
+/* ---- Sign-off queue (WI-072) ------------------------------------------------
+   The supervisor's half of the tier rule, on a phone. Sized for a thumb beside a
+   fountain rather than for a desk: full-width actions, a note box that is visible
+   before it is needed rather than hidden behind a disclosure, and no signature
+   capture at all. Tokens only, per the injected-stylesheet palette contract. */
+
+.tr-queue {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.tr-queue-row {
+	padding: 14px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+}
+
+/* The invalid state is a state class (is-*), which the class contract exempts.
+   It fires when "needs more practice" is pressed with no note -- the server
+   refuses that too, and a round trip to be told so on a phone beside a fountain
+   is a bad way to find out. */
+.tr-queue-row.is-invalid {
+	border-color: #e03636;
+}
+
+.tr-queue-row.is-done {
+	background: var(--tr-surface-alt);
+	border-style: dashed;
+}
+
+.tr-queue-title {
+	font-weight: 700;
+	overflow-wrap: break-word;
+}
+
+.tr-queue-who {
+	margin-top: 2px;
+	color: var(--tr-muted);
+	font-size: 0.9rem;
+	overflow-wrap: break-word;
+}
+
+/* The course's own "what to verify" text. This is the whole reason a supervisor
+   can attest to something specific rather than to a general impression, so it is
+   given real prominence rather than being tucked under a "details" toggle. */
+.tr-queue-what {
+	margin-top: 10px;
+	padding: 10px 12px;
+	border-left: 3px solid var(--tr-accent);
+	background: var(--tr-surface-alt);
+	border-radius: 0 var(--tr-radius) var(--tr-radius) 0;
+	font-size: 0.95rem;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+}
+
+.tr-queue-note {
+	display: block;
+	width: 100%;
+	margin-top: 12px;
+	padding: 10px 12px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+	color: inherit;
+	font: inherit;
+	/* 16px minimum, or iOS Safari zooms the whole page on focus and the
+	   supervisor loses their place in the list. */
+	font-size: 16px;
+	resize: vertical;
+}
+
+.tr-queue-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 12px;
+}
+
+.tr-queue-actions .tr-button {
+	flex: 1 1 auto;
+	/* A 44px target is the smallest thing somebody wearing work gloves can hit
+	   reliably; this is the one screen in the app where that is the normal case. */
+	min-height: 44px;
+}
+
+.tr-queue-done {
+	font-weight: 600;
+	color: var(--tr-muted);
+}
+
+.tr-queue-row[aria-busy="true"] {
+	opacity: 0.6;
+	pointer-events: none;
+}
+
+/* ---- Profile & directory (WI-072) -------------------------------------------
+   The same markup renders your own profile and a colleague's. It does not branch
+   on which: a colleague payload simply does not carry the self-only keys, so the
+   panels that would show a due date or a piece of kit have nothing to draw. That
+   is the privacy boundary living in the data rather than in a stylesheet or an
+   if-statement somebody later inverts. Tokens only. */
+
+.tr-profile-slot,
+.tr-record-slot {
+	display: block;
+}
+
+.tr-profile {
+	padding: 16px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+	margin-bottom: 16px;
+}
+
+.tr-profile-head {
+	margin-bottom: 10px;
+}
+
+.tr-profile-name {
+	font-size: 1.35rem;
+	font-weight: 700;
+	overflow-wrap: break-word;
+}
+
+.tr-profile-role {
+	margin-top: 2px;
+	color: var(--tr-muted);
+	overflow-wrap: break-word;
+}
+
+.tr-profile-facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-bottom: 4px;
+}
+
+/* The badge shelf on My record. Artwork rather than a list of names: the profile payload
+ * has carried `image` on every award since the shelf was built and this screen printed
+ * the name as text instead. Wraps rather than scrolls -- ten technician badges plus the
+ * five starters is a shelf you should be able to see all of at once. */
+.tr-badge-shelf {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.9rem;
+	margin-top: 0.4rem;
+}
+
+.tr-badge-held {
+	width: 6.5rem;
+	text-align: center;
+}
+
+.tr-badge-medal {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 4.5rem;
+	height: 4.5rem;
+	margin: 0 auto 0.35rem;
+	border-radius: 50%;
+	background: var(--tr-surface-alt, #f4f6f8);
+	font-size: 1.6rem;
+	color: var(--tr-accent, #2b6cb0);
+}
+
+.tr-badge-img {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	border-radius: 50%;
+}
+
+.tr-badge-name {
+	color: var(--tr-text, #17212b);
+	font-size: 0.8rem;
+	font-weight: 600;
+	line-height: 1.25;
+}
+
+.tr-badge-date {
+	color: var(--tr-muted, #5c6670);
+	font-size: 0.72rem;
+}
+
+.tr-profile-block {
+	margin-top: 18px;
+}
+
+.tr-profile-block-title {
+	margin: 0 0 8px;
+	font-size: 0.95rem;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	color: var(--tr-muted);
+}
+
+.tr-profile-items {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.tr-profile-item {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 8px 0;
+	border-bottom: 1px solid var(--tr-border);
+}
+
+.tr-profile-item:last-child {
+	border-bottom: 0;
+}
+
+.tr-profile-item-title {
+	overflow-wrap: break-word;
+	min-width: 0;
+}
+
+.tr-profile-item-note {
+	color: var(--tr-muted);
+	font-size: 0.9rem;
+	white-space: nowrap;
+}
+
+.tr-directory {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.tr-directory-row {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px;
+	padding: 12px 14px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+}
+
+.tr-directory-main {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.tr-directory-name {
+	font-weight: 700;
+	overflow-wrap: break-word;
+}
+
+.tr-directory-role {
+	margin-top: 2px;
+	color: var(--tr-muted);
+	font-size: 0.9rem;
+	overflow-wrap: break-word;
+}
+
+/* ---- Team feed (WI-072) ------------------------------------------------------
+   Quiet on purpose. This is sixteen people, not a network: an item should read
+   like somebody mentioning something in the yard, not like a post. No avatars, no
+   counts, no ranking, and nothing on an item that could be compared with the item
+   above it. Tokens only. */
+
+.tr-feed {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.tr-feed-item {
+	padding: 14px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+}
+
+.tr-feed-what {
+	font-weight: 600;
+	overflow-wrap: break-word;
+}
+
+.tr-feed-when {
+	margin-top: 2px;
+	color: var(--tr-muted);
+	font-size: 0.85rem;
+}
+
+.tr-feed-kudos {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin-top: 10px;
+}
+
+.tr-feed-kudo {
+	font-size: 0.92rem;
+}
+
+.tr-feed-kudo-who {
+	font-weight: 600;
+}
+
+.tr-feed-kudo-what {
+	margin-left: 6px;
+	color: var(--tr-muted);
+}
+
+.tr-feed-kudo-note {
+	margin-top: 2px;
+	color: var(--tr-muted);
+	overflow-wrap: break-word;
+}
+
+.tr-feed-compose {
+	margin-top: 12px;
+}
+
+.tr-feed-note {
+	display: block;
+	width: 100%;
+	padding: 8px 10px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface);
+	color: inherit;
+	font: inherit;
+	/* 16px minimum or iOS Safari zooms the page on focus and the reader loses
+	   their place in the feed. */
+	font-size: 16px;
+}
+
+.tr-feed-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 8px;
+}
+
+.tr-feed-actions .tr-button {
+	font-size: 0.88rem;
+	padding: 6px 10px;
+}
+
+/* The opt-out, on the feed itself rather than in a settings page nobody opens.
+   Somebody uncomfortable being on the feed is uncomfortable while looking at it,
+   and that is when the control needs to be to hand. */
+
+.tr-feed-slot {
+	display: block;
+}
+
+.tr-feed-prefs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px;
+	margin-bottom: 14px;
+	padding: 10px 14px;
+	border: 1px solid var(--tr-border);
+	border-radius: var(--tr-radius);
+	background: var(--tr-surface-alt);
+}
+
+.tr-pref {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	cursor: pointer;
+	font-size: 0.92rem;
+}
+
+.tr-pref-box {
+	/* Big enough to hit with a thumb; the default checkbox is not. */
+	width: 18px;
+	height: 18px;
+	accent-color: var(--tr-accent);
+}
+
+.tr-pref-label {
+	color: var(--tr-muted);
+}
+
+/* "Top 5 of 16. You are #11." Said out loud so a trimmed board does not read as
+   the whole company — which is what it literally was until v1.386.0. */
+.tr-board-note {
+	margin-top: 8px;
+	color: var(--tr-muted);
+	font-size: 0.88rem;
+}
+
+/* --- the route up the ladder (WI-073) ------------------------------------- */
+/* Held / Expiring / Missing, and the mark carries it as well as the colour: a
+   colour-only state is one a colour-blind technician reads as "all the same". */
+.tr-rung-count {
+	float: right;
+	font-weight: 400;
+	font-size: 0.85em;
+	color: var(--tr-muted, #6b7280);
+}
+.tr-rung-mark {
+	display: inline-block;
+	width: 1.1em;
+	flex: 0 0 auto;
+}
+.tr-rung-held .tr-rung-mark {
+	color: #15803d;
+}
+.tr-rung-expiring .tr-rung-mark {
+	color: #b45309;
+}
+.tr-rung-missing .tr-rung-mark {
+	color: var(--tr-muted, #6b7280);
+}
+.tr-rung-missing .tr-profile-item-title {
+	font-weight: 600;
+}
+.tr-rung-optional {
+	margin-left: 0.5em;
+	font-size: 0.8em;
+	font-weight: 400;
+	color: var(--tr-muted, #6b7280);
+}
+.tr-rung-why {
+	flex-basis: 100%;
+	font-size: 0.85em;
+	color: var(--tr-muted, #6b7280);
+	margin-left: 1.1em;
+}

@@ -1,0 +1,114 @@
+{#
+  Traveler itinerary shell (served at /itinerary; controller: itinerary.py).
+
+  Chrome-free mobile page following the Time Kiosk shell pattern (kiosk.html).
+  Its jobs:
+    * declare the home-screen app (itinerary-manifest.json: "Sapphire Itinerary",
+      scope /itinerary) and its touch icon;
+    * load the itinerary styles (css/travel/itinerary.css) and front-end
+      script (js/travel/itinerary.js);
+    * hand the server-computed boot payload (employee, active trips — the ones
+      they travel on and the ones they own — csrf) to the front-end as
+      window.ITIN_BOOT / ITIN_CSRF / ITIN_BUILD. boot_json is escaped for an
+      inline script by itinerary.py (script_json), which is what makes `| safe`
+      below safe.
+
+  The day-by-day UI is rendered client-side by itinerary.js into #itinerary-root,
+  for the trip, person, screen and picture in the address
+  (?trip=<name>&as=<employee|crew>&view=docs&file=<Trip Document>, or
+  ?view=trips for the list of every trip); the server
+  decides whether the viewer may see them. The picture viewer is drawn straight
+  into <body>, over the root, so redrawing the page never closes it. The <title>
+  below is the first paint only: itinerary.js retitles the page for whose
+  itinerary is shown. Leaflet maps are lazy-loaded from frappe's bundled assets
+  on first use. The Contacts card at the top of the trip (911, the travel desk,
+  who booked it, the trip lead, the job site, each hotel with urgent care
+  nearby) and the "Print / save as PDF" link to the trip sheet are drawn there
+  too, from the same answer; neither adds a history entry, and nothing here
+  changes for them.
+
+  Offline: itinerary.js registers /itinerary-sw.js?v=<ITIN_BUILD> with scope
+  /itinerary (never the site root, which is the kiosk's). The worker keeps this
+  page, its stylesheet and script, and the person's files; the page keeps each
+  answer in IndexedDB. A page kept on the phone still carries the boot of whoever
+  opened it, so before it shows anything saved itinerary.js checks the boot's
+  offline_key against the ee_itinerary_key cookie (the offline marker, which
+  itinerary.py sets and every sign-out deletes) and the boot's user against the
+  session's user_id cookie.
+
+  Cache busting: raw /assets are served with a 1-year immutable Cache-Control,
+  so every mutable asset URL below carries ?v={{ deploy_version }} (see
+  itinerary.py / kiosk.py::get_deploy_version). The worker's precache list is
+  exactly the two ?v= assets below (tests/test_itinerary_service_worker.py). The
+  icons are the Sapphire mark the kiosk uses, unversioned on purpose.
+
+  Design tokens (S3.5a, v1.659.0): itinerary.css paints in the app's --sf-* tokens,
+  which a website page does not get (sf_tokens.bundle.css is app_include_css, Desk
+  only; web_include_css would ship it to every public page). So the page links it
+  itself, before its own stylesheet, through bundled_asset: a content-hashed address,
+  so it needs no ?v=. The same address goes to the worker as ITIN_TOKENS_CSS, which
+  itinerary.js puts in the worker's script URL (&tokens=), and the worker keeps it
+  beside the stylesheet, or the offline itinerary would lose its colours. Dark mode
+  follows the device: nothing here writes data-theme on <html>, so the tokens' own
+  prefers-color-scheme block applies. The theme-color meta and the manifest's colours
+  cannot read a CSS variable, so they are the tokens by value: fresh-blue #00a0df and
+  off-white #f8f8f8.
+#}
+{% extends "templates/web.html" %}
+
+{% block title %}My Itinerary{% endblock %}
+
+{% block head_include %}
+<meta name="theme-color" content="#00a0df">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/itinerary-manifest.json?v={{ deploy_version }}">
+<meta name="apple-mobile-web-app-title" content="Itinerary">
+<link rel="apple-touch-icon" href="/assets/erpnext_enhancements/kiosk/icons/kiosk-icon-192.png">
+<link rel="stylesheet" href="{{ bundled_asset('sf_tokens.bundle.css') }}">
+<link rel="stylesheet" href="/assets/erpnext_enhancements/css/travel/itinerary.css?v={{ deploy_version }}">
+{% endblock %}
+
+{# Best-effort removal of the website chrome; the CSS below is the real guarantee. #}
+{% block banner %}{% endblock %}
+{% block navbar %}{% endblock %}
+{% block header %}{% endblock %}
+{% block page_header %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block footer_extension %}{% endblock %}
+{% block page_breadcrumbs %}{% endblock %}
+
+{% block style %}
+{# `footer` spares the page's own (.ti-footer, the travel guidelines link): the bare element
+   selector hid it along with the website's. #}
+<style>
+  .navbar, nav.navbar, .web-footer, footer:not(.ti-footer), .footer,
+  .page-breadcrumbs, .breadcrumb-container,
+  .page-header, .page-content-wrapper > .page-header { display: none !important; }
+  body { background: var(--sf-bg); margin: 0; }
+  main, .main-section, #body, .page_content,
+  .page-content-wrapper, .container { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+</style>
+{% endblock %}
+
+{% block page_content %}
+<div id="itinerary-root" class="ti-shell" aria-busy="true">
+  <div class="ti-boot">Loading itinerary…</div>
+</div>
+{% endblock %}
+
+{% block script %}
+{# Capture widget (WI-079 slice 2). This page is on its allowlist; the recorder goes first so it
+   sees errors from the page's own scripts. Never in web_include_js. #}
+<script>
+  window.EE_CAPTURE = {surface: "web", launcher: true, build: {{ deploy_version | tojson }}, user: {{ frappe.session.user | tojson }}, csrf_token: {{ (csrf_token or "") | tojson }}, panel_url: {{ bundled_asset('capture_panel.bundle.js') | tojson }}};
+</script>
+<script src="{{ bundled_asset('capture.bundle.js') }}"></script>
+<script>
+  // Server-injected boot payload (employee, their trips and the ones they own, csrf).
+  window.ITIN_BOOT = {{ boot_json | safe }};
+  window.ITIN_CSRF = "{{ csrf_token }}";
+  window.ITIN_BUILD = "{{ deploy_version }}";
+  window.ITIN_TOKENS_CSS = {{ bundled_asset('sf_tokens.bundle.css') | tojson }};
+</script>
+<script src="/assets/erpnext_enhancements/js/travel/itinerary.js?v={{ deploy_version }}"></script>
+{% endblock %}

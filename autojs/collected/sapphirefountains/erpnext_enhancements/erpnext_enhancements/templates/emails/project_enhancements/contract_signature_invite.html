@@ -1,0 +1,27 @@
+{# Signing invitation. Customer-facing.
+
+   A FRAGMENT: the letterhead, heading and footer come from email_style.wrap()
+   in esign/api.py. Do not add a container here — the shell owns the measure,
+   and the max-width div this file used to carry is exactly what made these
+   emails render as a narrow centred box.
+
+   NOTE: frappe's Jinja env has NO autoescape — `|e` every interpolated value.
+   The signing URL is the one exception: it is server-built from get_url() and
+   must not be entity-escaped or the link breaks. #}
+{% import "erpnext_enhancements/templates/emails/_components.html" as ee %}
+
+{{ ee.p("Hi " ~ recipient_name ~ "," if recipient_name else "Hello,") }}
+
+{{ ee.rich("Your <b>" ~ contract_label|e ~ "</b> is ready for you to review and sign.") }}
+
+{% if note %}
+{{ ee.callout(note, "info") }}
+{% endif %}
+
+{{ ee.button(signing_url, "Review and sign") }}
+
+{{ ee.note("When you start signing, we will email a short code to this address to confirm it is you. This link expires " ~ expires_on ~ " and can only be used once.") }}
+
+{{ ee.button_fallback(signing_url) }}
+
+{{ ee.p("Thank you, " ~ company) }}

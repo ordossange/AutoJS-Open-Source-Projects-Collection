@@ -1,0 +1,58 @@
+{# Itinerary summary — the pre-travel reminder AND the "Send Itinerary" button
+   use this template (notifications.send_itinerary_emails).
+   Context: trip, trip_url, itinerary_url, itinerary (api.travel.shape_itinerary
+   output, filtered to this traveler), itinerary_days (itinerary_text.day_lines of
+   that same itinerary: [{date, lines}]), contacts (api.travel._trip_contacts, this
+   traveler's own hotels), contact_rows / contact_links (views.contact_rows and
+   views.contact_links of those contacts), recipient.
+
+   A FRAGMENT — chrome comes from email_style.wrap() in travel_management/
+   reminders.py.
+
+   The emoji stay. They are the one place in this app's email where an emoji
+   carries meaning rather than decoration: a traveler scanning a day on a phone
+   reads the mode off the glyph faster than off a label, and a mail client that
+   drops them still leaves a complete sentence behind.
+
+   NOTE: frappe's Jinja env has NO autoescape. Itinerary rows are user-typed
+   (hotel names, activities, PNRs), and this file interpolated every one of them
+   raw until it moved onto the design system — ee.bullets() escapes them. #}
+{% import "erpnext_enhancements/templates/emails/_components.html" as ee %}
+
+{{ ee.kv([
+	("Dates", trip.start_date ~ " – " ~ trip.end_date),
+	("Type", trip.travel_type)
+] + ([("For", trip.travel_for_doctype ~ " " ~ trip.travel_for_name)] if trip.travel_for_name else [])) }}
+
+{#- The lines are built in travel_management/itinerary_text.py (day_lines), shared with
+    the booked / added emails: every booking carries its PNR, confirmation or tracking
+    number, and times are on a 12-hour clock. Until v1.520.0 this template built its own
+    lines here, and a rental's confirmation number never made it into the email. -#}
+{% for day in itinerary_days %}
+{{ ee.h(frappe.format_date(day.date)) }}
+{{ ee.bullets(day.lines) }}
+{% else %}
+{{ ee.callout("No itinerary entries yet — check the trip for updates.", "info") }}
+{% endfor %}
+
+{#- Who to call: 911, the office travel desk, who booked the trip, the trip lead, the
+    job-site contact and each of this traveler's hotels, with each hotel's nearest urgent
+    care and directions under the table. The rows are built in views.contact_rows from
+    api.travel._trip_contacts, which never returns a crew member's personal phone or email,
+    next of kin or home address. The last cell is how to reach them: a phone as a (tel link,
+    number) pair, so it dials from a phone, else an email as a (mailto link, address) pair
+    (views.mailto_href: a plain address only, since ee.table writes it into href unescaped),
+    so a travel desk set up with only an email is reachable too. 911 is always there, so the
+    block always prints. -#}
+{% if contact_rows %}
+{{ ee.h("Contacts") }}
+{{ ee.table(["Who", "Name", "Phone / email"], contact_rows) }}
+{% if contact_links %}{{ ee.links(contact_links) }}{% endif %}
+{% endif %}
+
+{{ ee.p("The attached calendar file keeps your calendar in sync (re-sends update, not duplicate).") }}
+
+{{ ee.links([
+	(itinerary_url, "Open your mobile itinerary"),
+	(trip_url, "View the trip (" ~ trip.name ~ ")")
+]) }}

@@ -1,0 +1,320 @@
+/*
+ * Embeddable Gantt widget — container/adapter styles.
+ *
+ * A BUNDLE ENTRY on purpose (esbuild gives it a content-hashed filename in
+ * assets.json). public/js/gantt_widget/gantt_widget.js resolves that hashed
+ * URL and links it into whichever ROOT NODE the widget mounts in:
+ *   - light DOM (e.g. the Project form) -> document.head;
+ *   - shadow DOM (Custom HTML Blocks render inside one, e.g. the Projects
+ *     Dashboard) -> the shadow root itself, because document-level styles do
+ *     NOT cross a shadow boundary.
+ * It must NOT go back to a raw /assets path: raw assets are served with a
+ * 1-year immutable Cache-Control and one was left stale on disk by a deploy,
+ * which shipped v1.164/v1.165 running v1.163.0's rules (collapsed charts,
+ * filter menus stuck open). Only the 140K VENDORED skin (dhtmlxgantt.css)
+ * stays a raw path — it never changes, so it cannot rot.
+ *
+ * The height cap is written as height + max-height rather than
+ * min(65vh, 700px): sass shadows min(), and although current dart-sass passes
+ * mixed units through untouched (verified on 1.77), the plain form does not
+ * depend on that in case this file is ever pulled into a .scss entry.
+ *
+ * Font: the vendored skin defaults --dhx-gantt-font-family to Inter fetched
+ * from fonts.gstatic.com. Pointing the variable at the desk font stack keeps
+ * the widget visually native AND stops the browser from downloading the
+ * remote font (an @font-face alone triggers no fetch; only usage does). The
+ * dhx-gantt-icons icon font must stay untouched.
+ *
+ * Theme: like the Mermaid process charts, the chart canvas deliberately stays
+ * on the light DHTMLX skin in both desk themes; only the container chrome
+ * (toolbar, menus, overlays, notes) follows the desk theme variables — those
+ * are internally consistent in dark mode (dark bg + light text).
+ *
+ * DARK-THEME INVARIANT: anything drawn ON the canvas — bar labels, the today
+ * marker, grid rows — must use light-canvas-safe LITERAL colours, never desk
+ * variables such as var(--text-color) / var(--control-bg). Under Timeless
+ * Night those flip (text goes near-white, "control" backgrounds go dark) and
+ * would vanish or clash against the always-light chart. Keep on-canvas rules
+ * literal; keep chrome rules on desk variables.
+ */
+
+.ee-gantt-widget {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md, 6px);
+	overflow: hidden;
+	background: #fff;
+	--dhx-gantt-font-family: var(--font-stack, -apple-system, "Segoe UI", Arial, sans-serif);
+}
+
+/* Host used by the Project Schedule-tab embed (project_gantt_widget.js).
+   DHTMLX reads the container's concrete height at init. */
+.ee-project-gantt {
+	height: 65vh;
+	max-height: 700px;
+	min-height: 320px;
+}
+
+/* ---- toolbar (sort + filter dropdowns + Today) ------------------------- */
+
+.ee-gantt-toolbar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 8px;
+	border-bottom: 1px solid var(--border-color);
+	background: var(--subtle-fg, #f8f8f8);
+	flex: none;
+}
+
+.ee-gantt-toolbar-spacer {
+	flex: 1;
+}
+
+/* Sort picker. A <label> wrapping its select, so the whole thing is one hit
+   target and needs no generated id (shadow-root embeds share no id space). */
+.ee-gantt-sort {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	font-weight: normal;
+	white-space: nowrap;
+	color: var(--text-muted, inherit);
+}
+
+.ee-gantt-sort-select {
+	height: 28px;
+	max-width: 200px;
+	padding: 0 24px 0 8px;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md, 6px);
+	background-color: var(--control-bg, #fff);
+	color: var(--text-color, inherit);
+	font-size: var(--text-sm, 12px);
+	cursor: pointer;
+	/* the native arrow is unstyleable and renders on a white chip in dark
+	   mode, so draw our own caret and suppress the UA one */
+	appearance: none;
+	-webkit-appearance: none;
+	background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%238d99a6' stroke-width='1.5' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 8px center;
+}
+
+.ee-gantt-filter {
+	position: relative;
+}
+
+.ee-gantt-filter-menu {
+	display: none;
+	position: absolute;
+	top: calc(100% + 4px);
+	left: 0;
+	z-index: 5;
+	min-width: 180px;
+	max-height: 260px;
+	overflow-y: auto;
+	padding: 6px 10px;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md, 6px);
+	background: var(--card-bg, #fff);
+	box-shadow: var(--shadow-md, 0 2px 10px rgba(0, 0, 0, 0.15));
+}
+
+.ee-gantt-filter.open .ee-gantt-filter-menu {
+	display: block;
+}
+
+.ee-gantt-filter-option {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	padding: 3px 0;
+	font-weight: normal;
+	cursor: pointer;
+	white-space: nowrap;
+	color: var(--text-color, inherit);
+}
+
+/* ---- export menu ------------------------------------------------------- */
+
+/* Anchored to the right edge: the export control is the last thing in the
+   toolbar, so a left-anchored menu would hang off the chart. */
+.ee-gantt-export-menu {
+	left: auto;
+	right: 0;
+	min-width: 190px;
+	padding: 4px;
+}
+
+.ee-gantt-export-item {
+	display: block;
+	width: 100%;
+	padding: 6px 10px;
+	border: 0;
+	border-radius: var(--border-radius-sm, 4px);
+	background: none;
+	text-align: left;
+	white-space: nowrap;
+	color: var(--text-color, inherit);
+	cursor: pointer;
+}
+
+.ee-gantt-export-item:hover,
+.ee-gantt-export-item:focus {
+	background: var(--fg-hover-color, rgba(0, 0, 0, 0.06));
+}
+
+/* The date-range entry opens a dialog rather than downloading something; the
+   rule separates "pick a format" from "pick a format AND a window". */
+.ee-gantt-export-sep {
+	margin-top: 4px;
+	padding-top: 8px;
+	border-top: 1px solid var(--border-color, #e2e2e2);
+	border-radius: 0 0 var(--border-radius-sm, 4px) var(--border-radius-sm, 4px);
+}
+
+/* ---- chart area -------------------------------------------------------- */
+
+.ee-gantt-chart-wrap {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+}
+
+.ee-gantt-chart {
+	height: 100%;
+}
+
+.ee-gantt-overlay {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	padding: 16px;
+	color: var(--text-muted);
+	background: var(--card-bg, #fff);
+	z-index: 2;
+}
+
+.ee-gantt-overlay-error {
+	color: var(--red-500, #c0392b);
+}
+
+/* Small screens: the toolbar stacks rather than half-wrapping, and the host
+   gives the chart more of a short viewport. Embeds set their own height (see
+   .ee-project-gantt), so only the shared chrome is adjusted here. */
+@media (max-width: 767px) {
+	.ee-gantt-toolbar {
+		gap: 6px;
+	}
+
+	.ee-gantt-sort,
+	.ee-gantt-filter,
+	.ee-gantt-filter-btn {
+		width: 100%;
+	}
+
+	.ee-gantt-sort-select {
+		flex: 1;
+		max-width: none;
+		height: 32px;
+	}
+
+	.ee-gantt-filter-menu {
+		width: 100%;
+		min-width: 0;
+	}
+
+	.ee-gantt-toolbar-spacer {
+		display: none;
+	}
+
+	.ee-project-gantt {
+		height: 60vh;
+		min-height: 300px;
+	}
+
+	/* comfortable touch targets in the filter menus */
+	.ee-gantt-filter-option {
+		padding: 6px 0;
+	}
+}
+
+/* Bar labels. The skin colours side labels for a dark canvas, which is
+   invisible against ours; and an in-bar label should ellipsize rather than be
+   chopped mid-letter. */
+.ee-gantt-widget .gantt_task_content {
+	padding: 0 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.ee-gantt-widget .gantt_side_content.gantt_right {
+	/* LITERAL slate, on the always-light canvas. var(--text-color) would flip
+	   near-white under Timeless Night and the side label would disappear on
+	   the white chart. See the dark-theme invariant in the file header. */
+	color: #42526e;
+	font-weight: 500;
+}
+
+.ee-gantt-note {
+	position: absolute;
+	right: 8px;
+	bottom: 8px;
+	font-size: 11px;
+	color: var(--text-muted);
+	background: var(--card-bg, #fff);
+	border: 1px solid var(--border-color);
+	border-radius: 10px;
+	padding: 2px 8px;
+	z-index: 2;
+	pointer-events: none;
+}
+
+/* Today indicator — a tinted column with a red left edge, applied through
+   core cell-class templates (the marker extension is not in the Standard
+   single-file bundle). LITERAL reds: this sits on the always-light canvas, so
+   var(--red-500) — which brightens under Timeless Night — must not decide the
+   contrast of the date number in the light header. */
+.ee-gantt-widget .gantt_task_cell.ee-gantt-today-col {
+	background: rgba(226, 76, 76, 0.06);
+	box-shadow: inset 2px 0 0 #e24c4c;
+}
+
+.ee-gantt-widget .gantt_scale_cell.ee-gantt-today-col {
+	color: #c0392b;
+	font-weight: 600;
+	box-shadow: inset 2px 0 0 #e24c4c;
+}
+
+/* Baseline (config.baseline, P6): a thin bar under the live one, on the days
+   the plan was published with. Appended to the task line by a type renderer;
+   the line does not clip, so it may start before the bar or end after it.
+   LITERAL grey, on the always-light canvas. pointer-events off, so a drag
+   that starts on it starts on the row, never on a stale copy of the task. */
+.ee-gantt-widget .ee-gantt-baseline {
+	position: absolute;
+	height: 5px;
+	border-radius: 2px;
+	background: #a0a8b5;
+	pointer-events: none;
+}
+
+/* A touch long press on a bar or a row opens the host's menu (v1.753.0, _init_long_press): no
+   text selection and no iOS callout under the finger while it is held. Touch screens only, so a
+   mouse can still select the grid's text. */
+@media (pointer: coarse) {
+	.ee-gantt-widget .gantt_task_line,
+	.ee-gantt-widget .gantt_row {
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-touch-callout: none;
+	}
+}

@@ -1,0 +1,436 @@
+{
+ "allow_import": 1,
+ "allow_submittable": 1,
+ "creation": "2024-05-22 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "has_web_view": 1,
+ "allow_guest_to_view": 0,
+ "route": "maintenance-records",
+ "search_fields": "legacy_name",
+ "field_order": [
+  "customer",
+  "project",
+  "legacy_name",
+  "maintenance_contract",
+  "service_call",
+  "serial_no",
+  "template",
+  "visit_label",
+  "technician",
+  "crew",
+  "planned_hours",
+  "full_day",
+  "tentative",
+  "scheduled_visit_date",
+  "visit_date",
+  "dispatch_digest_sent_on",
+  "customer_confirmation_due",
+  "customer_confirmed_for",
+  "clock_in_time",
+  "clock_out_time",
+  "paused_duration",
+  "total_labor_cost",
+  "safety_acknowledged",
+  "dashboard",
+  "chemistry_readings",
+  "cleaning_tasks",
+  "maintenance_results",
+  "consumables",
+  "visit_notes",
+  "fountain_photo",
+  "follow_ups",
+  "historical_visits",
+  "completion_percent",
+  "warranty_rma_flag",
+  "has_out_of_range_readings",
+  "sales_invoice",
+  "workflow_state",
+  "technician_signature",
+  "technician_signed_by",
+  "technician_signed_on",
+  "client_sign_off",
+  "client_sign_off_method",
+  "client_signed_by",
+  "client_signed_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Customer",
+   "options": "Customer"
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Project",
+   "options": "Project"
+  },
+  {
+   "description": "The visit's name before v1.610.0 numbered it PRJ-#####-YYYY-V###: the random ID it was created with, which older review emails and links still use. Find the visit by it in a Link field's search, or with the list's Previous Number filter.",
+   "fieldname": "legacy_name",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "Previous Number",
+   "no_copy": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "description": "The Active contract for the Project. Empty serial_no + a Per Site Visit contract = one form covering all covered features.",
+   "fieldname": "maintenance_contract",
+   "fieldtype": "Link",
+   "label": "Maintenance Contract",
+   "options": "Sapphire Maintenance Contract"
+  },
+  {
+   "description": "A one-off job with no agreement (v1.778.0): the visit is filed against the Service Call instead of a Contract and Serial No, and takes its template from the call's service type.",
+   "fieldname": "service_call",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Service Call",
+   "options": "Service Call"
+  },
+  {
+   "fieldname": "serial_no",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Serial No",
+   "options": "Serial No"
+  },
+  {
+   "fieldname": "template",
+   "fieldtype": "Link",
+   "label": "Form Template",
+   "options": "Sapphire Maintenance Template",
+   "read_only": 1
+  },
+  {
+   "description": "Set for seasonal visits (e.g. Seasonal Startup, Winterization).",
+   "fieldname": "visit_label",
+   "fieldtype": "Data",
+   "label": "Visit Type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "technician",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Technician",
+   "options": "User"
+  },
+  {
+   "description": "Everyone booked on this visit besides the technician filling it in.",
+   "fieldname": "crew",
+   "fieldtype": "Table",
+   "label": "Crew",
+   "options": "Sapphire Visit Crew Member"
+  },
+  {
+   "description": "How long the visit takes each person. Blank: Project Planner Settings' maintenance visit hours.",
+   "fieldname": "planned_hours",
+   "fieldtype": "Float",
+   "label": "Planned hours",
+   "precision": "2"
+  },
+  {
+   "default": "0",
+   "description": "The visit takes each person's whole day.",
+   "fieldname": "full_day",
+   "fieldtype": "Check",
+   "label": "Full day"
+  },
+  {
+   "default": "0",
+   "description": "Pencilled in, not firm yet: the planners count it as soft hours and never as a conflict, nobody is assigned or texted it, and the customer is not told the date until it is firmed up.",
+   "fieldname": "tentative",
+   "fieldtype": "Check",
+   "label": "Tentative (pencil)",
+   "no_copy": 1
+  },
+  {
+   "description": "Dispatch date for this visit — stamped by the scheduler from the feature's due date, shifted to a preferred visit day. Feeds the Day Board and the morning technician digest.",
+   "fieldname": "scheduled_visit_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Scheduled Visit Date"
+  },
+  {
+   "description": "The date the work was actually done. Blank means \"the day it was submitted\" - it is only set explicitly when a visit is logged for a past date (a backfilled form). Drives the contract cadence roll-forward, so a visit backfilled on Friday for Tuesday's work schedules the next visit from Tuesday.",
+   "fieldname": "visit_date",
+   "fieldtype": "Date",
+   "label": "Visit Date"
+  },
+  {
+   "description": "Date the technician was last sent a morning dispatch digest that included this visit (each crew member's is on their crew row). Same-day re-runs skip them (at-most-once/day); if the visit is rescheduled to a later day it re-enters that day's digest.",
+   "fieldname": "dispatch_digest_sent_on",
+   "fieldtype": "Date",
+   "hidden": 1,
+   "label": "Dispatch Digest Sent On",
+   "read_only": 1
+  },
+  {
+   "description": "Customer date confirmation (Project Planner): the date waiting to be emailed to the customer. Written by the system.",
+   "fieldname": "customer_confirmation_due",
+   "fieldtype": "Date",
+   "hidden": 1,
+   "label": "Customer Confirmation Due",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "description": "Customer date confirmation (Project Planner): the date the customer was last emailed. Written by the system.",
+   "fieldname": "customer_confirmed_for",
+   "fieldtype": "Date",
+   "hidden": 1,
+   "label": "Customer Confirmed For",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "clock_in_time",
+   "fieldtype": "Datetime",
+   "label": "Clock In Time"
+  },
+  {
+   "fieldname": "clock_out_time",
+   "fieldtype": "Datetime",
+   "label": "Clock Out Time"
+  },
+  {
+   "default": "0",
+   "fieldname": "paused_duration",
+   "fieldtype": "Float",
+   "label": "Paused Duration (Seconds)"
+  },
+  {
+   "fieldname": "total_labor_cost",
+   "fieldtype": "Currency",
+   "hidden": 1,
+   "label": "Total Labor Cost",
+   "permlevel": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "safety_acknowledged",
+   "fieldtype": "Check",
+   "label": "Safety Procedures & PPE Acknowledged"
+  },
+  {
+   "fieldname": "dashboard",
+   "fieldtype": "HTML",
+   "label": "Dashboard"
+  },
+  {
+   "fieldname": "chemistry_readings",
+   "fieldtype": "Table",
+   "label": "Water Chemistry",
+   "options": "Sapphire Chemistry Reading"
+  },
+  {
+   "fieldname": "cleaning_tasks",
+   "fieldtype": "Table",
+   "label": "Cleaning Tasks",
+   "options": "Sapphire Cleaning Task"
+  },
+  {
+   "fieldname": "maintenance_results",
+   "fieldtype": "Table",
+   "label": "Maintenance Results",
+   "options": "Sapphire Maintenance Result"
+  },
+  {
+   "fieldname": "consumables",
+   "fieldtype": "Table",
+   "label": "Consumables",
+   "options": "Sapphire Maintenance Consumable"
+  },
+  {
+   "description": "General notes for the visit — the form's Dictate button writes here.",
+   "fieldname": "visit_notes",
+   "fieldtype": "Small Text",
+   "label": "Visit Notes"
+  },
+  {
+   "description": "Taken in the Visit Wizard's Wrap-up as the technician leaves: the fountain running. Printed at the end of the customer's visit report (v1.597.0).",
+   "fieldname": "fountain_photo",
+   "fieldtype": "Attach Image",
+   "label": "Fountain As We Left It"
+  },
+  {
+   "description": "Parts needed and work to come back for, with who on site was told. Each becomes a tracked Maintenance Follow-Up when the visit is approved.",
+   "fieldname": "follow_ups",
+   "fieldtype": "Table",
+   "label": "Follow-ups and Parts Needed",
+   "options": "Sapphire Visit Follow-Up"
+  },
+  {
+   "description": "Read-only panel — last 5 submitted visits for the Project. Rendered client-side from get_historical_visits; not a stored table.",
+   "fieldname": "historical_visits",
+   "fieldtype": "HTML",
+   "label": "Historical Visits"
+  },
+  {
+   "fieldname": "completion_percent",
+   "fieldtype": "Percent",
+   "in_list_view": 1,
+   "label": "Completed",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "warranty_rma_flag",
+   "fieldtype": "Check",
+   "label": "Warranty RMA Triggered",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "has_out_of_range_readings",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Readings Out of Range",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sales_invoice",
+   "fieldtype": "Link",
+   "label": "Generated Sales Invoice",
+   "options": "Sales Invoice",
+   "read_only": 1
+  },
+  {
+   "fieldname": "workflow_state",
+   "fieldtype": "Link",
+   "label": "Workflow State",
+   "options": "Workflow State",
+   "read_only": 1
+  },
+  {
+   "description": "The technician who finished the visit signs it (the Visit Wizard's Wrap-up). Required to send the visit for review; printed on the customer's report.",
+   "fieldname": "technician_signature",
+   "fieldtype": "Signature",
+   "label": "Technician Signature",
+   "no_copy": 1
+  },
+  {
+   "description": "Who signed as the technician: stamped when the signature is saved.",
+   "fieldname": "technician_signed_by",
+   "fieldtype": "Link",
+   "label": "Technician Signed By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "technician_signed_on",
+   "fieldtype": "Datetime",
+   "label": "Technician Signed On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "client_sign_off",
+   "fieldtype": "Signature",
+   "label": "Client Sign-off",
+   "description": "Drawn on site on the Visit Wizard, or signed by the client from an emailed link (v1.614.0), which can arrive after the visit is approved: that path writes it with db_set, so the field is deliberately not allow_on_submit.",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "client_sign_off_method",
+   "fieldtype": "Select",
+   "label": "Client Signed",
+   "options": "\nOn site\nBy email",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "description": "The name the client typed when signing from an emailed link.",
+   "fieldname": "client_signed_by",
+   "fieldtype": "Data",
+   "label": "Client Signed By",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "client_signed_on",
+   "fieldtype": "Datetime",
+   "label": "Client Signed On",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "modified": "2026-11-03 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Sapphire Maintenance",
+ "name": "Sapphire Maintenance Record",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Maintenance User",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Projects Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Maintenance Supervisor",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Finance Team"
+  },
+  {
+   "read": 1,
+   "role": "Customer"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "System Manager"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "is_submittable": 1
+}

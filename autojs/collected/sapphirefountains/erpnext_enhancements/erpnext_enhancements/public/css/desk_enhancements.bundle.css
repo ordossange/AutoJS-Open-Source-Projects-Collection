@@ -1,0 +1,2746 @@
+/* ==========================================================================
+   DESK ENHANCEMENTS (Internal System Only)
+
+   What this styles: the whole Frappe desk — Sapphire glassmorphism theme
+   (buttons, modals, navbar/headers, dropdowns) plus styles for several of this
+   app's JS features: the Vue Procurement Tracker (project_enhancements.js), the
+   custom Comments App (comments.js), Kanban horizontal scroll + Opportunity
+   high-value card / value-stream dots (kanban_customization.js), activity-log
+   numbering (activity_log_numbering.js) and the filter-help button
+   (filter_help.js). Also un-truncates the tile names on the /desk home grid.
+
+   Loaded via: hooks.py `app_include_css` (global; bundled file name
+   "desk_enhancements.bundle.css"). Light/dark handled with [data-theme] vars.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   THEME VARIABLES (Sapphire Light vs Sapphire Night)
+   -------------------------------------------------------------------------- */
+:root,
+[data-theme="light"] {
+    /* Backgrounds */
+    --sapphire-glass-bg: rgba(255, 255, 255, 0.85);
+    --sapphire-glass-header-bg: rgba(255, 255, 255, 0.75);
+    --sapphire-btn-default-bg: rgba(255, 255, 255, 0.6);
+    --sapphire-btn-default-hover-bg: rgba(255, 255, 255, 0.9);
+
+    /* Borders */
+    --sapphire-glass-border: rgba(255, 255, 255, 0.6);
+    --sapphire-btn-border: rgba(0, 0, 0, 0.1);
+    --sapphire-header-border: rgba(255, 255, 255, 0.4);
+
+    /* Shadows */
+    --sapphire-glass-shadow: rgba(31, 38, 135, 0.15);
+    --sapphire-header-shadow: rgba(0, 0, 0, 0.05);
+
+    /* Text */
+    --sapphire-text-color: inherit;
+
+    /* Search/Dropdown */
+    --sapphire-dropdown-hover-bg: rgba(0, 123, 255, 0.1);
+}
+
+[data-theme="dark"] {
+    /* Backgrounds - Sapphire Night (Dark Glass) */
+    /* UPDATED: Increased opacity and darker base for WCAG contrast compliance */
+    --sapphire-glass-bg: rgba(15, 15, 15, 0.85);
+    --sapphire-glass-header-bg: rgba(15, 15, 15, 0.85);
+    --sapphire-btn-default-bg: rgba(40, 40, 40, 0.85);
+    --sapphire-btn-default-hover-bg: rgba(60, 60, 60, 0.9);
+
+    /* Borders */
+    --sapphire-glass-border: rgba(255, 255, 255, 0.1);
+    --sapphire-btn-border: rgba(255, 255, 255, 0.1);
+    --sapphire-header-border: rgba(255, 255, 255, 0.1);
+
+    /* Shadows */
+    --sapphire-glass-shadow: rgba(0, 0, 0, 0.4);
+    --sapphire-header-shadow: rgba(0, 0, 0, 0.2);
+
+    /* Text */
+    --sapphire-text-color: #e0e0e0;
+
+    /* Search/Dropdown */
+    --sapphire-dropdown-hover-bg: rgba(0, 123, 255, 0.2);
+}
+
+/* 1. KANBAN BOARD FIXES */
+@media (min-width: 768px) {
+    .kanban,
+    .kanban-board,
+    .kanban-container {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        overflow-y: hidden;
+        width: 100%;
+        align-items: stretch;
+        /* Restore scrollbar visibility */
+        scrollbar-width: auto !important;
+    }
+
+    .kanban-column {
+        flex: 0 0 auto !important;
+    }
+}
+
+/* 2. GLASSMORPHISM BUTTONS (Global for Desk) */
+
+/* General Button Style */
+.btn {
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    transition: all 0.3s ease;
+}
+
+/* Default/Secondary Buttons */
+.btn-default,
+.btn-secondary {
+    background-color: var(--sapphire-btn-default-bg) !important;
+    border: 1px solid var(--sapphire-btn-border) !important;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+    color: var(--sapphire-text-color) !important;
+}
+
+.btn-default:hover,
+.btn-secondary:hover {
+    background-color: var(--sapphire-btn-default-hover-bg) !important;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    transform: translateY(-1px);
+}
+
+/* Primary Buttons (Blue - Shiny Glass Effect) */
+/* Kept mostly as is, but ensuring text color is white for contrast against blue */
+.btn-primary {
+    background-color: #007bff !important;
+    background-image: linear-gradient(120deg,
+            rgba(0, 123, 255, 0.85) 0%,
+            rgba(0, 123, 255, 0.85) 30%,
+            rgba(255, 255, 255, 0.4) 50%,
+            rgba(0, 123, 255, 0.85) 70%,
+            rgba(0, 123, 255, 0.85) 100%) !important;
+    background-size: 200% 100% !important;
+    background-position: 100% 0 !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    box-shadow: 0 4px 15px rgba(0, 123, 255, 0.4) !important;
+    backdrop-filter: blur(4px) !important;
+    -webkit-backdrop-filter: blur(4px) !important;
+    color: #fff !important;
+    transition: background-position 0.5s ease, box-shadow 0.3s ease, transform 0.2s ease !important;
+}
+
+.btn-primary:hover {
+    background-position: 0 0 !important;
+    box-shadow: 0 6px 20px rgba(0, 123, 255, 0.6) !important;
+    transform: translateY(-1px);
+}
+
+/* Danger Buttons */
+.btn-danger {
+    background-color: rgba(220, 53, 69, 0.85) !important;
+    border: 1px solid rgba(220, 53, 69, 0.5) !important;
+    box-shadow: 0 4px 10px rgba(220, 53, 69, 0.3);
+    backdrop-filter: blur(4px);
+    color: white !important;
+}
+
+/* 3. MODALS & SEARCH (Desk) */
+.modal-content,
+.desk-search-modal,
+.awesomplete>ul {
+    background-color: var(--sapphire-glass-bg) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border: 1px solid var(--sapphire-glass-border) !important;
+    box-shadow: 0 8px 32px var(--sapphire-glass-shadow) !important;
+    color: var(--sapphire-text-color);
+}
+
+.awesomplete>ul>li {
+    background: transparent !important;
+    color: var(--sapphire-text-color);
+}
+
+.awesomplete>ul>li:hover,
+.awesomplete>ul>li[aria-selected="true"] {
+    background-color: var(--sapphire-dropdown-hover-bg) !important;
+}
+
+/* 4. MODAL BACKDROP (Frosted Glass) */
+.modal-backdrop.show {
+    opacity: 1 !important;
+    /* Override bootstrap opacity to control it via background-color rgba */
+    background-color: rgba(0, 0, 0, 0.2) !important;
+    backdrop-filter: blur(5px) !important;
+    -webkit-backdrop-filter: blur(5px) !important;
+}
+
+/* 5. STICKY HEADERS & NAVBAR (Frosted Glass) */
+header.navbar,
+.page-head {
+    background-color: var(--sapphire-glass-header-bg) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border-bottom: 1px solid var(--sapphire-header-border) !important;
+    color: var(--sapphire-text-color);
+}
+
+header.navbar {
+    box-shadow: 0 4px 10px var(--sapphire-header-shadow) !important;
+}
+
+/* 7. OPEN LINK BUTTON ENHANCEMENTS */
+/* Target both Link and Dynamic Link fields */
+.frappe-control[data-fieldtype="Link"] .btn-open,
+.frappe-control[data-fieldtype="Dynamic Link"] .btn-open {
+    display: inline-flex !important;
+    /* Use flex to center icon */
+    opacity: 1 !important;
+    visibility: visible !important;
+
+    /* Make it larger */
+    width: 28px !important;
+    /* Increased from standard small size */
+    height: 28px !important;
+    padding: 4px !important;
+    /* Increase clickable area */
+
+    /* Center the icon */
+    align-items: center;
+    justify-content: center;
+}
+
+/* Make the icon inside larger */
+.frappe-control[data-fieldtype="Link"] .btn-open svg,
+.frappe-control[data-fieldtype="Dynamic Link"] .btn-open svg {
+    width: 16px !important;
+    /* Standard is often 12px or 14px */
+    height: 16px !important;
+    font-size: 16px !important;
+    /* Just in case it uses font icons */
+}
+
+/* ==========================================================================
+   PROCUREMENT TRACKER STYLES (Moved from Vue Component)
+   ========================================================================== */
+
+/* Theme Scoped Styles */
+.sapphire-theme {
+    --glass-bg: var(--sapphire-glass-bg, rgba(255, 255, 255, 0.85));
+    --glass-border: var(--sapphire-glass-border, rgba(255, 255, 255, 0.4));
+    --glass-shadow: var(--sapphire-glass-shadow, 0 8px 32px rgba(31, 38, 135, 0.15));
+    --text-color: var(--sapphire-text-color, inherit);
+    --accent-color: #007bff;
+    --border-color: rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="dark"] .sapphire-theme {
+    --border-color: rgba(255, 255, 255, 0.15);
+}
+
+
+.procurement-tracker {
+    font-family: inherit;
+    color: var(--text-color);
+}
+
+/* Floating Search Bar */
+.sticky-search-bar {
+    position: sticky;
+    top: 10px;
+    z-index: 100;
+    margin-bottom: 20px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.glass-input {
+    width: 100%;
+    padding: 10px 15px;
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    background: var(--glass-bg);
+    color: var(--text-color);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+    outline: none;
+    transition: all 0.3s ease;
+}
+
+.glass-input:focus {
+    box-shadow: 0 4px 15px rgba(0, 123, 255, 0.2);
+    border-color: var(--accent-color);
+}
+
+/* Group Header (Accordion) - Styled like a tab button */
+.group-header {
+    display: flex;
+    align-items: center;
+    padding: 12px 15px;
+    margin-top: 15px;
+    background-color: rgba(0, 0, 0, 0.02);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    backdrop-filter: blur(4px);
+    transition: all 0.2s ease;
+    user-select: none;
+}
+
+.group-header:hover {
+    background-color: rgba(0, 123, 255, 0.05);
+    border-color: rgba(0, 123, 255, 0.3);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+}
+
+.group-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.1em;
+}
+
+.chevron {
+    transition: transform 0.3s ease;
+    opacity: 0.7;
+}
+
+.chevron.expanded {
+    transform: rotate(90deg);
+}
+
+/* Glass Table */
+.group-content {
+    margin-top: 8px;
+    /* Space between header and table */
+    margin-bottom: 20px;
+    animation: slideDown 0.3s ease-out;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.table-responsive {
+    overflow-x: auto;
+    border-radius: 8px;
+    box-shadow: var(--glass-shadow);
+    border: 1px solid var(--border-color);
+}
+
+.glass-table {
+    width: 100%;
+    min-width: 1000px;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: var(--glass-bg);
+    backdrop-filter: blur(4px);
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.glass-table th {
+    background: rgba(0, 123, 255, 0.05);
+    padding: 12px 15px;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 1px solid var(--border-color);
+    white-space: nowrap;
+}
+
+[data-theme="dark"] .glass-table th {
+    background: rgba(0, 123, 255, 0.15);
+}
+
+
+.glass-table td {
+    padding: 18px 15px;
+    /* Increased vertical padding for more spacing between items */
+    border-bottom: 1px solid var(--border-color);
+    vertical-align: middle;
+    /* Align items centrally */
+}
+
+/* Don't add border to the last row */
+.glass-table tr:last-child td {
+    border-bottom: none;
+}
+
+/* Add a subtle hover effect to table rows */
+.glass-table tr:hover td {
+    background-color: rgba(0, 123, 255, 0.04);
+}
+
+/* Badges & Status */
+.status-badge {
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 0.85em;
+    font-weight: 500;
+    white-space: nowrap;
+    display: inline-block;
+}
+
+.status-draft {
+    background-color: #eee;
+    color: #555;
+}
+
+.status-submitted {
+    background-color: #e3f2fd;
+    color: #0d47a1;
+}
+
+.status-completed {
+    background-color: #e8f5e9;
+    color: #1b5e20;
+}
+
+.status-cancelled {
+    background-color: #ffebee;
+    color: #b71c1c;
+}
+
+.status-pending {
+    background-color: #fff3e0;
+    color: #ef6c00;
+}
+
+/* "Receive" quick action on a Purchase Order row, and "Print" on every row and group
+   header. Deliberately quiet — they sit in headers whose job is to be scanned, and each is
+   an action on the row rather than its subject. */
+.procurement-tracker .btn-receive,
+.procurement-tracker .btn-print {
+    margin-left: 8px;
+    padding: 1px 8px;
+    font-size: 11px;
+    line-height: 1.6;
+    border: 1px solid #c8ccd0;
+    border-radius: 10px;
+    background: #fff;
+    color: #333;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.procurement-tracker .btn-receive:hover,
+.procurement-tracker .btn-print:hover {
+    background: #e3f2fd;
+    border-color: #0d47a1;
+    color: #0d47a1;
+}
+
+[data-theme="dark"] .procurement-tracker .btn-receive,
+[data-theme="dark"] .procurement-tracker .btn-print {
+    background: transparent;
+    border-color: #4a5a6a;
+    color: #ecf0f1;
+}
+
+[data-theme="dark"] .procurement-tracker .btn-receive:hover,
+[data-theme="dark"] .procurement-tracker .btn-print:hover {
+    background: #0d47a1;
+    border-color: #0d47a1;
+    color: #e3f2fd;
+}
+
+/* The group header is a flex row holding only its title; this pushes Print to the far
+   end, where it cannot be mistaken for part of the "Purchase Order (9)" toggle. */
+.procurement-tracker .group-header .btn-print-group {
+    margin-left: auto;
+}
+
+/* Sortable column headers.
+   The indicator is always rendered, at low opacity when inactive, rather than appearing
+   on click. This header row is `white-space: nowrap` inside a min-width:1000px table, so
+   a glyph that appears would shift the column widths and visibly jiggle the whole table
+   on every click. */
+.procurement-tracker .glass-table th.sortable {
+    cursor: pointer;
+    user-select: none;
+}
+
+.procurement-tracker .glass-table th.sortable:hover {
+    background-color: #e4e4e4;
+}
+
+.procurement-tracker .glass-table th .sort-indicator {
+    opacity: 0.25;
+    margin-left: 6px;
+    font-size: 0.85em;
+}
+
+.procurement-tracker .glass-table th.sorted .sort-indicator {
+    opacity: 1;
+}
+
+.procurement-tracker .glass-table th.sorted {
+    background-color: rgba(0, 123, 255, 0.12);
+}
+
+/* Required, not optional: the tracker's own `th` rules hard-code #f0f0f0/#333 for light
+   and #2c3e50/#ecf0f1 for dark, so a hover or active colour written only for light mode
+   is invisible or illegible in the dark theme. */
+[data-theme="dark"] .procurement-tracker .glass-table th.sortable:hover {
+    background-color: #34495e;
+}
+
+[data-theme="dark"] .procurement-tracker .glass-table th.sorted {
+    background-color: #34495e;
+}
+
+/* The three quantity columns. Right-aligned and nowrap so the digits line up and a
+   long item description cannot push them onto two lines. */
+.procurement-tracker .glass-table th.qty-col,
+.procurement-tracker .glass-table td.qty-col,
+.procurement-tracker .glass-table th.money-col,
+.procurement-tracker .glass-table td.money-col {
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* What things cost (v1.814.0): the price columns share the quantity columns' alignment. A line with
+   no price says so in words, in a muted amber, so it reads as a gap to fix and never as $0.00. */
+.procurement-tracker .pt-no-price {
+    color: var(--yellow-600, #b7791f);
+    font-style: italic;
+}
+
+/* The value and its small print stack inside one box, so on a phone (where the cell is a flex row of
+   label and value) the notes wrap under the figure instead of running off the edge. */
+.procurement-tracker .pt-money-cell {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.procurement-tracker .doc-price {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.procurement-tracker .pt-total td {
+    font-weight: 600;
+    border-top: 2px solid var(--border-color, #d1d8dd);
+}
+
+.procurement-tracker .pt-total small {
+    font-weight: 400;
+}
+
+/* Quantity sitting on unsubmitted Purchase Orders. Muted because it is context, not
+   the number — an order that has not been placed has not been placed. */
+.procurement-tracker .qty-draft {
+    color: #999;
+    font-size: 0.85em;
+    margin-left: 4px;
+}
+
+/* Per-document totals in the header row. Sits between the status badge and the item
+   count; kept to one span so the supplier name, the only element in that flex row
+   that grows, is not squeezed to nothing on a narrow screen. */
+.procurement-tracker .doc-qty-rollup {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* "Partially Ordered" / "Partially Received". Distinct from .status-pending, which
+   means nothing has happened yet — this means something has, but not all of it. The
+   Procurement Tracker's colour mapper used to match on the substring "ordered", so
+   "Partially Ordered" and "Ordered" resolved to the same class and a half-ordered
+   line was visually identical to a finished one. Amber-toward-green, deliberately
+   between .status-pending and .status-completed. */
+.status-partial {
+    background-color: #fff8e1;
+    color: #8d6e00;
+}
+
+/* "Over Ordered" / "Over Received". Not an error, but not done either — more arrived
+   than was ordered, which is a question someone has to answer rather than a state to
+   hide behind a green badge. */
+.status-warning {
+    background-color: #fdecea;
+    color: #b54708;
+}
+
+[data-theme="dark"] .status-draft {
+    background-color: #4a4a4a;
+    color: #f0f0f0;
+}
+
+[data-theme="dark"] .status-submitted {
+    background-color: #0d47a1;
+    color: #e3f2fd;
+}
+
+[data-theme="dark"] .status-completed {
+    background-color: #1b5e20;
+    color: #e8f5e9;
+}
+
+[data-theme="dark"] .status-cancelled {
+    background-color: #b71c1c;
+    color: #ffebee;
+}
+
+[data-theme="dark"] .status-pending {
+    background-color: #ef6c00;
+    color: #fff3e0;
+}
+
+[data-theme="dark"] .status-partial {
+    background-color: #8d6e00;
+    color: #fff8e1;
+}
+
+[data-theme="dark"] .status-warning {
+    background-color: #b54708;
+    color: #fdecea;
+}
+
+
+.status-complete {
+    color: #28a745;
+    font-weight: bold;
+}
+
+.status-pending {
+    color: #fd7e14;
+    font-weight: bold;
+}
+
+.doc-link {
+    color: var(--accent-color);
+    text-decoration: none;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.doc-link:hover {
+    text-decoration: underline;
+}
+
+mark {
+    background-color: rgba(255, 235, 59, 0.4);
+    color: inherit;
+    padding: 0 2px;
+    border-radius: 2px;
+}
+
+/* Doc Chain Styles */
+.doc-chain-container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    /* Increased gap for better readability */
+    border-left: 2px solid var(--border-color);
+    padding-left: 12px;
+}
+
+.doc-chain-step {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* Procurement Tracker Table Customizations */
+.procurement-tracker .glass-table {
+    border-collapse: collapse;
+    /* Use collapse for a grid look */
+    /* The outer border is handled by .table-responsive */
+}
+
+.procurement-tracker .glass-table th {
+    background-color: #f0f0f0;
+    /* Light grey background for tab look */
+    border: 1px solid #c8ccd0;
+    /* Grid lines, quiet enough that the numbers are what the eye lands on (v1.811.0: they
+       were #666, as dark as the text) */
+    padding: 8px 12px;
+    color: #333;
+}
+
+.procurement-tracker .glass-table td {
+    border: 1px solid #c8ccd0;
+    padding: 10px 12px;
+    vertical-align: top;
+}
+
+[data-theme="dark"] .procurement-tracker .glass-table th {
+    background-color: #2c3e50;
+    /* Darker background for dark theme */
+    color: #ecf0f1;
+    border-color: #555;
+    /* Less harsh border for dark mode */
+}
+
+[data-theme="dark"] .procurement-tracker .glass-table td {
+    border-color: #555;
+    /* Less harsh border for dark mode */
+}
+
+/* Ensure clickable cells in the tracker have a pointer and underline on hover */
+.procurement-tracker .glass-table td.doc-link {
+    cursor: pointer;
+}
+
+.procurement-tracker .glass-table td.doc-link:hover {
+    text-decoration: underline;
+}
+
+/*
+  Enhancement: Add a clearer hover indication for procurement tracker rows.
+  This makes it easier to see which item is being pointed at before clicking.
+*/
+.procurement-tracker .glass-table .procurement-item-row:hover td {
+    background-color: var(--sapphire-dropdown-hover-bg);
+    transition: background-color 0.2s ease;
+}
+
+/* Document-centric feed: middle level (a single document within a DocType group) */
+.procurement-tracker .procurement-doc {
+    margin-bottom: 8px;
+}
+
+.procurement-tracker .doc-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 14px;
+    background: var(--glass-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s ease;
+}
+
+.procurement-tracker .doc-header:hover {
+    background-color: rgba(0, 123, 255, 0.05);
+    border-color: rgba(0, 123, 255, 0.3);
+}
+
+.procurement-tracker .doc-header .doc-chevron {
+    flex: 0 0 auto;
+}
+
+.procurement-tracker .doc-header .doc-id {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.procurement-tracker .doc-header .doc-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.procurement-tracker .doc-header .doc-supplier {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.procurement-tracker .doc-header .doc-id.doc-link {
+    cursor: pointer;
+}
+
+.procurement-tracker .doc-header .doc-id.doc-link:hover {
+    text-decoration: underline;
+}
+
+.procurement-tracker .doc-items {
+    margin: 6px 0 4px 22px;
+    animation: slideDown 0.25s ease-out;
+}
+
+/* --------------------------------------------------------------------------
+   Procurement Tracker, v1.811.0: the toolbar (two groupings and four filters), the
+   where-it-is-now column, and three levels that read as three levels.
+
+   Every colour here is one of the Desk's own variables with a plain fallback, so the dark
+   theme follows without a second set of rules.
+   -------------------------------------------------------------------------- */
+
+.procurement-tracker .pt-toolbar {
+    padding: 8px;
+    border-radius: 8px;
+    background: var(--fg-color, #fff);
+    border: 1px solid var(--border-color, #d1d8dd);
+}
+
+.procurement-tracker .pt-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 8px;
+}
+
+.procurement-tracker .pt-filter,
+.procurement-tracker .pt-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-weight: normal;
+    font-size: 12px;
+    color: var(--text-muted, #6c7680);
+    white-space: nowrap;
+}
+
+.procurement-tracker .pt-filter select {
+    width: auto;
+    min-width: 120px;
+    max-width: 220px;
+    height: 28px;
+    padding: 2px 8px;
+    color: var(--text-color, #1f272e);
+}
+
+.procurement-tracker .pt-check {
+    color: var(--text-color, #1f272e);
+    cursor: pointer;
+}
+
+.procurement-tracker .pt-check input {
+    margin: 0;
+}
+
+.procurement-tracker .pt-views .btn.active {
+    background: var(--btn-primary, #171717);
+    border-color: var(--btn-primary, #171717);
+    color: var(--neutral, #fff);
+}
+
+.procurement-tracker .pt-print-list {
+    margin-left: 0;
+}
+
+.procurement-tracker .pt-summary {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--text-muted, #6c7680);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.procurement-tracker .pt-warning {
+    margin: 0 0 12px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid #f1c40f;
+    background: #fff8e1;
+    color: #5c4400;
+    font-size: 12px;
+}
+
+[data-theme="dark"] .procurement-tracker .pt-warning {
+    background: #4a3b00;
+    border-color: #8d6e00;
+    color: #fff8e1;
+}
+
+/* Saved views (v1.816.0): the view menu, the column picker, the column filters, and the filter bar.
+   Each panel opens under its button and closes on Escape or a click elsewhere. */
+.procurement-tracker .pt-menu-wrap {
+    position: relative;
+    display: inline-block;
+}
+
+.procurement-tracker .pt-view-btn b {
+    font-weight: 600;
+}
+
+.procurement-tracker .pt-changed {
+    color: var(--text-muted, #6c7680);
+    font-size: 12px;
+}
+
+.procurement-tracker .pt-count {
+    display: inline-block;
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--control-bg, #f3f3f3);
+    color: var(--text-color, #1f272e);
+    font-size: 11px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.procurement-tracker .pt-menu {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 4px);
+    left: 0;
+    width: 280px;
+    max-width: calc(100vw - 32px);
+    max-height: 70vh;
+    overflow: auto;
+    padding: 6px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color, #d1d8dd);
+    background: var(--fg-color, #fff);
+    box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.15));
+    text-align: left;
+}
+
+.procurement-tracker .pt-menu--wide {
+    width: 420px;
+}
+
+.procurement-tracker .pt-menu-head {
+    padding: 6px 8px 2px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--text-muted, #6c7680);
+}
+
+.procurement-tracker .pt-menu-note {
+    margin: 2px 8px 6px;
+    font-size: 12px;
+    color: var(--text-muted, #6c7680);
+}
+
+.procurement-tracker .pt-menu-item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-color, #1f272e);
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.procurement-tracker .pt-menu-item small {
+    color: var(--text-muted, #6c7680);
+    white-space: nowrap;
+}
+
+.procurement-tracker .pt-menu-item:hover,
+.procurement-tracker .pt-menu-item:focus-visible {
+    background: var(--control-bg, #f3f3f3);
+}
+
+.procurement-tracker .pt-menu-item.current {
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 var(--btn-primary, #171717);
+}
+
+.procurement-tracker .pt-menu-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 8px 4px;
+    margin-top: 4px;
+    border-top: 1px solid var(--border-color, #d1d8dd);
+}
+
+.procurement-tracker .pt-colist {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.procurement-tracker .pt-colist li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 3px 8px;
+}
+
+.procurement-tracker .pt-colist li.off {
+    color: var(--text-muted, #6c7680);
+}
+
+.procurement-tracker .pt-colist label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-weight: normal;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.procurement-tracker .pt-colist input {
+    margin: 0;
+}
+
+.procurement-tracker .pt-colmove {
+    display: inline-flex;
+    gap: 4px;
+}
+
+.procurement-tracker .pt-sortrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 8px 4px;
+    margin-top: 4px;
+    border-top: 1px solid var(--border-color, #d1d8dd);
+    font-size: 12px;
+}
+
+.procurement-tracker .pt-sortrow label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-weight: normal;
+}
+
+.procurement-tracker .pt-sortrow select {
+    width: auto;
+    height: 28px;
+}
+
+.procurement-tracker .pt-rule {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border-color, #ebeef0);
+}
+
+.procurement-tracker .pt-rule select,
+.procurement-tracker .pt-rule input[type="text"],
+.procurement-tracker .pt-rule input[type="number"],
+.procurement-tracker .pt-rule input[type="date"] {
+    width: auto;
+    min-width: 0;
+    height: 28px;
+    max-width: 150px;
+}
+
+.procurement-tracker .pt-rule-range,
+.procurement-tracker .pt-rule-choices {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    font-size: 12px;
+}
+
+.procurement-tracker .pt-rule-choices label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    font-weight: normal;
+}
+
+.procurement-tracker .pt-filterbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+    margin: 8px 0;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color, #d1d8dd);
+    background: var(--control-bg, #f3f3f3);
+    font-size: 12px;
+    color: var(--text-color, #1f272e);
+}
+
+.procurement-tracker .pt-note {
+    margin: 0 0 8px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color, #d1d8dd);
+    background: var(--fg-color, #fff);
+    font-size: 12px;
+    color: var(--text-muted, #6c7680);
+}
+
+.procurement-tracker .pt-empty {
+    padding: 20px;
+}
+
+/* The three levels. Level 1 is a heading, level 2 a row under it with a rule down its left
+   side, level 3 the table inside that rule: the eye can follow one document down the page. */
+.procurement-tracker .group-content {
+    margin-left: 8px;
+    padding-left: 10px;
+    border-left: 2px solid var(--border-color, #d1d8dd);
+}
+
+.procurement-tracker .doc-items {
+    margin-left: 14px;
+}
+
+.procurement-tracker .doc-header {
+    flex-wrap: wrap;
+    row-gap: 4px;
+}
+
+.procurement-tracker .doc-header .doc-supplier {
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.procurement-tracker .pt-table {
+    min-width: 760px;
+}
+
+.procurement-tracker .pt-items-table {
+    min-width: 900px;
+}
+
+/* An item: its code, then its name on at most two lines. A 90-character description used to
+   set the width of the whole table. */
+.procurement-tracker .pt-table td.pt-item {
+    min-width: 150px;
+    max-width: 300px;
+}
+
+.procurement-tracker .pt-item-code {
+    display: block;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.procurement-tracker .pt-item-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-size: 12px;
+    color: var(--text-muted, #6c7680);
+    overflow-wrap: anywhere;
+}
+
+.procurement-tracker .glass-table th.qty-col,
+.procurement-tracker .glass-table td.qty-col,
+.procurement-tracker .glass-table th.money-col,
+.procurement-tracker .glass-table td.money-col {
+    font-variant-numeric: tabular-nums;
+    width: 1%;
+}
+
+/* A status. The Desk's own badge (frappe's .es-badge, coloured by data-theme) where the Desk
+   has it; the variables below are the same colours for a Desk that does not, so the label is
+   never a bare word. */
+.procurement-tracker .pt-pill {
+    --pt-fill: #f3f3f3;
+    --pt-fg: #525252;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    border-radius: 9999px;
+    padding: 2px 8px;
+    font-size: 12px;
+    line-height: 1.3;
+    background: var(--c-fill, var(--pt-fill));
+    color: var(--c-fg, var(--pt-fg));
+    margin: 0 4px 2px 0;
+}
+
+.procurement-tracker .pt-pill[data-theme="blue"] { --pt-fill: #e3f2fd; --pt-fg: #0d47a1; }
+.procurement-tracker .pt-pill[data-theme="green"] { --pt-fill: #e8f5e9; --pt-fg: #1b5e20; }
+.procurement-tracker .pt-pill[data-theme="amber"] { --pt-fill: #fff8e1; --pt-fg: #8d6e00; }
+.procurement-tracker .pt-pill[data-theme="orange"] { --pt-fill: #fff3e0; --pt-fg: #b54708; }
+.procurement-tracker .pt-pill[data-theme="red"] { --pt-fill: #ffebee; --pt-fg: #b71c1c; }
+.procurement-tracker .pt-pill[data-theme="violet"] { --pt-fill: #f3e8ff; --pt-fg: #5b21b6; }
+
+.procurement-tracker .doc-chain-container {
+    gap: 6px;
+}
+
+.procurement-tracker .doc-chain-step {
+    gap: 4px 6px;
+}
+
+/* Where it is now: one chip per place, each with its quantity in words. The left edge says
+   what kind of place: somewhere to pick it up, somewhere it went, or a gap in the record. */
+.procurement-tracker .pt-where {
+    min-width: 170px;
+}
+
+.procurement-tracker .pt-place {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 0 3px;
+    padding: 1px 8px;
+    border-left: 3px solid #8d99a6;
+    border-radius: 3px;
+    background: var(--subtle-fg, rgba(0, 0, 0, 0.04));
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.procurement-tracker .pt-place--shelf { border-left-color: #1976d2; }
+.procurement-tracker .pt-place--site { border-left-color: #2e7d32; }
+.procurement-tracker .pt-place--bin { border-left-color: #6d4c41; }
+.procurement-tracker .pt-place--gone { border-left-color: #8d99a6; color: var(--text-muted, #6c7680); }
+.procurement-tracker .pt-place--gap { border-left-color: #e65100; }
+
+.procurement-tracker .pt-where-none {
+    font-size: 12px;
+    color: var(--text-muted, #6c7680);
+}
+
+.procurement-tracker .pt-where-untracked {
+    font-style: italic;
+}
+
+.procurement-tracker .pt-where-note {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted, #6c7680);
+}
+
+.procurement-tracker .pt-supplier-name {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.procurement-tracker .pt-table td.pt-supplier {
+    min-width: 110px;
+}
+
+.procurement-tracker .pt-table td.pt-due {
+    white-space: nowrap;
+}
+
+.procurement-tracker .pt-docs .doc-chain-step .doc-link {
+    white-space: nowrap;
+}
+
+/* A phone. The table becomes one card per line: each cell on its own row, its column's name
+   in front of it (data-label), nothing to scroll sideways. The toolbar stops sticking, since
+   four filters pinned to the top would be half the screen. */
+@media (max-width: 640px) {
+    .procurement-tracker .pt-toolbar {
+        position: static;
+    }
+
+    .procurement-tracker .pt-filter {
+        flex: 1 1 45%;
+    }
+
+    .procurement-tracker .pt-filter select {
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .procurement-tracker .pt-summary {
+        margin-left: 0;
+        flex: 1 1 100%;
+    }
+    /* The panels fill the width: a 280px box under a button near the right edge would run off the screen. */
+    .procurement-tracker .pt-menu-wrap {
+        position: static;
+    }
+
+    .procurement-tracker .pt-menu,
+    .procurement-tracker .pt-menu--wide {
+        position: fixed;
+        left: 8px;
+        right: 8px;
+        top: 12vh;
+        width: auto;
+        max-width: none;
+        max-height: 76vh;
+    }
+
+    .procurement-tracker .pt-rule select,
+    .procurement-tracker .pt-rule input[type="text"],
+    .procurement-tracker .pt-rule input[type="number"],
+    .procurement-tracker .pt-rule input[type="date"] {
+        flex: 1 1 40%;
+        max-width: none;
+    }
+
+    .procurement-tracker .group-content {
+        margin-left: 2px;
+        padding-left: 6px;
+    }
+
+    .procurement-tracker .doc-items {
+        margin-left: 0;
+    }
+
+    .procurement-tracker .doc-header .doc-supplier {
+        flex: 1 1 100%;
+        order: 9;
+    }
+
+    .procurement-tracker .table-responsive {
+        border: 0;
+        box-shadow: none;
+        overflow: visible;
+    }
+
+    .procurement-tracker .pt-table,
+    .procurement-tracker .pt-items-table {
+        min-width: 0;
+        background: transparent;
+    }
+
+    .procurement-tracker .pt-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+    }
+
+    .procurement-tracker .pt-table,
+    .procurement-tracker .pt-table tbody,
+    .procurement-tracker .pt-table tr,
+    .procurement-tracker .pt-table td {
+        display: block;
+        width: auto;
+    }
+
+    .procurement-tracker .pt-table tr {
+        margin: 0 0 8px;
+        border: 1px solid var(--border-color, #d1d8dd);
+        border-radius: 6px;
+        background: var(--fg-color, #fff);
+    }
+
+    .procurement-tracker .pt-table td,
+    .procurement-tracker .glass-table.pt-table td.qty-col,
+    .procurement-tracker .glass-table.pt-table td.money-col {
+        display: flex;
+        gap: 10px;
+        padding: 6px 10px;
+        border: 0;
+        border-bottom: 1px solid var(--border-color, #d1d8dd);
+        text-align: left;
+        max-width: none;
+        min-width: 0;
+        width: auto;
+    }
+
+    .procurement-tracker .pt-table tr td:last-child {
+        border-bottom: 0;
+    }
+
+    .procurement-tracker .pt-total td:empty {
+        display: none;
+    }
+
+    .procurement-tracker .pt-table .pt-money-cell {
+        flex: 1 1 auto;
+        white-space: normal;
+        text-align: left;
+    }
+
+    .procurement-tracker .pt-table td[data-label]::before {
+        content: attr(data-label);
+        flex: 0 0 92px;
+        font-size: 11px;
+        color: var(--text-muted, #6c7680);
+    }
+
+    .procurement-tracker .pt-table td.pt-item,
+    .procurement-tracker .pt-table td.pt-where,
+    .procurement-tracker .pt-table td.pt-status,
+    .procurement-tracker .pt-table td.pt-supplier,
+    .procurement-tracker .pt-table td.pt-docs {
+        flex-wrap: wrap;
+    }
+
+    .procurement-tracker .pt-table td.pt-item::before,
+    .procurement-tracker .pt-table td.pt-where::before,
+    .procurement-tracker .pt-table td.pt-docs::before {
+        flex-basis: 100%;
+    }
+}
+
+/* Project Comments Section - Timeline Style */
+.project-comments-container.timeline {
+    margin-top: 20px;
+}
+
+.project-comments-container .new-comment-field {
+    display: flex;
+    margin-bottom: 20px;
+}
+
+.project-comments-container .new-comment-field textarea {
+    flex: 1;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    padding: 10px;
+    min-height: 70px;
+    background-color: var(--control-bg);
+    color: var(--text-color);
+}
+
+.project-comments-container .new-comment-field .btn {
+    margin-left: 10px;
+    align-self: flex-end;
+}
+
+.project-comments-container .comments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.project-comments-container .timeline-item {
+    display: flex;
+    align-items: flex-start;
+}
+
+.project-comments-container .timeline-item-user {
+    margin-right: 12px;
+}
+
+.project-comments-container .timeline-item-content {
+    flex: 1;
+    background-color: var(--fg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 12px;
+}
+
+.project-comments-container .timeline-content-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.project-comments-container .author-time .author {
+    font-weight: bold;
+    margin-right: 8px;
+}
+
+.project-comments-container .author-time .time {
+    font-size: 0.85em;
+    color: var(--text-muted);
+}
+
+.project-comments-container .timeline-actions {
+    display: flex;
+    gap: 5px;
+    opacity: 0;
+    /* Hidden by default */
+    transition: opacity 0.2s ease;
+}
+
+.project-comments-container .timeline-item:hover .timeline-actions {
+    opacity: 1;
+    /* Show on hover */
+}
+
+.project-comments-container .timeline-actions .btn {
+    padding: 2px 6px;
+    background: transparent !important;
+    /* Override glass buttons for subtlety */
+    border: 1px solid transparent !important;
+}
+
+.project-comments-container .timeline-actions .btn:hover {
+    background-color: var(--background-color-ext) !important;
+    border-color: var(--border-color) !important;
+}
+
+.project-comments-container .timeline-actions .btn i {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.project-comments-container .timeline-content-body {
+    color: var(--text-color);
+    line-height: 1.6;
+}
+
+
+
+/* New Comment Box Styling */
+.project-comments-container .comment-box {
+    background-color: var(--fg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 20px;
+}
+
+.project-comments-container .comment-box textarea {
+    width: 100%;
+    border: none;
+    background-color: transparent;
+    padding: 0;
+    margin: 0;
+    resize: vertical;
+    min-height: 80px;
+    outline: none;
+    box-shadow: none;
+}
+
+.project-comments-container .comment-box-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+/* ==========================================================================
+   Project Comments - New Layout
+   ========================================================================== */
+
+.project-comments-container .comment-item {
+    display: flex;
+    background-color: var(--fg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 15px;
+    gap: 15px;
+}
+
+.project-comments-container .comment-aside {
+    flex: 0 0 180px;
+    /* Fixed width for the left column */
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-right: 15px;
+    border-right: 1px solid var(--border-color);
+}
+
+.project-comments-container .commenter-avatar {
+    margin-bottom: 10px;
+}
+
+.project-comments-container .commenter-details {
+    text-align: left;
+}
+
+.project-comments-container .commenter-name {
+    font-weight: 600;
+    word-wrap: break-word;
+    /* Ensure long names don't overflow */
+}
+
+.project-comments-container .comment-time {
+    font-size: 0.85em;
+    color: var(--text-muted);
+}
+
+.project-comments-container .comment-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.project-comments-container .comment-content {
+    line-height: 1.6;
+    margin-bottom: 10px;
+}
+
+.project-comments-container .comment-actions {
+    display: flex;
+    justify-content: flex-end;
+    opacity: 0;
+    transition: opacity 0.2s ease-in-out;
+}
+
+.project-comments-container .comment-item:hover .comment-actions {
+    opacity: 1;
+}
+
+.project-comments-container .comment-actions .btn {
+    padding: 2px 6px;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+}
+
+.project-comments-container .comment-actions .btn:hover {
+    background-color: var(--background-color-ext) !important;
+    border-color: var(--border-color) !important;
+}
+
+.project-comments-container .comment-actions .btn i {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* Cleanup of old timeline styles that might conflict */
+.project-comments-container .timeline-item,
+.project-comments-container .timeline-item-user,
+.project-comments-container .timeline-item-content,
+.project-comments-container .timeline-content-header,
+.project-comments-container .author-time,
+.project-comments-container .timeline-actions,
+.project-comments-container .timeline-content-body {
+    display: revert;
+    background-color: revert;
+    border: revert;
+    border-radius: revert;
+    padding: revert;
+    margin: revert;
+    justify-content: revert;
+    align-items: revert;
+    gap: revert;
+    opacity: revert;
+    font-weight: revert;
+    color: revert;
+    line-height: revert;
+}
+
+/* ==========================================================================
+   Project Comments - New Layout (Matching Screenshot)
+   ========================================================================== */
+
+.project-comments-container .comments-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.project-comments-container .comments-header .btn {
+    font-weight: 500;
+}
+
+.project-comments-container .comments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    /* Remove gap, borders will handle spacing */
+}
+
+.project-comments-container .comment-item {
+    display: flex;
+    align-items: flex-start;
+    padding: 15px;
+    border-bottom: 1px solid var(--border-color);
+    gap: 15px;
+    transition: background-color 0.2s ease;
+}
+
+.project-comments-container .comment-item:last-child {
+    border-bottom: none;
+}
+
+.project-comments-container .comment-item:hover {
+    background-color: var(--background-color-ext);
+}
+
+.project-comments-container .comment-avatar {
+    flex-shrink: 0;
+}
+
+.project-comments-container .comment-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.project-comments-container .comment-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.project-comments-container .commenter-name {
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.project-comments-container .comment-content {
+    color: var(--text-color);
+    line-height: 1.6;
+}
+
+.project-comments-container .comment-content p:last-child {
+    margin-bottom: 0;
+}
+
+
+.project-comments-container .comment-footer {
+    margin-top: 5px;
+}
+
+.project-comments-container .comment-time {
+    font-size: 0.85em;
+    color: var(--text-muted);
+}
+
+.project-comments-container .comment-actions {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+    opacity: 0;
+    /* Hidden by default */
+    transition: opacity 0.2s ease-in-out;
+}
+
+.project-comments-container .comment-item:hover .comment-actions {
+    opacity: 1;
+    /* Show on hover */
+}
+
+.project-comments-container .comment-actions .btn {
+    padding: 3px 6px;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.project-comments-container .comment-actions .btn:hover {
+    background-color: var(--button-secondary-hover-bg) !important;
+}
+
+.project-comments-container .comment-actions .btn i {
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+/* --- Threaded replies (Comments App) --- */
+/* The thread wrapper carries the divider; the parent row's old inline
+   border-bottom was removed so parent + its replies read as one block. */
+.project-comments-container .comment-thread {
+    border-bottom: 1px solid var(--border-color);
+}
+
+.project-comments-container .comment-thread:last-child {
+    border-bottom: none;
+}
+
+/* Replies rail: clears the parent avatar column, vertical thread line */
+.project-comments-container .comment-replies {
+    margin: 0 15px 12px 55px;
+    padding-left: 14px;
+    border-left: 2px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+/* Compact single-row reply layout (no 250px author sidebar) */
+.project-comments-container .comment-reply-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--border-radius-md);
+    transition: background-color 0.2s ease;
+}
+
+.project-comments-container .comment-reply-item:hover {
+    background-color: var(--background-color-ext);
+}
+
+.project-comments-container .comment-reply-item:hover .comment-actions {
+    opacity: 1;
+}
+
+.project-comments-container .comment-reply-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.project-comments-container .comment-reply-header {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 2px;
+}
+
+.project-comments-container .comment-deleted-stub {
+    padding: 12px 15px;
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+/* Avatars: profile photos are often non-square — without an explicit
+   object-fit the <img> stretches to fill the round frame and looks squished
+   (only for users whose photo isn't 1:1, hence "some but not others").
+   flex-shrink keeps the flex rows from squeezing the frame itself. */
+.project-comments-container .comment-avatar {
+    flex-shrink: 0;
+}
+
+.project-comments-container .comment-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+/* ==========================================================================
+   FIX: Restore Missing Comment Box on All Doctypes
+   ========================================================================== */
+/*
+  A global style or conflict is hiding the comment section on some doctypes.
+  This override ensures key elements remain visible on all forms, restoring
+  the standard comment and attachment functionality.
+*/
+.form-footer,
+.timeline {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+.form-footer {
+    padding: 15px;
+}
+
+/* Hide comment box globally as comments are now in their own tab */
+.comment-box {
+    display: none !important;
+}
+
+/* ==========================================================================
+   KANBAN BOARD EXTENSIONS (Horizontal Scroll)
+   ========================================================================== */
+
+@media (min-width: 768px) {
+    /* Force Horizontal Scroll & No Wrap */
+    .kanban-board {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        overflow-y: hidden;
+        align-items: stretch;
+        padding-bottom: 10px; /* Space for scrollbar */
+    }
+
+    /* Column rigidity */
+    .kanban-column {
+        flex: 0 0 auto !important;
+        min-width: 280px !important;
+        max-width: 320px !important;
+    }
+}
+
+/* ==========================================================================
+   MENUS THAT OPEN BEHIND THE PAGE
+
+   `backdrop-filter` creates a STACKING CONTEXT on whatever carries it, always,
+   whatever that element's `position` or `z-index` is (Filter Effects 2 s2.2). A
+   menu cannot paint outside its ancestor's stacking context, so its own z-index
+   is read INSIDE the context that is losing and cannot rescue it. Two of the
+   glass rules earlier in this file sit on ancestors of menus Frappe opens, and
+   both were reported the same way: the menu opens, and the page draws on top.
+
+   1. THE PAGE MENU, ON A QUERY REPORT (General Ledger et al). Frappe puts the
+      "..." Menu and the Actions menu INSIDE `.page-head` -- page.html nests
+      `ul.dropdown-menu` under `.page-actions > .standard-actions >
+      .menu-btn-group`, and page.js:154 reads it from there; it is never moved to
+      <body>. `page.scss` gives `.page-head` `position: sticky; z-index: 6`,
+      which carries the trapped menu over the page body on every ordinary page.
+      But `report.scss:2-5` declares `#page-query-report .page-head { position:
+      unset }`, and `z-index` does nothing on a static element -- so on a report
+      the page head paints at level 0, under `#page-query-report .page-form`
+      (report.scss:7-10, z-index 5) and under the datatable -- and on a phone
+      under the whole page body, since mobile.scss:12-24 gives `.layout-main`
+      `position: relative` below 991px, which puts it in the same paint step as
+      the trapped head and later in tree order. Stock Frappe is fine there
+      precisely BECAUSE the head is static: no position, no stacking context, and
+      the menu's own z-index 1000 reaches the root. Our blur put the stacking
+      context back and took Frappe's escape hatch away.
+
+      So restore a level rather than the blur: 1000 is bootstrap's own
+      `$zindex-dropdown`, and it clears everything a report body holds
+      (`.page-form` 5, `.dt-cell--sticky-top` 4, `.dt-dropdown__list` 10) while
+      staying under the desk's top bar and `.filter-popover` (both 1019 -- the
+      top bar is `div.sticky-top`; `header.navbar`, which the glass rule above
+      also names, matches nothing on a v16 desk, because toolbar.js replaces
+      `<header>` with that div), the desk sidebar (1020-1023), `.frappe-menu`
+      (1030), the modal backdrop (1040) and `#freeze` / `#alert-container`
+      (2000). `relative`, never `sticky`: Frappe took the stickiness off this
+      page on purpose and this must not give it back. No `!important` needed --
+      this selector ties report.scss's on specificity and wins on source order,
+      because app CSS loads after Frappe's desk bundle.
+
+      THE OTHER WAY OUT, and why not: dropping the blur here instead
+      (`#page-query-report .page-head { backdrop-filter: none !important }`)
+      also works, and costs nothing visually -- a static head has nothing
+      scrolling behind it, so blurring a flat background returns that flat
+      background. It was rejected for two reasons, neither overwhelming: it needs
+      `!important` to beat the glass rule above, where this needs none; and it
+      leaves the report head at level 0, so it depends on nothing in the report
+      body ever being positioned above it, where a level of 1000 simply out-ranks
+      the lot. If the coupling below ever becomes real, that is the fix to switch
+      to, not a bigger number.
+
+      ONE THING `relative` CHANGES, and why it is safe today: page.js:58-73
+      writes an inline `top: -15px` onto EVERY `.page-head` in the DOM on scroll,
+      when the site is read-only or somebody is impersonating. `top` is inert on
+      a static element and is not on a relative one, so that would shift the
+      report's header up 15px. It cannot fire: the handler listens on
+      `.main-section` but guards on `document.documentElement.scrollTop`, and the
+      desk's own layout gives `.main-section` `height: 100vh; overflow: scroll`
+      inside a flex `body`, so the document itself never scrolls -- measured at
+      `.main-section.scrollTop` 1200 with `documentElement.scrollTop` still 0.
+      The same dead expression is why the page head's `drop-shadow` class never
+      appears either. If a Frappe upgrade fixes that handler, this is the line to
+      re-check -- and the answer will be to let it move, not to pin `top`.
+
+   2. THE LIST VIEW SORT MENU. Frappe's `sort_selector.html` nests the
+      `<ul class="dropdown-menu">` INSIDE the `<button>` that opens it, so two of
+      our own rules close a stacking context around it: `backdrop-filter` from
+      `.btn` above, and `transform: translateY(-1px)` from `.btn-default:hover`
+      above, which fires during the hover you are doing while you click. Trapped,
+      the menu lost to Frappe's sticky first list row (list.scss:11-15, z-index
+      2). The page menu is NOT affected by either -- its `<ul>` is a SIBLING of
+      its button, not a child.
+
+      `z-index: auto` is the third way a button becomes a stacking context. It is
+      here to COMPLETE the invariant, not because it is broken today -- and it
+      lists four states because bootstrap declares four: `.btn-group > .btn`
+      takes `z-index: 1` on `:hover`, `:focus`, `:active` AND `.active`
+      (_button-group.scss:14-23). Frappe already answers most of that, in two
+      separate places, which is why neither is obvious: `common/buttons.scss:
+      106-115` kills `:hover` and `:active` for EVERY `.btn-default` (it ties
+      bootstrap at (0,3,0) and wins on source order, since desk/index.scss
+      imports ../common/buttons after bootstrap), and list.scss:547-554 kills
+      `:focus` -- but only for `.page-form .sort-selector .btn-group .btn`. So
+      `:focus` is the one with a scope gap, on the `hide_page_form` path where
+      base_list.js:647-653 puts the filter area outside `.page-form`; and even
+      there the button sits in `.page-head`'s level-6 context, which clears the
+      sticky row at 2 anyway. Nothing to fix, then -- but a rule that says "a
+      button holding a menu is not a stacking context" should say it once, for
+      every state that can make one, rather than track which of two upstream
+      counter-rules currently covers which.
+
+      The cost is the 1px hover lift on the one button that holds a menu inside
+      itself, and bootstrap's focus-ring lift over its `.btn-group` sibling. Both
+      are worth less than a menu you can read. `backdrop-filter` needs
+      `!important` because `.btn-primary` above declares it `!important`; the
+      other two declarations have no important competitor and do not.
+
+   WHAT WAS HERE BEFORE. A rule reading `.sort-selector, .list-filter-main,
+   .filter-section { z-index: 2 !important; position: relative }` plus
+   `.sort-selector .dropdown-menu, .list-sort-dropdown { z-index: 1005
+   !important }`, under the heading "FIX: List View Sort Dropdown Z-Index". It
+   never worked, and it could not have: `position: relative` with a z-index made
+   `.sort-selector` and `.filter-section` two more stacking contexts, pinned at
+   2, so the 1005 was clamped to 2 -- a tie with the sticky list row, lost on
+   tree order. Two of its three targets, `.list-filter-main` and
+   `.list-sort-dropdown`, exist nowhere in Frappe v16 at all. The rule it did
+   land on made the bug permanent, and the CHANGELOG recorded it as fixed.
+   `.list-row-container { z-index: 1 }` further down is from the same episode and
+   is inert for a third reason (the rows are not positioned); it is left alone
+   only because deleting it changes nothing.
+
+   Verified by rendering Frappe v16's real page markup and stylesheet values in
+   Chromium and reading `document.elementFromPoint` over the open menu in every
+   button state: 5 failures against main, none against this. That probe is
+   `scripts/probe_menu_stacking.mjs` -- run it by hand after touching anything
+   here; it needs a browser engine, so it cannot be a CI job. What CI does check
+   is tests/test_dropdown_stacking.py, which RESOLVES THE CASCADE rather than
+   grepping for the strings -- every rule below is an override of one earlier in
+   this same file, three of them `!important`, and an override that loses the
+   cascade leaves the menu exactly where it was, silently.
+   ========================================================================== */
+#page-query-report .page-head {
+    position: relative;
+    z-index: 1000;
+}
+
+.btn:has(.dropdown-menu),
+.btn:has(.dropdown-menu):hover,
+.btn:has(.dropdown-menu):focus,
+.btn:has(.dropdown-menu):active {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    transform: none;
+    z-index: auto;
+}
+
+/* ==========================================================================
+   Activity Log Numbering (Enhanced)
+   ========================================================================== */
+
+/* Target the container to enable numbering mode */
+.activity-numbered .timeline-dot,
+.activity-numbered .timeline-badge,
+.activity-numbered .timeline-item::before,
+.activity-numbered .timeline-content::before {
+    display: none !important;
+    content: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+}
+
+/* Style the Number */
+.activity-number {
+    position: absolute;
+    left: 5px; /* Aligned where the bullet usually sits */
+    top: 3px;
+    width: auto;
+    height: auto;
+    line-height: 20px;
+    text-align: left;
+    background-color: var(--card-bg, #fff); /* Matches background to mask vertical line */
+    border-radius: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #6c757d; /* Muted text */
+    border: none;
+    z-index: 2;
+    box-shadow: none;
+    padding-right: 4px;
+}
+
+/* Ensure text is pushed to the right to avoid overlap with larger numbers */
+.activity-numbered .timeline-item {
+    padding-left: 50px !important;
+}
+
+/* Dark Mode Support */
+[data-theme="dark"] .activity-number {
+    background-color: var(--card-bg, #1f2733);
+    color: #ececec;
+    border: none;
+}
+
+/* ==========================================================================
+   FILTER HELP BUTTON
+   ========================================================================== */
+
+.filter-help-btn {
+    margin-right: 12px;
+    margin-left: 0;
+    border-radius: 50% !important;
+    width: 28px;
+    height: 28px;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-family: sans-serif;
+    font-size: 15px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    vertical-align: middle;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.filter-help-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+}
+
+[data-theme="dark"] .filter-help-btn {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    border-color: rgba(255, 255, 255, 0.2) !important;
+    color: #eee !important;
+}
+
+/* ==========================================================================
+   HIDE "GO TO HOME" BUTTON
+   ========================================================================== */
+.desk-home-button-wrapper {
+    display: none !important;
+}
+
+/* ==========================================================================
+   DESK HOME (/desk) — SHOW EACH TILE'S FULL NAME
+
+   Frappe v16's desktop page (frappe/desk/page/desktop/desktop.css) holds a
+   tile's name to one line — `.icon-title { white-space: nowrap; text-overflow:
+   ellipsis }` — in a 127px tile whose padding and border leave it 93px. Most
+   of our workspace names are two words, so the grid read "Inventory E…",
+   "Process Do…", and two "Production …" tiles sat side by side with nothing
+   to tell them apart.
+
+   - The name wraps, balanced so a two-word name splits evenly. Frappe's
+     caption box is already 35px tall and two lines at 14px × 115% take 32px,
+     so on the desktop grid a two-line name leaves the tile exactly the size
+     it was.
+   - The caption spills 12px into each side's padding (93px → 117px), so the
+     longest single word on the grid — "Documentation", ~104px — fits its line
+     instead of breaking mid-word. The tile's `align-items: center` keeps the
+     wider box centred.
+   - The tile grows when its name needs the room: the caption drops its fixed
+     height, and `min-height: max-content` lets the tile outgrow Frappe's fixed
+     `height`. On the desktop grid that takes a third line; on a phone, where
+     Frappe's 117px/100px tile only ever had room for one, a two-line name
+     makes that row ~16px taller. It is min-height rather than `height: auto`
+     on purpose — Frappe sets that height at (0,2,1) on the grid, (0,4,1) in
+     a folder's modal and (0,5,1) on phones, and sets no min-height anywhere,
+     so there is no specificity contest, and each breakpoint keeps its own
+     tile size as the floor.
+
+   Frappe injects the page stylesheet when the page loads, AFTER this bundle,
+   so a rule of equal specificity here loses on source order; each rule below
+   outranks the one it overrides by a class. Since frappe v16.50.0 desktop.css
+   scopes every rule to `body.desktop-page` — `body.desktop-page .icon-title`
+   is (0,2,1) — so these carry the same prefix plus `.desktop-icon`, (0,3,1).
+   Until v1.574.2 they were bare `.desktop-icon .icon-title`, (0,2,0): enough
+   against 16.36.1's unscoped `.icon-title` (0,1,0), and silently outranked the
+   day 16.50.0 deployed, which put "Inventory E…" back on the grid. desk.js
+   adds `desktop-page` to <body> unconditionally at startup, so the prefix
+   narrows nothing. Each rule also keeps the bare selector, so a site still on
+   16.36.1 (the local mirror until it is re-pinned) keeps the fix: there
+   `desktop-page` is never set, and the bare (0,2,0) still outranks 16.36.1's
+   (0,1,0). tests/test_frappe_16_50_desk_compat.py resolves this
+   cascade against frappe's rules rather than grepping for the selectors.
+   `:has(> .icon-caption)` leaves out the thumbnails inside a folder tile,
+   which have no caption.
+   ========================================================================== */
+body.desktop-page .desktop-icon:has(> .icon-caption),
+.desktop-icon:has(> .icon-caption) {
+    min-height: max-content;
+}
+
+body.desktop-page .desktop-icon .icon-caption,
+.desktop-icon .icon-caption {
+    width: calc(100% + 24px);
+    height: auto;
+}
+
+body.desktop-page .desktop-icon .icon-title,
+.desktop-icon .icon-title {
+    white-space: normal;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+}
+
+/* Under 380px wide the phone tile is 100px square, which leaves the caption
+   ~90px — "Documentation" needs ~104px at 14px, and ~89px at 12px. Rechecked
+   against 16.50.0: the tile is still 100px (`--desktop-icon-container`) with
+   the same 16px side padding, and frappe sets the title's font-size only in
+   its base rule, (0,2,1) — so this needs the prefix too, or the phone grid
+   goes back to clipping "Documentation". */
+@media screen and (max-width: 380px) {
+    body.desktop-page .desktop-icon .icon-title,
+    .desktop-icon .icon-title {
+        font-size: var(--text-xs);
+    }
+}
+
+/* ==========================================================================
+   OPPORTUNITY KANBAN CUSTOMIZATION
+   ========================================================================== */
+
+/* The value-stream dots: one per distinct stream, drawn into .kanban-card-meta
+   by kanban_customization.js. That row is a flex row (frappe 16.53 kanban.scss),
+   so order: -1 puts the dots at the left, where the like heart sat, and the
+   assignees keep their margin-left: auto on the right. The navy fill that
+   .opportunity-high-value gave deals over 4000 (v1.779.0) was withdrawn in
+   v1.794.0 - the operations manager: it made the cards difficult to read. */
+.kanban-card-value-stream {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    order: -1;
+}
+
+/* Individual dots. Since v1.881.0 each holds its stream's letter (B, D, S, E),
+   so it grew from 8px to 16px, about the height of the assignee avatars on the
+   same row. The letter's color is set inline by kanban_customization.js
+   (white or near-black, whichever reads better on that fill). */
+.value-stream-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0;
+    user-select: none;
+    box-shadow: 0 0 2px rgba(0,0,0,0.2);
+}
+
+/* The customer's name on a card is a link to the Customer or Lead (v1.779.0,
+   kanban_customization.js link_party). Underlined on hover only, so the card's
+   fields keep reading as fields. */
+.kanban-doc-field a.kanban-card-party-link {
+    color: var(--text-color);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--text-muted);
+}
+.kanban-doc-field a.kanban-card-party-link:hover,
+.kanban-doc-field a.kanban-card-party-link:focus {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+    text-decoration: none;
+}
+
+/* The contact's mobile after the Full Name on the same row (v1.794.0,
+   kanban_customization.js merge_contact_row): muted, so the name reads first. */
+.kanban-doc-field .kanban-card-contact-phone {
+    color: var(--text-muted);
+    /* beside the name's .truncate span (flex: 1 1 auto): the name shortens, the number stays whole */
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+/* ==========================================================================
+   LIST ROW CONTAINER Z-INDEX FIX
+   ========================================================================== */
+.list-row-container {
+    z-index: 1;
+}
+
+/* ==========================================================================
+   ACTIVITY FEED — ONE TAB ONLY (TASK-2026-00353; Project's Comments tab, v1.716.2)
+
+   Frappe renders the timeline into `.form-footer`, which sits below the tab
+   panes rather than inside one, so it follows you onto whichever tab is open.
+   Open Contacts, or Budget, or Dispatch, and the same wall of comments is
+   still underneath, pushing the thing you came for off the screen.
+
+   WHERE IT IS: in Frappe v16 the footer is a sibling of `.layout-main-section`
+   inside `.layout-main-section-wrapper` (form.js builds it on
+   `page.main.parent()`), NOT inside `.form-page`. This rule used to be
+   `.form-page.ee-activity-off-tab .form-footer`, which matches nothing, and the
+   feature did nothing on v16 from v1.259.4 until v1.716.2. The class now goes on
+   the wrapper.
+
+   The class is toggled by global_enhancements/activity_first_tab_only.js. It is
+   a class and not an inline style so the rule lives here with the rest of the
+   desk CSS, survives Frappe re-rendering the footer, and is legible in devtools.
+
+   `display: none` rather than `visibility: hidden`: the footer is tall, and
+   leaving it occupying space would trade a wall of comments for a wall of
+   nothing. The comment box goes with it — a reply typed under the Budget tab
+   still attaches to the document, so offering it there is offering a second
+   place to do the same thing.
+
+   `!important` is REQUIRED here and is not defensive habit. "FIX: Restore
+   Missing Comment Box on All Doctypes" above declares
+   `.form-footer, .timeline { display: block !important }`, and an important
+   author declaration beats a non-important one no matter how specific the
+   loser is. Without it this rule loses to a selector with a third of its
+   specificity and the whole feature is inert — which is how it shipped in
+   v1.259.4 and stayed inert until v1.299.2. Both declarations are important,
+   so specificity decides, and
+   `.layout-main-section-wrapper.ee-activity-off-tab .form-footer` (0,3,0) beats
+   `.form-footer` (0,1,0).
+
+   Do not "clean this up" by narrowing the blanket rule instead: it exists
+   because something was hiding the comment box on some doctypes, and that
+   something was never identified.
+
+   The "sibling of the tab panes" premise above does NOT hold everywhere, and
+   this rule is powerful enough to matter where it doesn't. ERPNext's CRM
+   doctypes — Lead, Opportunity, Prospect — move the footer INTO their
+   "Activities" tab (crm_activities.js). Bootstrap then hides it on every other
+   tab by itself, and this rule took away the one tab that was left, so the feed
+   was invisible everywhere (v1.331.1). The JS half now refuses to set the class
+   on a footer that already lives in a `.tab-pane`; that guard is what keeps this
+   selector safe, so keep the two halves in step.
+   ========================================================================== */
+.layout-main-section-wrapper.ee-activity-off-tab .form-footer {
+    display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   UNREADABLE PHONE, EMAIL OR WEBSITE (form kit P2-C, part two)
+   public/js/normalize/desk_display.js marks a registered field whose value the
+   normalization rules cannot read. A soft warning only: the record still saves,
+   so it is never Frappe's df.invalid / .has-error, which block dialogs. Frappe's
+   own theme-aware error colours, so it matches the Desk in light and dark.
+   -------------------------------------------------------------------------- */
+.frappe-control.sf-normalize-unreadable .form-control {
+    border-color: var(--error-border);
+}
+.frappe-control .sf-normalize-note {
+    color: var(--alert-text-danger);
+    font-size: var(--text-sm);
+    margin: var(--margin-xs) 0 0;
+}
+
+/* --------------------------------------------------------------------------
+   Sidebar memory (v1.717.0, global_enhancements/sidebar_memory.js)
+
+   `html.ee-page-sidebar-hidden` is set from localStorage before the desk draws its first page, and
+   stays until the person shows the sidebar again, so every form and every Training page follows it.
+   It hides the RECORD sidebar (the form's right-hand column) and the Training rail (the left column
+   of the Training pages). The left Desk sidebar is not here: frappe remembers that one itself.
+
+   !important because frappe's own code writes `display` inline on the sidebar (a new record's
+   `page.sidebar.hide()`, a later `.show()`), and an inline style outranks any selector.
+
+   Only from 992px up. Below that the form's sidebar is frappe's responsive layout and the Training
+   rail is a stacked "Training menu" disclosure; hiding either would strand a phone with no way back,
+   and the toggle button is out of sight there for the same reason. */
+@media (min-width: 992px) {
+    html.ee-page-sidebar-hidden .layout-side-section.right,
+    html.ee-page-sidebar-hidden .tn-host .layout-side-section {
+        display: none !important;
+    }
+}
+@media (max-width: 991.98px) {
+    .ee-page-sidebar-toggle {
+        display: none !important;
+    }
+}
+/* !important: the button also carries Bootstrap's `.text-muted`, which is !important. */
+.ee-page-sidebar-toggle.active {
+    color: var(--text-color) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Attachment preview arrows (v1.780.0, global_enhancements/attachment_preview_nav.js)
+
+   Previous, "3 of 12" and Next at the front of frappe's .attachment-preview-actions
+   (form_sidebar.scss at 16.53.0: a 40px flex header, the title flex: 1 with min-width 0 and an
+   ellipsis, the actions a flex row with a 2px gap, each es-button 28px square). The group never
+   shrinks and nothing in it wraps, so at the pane's minimum width (25% of the page) the file name's
+   ellipsis gives way first. Frappe's own variables, so light and dark are both right; the dark
+   theme needs no rule of its own. */
+body[data-route^="Form"] .attachment-preview .attachment-preview-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    margin-right: 4px;
+    padding-right: 4px;
+    border-right: 1px solid var(--border-color);
+}
+body[data-route^="Form"] .attachment-preview .attachment-preview-count {
+    font-size: 12px;
+    line-height: 1;
+    color: var(--text-muted);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    padding: 0 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Sidebar rail (v1.793.0, global_enhancements/sidebar_rail.js; the operations manager 2026-11-03, Mock C)
+
+   The 48px rail itself is frappe 16.53's own (sidebar.scss, `.body-sidebar-container:not(.expanded)`);
+   the script only stops a collapse beside the pinned Dock from hiding the panel. What is ours: the
+   pin and Recent rows in the standard band, the count badges on an icon (frappe folds
+   `.sidebar-item-suffix` to width 0 in the rail, so a suffix count vanishes there), the hairline
+   after the used-most band, the Recent popover (mounted on the container, beside the panel, because
+   `.body-sidebar` clips what overhangs it), and the phone bottom bar. Frappe's own variables, so
+   light and dark are both right. */
+.body-sidebar .ee-rail-pin button.item-anchor,
+.body-sidebar .ee-rail-recent-item button.item-anchor {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    color: inherit;
+}
+.body-sidebar .sidebar-item-icon {
+    position: relative;
+}
+.ee-rail-badge {
+    position: absolute;
+    top: -7px;
+    right: -9px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    border-radius: 150px;
+    background: var(--blue-500, #00609c);
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 15px;
+    text-align: center;
+    box-shadow: 0 0 0 2px var(--desk-sidebar-bg, var(--surface-gray-1, #f8f8f8));
+    pointer-events: none;
+}
+.ee-rail-badge--overdue {
+    background: var(--red-500, #bd2e2b);
+}
+/* Expanded, the My Work row already shows its number as a suffix. */
+.body-sidebar-container.expanded .ee-my-work-item .ee-rail-badge {
+    display: none;
+}
+/* The used-most band: a caption above it when expanded, a hairline after it in both states. */
+.body-sidebar .ee-rail-top-last {
+    position: relative;
+    margin-bottom: 10px;
+}
+.body-sidebar .ee-rail-top-last::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: -6px;
+    height: 1px;
+    background: var(--outline-gray-2, #dadbdd);
+}
+/* The caption's words come from the script (`__("Used most")`), so they are translated. */
+.body-sidebar-container.expanded .ee-rail-top-first[data-ee-caption]::before {
+    content: attr(data-ee-caption);
+    display: block;
+    padding: 4px 8px 2px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-gray-5, #6b6b6b);
+}
+.ee-rail-popover {
+    position: absolute;
+    z-index: 1025;
+    width: 272px;
+    padding: 6px;
+    background: var(--surface-elevation-3, var(--surface-base, #ffffff));
+    border: 1px solid var(--outline-gray-2, #dadbdd);
+    border-radius: 8px;
+    box-shadow: var(--shadow-md, 0 6px 24px rgba(0, 0, 0, 0.14));
+}
+.ee-rail-popover-title {
+    margin: 4px 8px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-gray-5, #6b6b6b);
+}
+.ee-rail-popover-empty {
+    padding: 6px 8px 10px;
+    font-size: 12px;
+    color: var(--ink-gray-5, #6b6b6b);
+}
+.ee-rail-popover-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 6px;
+    color: var(--ink-gray-8, #171717);
+    font-size: 12.5px;
+    text-decoration: none;
+}
+.ee-rail-popover-row:hover,
+.ee-rail-popover-row:focus-visible {
+    background: var(--surface-gray-2, #ededed);
+    color: var(--ink-gray-8, #171717);
+    text-decoration: none;
+}
+.ee-rail-popover-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ee-rail-popover-when {
+    flex: 0 0 auto;
+    font-size: 11px;
+    color: var(--ink-gray-5, #6b6b6b);
+}
+.ee-rail-popover-order {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    padding: 7px 8px;
+    border-top: 1px solid var(--outline-gray-1, #ededed);
+    text-align: left;
+    font-size: 11.5px;
+    color: var(--ink-gray-6, #525252);
+    background: transparent;
+    cursor: pointer;
+}
+.ee-rail-popover-order:hover {
+    color: var(--ink-gray-8, #171717);
+}
+
+/* The phone bottom bar: the module's first four rows plus More. Below md only; the script builds
+   it only there too, so the desktop rule is a belt for a browser that lies about its width. The
+   script also keeps it off a page that hides the sidebar and off a page with a bottom bar of its
+   own (the visit wizard's .vz-nav, for one), so nothing here needs to know those pages. */
+.ee-quick-bar {
+    display: none;
+}
+@media (max-width: 767.98px) {
+    .ee-quick-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1019;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        height: calc(56px + env(safe-area-inset-bottom, 0px));
+        padding: 4px 4px env(safe-area-inset-bottom, 0px);
+        background: var(--desk-sidebar-bg, var(--surface-gray-1, #f8f8f8));
+        border-top: 1px solid var(--outline-gray-1, #ededed);
+    }
+    .ee-quick-bar-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        min-height: 44px;
+        padding: 0;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--ink-gray-6, #525252);
+        font-size: 10px;
+        font-weight: 500;
+        text-decoration: none;
+    }
+    .ee-quick-bar-item:hover,
+    .ee-quick-bar-item:focus-visible {
+        color: var(--ink-gray-8, #171717);
+        text-decoration: none;
+    }
+    .ee-quick-bar-item.active {
+        color: var(--blue-500, #00609c);
+    }
+    .ee-quick-bar-icon {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 28px;
+        border-radius: 14px;
+    }
+    .ee-quick-bar-item.active .ee-quick-bar-icon {
+        background: var(--blue-100, #e2eef6);
+    }
+    .ee-quick-bar-icon .icon {
+        width: 22px;
+        height: 22px;
+    }
+    .ee-quick-bar-icon .ee-rail-badge {
+        top: -3px;
+        right: 4px;
+    }
+    .ee-quick-bar-label {
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    /* Room under the page for the bar, so the last row of a list is never behind it. */
+    body.ee-quick-bar-on .page-container,
+    body.ee-quick-bar-on .main-section > .page-container {
+        padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+    body.ee-quick-bar-hidden .ee-quick-bar,
+    body.modal-open .ee-quick-bar,
+    body:has(.modal.show) .ee-quick-bar {
+        display: none;
+    }
+    /* The Triton button (triton_widget.css: fixed, bottom 16px on a phone, z-index 1040) sat on the
+       bar's fifth slot and covered More (the operations manager, 2026-11-04, on a phone). While the bar shows it floats
+       16px above it, and drops back when the bar hides for a focused input or a dialog. The guided
+       page keeps its own lift above its footer (guided_entry.bundle.css). */
+    body.ee-quick-bar-on:not(.ee-quick-bar-hidden):not(.modal-open):not(.ge-page-active) .triton-fab {
+        bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+/* ==========================================================================
+   DESK SEARCH (global_enhancements/desk_search.js, v1.795.0)
+
+   The search box (Ctrl+K) lists records first, grouped under headings, each
+   with a preview line, call/email chips and related-record links. Frappe's
+   list is 300px tall, which held seven one-line rows; grouped two-line rows
+   need more. A heading sits inside its group's first row (an Awesomplete row
+   is the only thing it can hold), so the selection highlight starts below it.
+   ========================================================================== */
+.awesomplete > ul.ee-ds-list {
+    max-height: min(62vh, 560px);
+}
+
+.ee-ds-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    height: 22px;
+    margin: -2px 0 4px;
+    padding: 0 2px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-light);
+}
+
+.awesomplete > ul > li.ee-ds-headed {
+    margin-top: 4px;
+}
+
+.awesomplete > ul > li.ee-ds-headed:first-child {
+    margin-top: 0;
+}
+
+.awesomplete > ul > li.ee-ds-headed:hover,
+.awesomplete > ul > li.ee-ds-headed[aria-selected="true"] {
+    background: linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 28px,
+        var(--sapphire-dropdown-hover-bg, var(--control-bg)) 28px
+    ) !important;
+}
+
+.ee-ds-head .ee-ds-seeall {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-muted);
+}
+
+.ee-ds-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.ee-ds-main,
+.ee-ds-main:hover,
+.ee-ds-main:focus {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.ee-ds-top {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+
+.ee-ds-title {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+}
+
+.ee-ds-type {
+    flex: none;
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--text-light);
+    white-space: nowrap;
+}
+
+.ee-ds-sub {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.ee-ds-actions {
+    display: flex;
+    flex: none;
+    gap: 4px;
+}
+
+.ee-ds-action.ee-ds-call,
+.ee-ds-action.ee-ds-mail {
+    display: inline-block;
+    max-width: 190px;
+    padding: 2px 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--text-color);
+    text-decoration: none;
+}
+
+.ee-ds-action.ee-ds-call:hover,
+.ee-ds-action.ee-ds-mail:hover,
+.ee-ds-rel:hover {
+    border-color: var(--text-light);
+    text-decoration: none;
+}
+
+.ee-ds-related {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    margin-top: 4px;
+}
+
+.ee-ds-rel {
+    padding: 1px 8px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--control-bg);
+    font-size: 12px;
+    color: var(--text-color);
+    text-decoration: none;
+}
+
+.ee-ds-rel-kind {
+    color: var(--text-light);
+}
+
+/* Phones: the chips drop under the title and grow to a finger's size. */
+@media (max-width: 767px) {
+    .awesomplete > ul.ee-ds-list {
+        max-height: calc(100vh - 170px);
+    }
+
+    .ee-ds-line {
+        flex-wrap: wrap;
+    }
+
+    .ee-ds-actions {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .ee-ds-action.ee-ds-call,
+    .ee-ds-action.ee-ds-mail {
+        max-width: 100%;
+        padding: 6px 12px;
+        font-size: 13px;
+    }
+
+    .ee-ds-rel {
+        padding: 5px 10px;
+        font-size: 13px;
+    }
+}

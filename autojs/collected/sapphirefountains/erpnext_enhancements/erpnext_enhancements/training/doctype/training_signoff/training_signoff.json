@@ -1,0 +1,324 @@
+{
+ "actions": [],
+ "autoname": "naming_series:",
+ "creation": "2026-08-02 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "course",
+  "course_version",
+  "attempt",
+  "column_break_head",
+  "user",
+  "employee",
+  "signoff_section",
+  "supervisor",
+  "supervisor_user",
+  "column_break_signoff",
+  "signed_on",
+  "outcome",
+  "evidence_section",
+  "competency_notes",
+  "signature_image",
+  "authority_section",
+  "authority_basis",
+  "supervisor_position",
+  "learner_position",
+  "attested_on",
+  "supervisor_name_at_time",
+  "supervisor_position_title",
+  "supervisor_tier_at_time",
+  "learner_position_title",
+  "learner_tier_at_time",
+  "recorded_by_at_time",
+  "recorded_by_position_title",
+  "recorded_by_tier_at_time",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "no_copy": 1,
+   "options": "TRN-SGN-.######",
+   "print_hide": 1
+  },
+  {
+   "fieldname": "course",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Course",
+   "options": "Training Course",
+   "reqd": 1
+  },
+  {
+   "description": "Which version the learner was signed off against. A material change afterwards is exactly the case where the sign-off has to be done again.",
+   "fieldname": "course_version",
+   "fieldtype": "Link",
+   "label": "Course Version",
+   "options": "Training Course Version"
+  },
+  {
+   "description": "The attempt this follows, when there was one. A practical sign-off can stand alone — some things are only ever proved by watching somebody do them.",
+   "fieldname": "attempt",
+   "fieldtype": "Link",
+   "label": "Attempt",
+   "options": "Training Attempt"
+  },
+  {
+   "fieldname": "column_break_head",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The learner. Named `user` to match Training Assignment / Attempt / Completion — training/permissions.py scopes every learner-owned row on a column of this exact name, so anything else silently loses row-level scoping.",
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Learner",
+   "options": "User",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "signoff_section",
+   "fieldtype": "Section Break",
+   "label": "Sign-off"
+  },
+  {
+   "description": "Who is attesting. Named as an Employee rather than a User because this is a statement made in a role — the person's login may change or go away, the attestation does not.",
+   "fieldname": "supervisor",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Supervisor",
+   "options": "Employee",
+   "reqd": 1
+  },
+  {
+   "description": "Derived from the supervisor's Employee record, not typed — this is what the submit-time check compares against the session user.",
+   "fieldname": "supervisor_user",
+   "fieldtype": "Link",
+   "label": "Supervisor User",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_signoff",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "When the learner raised the request. NOT the attestation -- see `attested_on`. Relabelled in v1.396.0; the stored values are unchanged.",
+   "fieldname": "signed_on",
+   "fieldtype": "Datetime",
+   "label": "Requested On",
+   "read_only": 1
+  },
+  {
+   "default": "Competent",
+   "description": "Three outcomes, and the middle one exists because forcing a choice between the other two makes supervisors overstate. Competent means “I would send them alone”. Supervised Only means “they did the whole job, with me there” — real, recorded progress that does NOT complete the course or satisfy a rung requirement, because the system must stop reporting them as ready to go out alone. Needs More Practice is how a supervisor says “come back to me” without the learner losing their attempt.",
+   "fieldname": "outcome",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Outcome",
+   "options": "Competent\nSupervised Only\nNeeds More Practice",
+   "reqd": 1
+  },
+  {
+   "fieldname": "evidence_section",
+   "fieldtype": "Section Break",
+   "label": "Evidence"
+  },
+  {
+   "description": "What was actually observed, against the course's What To Verify. Required when the outcome is Needs More Practice — an unexplained \"not yet\" gives the learner nothing to work on.",
+   "fieldname": "competency_notes",
+   "fieldtype": "Text",
+   "label": "Competency Notes"
+  },
+  {
+   "description": "Optional. A drawn or photographed signature, for the customers who ask for one on a handover pack.",
+   "fieldname": "signature_image",
+   "fieldtype": "Attach Image",
+   "label": "Signature"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "authority_section",
+   "fieldtype": "Section Break",
+   "label": "Authority"
+  },
+  {
+   "description": "Why this person was allowed to attest, decided at submit by training/authority.py. Snapshotted rather than recomputed: a link resolves to today, and what an audit asks in 2029 is what was true when the attestation was made.",
+   "fieldname": "authority_basis",
+   "fieldtype": "Select",
+   "label": "Authority Basis",
+   "options": "\nObserved Supervisor\nPosition Tier\nManager Delegate",
+   "read_only": 1
+  },
+  {
+   "description": "The attesting person's position at the moment they signed.",
+   "fieldname": "supervisor_position",
+   "fieldtype": "Link",
+   "label": "Supervisor Position",
+   "options": "Position",
+   "read_only": 1
+  },
+  {
+   "description": "The learner's position at the moment they were signed off.",
+   "fieldname": "learner_position",
+   "fieldtype": "Link",
+   "label": "Learner Position",
+   "options": "Position",
+   "read_only": 1
+  },
+  {
+   "description": "When the supervisor actually attested, stamped at submit. `signed_on` is when the learner RAISED the request, which on rows predating v1.396.0 is the only date there is -- so an as-of-date query must read this field and treat its absence as 'not reconstructible', never fall back to signed_on.",
+   "fieldname": "attested_on",
+   "fieldtype": "Datetime",
+   "label": "Attested On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "supervisor_name_at_time",
+   "fieldtype": "Data",
+   "label": "Supervisor Name At Time",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "description": "The TITLE, frozen. `supervisor_position` beside it is a Link and resolves to today, so renaming a rung silently restates every historical attestation.",
+   "fieldname": "supervisor_position_title",
+   "fieldtype": "Data",
+   "label": "Supervisor Position At Time",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "supervisor_tier_at_time",
+   "fieldtype": "Int",
+   "label": "Supervisor Tier At Time",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "learner_position_title",
+   "fieldtype": "Data",
+   "label": "Learner Position At Time",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "learner_tier_at_time",
+   "fieldtype": "Int",
+   "label": "Learner Tier At Time",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "description": "The login that pressed Submit, which is only the same person as the supervisor above under an Observed Supervisor basis. Blank on rows submitted before v1.424.0 -- blank does not mean the same person.",
+   "fieldname": "recorded_by_at_time",
+   "fieldtype": "Data",
+   "label": "Recorded By At Time",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "description": "Frozen for the same reason as the supervisor title beside it, and load-bearing under a Position Tier basis: it is this rung, not the named supervisor's, that granted the authority.",
+   "fieldname": "recorded_by_position_title",
+   "fieldtype": "Data",
+   "label": "Recorded By Position At Time",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "recorded_by_tier_at_time",
+   "fieldtype": "Int",
+   "label": "Recorded By Tier At Time",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Training Signoff",
+   "print_hide": 1,
+   "read_only": 1
+  }
+ ],
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-09-13 11:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Training",
+ "name": "Training Signoff",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Training Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "role": "Training Learner"
+  },
+  {
+   "cancel": 1,
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "HR Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "search_fields": "course,user,supervisor",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "user",
+ "track_changes": 1
+}

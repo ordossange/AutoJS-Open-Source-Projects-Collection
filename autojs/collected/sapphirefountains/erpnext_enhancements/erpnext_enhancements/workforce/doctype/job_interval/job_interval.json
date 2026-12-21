@@ -1,0 +1,824 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "naming_series:",
+ "creation": "2024-05-22 10:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "employee",
+  "project",
+  "task",
+  "time_category",
+  "start_time",
+  "end_time",
+  "status",
+  "total_paused_seconds",
+  "last_pause_time",
+  "planned_break_minutes",
+  "pause_log",
+  "naming_series",
+  "position_section",
+  "position",
+  "position_tier",
+  "sync_section",
+  "sync_status",
+  "sync_attempts",
+  "location_section",
+  "latitude",
+  "longitude",
+  "start_accuracy",
+  "start_distance_m",
+  "offsite_start",
+  "offsite_acknowledged",
+  "column_break_location",
+  "end_latitude",
+  "end_longitude",
+  "end_accuracy",
+  "end_distance_m",
+  "offsite_end",
+  "site_section",
+  "site_latitude",
+  "site_longitude",
+  "column_break_site",
+  "site_source",
+  "site_radius_m",
+  "tracking_section",
+  "tracking_health",
+  "tracking_coverage_pct",
+  "gap_minutes",
+  "column_break_tracking",
+  "fix_count",
+  "last_fix_at",
+  "description",
+  "maintenance_nudge_sent",
+  "auto_close_section",
+  "auto_closed",
+  "auto_close_reason",
+  "auto_close_end",
+  "late_clock_out",
+  "manual_start",
+  "manual_start_reason",
+  "opened_via",
+  "closed_via",
+  "closed_requested_by",
+  "unanchored_close",
+  "kremio_sign_out_section",
+  "kremio_signed_out",
+  "kremio_signed_out_at",
+  "kremio_sign_out_note",
+  "correction_section",
+  "corrected",
+  "correction_request",
+  "time_edit_reason",
+  "column_break_correction",
+  "original_start_time",
+  "original_end_time",
+  "original_project",
+  "edit_approval_section",
+  "edit_approval",
+  "edited_by",
+  "edited_on",
+  "edit_previous_start",
+  "edit_previous_end",
+  "column_break_edit_approval",
+  "edit_reviewed_by",
+  "edit_reviewed_on",
+  "edit_review_note",
+  "pay_section",
+  "pay_type",
+  "pay_rate",
+  "burden_pct",
+  "column_break_pay",
+  "burdened_rate",
+  "labor_cost",
+  "photo_section",
+  "photos",
+  "photo_status",
+  "photo_skip_reason",
+  "photos_pending_upload"
+ ],
+ "fields": [
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Employee",
+   "options": "Employee",
+   "reqd": 1
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Project",
+   "options": "Project",
+   "reqd": 1
+  },
+  {
+   "fieldname": "task",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Task",
+   "options": "Task"
+  },
+  {
+   "fieldname": "time_category",
+   "fieldtype": "Link",
+   "label": "Activity Type",
+   "options": "Activity Type"
+  },
+  {
+   "fieldname": "start_time",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Start Time",
+   "reqd": 1
+  },
+  {
+   "fieldname": "end_time",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "End Time"
+  },
+  {
+   "default": "Open",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Open\nPaused\nCompleted",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "total_paused_seconds",
+   "fieldtype": "Float",
+   "label": "Total Paused Seconds"
+  },
+  {
+   "fieldname": "last_pause_time",
+   "fieldtype": "Datetime",
+   "label": "Last Pause Time"
+  },
+  {
+   "description": "The break length the technician chose when pausing (15 / 30 / 60 / custom). Informational: the break's real length is measured from the pause and resume times.",
+   "fieldname": "planned_break_minutes",
+   "fieldtype": "Int",
+   "label": "Planned Break (minutes)"
+  },
+  {
+   "description": "Each pause's start and end, written by the clock (v1.912.0). Kremio's time clock reads it to tell when the interval was open, so a location point from a break is refused.",
+   "fieldname": "pause_log",
+   "fieldtype": "Long Text",
+   "hidden": 1,
+   "label": "Pause Log",
+   "read_only": 1
+  },
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Naming Series",
+   "no_copy": 1,
+   "options": "JOB-INT-.#####"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "position_section",
+   "fieldtype": "Section Break",
+   "label": "Position"
+  },
+  {
+   "description": "The employee's Position when this interval was started. Stamped once by workforce/costing.py and never changed after, so a promotion does not rewrite history.",
+   "fieldname": "position",
+   "fieldtype": "Link",
+   "label": "Position",
+   "options": "Position",
+   "read_only": 1
+  },
+  {
+   "fieldname": "position_tier",
+   "fieldtype": "Int",
+   "label": "Position Tier",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sync_section",
+   "fieldtype": "Section Break",
+   "label": "Synchronization"
+  },
+  {
+   "default": "Pending",
+   "fieldname": "sync_status",
+   "fieldtype": "Select",
+   "label": "Sync Status",
+   "options": "Pending\nSynced\nFailed\nHeld - Not Approved",
+   "read_only": 0
+  },
+  {
+   "default": "0",
+   "fieldname": "sync_attempts",
+   "fieldtype": "Int",
+   "label": "Sync Attempts",
+   "read_only": 0
+  },
+  {
+   "fieldname": "location_section",
+   "fieldtype": "Section Break",
+   "label": "Location"
+  },
+  {
+   "description": "The clock-in anchor fix.",
+   "fieldname": "latitude",
+   "fieldtype": "Data",
+   "label": "Latitude",
+   "read_only": 1
+  },
+  {
+   "fieldname": "longitude",
+   "fieldtype": "Data",
+   "label": "Longitude",
+   "read_only": 1
+  },
+  {
+   "fieldname": "start_accuracy",
+   "fieldtype": "Float",
+   "label": "Start Accuracy (m)",
+   "precision": "1",
+   "read_only": 1
+  },
+  {
+   "description": "Distance from the clock-in fix to the project site, when both are known.",
+   "fieldname": "start_distance_m",
+   "fieldtype": "Float",
+   "label": "Start Distance to Site (m)",
+   "precision": "0",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "The clock-in fix was outside the site's geofence. Set by the server from the anchor fix regardless of whether the kiosk warned the technician.",
+   "fieldname": "offsite_start",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Off-site Clock-in",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "The technician saw the off-site warning and chose to clock in anyway.",
+   "fieldname": "offsite_acknowledged",
+   "fieldtype": "Check",
+   "label": "Off-site Acknowledged",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_location",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The clock-out anchor fix.",
+   "fieldname": "end_latitude",
+   "fieldtype": "Float",
+   "label": "End Latitude",
+   "precision": "6",
+   "read_only": 1
+  },
+  {
+   "fieldname": "end_longitude",
+   "fieldtype": "Float",
+   "label": "End Longitude",
+   "precision": "6",
+   "read_only": 1
+  },
+  {
+   "fieldname": "end_accuracy",
+   "fieldtype": "Float",
+   "label": "End Accuracy (m)",
+   "precision": "1",
+   "read_only": 1
+  },
+  {
+   "fieldname": "end_distance_m",
+   "fieldtype": "Float",
+   "label": "End Distance to Site (m)",
+   "precision": "0",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "offsite_end",
+   "fieldtype": "Check",
+   "label": "Off-site Clock-out",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "site_section",
+   "fieldtype": "Section Break",
+   "label": "Site"
+  },
+  {
+   "description": "The project site's coordinates as resolved at clock-in (workforce/sites.py): the Sapphire Maintenance Profile, else the linked Address, else the Project's own site coordinates.",
+   "fieldname": "site_latitude",
+   "fieldtype": "Float",
+   "label": "Site Latitude",
+   "precision": "6",
+   "read_only": 1
+  },
+  {
+   "fieldname": "site_longitude",
+   "fieldtype": "Float",
+   "label": "Site Longitude",
+   "precision": "6",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_site",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Maintenance Profile / Address / Geocoded / Manual, or blank when the project had no coordinates at clock-in.",
+   "fieldname": "site_source",
+   "fieldtype": "Data",
+   "label": "Site Source",
+   "read_only": 1
+  },
+  {
+   "description": "The geofence radius in force at clock-in (ERPNext Enhancements Settings > Site Geofence Radius). 0 = geofence disabled, so no off-site flag was possible.",
+   "fieldname": "site_radius_m",
+   "fieldtype": "Int",
+   "label": "Site Radius (m)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tracking_section",
+   "fieldtype": "Section Break",
+   "label": "Tracking Health"
+  },
+  {
+   "default": "Pending",
+   "description": "Pending while the interval is open. Good = at least 90% of the interval had a location fix within the configured gap; Gaps = less; None = no fixes at all; Off = tracking was disabled site-wide. Computed at clock-out by workforce/tracking_health.py from the Time Kiosk Log rows for this interval.",
+   "fieldname": "tracking_health",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Tracking Health",
+   "options": "Pending\nGood\nGaps\nNone\nOff",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tracking_coverage_pct",
+   "fieldtype": "Percent",
+   "label": "Tracking Coverage",
+   "read_only": 1
+  },
+  {
+   "description": "Total minutes of the interval with no location fix for longer than the configured gap.",
+   "fieldname": "gap_minutes",
+   "fieldtype": "Float",
+   "label": "Gap Minutes",
+   "precision": "1",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_tracking",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "description": "Location fixes recorded for this interval. Kept live by log_geolocation_batch while the interval is open.",
+   "fieldname": "fix_count",
+   "fieldtype": "Int",
+   "label": "Fix Count",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_fix_at",
+   "fieldtype": "Datetime",
+   "label": "Last Fix At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  },
+  {
+   "default": "0",
+   "description": "Set once the hourly maintenance-form SMS nudge has evaluated this interval (sent or not needed), so it is never scanned twice.",
+   "fieldname": "maintenance_nudge_sent",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Maintenance Nudge Processed",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "collapsible_depends_on": "auto_closed",
+   "fieldname": "auto_close_section",
+   "fieldtype": "Section Break",
+   "label": "Auto-close"
+  },
+  {
+   "default": "0",
+   "description": "Closed by the hourly sweeper because no clock-out arrived within the configured limit. The end time is an estimate — see the reason — and the hours deserve a second look before payroll.",
+   "fieldname": "auto_closed",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Auto-closed",
+   "read_only": 1
+  },
+  {
+   "depends_on": "auto_closed",
+   "description": "Which rule chose the end time: the pause time, the last location fix, or start + limit.",
+   "fieldname": "auto_close_reason",
+   "fieldtype": "Small Text",
+   "label": "Auto-close Reason",
+   "read_only": 1
+  },
+  {
+   "depends_on": "auto_closed",
+   "description": "The end time the auto-close wrote (v1.913.0). While the End Time still equals it, nobody has changed the end since. No default on purpose: an interval auto-closed before v1.913.0 has none, so a late clock-out from the Kremio app never replaces its end.",
+   "fieldname": "auto_close_end",
+   "fieldtype": "Datetime",
+   "label": "Auto-close End",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "late_clock_out",
+   "description": "A clock-out from the Kremio app that reached the site after the auto-close had ended this interval (v1.913.0). It replaced the end, held for approval: approving keeps it, sending it back puts the Auto-close End back. Kept as the record either way.",
+   "fieldname": "late_clock_out",
+   "fieldtype": "Datetime",
+   "label": "Late Clock-out (Kremio)",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "manual_start",
+   "fieldtype": "Check",
+   "label": "Manually Started"
+  },
+  {
+   "fieldname": "manual_start_reason",
+   "fieldtype": "Small Text",
+   "label": "Manual Start Reason"
+  },
+  {
+   "fieldname": "opened_via",
+   "fieldtype": "Data",
+   "label": "Opened Via",
+   "read_only": 1,
+   "description": "How this session was opened. Blank means the Time Kiosk, which is every session before v1.481.0 and every ordinary one since. 'Triton' means the assistant opened it against a fix the technician's own browser supplied - no default here on purpose: on a normal doctype a default is written into every existing row by the ALTER, which would relabel the whole history as assistant-opened."
+  },
+  {
+   "fieldname": "closed_via",
+   "fieldtype": "Data",
+   "label": "Closed Via",
+   "read_only": 1
+  },
+  {
+   "fieldname": "closed_requested_by",
+   "fieldtype": "Link",
+   "label": "Closed Requested By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "unanchored_close",
+   "fieldtype": "Check",
+   "label": "Unanchored Close",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "collapsible_depends_on": "kremio_signed_out",
+   "fieldname": "kremio_sign_out_section",
+   "fieldtype": "Section Break",
+   "label": "Kremio Sign-out"
+  },
+  {
+   "default": "0",
+   "description": "The person's Kremio sign-in on this site ended (signed out in the app, or revoked or deleted in the desk) while this interval was still open (v1.920.0). Nothing else was changed: the end and the status are still the clock-out's, the auto-close's or a manager's to set. Check whether they were still working.",
+   "fieldname": "kremio_signed_out",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "Signed Out of Kremio While Clocked In",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "kremio_signed_out",
+   "fieldname": "kremio_signed_out_at",
+   "fieldtype": "Datetime",
+   "label": "Kremio Sign-out At",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "kremio_signed_out",
+   "fieldname": "kremio_sign_out_note",
+   "fieldtype": "Small Text",
+   "label": "Kremio Sign-out Note",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "collapsible_depends_on": "corrected",
+   "fieldname": "correction_section",
+   "fieldtype": "Section Break",
+   "label": "Corrections"
+  },
+  {
+   "default": "0",
+   "description": "An approved Time Correction Request changed this interval. The original values are kept alongside; the first correction records them and later ones leave them alone.",
+   "fieldname": "corrected",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "Corrected",
+   "read_only": 1
+  },
+  {
+   "fieldname": "correction_request",
+   "fieldtype": "Link",
+   "label": "Correction Request",
+   "options": "Time Correction Request",
+   "read_only": 1
+  },
+  {
+   "description": "Why the times on this interval were last changed from the kiosk. A reviewer-approved Time Correction Request writes correction_request instead; this is the self-service edit's audit trail. NO default: on a normal doctype a default is written into every existing row by the same ALTER that adds the column, which would put a reason on intervals nobody has touched.",
+   "fieldname": "time_edit_reason",
+   "fieldtype": "Small Text",
+   "label": "Time Edit Reason",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_correction",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "original_start_time",
+   "fieldtype": "Datetime",
+   "label": "Original Start Time",
+   "read_only": 1
+  },
+  {
+   "fieldname": "original_end_time",
+   "fieldtype": "Datetime",
+   "label": "Original End Time",
+   "read_only": 1
+  },
+  {
+   "fieldname": "original_project",
+   "fieldtype": "Link",
+   "label": "Original Project",
+   "options": "Project",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "collapsible_depends_on": "edit_approval",
+   "fieldname": "edit_approval_section",
+   "fieldtype": "Section Break",
+   "label": "Edit Approval"
+  },
+  {
+   "description": "Waiting: the employee changed these times or entered them by hand, and the interval is left out of the payroll export and the Timesheet until a reviewer who is not the employee approves it. Sent Back: a reviewer declined it and it stays out. Blank: never edited this way, or edited by a reviewer; it counts.",
+   "fieldname": "edit_approval",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Edit Approval",
+   "options": "\nWaiting\nApproved\nSent Back",
+   "read_only": 1
+  },
+  {
+   "fieldname": "edited_by",
+   "fieldtype": "Link",
+   "label": "Edited By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "edited_on",
+   "fieldtype": "Datetime",
+   "label": "Edited On",
+   "read_only": 1
+  },
+  {
+   "description": "The start before the edit that is waiting. Blank on an entry added by hand.",
+   "fieldname": "edit_previous_start",
+   "fieldtype": "Datetime",
+   "label": "Start Before Edit",
+   "read_only": 1
+  },
+  {
+   "description": "The end before the edit that is waiting. Blank on an entry added by hand, or one that was still open.",
+   "fieldname": "edit_previous_end",
+   "fieldtype": "Datetime",
+   "label": "End Before Edit",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_edit_approval",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "edit_reviewed_by",
+   "fieldtype": "Link",
+   "label": "Edit Reviewed By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "edit_reviewed_on",
+   "fieldtype": "Datetime",
+   "label": "Edit Reviewed On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "edit_review_note",
+   "fieldtype": "Small Text",
+   "label": "Edit Review Note",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "pay_section",
+   "fieldtype": "Section Break",
+   "label": "Pay & Cost",
+   "permlevel": 1
+  },
+  {
+   "description": "Stamped by workforce/costing.py from the Employee Pay Rate row in force on the start date. Permission level 1: visible to HR Manager, Accounts Manager and System Manager only.",
+   "fieldname": "pay_type",
+   "fieldtype": "Select",
+   "label": "Pay Type",
+   "options": "\nHourly\nSalaried",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
+   "description": "Hourly rate in force on the start date (a salaried rate is its hourly equivalent, annual / 2080).",
+   "fieldname": "pay_rate",
+   "fieldtype": "Currency",
+   "label": "Pay Rate (hourly)",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "burden_pct",
+   "fieldtype": "Percent",
+   "label": "Burden %",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_pay",
+   "fieldtype": "Column Break",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "burdened_rate",
+   "fieldtype": "Currency",
+   "label": "Burdened Rate (hourly)",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
+   "description": "Worked hours (span minus pauses — never stored, always derived) times the burdened rate. Recomputed on every save that has an end time, so an approved correction keeps it consistent.",
+   "fieldname": "labor_cost",
+   "fieldtype": "Currency",
+   "label": "Labor Cost",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "photo_section",
+   "fieldtype": "Section Break",
+   "label": "Job Photos"
+  },
+  {
+   "description": "Photographs of this job. Rows appear the moment the shutter fires on the device — the bytes may follow minutes or hours later over a better connection.",
+   "fieldname": "photos",
+   "fieldtype": "Table",
+   "label": "Photos",
+   "options": "Job Interval Photo"
+  },
+  {
+   "default": "Required",
+   "description": "Not Required = the capture gate was off when this interval closed. Required = open and not yet satisfied. Captured = at least the configured minimum number of photos exist (Pending uploads count). Skipped = closed with a recorded reason. Set by the server in workforce/photo_gate.py, never by the client.",
+   "fieldname": "photo_status",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Photo Status",
+   "options": "Not Required\nRequired\nCaptured\nSkipped",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.photo_status=='Skipped'",
+   "description": "Why this job was closed without a photo. Whether this is mandatory is a Time Kiosk Settings toggle — an unexplained skip is a data point about the process, not necessarily a failure by the technician.",
+   "fieldname": "photo_skip_reason",
+   "fieldtype": "Small Text",
+   "label": "Skip Reason"
+  },
+  {
+   "default": "0",
+   "description": "At least one photo row is still Pending or Failed — captured on a device but not yet on this server. Drives the Job Photo Compliance report. Never blocks a clock-out: a technician physically unable to leave a site because an upload is failing would destroy trust in the system inside a week.",
+   "fieldname": "photos_pending_upload",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "Photos Pending Upload",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-14 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Workforce",
+ "name": "Job Interval",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 0,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Employee",
+   "share": 1,
+   "write": 0
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Projects Manager",
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "HR Manager",
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "HR Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Accounts Manager"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

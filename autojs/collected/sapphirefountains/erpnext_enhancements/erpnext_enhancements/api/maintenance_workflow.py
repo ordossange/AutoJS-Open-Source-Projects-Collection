@@ -1,0 +1,579 @@
+"""Post-submission automation for Sapphire Maintenance Record.
+
+Not whitelisted. ``process_maintenance_submission`` is the background worker
+enqueued from the Sapphire Maintenance Record controller's ``on_submit`` (see
+``sapphire_maintenance/doctype/sapphire_maintenance_record``). It chains three
+independent downstream actions, each isolated so one failure does not abort the
+others:
+        1. Timesheet for labour (job costing).
+        2. Warranty check -> native Warranty Claim per failed in-warranty serial.
+        3. Draft Sales Invoice (maintenance fee + consumables) — only when the
+           contract bills "Per Visit", and only while ERPNext Enhancements Settings →
+           Draft Invoices from Approved Visits is on (off until the QuickBooks cutover).
+
+**Chemicals never leave stock here** (the operations manager, 2026-10-12, v1.594.0). A visit records what
+went into the fountain in the dose unit the technician counts in — a tablet, a cap full,
+half a bottle — and stock moves by the container instead, when it is taken from the
+Inventory Room (the Stock Scan page's Take or Move). A dose is not a stock unit: tablets
+per bucket varies by brand and size, and "a cap full" of flocculant is no fraction of
+anything the inventory counts. Until v1.594.0 a ``create_stock_entry`` step issued the
+consumables as a Material Issue on approval; v1.593.0 had already gated it on an account
+that was never set, so it never posted on prod.
+
+It also adds a Comment listing any out-of-range chemistry readings (the
+supervisor email itself is the "Maintenance Reading Out of Range" Notification
+fixture, firing on submit off ``has_out_of_range_readings``).
+
+Side effects: inserts/submits Timesheet, Warranty Claim and Sales Invoice
+documents; adds Comments to the record; uses
+``frappe.publish_realtime`` to notify the record owner of partial/critical
+failures. Reads item/fee config from "ERPNext Enhancements Settings". No
+external services. No item codes are hardcoded — items come from document
+links and Settings only.
+"""
+
+from datetime import timedelta
+
+import frappe
+from frappe import _
+from frappe.utils import flt, get_datetime, nowdate
+
+from erpnext_enhancements import email_style
+
+
+def process_maintenance_submission(record_name):
+    """
+    Background job to process Sapphire Maintenance Record submission.
+    Ensures each step is independent; a failure in one doesn't halt the others.
+    """
+    try:
+        doc = frappe.get_doc("Sapphire Maintenance Record", record_name)
+
+        # Ensure it's in the right state/docstatus
+        if doc.docstatus != 1:
+            return
+
+        steps = [
+            ("Job Costing (Timesheet)", create_timesheet),
+            ("Warranty Claim Hook", check_warranty_and_rma),
+            ("Sales Invoice Generation", create_sales_invoice),
+            ("Out-of-Range Reading Log", log_out_of_range_readings),
+            ("Out-of-Range Follow-Up Visit", create_followup_visit),
+            ("Customer Service Report Email", email_customer_service_report),
+        ]
+
+        failures = []
+
+        for i, (step_name, step_func) in enumerate(steps):
+            savepoint = f"maint_step_{i}"
+            frappe.db.savepoint(savepoint)
+            try:
+                step_func(doc)
+            except Exception as e:
+                # Roll back only THIS step's partial writes, so a step that dies mid-way
+                # (e.g. Stock Entry inserted, then .submit() raises on insufficient stock)
+                # leaves no orphan draft behind. The other steps are unaffected, and the
+                # failure Comment added below is written after the rollback so it persists.
+                frappe.db.rollback(save_point=savepoint)
+                error_msg = f"{step_name} failed: {e!s}"
+                frappe.log_error(frappe.get_traceback(), _("Maintenance Submission Step Failed"))
+                doc.add_comment("Comment", _(error_msg))
+                failures.append(error_msg)
+
+        if not failures:
+            doc.add_comment("Comment", _("Background processing completed successfully."))
+        else:
+            # Notify owner about partial failures
+            owner = frappe.db.get_value("Sapphire Maintenance Record", record_name, "owner")
+            frappe.publish_realtime("msgprint", {
+                "message": _("Maintenance submission processed with some errors. Please check comments on {0}.").format(record_name),
+                "indicator": "orange"
+            }, user=owner)
+
+    except Exception as e:
+        frappe.log_error(frappe.get_traceback(), _("Maintenance Submission Processing Failed"))
+        # Notify Project Manager of critical failure (e.g. could not load doc)
+        owner = frappe.db.get_value("Sapphire Maintenance Record", record_name, "owner")
+        frappe.publish_realtime("msgprint", {
+            "message": _("Background processing critically failed for {0}: {1}").format(record_name, str(e)),
+            "indicator": "red"
+        }, user=owner)
+
+
+def resolve_consumable_warehouse(feature_warehouse=None, technician=None):
+    """Resolve the default source warehouse for a consumable.
+
+    Fallback order (always overridable on the consumable row itself):
+      1. The contract feature's chemical warehouse (on-site store).
+      2. The technician's vehicle warehouse
+         (``Employee.custom_default_vehicle_warehouse``, Employee resolved
+         from the technician User).
+      3. ``ERPNext Enhancements Settings.default_consumables_warehouse``.
+
+    Returns a warehouse name or None.
+    """
+    if feature_warehouse:
+        return feature_warehouse
+
+    if technician:
+        employee = frappe.db.get_value("Employee", {"user_id": technician}, "name")
+        if not employee and frappe.db.exists("Employee", technician):
+            employee = technician
+        if employee:
+            vehicle_warehouse = frappe.db.get_value(
+                "Employee", employee, "custom_default_vehicle_warehouse"
+            )
+            if vehicle_warehouse:
+                return vehicle_warehouse
+
+    return frappe.db.get_single_value("ERPNext Enhancements Settings", "default_consumables_warehouse")
+
+
+def create_timesheet(doc):
+    """Create and submit a Timesheet for the technician's logged labour.
+
+    Args:
+        doc: The Sapphire Maintenance Record document.
+
+    No-op if clock-in/out times are absent. Worked hours = (clock_out -
+    clock_in) minus ``paused_duration``; no timesheet is created if that is
+    <= 0. Resolves the technician to an Employee via ``user_id`` (falling back
+    to treating ``technician`` as an Employee id). Inserts + submits a
+    Timesheet, writes ``total_labor_cost`` back onto the record via ``db_set``,
+    and adds a linking Comment.
+    """
+    if not doc.clock_in_time or not doc.clock_out_time:
+        return
+
+    # Calculate Duration manually using datetime objects
+    start_time = get_datetime(doc.clock_in_time)
+    end_time = get_datetime(doc.clock_out_time)
+    # Bill the worked time, not the pause. ERPNext v16 recomputes Timesheet Detail hours
+    # from (to_time - from_time) on save, so subtracting the pause from `hours` alone is
+    # discarded — instead compress the logged window to the billable duration (same fix as
+    # api/time_kiosk.sync_interval_to_timesheet).
+    billable_seconds = max((end_time - start_time).total_seconds() - flt(doc.paused_duration), 0.0)
+    hours = billable_seconds / 3600.0
+
+    if hours <= 0:
+        return
+
+    billable_end = start_time + timedelta(seconds=billable_seconds)
+
+    # Find Employee
+    employee = frappe.db.get_value("Employee", {"user_id": doc.technician}, "name")
+    if not employee:
+        # Fallback: Check if technician name is already an employee ID
+        if frappe.db.exists("Employee", doc.technician):
+            employee = doc.technician
+        else:
+            doc.add_comment("Comment", _("Could not find Employee for technician {0}. Timesheet not created.").format(doc.technician))
+            return
+
+    # The kiosk already logs this technician's clocked time into a Draft Timesheet on
+    # clock-out (api/time_kiosk.sync_interval_to_timesheet), and clock_in/out here were
+    # autofilled from that same Job Interval. A second Timesheet for the same window would
+    # throw OverlapError on submit (v16 Timesheet.validate_overlap), failing this whole
+    # step and leaving total_labor_cost unwritten — or, with the Projects Settings ignore
+    # flags on, double-count the hours. If an overlapping time log already exists for this
+    # employee, reuse its costing instead of creating a duplicate. Overlap test mirrors
+    # ERPNext's own: from_time < other.to_time AND to_time > other.from_time.
+    overlapping = frappe.db.sql(
+        """
+        select ts.name as timesheet, td.costing_amount as cost
+        from `tabTimesheet Detail` td
+        join `tabTimesheet` ts on ts.name = td.parent
+        where ts.employee = %(emp)s and ts.docstatus < 2
+          and td.from_time < %(end)s and td.to_time > %(start)s
+        order by ts.docstatus desc, td.costing_amount desc
+        limit 1
+        """,
+        {"emp": employee, "start": start_time, "end": billable_end},
+        as_dict=True,
+    )
+    if overlapping:
+        row = overlapping[0]
+        if row.cost:
+            doc.db_set("total_labor_cost", row.cost)
+        doc.add_comment("Comment", _("Labour already captured on Timesheet {0} from the kiosk clock; no duplicate created.").format(
+            frappe.get_link_to_form("Timesheet", row.timesheet)
+        ))
+        return
+
+    timesheet = frappe.new_doc("Timesheet")
+    timesheet.employee = employee
+    timesheet.append("time_logs", {
+        "from_time": doc.clock_in_time,
+        "to_time": billable_end,
+        "hours": hours,
+        "project": doc.project,
+        "description": _("Maintenance Visit: {0}").format(doc.name)
+    })
+
+    timesheet.insert()
+    timesheet.submit()
+
+    # Update total labor cost
+    total_cost = timesheet.total_billable_amount or timesheet.total_costing_amount
+    doc.db_set("total_labor_cost", total_cost)
+
+    doc.add_comment("Comment", _("Timesheet {0} created. Total labor hours: {1:.2f}").format(
+        frappe.get_link_to_form("Timesheet", timesheet.name), hours
+    ))
+
+def check_warranty_and_rma(doc):
+    """Raise native Warranty Claims for failed checks on in-warranty features.
+
+    Args:
+        doc: The Sapphire Maintenance Record document.
+
+    Groups ``maintenance_results`` rows marked "Fail"/"Replace" by water
+    feature (the row's ``serial_no`` for Per Site Visit records, else the
+    record header's). For each in-warranty serial (``warranty_expiry_date``
+    today or later) it sets ``warranty_rma_flag`` and inserts one draft
+    **Warranty Claim** — the native support document, so the claim flows into
+    standard ERPNext reporting — whose complaint lists the failed checks.
+    Adds a linking Comment per claim.
+    """
+    # Idempotent: warranty_rma_flag is set once claims are raised, so a re-run/sweep skips.
+    if doc.get("warranty_rma_flag"):
+        return
+
+    failed_by_serial = {}
+    for row in doc.maintenance_results:
+        if row.selection in ["Fail", "Replace"]:
+            serial = row.serial_no or doc.serial_no
+            if serial:
+                failed_by_serial.setdefault(serial, []).append(row.question)
+
+    if not failed_by_serial:
+        return
+
+    company = frappe.db.get_value("Project", doc.project, "company") or frappe.defaults.get_global_default("company")
+    claims = []
+    for serial, failed_parts in failed_by_serial.items():
+        expiry_date = frappe.db.get_value("Serial No", serial, "warranty_expiry_date")
+        if not expiry_date or get_datetime(expiry_date).date() < get_datetime(nowdate()).date():
+            continue
+
+        claim = frappe.new_doc("Warranty Claim")
+        claim.status = "Open"
+        claim.complaint_date = nowdate()
+        claim.customer = doc.customer
+        claim.company = company
+        claim.serial_no = serial
+        claim.item_code = frappe.db.get_value("Serial No", serial, "item_code")
+        claim.complaint = _("Failed checks during maintenance visit {0}:\n{1}").format(
+            doc.name, "\n".join(f"- {part}" for part in failed_parts)
+        )
+        claim.insert()
+        claims.append(claim.name)
+
+    if claims:
+        doc.db_set("warranty_rma_flag", 1)
+        for name in claims:
+            doc.add_comment("Comment", _("Warranty Claim {0} created for failed checks.").format(
+                frappe.get_link_to_form("Warranty Claim", name)
+            ))
+
+def log_out_of_range_readings(doc):
+    """Add an audit Comment listing the visit's out-of-range chemistry readings.
+
+    The supervisor email is handled by the "Maintenance Reading Out of Range"
+    Notification fixture; this Comment keeps the detail on the record's
+    timeline.
+    """
+    flagged = [row for row in doc.get("chemistry_readings", []) if row.out_of_range]
+    if not flagged:
+        return
+
+    lines = [
+        _("{0}: {1} {2} (target {3}–{4})").format(
+            f"{row.reading} ({row.serial_no})" if row.serial_no and not doc.serial_no else row.reading,
+            row.reading_value,
+            row.uom or "",
+            row.min_value,
+            row.max_value,
+        )
+        for row in flagged
+    ]
+    doc.add_comment("Comment", _("Out-of-range water chemistry readings:\n{0}").format("\n".join(lines)))
+
+def create_followup_visit(doc):
+    """Draft a follow-up visit when chemistry came back out of range.
+
+    Gated by "Out-of-Range Follow-Up Visit (Days)" in ERPNext Enhancements
+    Settings (0 = off). Creates one draft Sapphire Maintenance Record labelled
+    "Chemistry Follow-Up" for the same project/feature/contract — deduped on
+    that label — and a ToDo for the technician dated +N days. The follow-up
+    label also keeps it from advancing the regular visit cadence
+    (``update_next_visit_dates`` skips labelled visits).
+    """
+    from frappe.utils import add_days, cint
+
+    days = cint(frappe.db.get_single_value("ERPNext Enhancements Settings", "out_of_range_followup_days"))
+    if not days or not doc.has_out_of_range_readings:
+        return
+
+    label = "Chemistry Follow-Up"
+    if frappe.db.exists("Sapphire Maintenance Record", {
+        "project": doc.project,
+        "visit_label": label,
+        "docstatus": 0,
+    }):
+        return
+
+    followup = frappe.new_doc("Sapphire Maintenance Record")
+    followup.customer = doc.customer
+    followup.project = doc.project
+    followup.serial_no = doc.serial_no
+    followup.maintenance_contract = doc.get("maintenance_contract")
+    followup.technician = doc.technician
+    followup.visit_label = label
+    followup.insert(ignore_permissions=True)
+
+    if doc.technician:
+        frappe.get_doc({
+            "doctype": "ToDo",
+            "allocated_to": doc.technician,
+            "date": add_days(nowdate(), days),
+            "reference_type": "Sapphire Maintenance Record",
+            "reference_name": followup.name,
+            "description": _("Chemistry follow-up visit for {0} — readings were out of range on {1}.").format(
+                doc.project, doc.name
+            ),
+        }).insert(ignore_permissions=True)
+
+    doc.add_comment("Comment", _("Out-of-range readings: follow-up visit {0} drafted (due in {1} days).").format(
+        frappe.get_link_to_form("Sapphire Maintenance Record", followup.name), days
+    ))
+
+
+def create_sales_invoice(doc):
+    """
+    Generates a draft Sales Invoice for the Maintenance Record.
+    Includes base maintenance fee and consumed consumables (qty > 0).
+
+    Does nothing at all while ERPNext Enhancements Settings → Draft Invoices from
+    Approved Visits is off (the default: billing is in QuickBooks until the cutover).
+    Skipped (with a Comment) when the contract's invoicing frequency is not
+    "Per Visit" — monthly/quarterly/annual billing runs off the Sales Order
+    instead. The parent Sales Order is found via the contract first, then the
+    legacy serial-no / project lookups. No item codes are hardcoded: the fee
+    item and services group come from ERPNext Enhancements Settings.
+    """
+    from frappe.utils import cint
+
+    # Billing stays outside ERPNext until the QuickBooks cutover (the operations manager, 2026-10-12). Quietly:
+    # every approved visit would otherwise carry a note saying it was not billed here, which
+    # is true of all of them and so says nothing.
+    if not cint(frappe.db.get_single_value("ERPNext Enhancements Settings", "maintenance_invoicing_enabled")):
+        return
+
+    # A Service Call visit (v1.778.0) has no Sales Order and no contract: it bills the call's own
+    # copied rates (the flat rate as one line, or hours x the hourly rate plus parts at the Item's
+    # price), with the chemicals on top as below. See sapphire_maintenance/service_calls.py.
+    if doc.get("service_call"):
+        from erpnext_enhancements.sapphire_maintenance.service_calls import invoice_for_visit
+
+        invoice_for_visit(doc)
+        return
+
+    # 0. Respect the contract's invoicing cadence
+    invoicing_frequency = "Per Visit"
+    contract_so = None
+    # The contract's own base rate per visit (v1.611.0): the rate the signed agreement set,
+    # raised by its Annual Increase at each renewal. When it is set it is the price, ahead of
+    # whatever the Sales Order line or the price list says; chemicals stay separate lines.
+    contract_rate = 0
+    if doc.get("maintenance_contract"):
+        contract = frappe.db.get_value(
+            "Sapphire Maintenance Contract",
+            doc.maintenance_contract,
+            ["invoicing_frequency", "sales_order", "visit_rate"],
+            as_dict=True,
+        )
+        if contract:
+            invoicing_frequency = contract.invoicing_frequency or "Per Visit"
+            contract_so = contract.sales_order
+            contract_rate = flt(contract.visit_rate)
+
+    if invoicing_frequency != "Per Visit":
+        doc.add_comment("Comment", _("Sales Invoice not drafted: contract bills {0}.").format(invoicing_frequency))
+        return
+
+    # Idempotent: skip if a Sales Invoice already links to this record (custom_maintenance_record
+    # is set below). Stops a re-run/sweep from drafting a second invoice for the same visit.
+    if frappe.db.exists("Sales Invoice", {"custom_maintenance_record": doc.name, "docstatus": ["<", 2]}):
+        return
+
+    # Load settings
+    settings = frappe.get_single("ERPNext Enhancements Settings")
+    fee_item = settings.maintenance_fee_item
+    services_group = settings.maintenance_services_group
+
+    # 1. Get Parent Sales Order: contract link, then legacy lookups
+    so_name = contract_so
+    if not so_name and doc.serial_no:
+        so_name = frappe.db.get_value("Sales Order Item", {"custom_serial_no": doc.serial_no, "docstatus": 1}, "parent")
+    if not so_name:
+        # Fallback to any active maintenance SO for this project
+        so_name = frappe.db.get_value("Sales Order", {"project": doc.project, "order_type": "Maintenance", "docstatus": 1}, "name")
+
+    if not so_name:
+        doc.add_comment("Comment", _("Could not find parent Sales Order. Sales Invoice not created."))
+        return
+
+    invoice = frappe.new_doc("Sales Invoice")
+    invoice.customer = doc.customer
+    invoice.project = doc.project
+    invoice.posting_date = nowdate()
+    invoice.due_date = nowdate()
+    invoice.custom_maintenance_record = doc.name
+
+    # 2. Add Base Maintenance Fee Item
+    base_item = None
+    if services_group:
+        base_item = frappe.db.sql("""
+            SELECT item_code, rate, qty FROM `tabSales Order Item`
+            WHERE parent = %s AND item_group = %s
+            ORDER BY idx
+            LIMIT 1
+        """, (so_name, services_group), as_dict=True)
+
+    if base_item:
+        invoice.append("items", {
+            "item_code": base_item[0].item_code,
+            "qty": 1,
+            "rate": contract_rate or base_item[0].rate,
+            "sales_order": so_name
+        })
+    elif fee_item:
+        # Fallback to fee_item from settings
+        rate = contract_rate or frappe.db.get_value("Item Price", {"item_code": fee_item, "price_list": "Standard Selling"}, "price_list_rate") or 0
+        invoice.append("items", {
+            "item_code": fee_item,
+            "qty": 1,
+            "rate": rate
+        })
+    else:
+        doc.add_comment("Comment", _("No maintenance fee line added: set the Default Maintenance Fee Item or Maintenance Services Item Group in ERPNext Enhancements Settings."))
+
+    # 3. Add the chemicals used: per dose, whole container or not at all, as the reviewer chose
+    # (v1.628.0). A dose is no unit of the item's, so qty-at-the-selling-price billed a bottle.
+    from erpnext_enhancements.sapphire_maintenance.chemical_billing import invoice_lines
+
+    for line in invoice_lines(doc.consumables, visit=doc.name):
+        invoice.append("items", line)
+
+    if not invoice.items:
+        doc.add_comment("Comment", _("Sales Invoice not created: nothing to bill."))
+        return
+
+    invoice.set_missing_values()
+    invoice.insert()
+    doc.db_set("sales_invoice", invoice.name)
+    doc.add_comment("Comment", _("Draft Sales Invoice {0} created.").format(
+        frappe.get_link_to_form("Sales Invoice", invoice.name)
+    ))
+
+
+def _customer_email(doc):
+    """Best email for the customer: primary contact, else the project's stored email."""
+    contact = frappe.db.get_value("Customer", doc.customer, "customer_primary_contact") if doc.customer else None
+    if contact:
+        email = frappe.db.get_value("Contact", contact, "email_id")
+        if email:
+            return email
+    if doc.get("project"):
+        email = frappe.db.get_value("Project", doc.project, "custom_customer_email")
+        if email:
+            return email
+    return None
+
+
+def email_customer_service_report(doc):
+    """Email the §7.1 service report (the Maintenance Record Print) to the customer.
+
+    Gated by "Email Service Report to Customer on Finalize" in ERPNext
+    Enhancements Settings (off by default, so a migrate never starts emailing
+    customers until it is switched on). Sends the print as a PDF to the
+    Customer's primary contact (falling back to the project's stored customer
+    email). Best-effort — a missing address is a Comment, not an error.
+    """
+    from frappe.utils import cint
+
+    if not cint(frappe.db.get_single_value("ERPNext Enhancements Settings", "email_service_report_to_customer")):
+        return
+
+    email = _customer_email(doc)
+    if not email:
+        doc.add_comment("Comment", _("Service report not emailed: no customer contact email on file."))
+        return
+
+    # The visit's number alone ("SRV-00769-2026-V004") told the customer nothing; since v1.903.0
+    # the project's name follows it ("SRV-00769-2026-V004 · Sample Plaza Fountain").
+    frappe.sendmail(
+        recipients=[email],
+        subject=_("Your Sapphire Fountains service report — {0}").format(
+            email_style.project_label(doc.get("project"), doc.name)
+        ),
+        message=email_style.wrap(
+            email_style.p(_("Hello,"))
+            + email_style.p(
+                _(
+                    "Attached is the service report for your recent water-feature "
+                    "maintenance visit. Please keep it for your records."
+                )
+            )
+            + email_style.p(_("Thank you for choosing Sapphire Fountains.")),
+            title=_("Your service report"),
+            eyebrow=_("Maintenance"),
+            tagline=True,
+            pillar="service",
+        ),
+        attachments=[
+            frappe.attach_print(
+                "Sapphire Maintenance Record", doc.name, print_format="Maintenance Record Print"
+            )
+        ],
+    )
+    doc.add_comment("Comment", _("Service report emailed to {0}.").format(email))
+
+
+def resweep_stalled_maintenance_submissions():
+    """Hourly: re-drive Sapphire Maintenance Record submissions whose background job
+    never ran.
+
+    ``on_submit`` enqueues ``process_maintenance_submission`` on the default queue, and a
+    prod deploy FLUSHDBs the queue redis and silently destroys queued jobs — so a record
+    submitted just before a deploy gets no Stock Entry / Timesheet / Invoice and nothing
+    reports it. Every run of ``process_maintenance_submission`` leaves at least one timeline
+    Comment (the success line, or a per-step failure), so a submitted record older than the
+    grace window with NO such Comment never processed. Re-enqueue those; the steps are
+    idempotent (guards on remarks / custom_maintenance_record / warranty_rma_flag / an
+    overlapping timesheet), so re-running a partially-run submission is safe.
+
+    Bounded to the last few days so the sweep does not rescan all history every hour.
+    """
+    from frappe.utils import add_days, add_to_date, now_datetime
+
+    now = now_datetime()
+    cutoff = add_to_date(now, minutes=-15)
+    window_start = add_days(now, -4)
+    records = frappe.get_all(
+        "Sapphire Maintenance Record",
+        filters={"docstatus": 1, "modified": ["between", [window_start, cutoff]]},
+        pluck="name",
+        limit_page_length=200,
+    )
+    for name in records:
+        base = {"reference_doctype": "Sapphire Maintenance Record", "reference_name": name}
+        ran = frappe.db.exists("Comment", {**base, "content": ["like", "%Background processing%"]}) or             frappe.db.exists("Comment", {**base, "content": ["like", "%failed:%"]})
+        if ran:
+            continue
+        frappe.enqueue(
+            "erpnext_enhancements.api.maintenance_workflow.process_maintenance_submission",
+            queue="long",
+            record_name=name,
+        )

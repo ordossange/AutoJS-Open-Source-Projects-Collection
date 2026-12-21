@@ -1,0 +1,184 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "PBLK-.YYYY.-.#####",
+ "creation": "2026-10-09 18:00:00.000000",
+ "custom": 0,
+ "description": "Time one person is not available on one day (\"unavailable 2-4 pm\", \"shop day\"). Both planners count it against their hours; everyone but the planners sees only \"Unavailable\". Written from the planners through api/planner_blocks.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "resource",
+  "resource_name",
+  "user",
+  "column_break_main",
+  "date",
+  "all_day",
+  "from_time",
+  "to_time",
+  "section_note",
+  "note",
+  "section_google",
+  "source",
+  "google_event_id",
+  "column_break_google",
+  "time_off_alerted"
+ ],
+ "fields": [
+  {
+   "fieldname": "resource",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Person",
+   "options": "Planner Resource",
+   "reqd": 1,
+   "search_index": 1,
+   "read_only_depends_on": "eval:doc.source=='Google'"
+  },
+  {
+   "fetch_from": "resource.resource_name",
+   "fieldname": "resource_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Name",
+   "read_only": 1
+  },
+  {
+   "description": "The person's login, copied from the Planner Resource so a person's own blocks are cheap to find.",
+   "fetch_from": "resource.user",
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_main",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Date",
+   "reqd": 1,
+   "search_index": 1,
+   "read_only_depends_on": "eval:doc.source=='Google'"
+  },
+  {
+   "default": "1",
+   "description": "One day per block. Several days away belong in HR time off.",
+   "fieldname": "all_day",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "All day",
+   "read_only_depends_on": "eval:doc.source=='Google'"
+  },
+  {
+   "depends_on": "eval:!doc.all_day",
+   "fieldname": "from_time",
+   "fieldtype": "Time",
+   "label": "From",
+   "mandatory_depends_on": "eval:!doc.all_day",
+   "read_only_depends_on": "eval:doc.source=='Google'"
+  },
+  {
+   "depends_on": "eval:!doc.all_day",
+   "fieldname": "to_time",
+   "fieldtype": "Time",
+   "label": "To",
+   "mandatory_depends_on": "eval:!doc.all_day",
+   "read_only_depends_on": "eval:doc.source=='Google'"
+  },
+  {
+   "fieldname": "section_note",
+   "fieldtype": "Section Break",
+   "label": "Note"
+  },
+  {
+   "description": "Private: only the person and the planners (System Manager, Projects Manager, Projects User, Maintenance Supervisor) read it. Everyone else sees \"Unavailable\".",
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note",
+   "read_only_depends_on": "eval:doc.source=='Google'"
+  },
+  {
+   "collapsible": 1,
+   "depends_on": "eval:doc.source=='Google'",
+   "fieldname": "section_google",
+   "fieldtype": "Section Break",
+   "label": "From Google Calendar"
+  },
+  {
+   "default": "Planner",
+   "description": "Planner: made in ERPNext. Google: read in from the Company Holidays & Vacations calendar by the calendar sync (C4); read-only here, change the event in Google. Every block made before v1.606.0 reads Planner.",
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Source",
+   "options": "Planner\nGoogle",
+   "read_only": 1
+  },
+  {
+   "description": "The Google event this block was read from.",
+   "fieldname": "google_event_id",
+   "fieldtype": "Data",
+   "label": "Google event ID",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_google",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "description": "The planners were told this time off lands on booked work. Once per block.",
+   "fieldname": "time_off_alerted",
+   "fieldtype": "Check",
+   "label": "Planners alerted",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-10-13 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Project Enhancements",
+ "name": "Planner Block",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Projects Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Projects User"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Maintenance Supervisor"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "resource_name",
+ "track_changes": 1
+}

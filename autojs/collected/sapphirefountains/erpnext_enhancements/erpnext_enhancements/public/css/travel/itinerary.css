@@ -1,0 +1,1055 @@
+/*
+ * Traveler itinerary styles (/itinerary — www/itinerary.html + js/travel/itinerary.js).
+ *
+ * Colours are the app design tokens (docs/app-design-system.md, S3.5a, v1.659.0). A website page
+ * does not get sf_tokens.bundle.css (it is app_include_css, Desk only), so itinerary.html links
+ * it itself, through bundled_asset, before this file; the service worker keeps both for the
+ * offline itinerary (www/itinerary-sw.js). The --ti-* names below are this page's own
+ * vocabulary, mapped onto --sf-* in this one block; no rule in the file holds a literal colour
+ * (tests/test_www_app_tokens.py).
+ *
+ * Theme: the device's, as before. Nothing on this page writes data-theme on <html> (a website
+ * page has no Desk theme switcher, and the page has no toggle of its own), so the tokens' own
+ * prefers-color-scheme block, :root:not([data-theme]), is the one that applies: the same switch
+ * the old --ti-* dark block made, now with the brand's single-palette dark.
+ *
+ * Mobile-first: single column, square cards, controls at least 44px tall.
+ */
+
+:root {
+	--ti-bg: var(--sf-bg);
+	--ti-surface: var(--sf-surface);
+	--ti-text: var(--sf-text);
+	--ti-muted: var(--sf-text-muted);
+	--ti-border: var(--sf-rule);
+	/* The accent as words, edges and marks: the link colour (bahama-blue in light, sky-200 in
+	   dark), 6.4:1 and 8.5:1 on a card. The old fresh-blue was 3:1 as words on white. */
+	--ti-accent: var(--sf-link);
+	--ti-accent-text: var(--sf-link);
+	/* The pressed and selected ground: a tint of the primary in the card colour. The link colour
+	   on it is 5.8:1 in light and 7.1:1 in dark. */
+	--ti-accent-soft: color-mix(in srgb, var(--sf-primary) 12%, var(--sf-surface));
+	--ti-focus: var(--sf-focus);
+	/* Status words. A status fill is never text; mixed half-and-half with the strongest text
+	   colour it is (the guide's warn rule): danger 11:1 in light, 6.6:1 in dark. */
+	--ti-danger-text: color-mix(in srgb, var(--sf-danger) 50%, var(--sf-text-strong));
+	/* "You're offline — showing your itinerary as saved ...": warn words on a warn tint, 4.8:1
+	   in light and 8.5:1 in dark. */
+	--ti-offline-bg: color-mix(in srgb, var(--sf-warn) 14%, var(--sf-surface));
+	--ti-offline-text: color-mix(in srgb, var(--sf-warn) 50%, var(--sf-text-strong));
+}
+
+.ti-shell {
+	max-width: 640px;
+	margin: 0 auto;
+	padding: 0 12px 48px;
+	color: var(--ti-text);
+	font-family: var(--sf-font-sans);
+}
+
+/* Frappe's website stylesheet (Bootstrap's $headings-color, #171717) colors h1-h6 outright and
+   never follows prefers-color-scheme, so a heading here does not inherit .ti-shell's color: on a
+   dark phone the list's "On the road now" / "Coming up" came out black on black. (0,1,1) beats
+   Bootstrap's bare h2 (0,0,1). Same fix as feedback.bundle.css. */
+.ti-shell :is(h1, h2, h3, h4, h5, h6) { color: var(--ti-text); }
+
+.ti-boot,
+.ti-empty,
+.ti-error {
+	text-align: center;
+	color: var(--ti-muted);
+	padding: 40px 16px;
+}
+
+.ti-error { color: var(--ti-danger-text); }
+
+/* "Your session has expired. Sign in again" — the one way out of that screen. */
+.ti-signin {
+	color: var(--ti-accent);
+	font-weight: 600;
+	text-decoration: underline;
+}
+
+/* A page this session may not see (saved for someone else, or nobody signed in): what it is,
+   and the way out under it — a reload, or signing in. Never a dead end. */
+.ti-refused {
+	text-align: center;
+	padding-bottom: 24px;
+}
+
+.ti-refused .ti-empty { padding-bottom: 12px; }
+
+.ti-reload {
+	min-height: var(--sf-touch-min);
+	border: 1px solid var(--ti-border);
+	background: var(--ti-surface);
+	color: var(--ti-accent);
+	border-radius: var(--sf-radius-control);
+	padding: 8px 18px;
+	font: inherit;
+	font-weight: 600;
+}
+
+/* The copy saved on this phone is on screen: the server could not be reached. */
+.ti-offline {
+	margin: 0 0 10px;
+	padding: 10px 12px;
+	border-radius: var(--sf-radius-none);
+	background: var(--ti-offline-bg);
+	color: var(--ti-offline-text);
+	font-size: 0.88rem;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+/* Header */
+.ti-header {
+	position: sticky;
+	top: 0;
+	z-index: 10;
+	background: var(--ti-bg);
+	padding: 16px 4px 10px;
+}
+
+.ti-header-title { font-size: 1.35rem; font-weight: 700; }
+.ti-header-sub { color: var(--ti-muted); font-size: 0.9rem; }
+
+/* Trip switcher */
+.ti-switcher {
+	display: flex;
+	gap: 8px;
+	overflow-x: auto;
+	padding: 4px 0 10px;
+	-webkit-overflow-scrolling: touch;
+}
+
+.ti-trip-chip {
+	flex: 0 0 auto;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 2px;
+	border: 1px solid var(--ti-border);
+	background: var(--ti-surface);
+	color: var(--ti-text);
+	border-radius: var(--sf-radius-control);
+	padding: 8px 14px;
+	font: inherit;
+	cursor: pointer;
+}
+
+.ti-trip-chip.active {
+	border-color: var(--ti-accent);
+	background: var(--ti-accent-soft);
+}
+
+.ti-chip-title { font-weight: 600; font-size: 0.92rem; }
+.ti-chip-sub { color: var(--ti-muted); font-size: 0.78rem; }
+
+/* A trip they own but are not traveling on. */
+.ti-chip-note {
+	color: var(--ti-muted);
+	font-size: 0.72rem;
+	font-style: italic;
+}
+
+/* "All trips": first in the bar, the way to the list of every trip (?view=trips). As tall as
+   the trip chips beside it (the bar stretches them), one line, in the accent. */
+.ti-all-chip {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 44px;
+	border: 1px solid var(--ti-border);
+	background: var(--ti-surface);
+	color: var(--ti-accent-text);
+	border-radius: var(--sf-radius-control);
+	padding: 8px 14px;
+	font: inherit;
+	font-size: 0.92rem;
+	font-weight: 650;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.ti-all-chip:active { background: var(--ti-accent-soft); }
+.ti-all-icon { line-height: 1; }
+
+/* Person picker: "Me", "Whole crew", then each person on the trip. One row that scrolls
+   sideways on a phone, like the trip switcher, so a big crew never pushes the day list down. */
+.ti-people {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	overflow-x: auto;
+	padding: 0 4px 12px;
+	-webkit-overflow-scrolling: touch;
+}
+
+.ti-people-label {
+	flex: 0 0 auto;
+	color: var(--ti-muted);
+	font-size: 0.78rem;
+	font-weight: 600;
+	margin-right: 2px;
+}
+
+.ti-person-chip {
+	flex: 0 0 auto;
+	min-height: var(--sf-touch-min);
+	border: 1px solid var(--ti-border);
+	background: var(--ti-surface);
+	color: var(--ti-text);
+	border-radius: var(--sf-radius-pill);
+	padding: 6px 14px;
+	font: inherit;
+	font-size: 0.86rem;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.ti-person-chip.active {
+	border-color: var(--ti-accent);
+	background: var(--ti-accent-soft);
+	color: var(--ti-accent-text);
+	font-weight: 650;
+}
+
+.ti-person-chip:focus-visible,
+.ti-trip-chip:focus-visible,
+.ti-all-chip:focus-visible {
+	outline: 2px solid var(--ti-focus);
+	outline-offset: 2px;
+}
+
+/* Trip meta */
+.ti-trip-meta { padding: 6px 4px 14px; }
+.ti-trip-purpose { font-size: 1.1rem; font-weight: 650; }
+.ti-trip-sub { color: var(--ti-muted); font-size: 0.88rem; margin-top: 2px; }
+.ti-trip-dates { color: var(--ti-muted); font-size: 0.88rem; margin-top: 2px; }
+
+/* Day sections */
+.ti-day { margin-bottom: 18px; }
+
+.ti-day-heading {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 4px;
+	font-weight: 700;
+}
+
+.ti-day.today .ti-day-date { color: var(--ti-accent); }
+
+/* "Today": the primary fill with its own label (navy-900 on fresh-blue, 7:1 in both themes). */
+.ti-today-badge {
+	background: var(--sf-primary);
+	color: var(--sf-on-primary);
+	font-size: 0.7rem;
+	font-weight: 700;
+	border-radius: var(--sf-radius-pill);
+	padding: 2px 8px;
+}
+
+.ti-map-btn {
+	margin-left: auto;
+	min-height: var(--sf-touch-min);
+	border: 1px solid var(--ti-border);
+	background: var(--ti-surface);
+	color: var(--ti-text);
+	border-radius: var(--sf-radius-control);
+	padding: 4px 10px;
+	font-size: 0.82rem;
+	cursor: pointer;
+}
+
+.ti-day-map {
+	display: none;
+	height: 240px;
+	border-radius: var(--sf-radius-none);
+	border: 1px solid var(--ti-border);
+	margin-top: 8px;
+	overflow: hidden;
+}
+
+/* Cards: square, a hairline, no shadow. */
+.ti-card {
+	background: var(--ti-surface);
+	border: 1px solid var(--ti-border);
+	border-radius: var(--sf-radius-none);
+	padding: 12px 14px;
+	margin-bottom: 8px;
+}
+
+.ti-card-kicker {
+	color: var(--ti-muted);
+	font-size: 0.76rem;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	margin-bottom: 2px;
+}
+
+.ti-card-title { font-weight: 650; font-size: 0.98rem; }
+.ti-card-sub { color: var(--ti-muted); font-size: 0.86rem; margin-top: 2px; }
+
+.ti-notes {
+	font-size: 0.86rem;
+	margin-top: 6px;
+	padding: 8px 10px;
+	border-left: 3px solid var(--ti-border);
+	color: var(--ti-muted);
+	white-space: pre-wrap;
+}
+
+/* A stop's place notes (Travel POI Notes: parking, the gate code, site access), v1.553.0.
+   Quiet like a visit's notes, under a small label that says they are the place's. Long ones
+   are a <details> that starts shut on one line: the label and their first line, cut to fit.
+   The summary is a plain block with its own marker, so the whole line truncates as one run of
+   text at any width. */
+.ti-place-notes {
+	margin-top: 6px;
+	padding: 6px 10px;
+	border-left: 3px solid var(--ti-border);
+	font-size: 0.86rem;
+	color: var(--ti-muted);
+}
+
+.ti-place-notes-label {
+	font-size: 0.72rem;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	margin-right: 8px;
+}
+
+.ti-place-notes-text {
+	margin-top: 2px;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+/* 44px tall as a tap target: one line of 36px between 4px of padding, so the cut-to-fit line
+   still truncates as one run of text. */
+summary.ti-place-notes-head {
+	display: block;
+	padding: 4px 0;
+	line-height: calc(var(--sf-touch-min) - 8px);
+	cursor: pointer;
+	list-style: none;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+summary.ti-place-notes-head::-webkit-details-marker { display: none; }
+summary.ti-place-notes-head::before { content: "▸ "; }
+details[open] > summary.ti-place-notes-head::before { content: "▾ "; }
+details[open] .ti-place-notes-first { display: none; }
+
+summary.ti-place-notes-head:focus-visible {
+	outline: 2px solid var(--ti-focus);
+	outline-offset: 2px;
+}
+
+.ti-pnr {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 8px;
+	font-size: 0.9rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.ti-copy {
+	min-height: var(--sf-touch-min);
+	border: 1px solid var(--ti-border);
+	background: transparent;
+	color: var(--ti-accent);
+	border-radius: var(--sf-radius-control);
+	padding: 2px 10px;
+	font-size: 0.78rem;
+	cursor: pointer;
+}
+
+/* Whole-crew view: who is on a shared booking, each with their own number. */
+.ti-members {
+	margin-top: 8px;
+	border-top: 1px solid var(--ti-border);
+}
+
+.ti-member {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+	padding: 6px 0;
+	border-bottom: 1px solid var(--ti-border);
+	font-size: 0.88rem;
+}
+
+.ti-member:last-child { border-bottom: 0; }
+.ti-member-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+
+/* A room guest, and a person whose own nights differ from the booking's. */
+.ti-member-note { color: var(--ti-muted); font-size: 0.8rem; }
+
+.ti-member-ref {
+	margin-left: auto;
+	color: var(--ti-muted);
+	font-variant-numeric: tabular-nums;
+	overflow-wrap: anywhere;
+}
+
+/* Leaflet marker popup (built as elements in itinerary.js). */
+.ti-popup a { display: inline-block; margin-top: 4px; }
+
+/* The place's notes in its marker's popup: Leaflet's own colors, the line breaks kept, and a
+   long note scrolls inside the popup rather than covering the map. */
+.ti-popup-notes {
+	/* Leaflet sizes a popup by measuring its content with white-space: nowrap, which pre-wrap
+	   overrides, so the notes add nothing to the width: a short place name left them in a
+	   ~110px column on a phone. */
+	min-width: 200px;
+	margin-top: 4px;
+	font-size: 0.8rem;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	max-height: 9em;
+	overflow-y: auto;
+}
+
+.ti-maps-link {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--sf-touch-min);
+	margin-top: 8px;
+	margin-right: 12px;
+	color: var(--ti-accent);
+	font-size: 0.86rem;
+	text-decoration: none;
+}
+
+/* "Day by day" and "Documents (N)": the trip's two screens. */
+.ti-screens {
+	display: flex;
+	gap: 8px;
+	padding: 0 4px 14px;
+}
+
+.ti-screen-tab {
+	flex: 1 1 0;
+	min-width: 0;
+	min-height: 44px;
+	border: 1px solid var(--ti-border);
+	background: var(--ti-surface);
+	color: var(--ti-text);
+	border-radius: var(--sf-radius-control);
+	padding: 8px 10px;
+	font: inherit;
+	font-size: 0.9rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.ti-screen-tab.active {
+	border-color: var(--ti-accent);
+	background: var(--ti-accent-soft);
+	color: var(--ti-accent-text);
+}
+
+/* Contacts: the card at the top of the trip. Who to call, each as a 44px tap target that
+   wraps onto the next line on a 320px phone. Shut until its heading's button opens it.
+   No overflow: hidden. The toggle fills the card edge to edge, so clipping the card clipped
+   the toggle's focus ring (drawn just outside it), and a keyboard user saw no focus on the one
+   control that opens the emergency card. The card is square now, so nothing can paint past a
+   corner either. */
+.ti-contacts {
+	background: var(--ti-surface);
+	border: 1px solid var(--ti-border);
+	border-radius: var(--sf-radius-none);
+	margin: 0 0 14px;
+}
+
+.ti-contacts-heading {
+	margin: 0;
+	font-size: 1rem;
+}
+
+.ti-contacts-toggle {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	min-height: 44px;
+	padding: 10px 14px;
+	border: 0;
+	background: transparent;
+	color: var(--ti-text);
+	font: inherit;
+	font-weight: 700;
+	text-align: left;
+	cursor: pointer;
+}
+
+/* The title and the summary are one run of inline text, one line where it fits. On a phone
+   it wraps like a sentence instead of an ellipsis, which would cut 911 off its end. */
+.ti-contacts-line {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+/* Shown only while the card is shut: " · travel desk, trip lead, site, 2 hotels, 911". */
+.ti-contacts-summary {
+	color: var(--ti-muted);
+	font-size: 0.85rem;
+	font-weight: 500;
+}
+
+.ti-contacts-chevron {
+	flex: 0 0 auto;
+	margin-left: auto;
+	color: var(--ti-muted);
+	transition: transform var(--sf-duration) var(--sf-ease);
+}
+
+.ti-contacts:not(.open) .ti-contacts-chevron { transform: rotate(-90deg); }
+
+.ti-contacts-body { border-top: 1px solid var(--ti-border); }
+
+/* `hidden` must win over any display a rule here gives these. */
+.ti-contacts-body[hidden],
+.ti-contacts-summary[hidden] { display: none; }
+
+/* Who on the left, their buttons on the right when both fit ("Trip lead · Pat" and one
+   number); the buttons drop underneath when they don't. */
+.ti-contact {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 10px;
+	padding: 8px 14px;
+	border-bottom: 1px solid var(--ti-border);
+}
+
+.ti-contact:last-child { border-bottom: 0; }
+
+.ti-contact-who {
+	flex: 1 1 8rem;
+	min-width: 0;
+}
+
+.ti-contact-role {
+	color: var(--ti-muted);
+	font-size: 0.72rem;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.ti-contact-name { font-weight: 650; font-size: 0.95rem; overflow-wrap: anywhere; }
+.ti-contact-sub { color: var(--ti-muted); font-size: 0.84rem; margin-top: 2px; overflow-wrap: anywhere; }
+
+.ti-contact-links {
+	flex: 0 1 auto;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	min-width: 0;
+}
+
+.ti-contact-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	box-sizing: border-box;
+	max-width: 100%;
+	min-height: 44px;
+	padding: 6px 12px;
+	border: 1px solid var(--ti-border);
+	border-radius: var(--sf-radius-control);
+	background: var(--ti-bg);
+	color: var(--ti-accent);
+	font-size: 0.88rem;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.ti-contact-link:active { background: var(--ti-accent-soft); }
+.ti-contact-icon { flex: 0 0 auto; line-height: 1; }
+.ti-contact-text { min-width: 0; overflow-wrap: anywhere; }
+
+/* 911: first on the card and the one red button on the page: the danger fill with its own
+   off-white label (5.5:1 in both themes), edged off-white in dark, where the red fill alone is
+   2.8:1 on the navy card. Pressed, it darkens toward navy. */
+.ti-contact-emergency .ti-contact-role { color: var(--ti-danger-text); }
+
+.ti-contact-emergency .ti-contact-link {
+	border-color: var(--sf-chip-edge-danger);
+	background: var(--sf-danger);
+	color: var(--sf-on-danger);
+}
+
+.ti-contact-emergency .ti-contact-link:active {
+	background: color-mix(in srgb, var(--sf-danger) 80%, var(--sf-navy-900));
+}
+
+/* "Print / save as PDF": the trip sheet, under the screens. */
+.ti-print { padding: 0 4px 14px; }
+.ti-screens + .ti-print { margin-top: -6px; }
+
+.ti-print-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	box-sizing: border-box;
+	max-width: 100%;
+	min-height: 44px;
+	padding: 6px 14px;
+	border: 1px solid var(--ti-border);
+	border-radius: var(--sf-radius-control);
+	background: var(--ti-surface);
+	color: var(--ti-accent);
+	text-decoration: none;
+}
+
+.ti-print-link:active { background: var(--ti-accent-soft); }
+.ti-print-icon { flex: 0 0 auto; font-size: 1.1rem; line-height: 1; }
+
+.ti-print-body {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.ti-print-title { font-weight: 600; font-size: 0.9rem; }
+.ti-print-sub { color: var(--ti-muted); font-size: 0.76rem; overflow-wrap: anywhere; }
+
+.ti-contacts-toggle:focus-visible,
+.ti-contact-link:focus-visible,
+.ti-print-link:focus-visible {
+	outline: 2px solid var(--ti-focus);
+	outline-offset: 2px;
+}
+
+/* Files: on a booking's card and on the Documents screen. Big tap targets: a boarding pass
+   is opened at the gate, one-handed, with a bag in the other hand. */
+.ti-docs {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-top: 10px;
+}
+
+.ti-doc {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 48px;
+	padding: 8px 12px;
+	border: 1px solid var(--ti-border);
+	border-radius: var(--sf-radius-none);
+	background: var(--ti-bg);
+	color: var(--ti-text);
+	text-decoration: none;
+}
+
+.ti-doc:active { background: var(--ti-accent-soft); }
+
+.ti-doc-icon {
+	flex: 0 0 auto;
+	width: 1.6rem;
+	font-size: 1.3rem;
+	line-height: 1;
+	text-align: center;
+}
+
+.ti-doc-body {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+
+.ti-doc-title { font-weight: 600; font-size: 0.92rem; overflow-wrap: anywhere; }
+.ti-doc-sub { color: var(--ti-muted); font-size: 0.78rem; overflow-wrap: anywhere; }
+
+.ti-doc-go {
+	flex: 0 0 auto;
+	color: var(--ti-accent);
+	font-size: 0.84rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+/* Offline, a file that is not saved on this phone: why it did not open. */
+.ti-doc-note {
+	color: var(--ti-offline-text);
+	font-size: 0.82rem;
+	padding: 2px 4px;
+}
+
+/* The viewer is dark in both themes, so its strongest text is off-white whatever the page's. */
+.ti-viewer .ti-doc-note { color: color-mix(in srgb, var(--sf-warn) 50%, var(--sf-off-white)); }
+
+/* The Documents screen: "For the whole trip", then a group per booking. */
+.ti-doc-group { margin-bottom: 18px; }
+
+.ti-doc-group-title {
+	margin: 0;
+	padding: 6px 4px;
+	font-size: 1rem;
+	font-weight: 700;
+	overflow-wrap: anywhere;
+}
+
+.ti-doc-group .ti-docs { margin-top: 2px; }
+
+.ti-doc-group .ti-doc {
+	min-height: 56px;
+	background: var(--ti-surface);
+}
+
+.ti-screen-tab:focus-visible,
+.ti-doc:focus-visible {
+	outline: 2px solid var(--ti-focus);
+	outline-offset: 2px;
+}
+
+/* Someone else's trip (the server's `limited`): a quiet line saying why there are no numbers
+   and no files. */
+.ti-limited {
+	margin: 0 0 14px;
+	padding: 8px 12px;
+	border: 1px dashed var(--ti-border);
+	border-radius: var(--sf-radius-none);
+	color: var(--ti-muted);
+	font-size: 0.86rem;
+	line-height: 1.4;
+}
+
+/* "See all trips", under "No upcoming or recent trips". */
+.ti-empty-more {
+	margin-top: -28px;
+	padding: 0 16px 32px;
+	text-align: center;
+}
+
+.ti-all-link {
+	display: inline-block;
+	box-sizing: border-box;
+	min-height: var(--sf-touch-min);
+	padding: 10px 4px;
+	color: var(--ti-accent-text);
+	font-weight: 600;
+	text-decoration: underline;
+}
+
+/* The list of all trips (?view=trips): a group per heading ("On the road now", "Coming up",
+   "Earlier trips"), each trip a card that is one big link. */
+.ti-list-note {
+	margin: 0 0 12px;
+	padding: 10px 12px;
+	border-radius: var(--sf-radius-none);
+	background: var(--ti-offline-bg);
+	color: var(--ti-offline-text);
+	font-size: 0.88rem;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+/* No list: plain words, like the page's other empty states, then their own trips. */
+.ti-list-offline {
+	text-align: center;
+	color: var(--ti-muted);
+	padding: 32px 16px 20px;
+}
+
+.ti-list-group { margin-bottom: 20px; }
+
+.ti-list-group-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 4px 8px;
+}
+
+.ti-list-group-title {
+	margin: 0;
+	font-size: 1rem;
+	font-weight: 700;
+}
+
+.ti-list-count {
+	min-width: 1.6em;
+	padding: 1px 8px;
+	border-radius: var(--sf-radius-pill);
+	background: var(--ti-surface);
+	border: 1px solid var(--ti-border);
+	color: var(--ti-muted);
+	font-size: 0.76rem;
+	font-weight: 700;
+	text-align: center;
+	box-sizing: border-box;
+}
+
+.ti-list-rows {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+/* Room on the right for the chevron that says it opens. */
+.ti-list-row {
+	position: relative;
+	display: block;
+	min-height: 44px;
+	padding: 12px 34px 12px 14px;
+	border: 1px solid var(--ti-border);
+	border-radius: var(--sf-radius-none);
+	background: var(--ti-surface);
+	color: var(--ti-text);
+	text-decoration: none;
+}
+
+.ti-list-row::after {
+	content: "›";
+	position: absolute;
+	top: 50%;
+	right: 14px;
+	transform: translateY(-50%);
+	color: var(--ti-muted);
+	font-size: 1.4rem;
+	line-height: 1;
+}
+
+/* On the road now: marked down the left, in the accent. */
+.ti-list-now .ti-list-row {
+	border-left: 4px solid var(--ti-accent);
+	padding-left: 11px;
+}
+
+.ti-list-row:active { background: var(--ti-accent-soft); }
+
+@media (hover: hover) {
+	.ti-list-row:hover { border-color: var(--ti-accent); }
+}
+
+/* Bootstrap's a:hover (0,1,1) recolors and underlines links; a trip card is one big link, and
+   its text must stay the card's. */
+.ti-list-row:hover,
+.ti-list-row:focus {
+	color: var(--ti-text);
+	text-decoration: none;
+}
+
+.ti-all-link:hover { color: var(--ti-accent-text); }
+
+.ti-list-row:focus-visible,
+.ti-list-more:focus-visible,
+.ti-all-link:focus-visible {
+	outline: 2px solid var(--ti-focus);
+	outline-offset: 2px;
+}
+
+.ti-list-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 4px 8px;
+}
+
+.ti-list-title {
+	flex: 1 1 10rem;
+	min-width: 0;
+	font-weight: 650;
+	font-size: 0.98rem;
+	overflow-wrap: anywhere;
+}
+
+.ti-list-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.ti-tag {
+	padding: 2px 8px;
+	border: 1px solid var(--ti-border);
+	border-radius: var(--sf-radius-pill);
+	color: var(--ti-muted);
+	font-size: 0.72rem;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.ti-tag-mine {
+	border-color: transparent;
+	background: var(--ti-accent-soft);
+	color: var(--ti-accent-text);
+}
+
+.ti-list-dates { font-size: 0.88rem; margin-top: 3px; }
+.ti-list-sub { color: var(--ti-muted); font-size: 0.86rem; margin-top: 2px; overflow-wrap: anywhere; }
+
+.ti-list-crew {
+	display: flex;
+	gap: 6px;
+	margin-top: 6px;
+	color: var(--ti-muted);
+	font-size: 0.84rem;
+}
+
+.ti-list-crew-icon { flex: 0 0 auto; line-height: 1.3; }
+.ti-list-crew-names { min-width: 0; overflow-wrap: anywhere; }
+
+/* "Show N more": the rest of the earlier trips, in place. */
+.ti-list-more {
+	width: 100%;
+	min-height: 44px;
+	margin-top: 8px;
+	border: 1px solid var(--ti-border);
+	border-radius: var(--sf-radius-control);
+	background: var(--ti-surface);
+	color: var(--ti-accent-text);
+	font: inherit;
+	font-size: 0.9rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+/* More trips than the server sends (it stops at 300). */
+.ti-list-capped {
+	padding: 0 16px 8px;
+	color: var(--ti-muted);
+	font-size: 0.84rem;
+	text-align: center;
+}
+
+/* Read out, never shown: "(opens in a new tab)". */
+.ti-sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* Picture viewer: the whole screen, dark in both themes (the palette's navy-900, off-white and
+   sky-200, never the theme's). Under the "Report a problem"
+   launcher (z-index 1025) and its panel (3000), so a picture that will not show can be
+   reported from right here. */
+body.ti-viewer-open { overflow: hidden; }
+
+.ti-viewer {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 1020;
+	display: flex;
+	flex-direction: column;
+	padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+	background: color-mix(in srgb, var(--sf-navy-900) 92%, transparent);
+	color: var(--sf-off-white);
+	font-family: var(--sf-font-sans);
+}
+
+.ti-viewer-bar {
+	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 12px;
+}
+
+.ti-viewer-heading { flex: 1 1 auto; min-width: 0; }
+.ti-viewer-title { font-weight: 650; font-size: 1rem; overflow-wrap: anywhere; }
+.ti-viewer-sub { color: var(--sf-sky-200); font-size: 0.82rem; overflow-wrap: anywhere; }
+
+.ti-viewer-close {
+	flex: 0 0 auto;
+	min-width: 76px;
+	min-height: 44px;
+	border: 1px solid var(--sf-sky-200);
+	background: color-mix(in srgb, var(--sf-off-white) 14%, transparent);
+	color: var(--sf-off-white);
+	border-radius: var(--sf-radius-control);
+	padding: 8px 16px;
+	font: inherit;
+	font-weight: 650;
+	cursor: pointer;
+}
+
+.ti-viewer-stage {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0 8px;
+	overflow: auto;
+}
+
+/* Fit to the screen. A white ground under it, so a transparent screenshot's black barcode
+   stays readable on the dark backdrop. */
+.ti-viewer-img {
+	display: block;
+	max-width: 100%;
+	max-height: 100%;
+	object-fit: contain;
+	background: var(--sf-white);
+	border-radius: var(--sf-radius-none);
+}
+
+.ti-viewer-error {
+	padding: 24px;
+	text-align: center;
+	color: var(--sf-off-white);
+}
+
+.ti-viewer-foot {
+	flex: 0 0 auto;
+	display: flex;
+	justify-content: flex-end;
+	padding: 6px 12px 12px;
+}
+
+.ti-viewer-original {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0 12px;
+	color: var(--sf-off-white);
+	font-weight: 600;
+	text-decoration: underline;
+}
+
+.ti-viewer-close:focus-visible,
+.ti-viewer-original:focus-visible {
+	outline: 2px solid var(--sf-off-white);
+	outline-offset: 2px;
+}
+
+/* Footer */
+.ti-footer {
+	text-align: center;
+	padding: 24px 0 8px;
+}
+
+.ti-footer-link {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--sf-touch-min);
+	color: var(--ti-muted);
+	font-size: 0.84rem;
+	text-decoration: underline;
+}

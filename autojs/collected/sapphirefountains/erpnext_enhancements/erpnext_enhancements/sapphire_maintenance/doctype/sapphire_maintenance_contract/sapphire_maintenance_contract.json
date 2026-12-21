@@ -1,0 +1,459 @@
+{
+ "autoname": "naming_series:",
+ "creation": "2026-06-10 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "customer",
+  "project",
+  "start_date",
+  "initial_term",
+  "end_date",
+  "column_break_head",
+  "service_plan",
+  "default_frequency",
+  "status",
+  "features_section",
+  "covered_features",
+  "seasonal_section",
+  "seasonal_startup",
+  "startup_month",
+  "column_break_seasonal",
+  "winterization",
+  "winterization_month",
+  "pause_over_winter",
+  "billing_section",
+  "sales_order",
+  "invoicing_frequency",
+  "visit_rate",
+  "recurring_amount",
+  "billing_season_start",
+  "billing_season_end",
+  "next_billing_date",
+  "last_billed_on",
+  "column_break_billing",
+  "project_contract",
+  "payment_method",
+  "emergency_rate",
+  "after_hours_emergency_rate",
+  "renewal_section",
+  "auto_renew",
+  "renewal_increase_percent",
+  "non_renewal_notice",
+  "non_renewal_notice_date",
+  "last_renewed_on",
+  "column_break_renewal",
+  "scheduled_rate",
+  "rate_effective_date",
+  "rate_notice_sent",
+  "advanced_section",
+  "visit_shape",
+  "default_template",
+  "column_break_advanced",
+  "startup_template",
+  "winterization_template",
+  "custom_seasonal_section",
+  "seasonal_visits",
+  "startup_last_generated_year",
+  "winterization_last_generated_year"
+ ],
+ "fields": [
+  {
+   "default": "MNT-CON-.YYYY.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Naming Series",
+   "options": "MNT-CON-.YYYY.-"
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Customer",
+   "options": "Customer",
+   "reqd": 1
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Project",
+   "options": "Project"
+  },
+  {
+   "fieldname": "start_date",
+   "fieldtype": "Date",
+   "label": "Start Date"
+  },
+  {
+   "description": "Initial term (§9.1). A fixed year term auto-derives End Date from Start Date in validate(); Month-to-Month/Other leave it manual.",
+   "fieldname": "initial_term",
+   "fieldtype": "Select",
+   "label": "Initial Term",
+   "options": "\nOne (1) Year\nTwo (2) Years\nMonth-to-Month\nOther"
+  },
+  {
+   "description": "For a fixed year term this is derived from Start Date; the daily scheduler marks the contract Expired once it passes. Blank never expires.",
+   "fieldname": "end_date",
+   "fieldtype": "Date",
+   "label": "End Date"
+  },
+  {
+   "fieldname": "column_break_head",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Picking a plan stamps its defaults (frequency, template, visit shape, seasonal visits) onto this contract. Later plan edits never ripple back here.",
+   "fieldname": "service_plan",
+   "fieldtype": "Link",
+   "label": "Service Plan",
+   "options": "Sapphire Service Plan"
+  },
+  {
+   "description": "Default for new feature rows — each row can still override.",
+   "fieldname": "default_frequency",
+   "fieldtype": "Select",
+   "label": "Visit Frequency",
+   "options": "\nDaily\nWeekly\nBi-Weekly\nMonthly\nQuarterly\nYearly"
+  },
+  {
+   "default": "Draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Draft\nActive\nExpired\nCanceled"
+  },
+  {
+   "fieldname": "features_section",
+   "fieldtype": "Section Break",
+   "label": "Covered Water Features"
+  },
+  {
+   "fieldname": "covered_features",
+   "fieldtype": "Table",
+   "label": "Covered Features",
+   "options": "Sapphire Contract Feature"
+  },
+  {
+   "fieldname": "seasonal_section",
+   "fieldtype": "Section Break",
+   "label": "Seasonal Visits"
+  },
+  {
+   "default": "0",
+   "description": "Drafts one startup visit per year when the month arrives.",
+   "fieldname": "seasonal_startup",
+   "fieldtype": "Check",
+   "label": "Spring Startup"
+  },
+  {
+   "default": "April",
+   "depends_on": "seasonal_startup",
+   "fieldname": "startup_month",
+   "fieldtype": "Select",
+   "label": "Startup Month",
+   "options": "\nJanuary\nFebruary\nMarch\nApril\nMay\nJune\nJuly\nAugust\nSeptember\nOctober\nNovember\nDecember"
+  },
+  {
+   "fieldname": "column_break_seasonal",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "description": "Drafts one winterization visit per year when the month arrives.",
+   "fieldname": "winterization",
+   "fieldtype": "Check",
+   "label": "Winterization"
+  },
+  {
+   "default": "October",
+   "depends_on": "winterization",
+   "fieldname": "winterization_month",
+   "fieldtype": "Select",
+   "label": "Winterization Month",
+   "options": "\nJanuary\nFebruary\nMarch\nApril\nMay\nJune\nJuly\nAugust\nSeptember\nOctober\nNovember\nDecember"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.winterization && doc.seasonal_startup",
+   "description": "For fountains that are drained for winter. A regular visit that would fall between the 1st of the Winterization Month and the Startup Month moves to the 1st of the Startup Month, and finishing the Winterization visit moves every feature there too. Leave unticked for fountains that keep running over winter.",
+   "fieldname": "pause_over_winter",
+   "fieldtype": "Check",
+   "label": "Pause Regular Visits Over Winter"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "billing_section",
+   "fieldtype": "Section Break",
+   "label": "Billing & Source Documents"
+  },
+  {
+   "description": "The commercial Sales Order. Per-visit invoices are drawn against it.",
+   "fieldname": "sales_order",
+   "fieldtype": "Link",
+   "label": "Sales Order",
+   "options": "Sales Order"
+  },
+  {
+   "default": "Per Visit",
+   "description": "Per Visit auto-drafts a Sales Invoice on each submitted visit. Monthly/Quarterly/Annually are billed in arrears by the recurring-billing job (base Recurring Amount + rolled-up consumables) when \"Recurring Maintenance Billing\" is enabled in Settings.",
+   "fieldname": "invoicing_frequency",
+   "fieldtype": "Select",
+   "label": "Invoicing Frequency",
+   "options": "Per Visit\nMonthly\nQuarterly\nAnnually"
+  },
+  {
+   "description": "The agreement's base labor rate per visit. Chemicals are billed in addition. Rises by the Annual Increase at each automatic renewal, and a per-visit invoice bills at this rate when it is set.",
+   "fieldname": "visit_rate",
+   "fieldtype": "Currency",
+   "label": "Base Rate (per visit)"
+  },
+  {
+   "depends_on": "eval:doc.invoicing_frequency && doc.invoicing_frequency != 'Per Visit'",
+   "description": "Flat base billed each period (§4.2). Auto-filled from the linked agreement's Annual Fee ÷ cadence when blank; overridable. Rolled-up consumables from the period's visits are added on top.",
+   "fieldname": "recurring_amount",
+   "fieldtype": "Currency",
+   "label": "Recurring Amount (per period)"
+  },
+  {
+   "depends_on": "eval:doc.invoicing_frequency == 'Monthly'",
+   "description": "A seasonal agreement's first billed month, e.g. May for \"service starts May 1st through September 30th, billed monthly\". Leave Bill From and Bill Through blank to bill all year. A month is billed when its billing period's middle day falls in these months and on or after the Start Date; outside them only the chemicals used are invoiced. An Annual Fee is split over the season's months, not twelve.",
+   "fieldname": "billing_season_start",
+   "fieldtype": "Select",
+   "label": "Bill From",
+   "options": "\nJanuary\nFebruary\nMarch\nApril\nMay\nJune\nJuly\nAugust\nSeptember\nOctober\nNovember\nDecember"
+  },
+  {
+   "depends_on": "eval:doc.invoicing_frequency == 'Monthly'",
+   "description": "The season's last billed month, e.g. September. The season may wrap the year end (November to March).",
+   "fieldname": "billing_season_end",
+   "fieldtype": "Select",
+   "label": "Bill Through",
+   "options": "\nJanuary\nFebruary\nMarch\nApril\nMay\nJune\nJuly\nAugust\nSeptember\nOctober\nNovember\nDecember"
+  },
+  {
+   "depends_on": "eval:doc.invoicing_frequency && doc.invoicing_frequency != 'Per Visit'",
+   "description": "When the next recurring invoice is due (end of the current period). Blank = not yet on recurring billing. Advances when a period is drafted; if you discard a recurring draft, reset this manually so the period re-bills.",
+   "fieldname": "next_billing_date",
+   "fieldtype": "Date",
+   "label": "Next Billing Date"
+  },
+  {
+   "depends_on": "eval:doc.invoicing_frequency && doc.invoicing_frequency != 'Per Visit'",
+   "fieldname": "last_billed_on",
+   "fieldtype": "Date",
+   "label": "Last Billed On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_billing",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The signed Maintenance Services Agreement this operational contract executes.",
+   "fieldname": "project_contract",
+   "fieldtype": "Link",
+   "label": "Project Contract",
+   "options": "Project Contract"
+  },
+  {
+   "description": "Copied from the signed agreement (§4.3). A card is optional; one method must be on file.",
+   "fieldname": "payment_method",
+   "fieldtype": "Select",
+   "label": "Payment Method on File",
+   "options": "\nCredit / Debit Card\nBank Account (ACH)\nInvoice (Check or Bank Transfer)\nOther"
+  },
+  {
+   "description": "Per hour, business hours (§8.2). Rises with the Annual Increase at renewal.",
+   "fieldname": "emergency_rate",
+   "fieldtype": "Currency",
+   "label": "Emergency Rate (per hour)"
+  },
+  {
+   "description": "Per hour, evenings, weekends and holidays (§8.2). Rises with the Annual Increase at renewal.",
+   "fieldname": "after_hours_emergency_rate",
+   "fieldtype": "Currency",
+   "label": "After-Hours Emergency Rate (per hour)"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "renewal_section",
+   "fieldtype": "Section Break",
+   "label": "Renewal & Rate Adjustment"
+  },
+  {
+   "default": "1",
+   "description": "§9.2 — auto-renew for successive one-year terms at term end. Requires \"Auto-Renew Maintenance Contracts\" in Settings; otherwise the contract expires at End Date.",
+   "fieldname": "auto_renew",
+   "fieldtype": "Check",
+   "label": "Auto-Renew at Term End"
+  },
+  {
+   "depends_on": "auto_renew",
+   "description": "At each automatic renewal the base rate, the recurring amount and both emergency rates rise by this much (§9.2). A contract made from a signed agreement takes its figure (12% is the standard). One with no agreement behind it starts at 0, since nothing signed allows an increase; set one by hand where it was agreed. 0 renews at the same rates, as every contract that existed before v1.611.0 does.",
+   "fieldname": "renewal_increase_percent",
+   "fieldtype": "Percent",
+   "label": "Annual Increase at Renewal (%)"
+  },
+  {
+   "default": "0",
+   "description": "Either party gave 30-day non-renewal notice (§9.2). When set, the contract expires at End Date instead of auto-renewing.",
+   "fieldname": "non_renewal_notice",
+   "fieldtype": "Check",
+   "label": "Non-Renewal Notice Given"
+  },
+  {
+   "depends_on": "non_renewal_notice",
+   "fieldname": "non_renewal_notice_date",
+   "fieldtype": "Date",
+   "label": "Non-Renewal Notice Date"
+  },
+  {
+   "fieldname": "last_renewed_on",
+   "fieldtype": "Date",
+   "label": "Last Auto-Renewed On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_renewal",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "§4.5 — a scheduled new per-visit rate. Accounts is reminded 30 days before the effective date; staff send the client written notice and update the Sales Order rate. Advisory only — nothing auto-changes billing.",
+   "fieldname": "scheduled_rate",
+   "fieldtype": "Currency",
+   "label": "Scheduled New Rate (per visit)"
+  },
+  {
+   "depends_on": "scheduled_rate",
+   "fieldname": "rate_effective_date",
+   "fieldtype": "Date",
+   "label": "Rate Effective Date"
+  },
+  {
+   "fieldname": "rate_notice_sent",
+   "fieldtype": "Date",
+   "hidden": 1,
+   "label": "Rate Notice Sent On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "advanced_section",
+   "fieldtype": "Section Break",
+   "label": "Advanced"
+  },
+  {
+   "default": "Per Feature",
+   "description": "Per Feature: one visit form per water feature. Per Site Visit: one form covers all covered features, with per-feature rows inside it.",
+   "fieldname": "visit_shape",
+   "fieldtype": "Select",
+   "label": "Visit Shape",
+   "options": "Per Feature\nPer Site Visit",
+   "reqd": 1
+  },
+  {
+   "description": "Used for covered features that don't set their own template.",
+   "fieldname": "default_template",
+   "fieldtype": "Link",
+   "label": "Default Form Template",
+   "options": "Sapphire Maintenance Template"
+  },
+  {
+   "fieldname": "column_break_advanced",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "seasonal_startup",
+   "description": "Blank = the contract's default template.",
+   "fieldname": "startup_template",
+   "fieldtype": "Link",
+   "label": "Startup Form Template",
+   "options": "Sapphire Maintenance Template"
+  },
+  {
+   "depends_on": "winterization",
+   "description": "Blank = the contract's default template.",
+   "fieldname": "winterization_template",
+   "fieldtype": "Link",
+   "label": "Winterization Form Template",
+   "options": "Sapphire Maintenance Template"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "custom_seasonal_section",
+   "fieldtype": "Section Break",
+   "label": "Custom Seasonal Visits"
+  },
+  {
+   "description": "Unusual annual one-off visits beyond the standard startup/winterization pair, drafted when their target month arrives.",
+   "fieldname": "seasonal_visits",
+   "fieldtype": "Table",
+   "label": "Custom Seasonal Visits",
+   "options": "Sapphire Seasonal Visit"
+  },
+  {
+   "fieldname": "startup_last_generated_year",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "Startup Last Generated Year",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "winterization_last_generated_year",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "Winterization Last Generated Year",
+   "no_copy": 1,
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-10-13 19:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Sapphire Maintenance",
+ "name": "Sapphire Maintenance Contract",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Projects Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Maintenance User"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "customer"
+}

@@ -1,0 +1,613 @@
+{
+ "actions": [],
+ "autoname": "naming_series:",
+ "creation": "2026-11-19 12:00:00.000000",
+ "description": "Priced lines grouped by phase, built from a job-kind template. Issues a draft Quotation.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "title",
+  "status",
+  "revision",
+  "column_break_party",
+  "customer",
+  "opportunity",
+  "project",
+  "column_break_kind",
+  "template",
+  "job_kind",
+  "accuracy_class",
+  "transaction_date",
+  "valid_till",
+  "company",
+  "section_streams",
+  "stream_design",
+  "stream_build",
+  "column_break_streams",
+  "stream_event",
+  "stream_rental",
+  "column_break_streams_2",
+  "stream_custom_panel",
+  "stream_product",
+  "section_rates",
+  "column_break_labor",
+  "rate_card",
+  "labor_rate",
+  "labor_burden_pct",
+  "labor_burden_factor",
+  "tax_pct",
+  "column_break_markup",
+  "markup_material",
+  "markup_equipment",
+  "markup_labor",
+  "markup_subcontract",
+  "markup_expense",
+  "column_break_overheads",
+  "contingency_pct",
+  "insurance_pct",
+  "insurance_factor",
+  "fee_pct",
+  "commission_pct",
+  "section_lines",
+  "lines_editor",
+  "section_tables",
+  "phases",
+  "lines",
+  "section_totals",
+  "total_amount",
+  "line_count",
+  "missing_cost_count",
+  "missing_code_count",
+  "allowance_count",
+  "column_break_totals",
+  "total_cost",
+  "margin_amount",
+  "margin_pct",
+  "commission_amount",
+  "net_margin_amount",
+  "net_margin_pct",
+  "section_proposal",
+  "terms",
+  "column_break_proposal",
+  "quotation",
+  "change_order",
+  "previous_revision",
+  "prepared_by"
+ ],
+ "fields": [
+  {
+   "default": "EST-.YY.-.####",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Series",
+   "options": "EST-.YY.-.####",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_global_search": 1,
+   "in_list_view": 1,
+   "label": "Title",
+   "reqd": 1
+  },
+  {
+   "default": "Draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "no_copy": 1,
+   "options": "Draft\nIssued\nAccepted\nApproved\nNot Approved\nSuperseded",
+   "read_only": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "revision",
+   "fieldtype": "Int",
+   "label": "Revision",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_party",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Who the quotation goes to. Blank: the opportunity's party.",
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Account",
+   "options": "Customer"
+  },
+  {
+   "description": "For a new job. An estimate links to an opportunity or a project, never both: picking one locks the other.",
+   "fieldname": "opportunity",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Opportunity",
+   "options": "Opportunity",
+   "read_only_depends_on": "eval:doc.project && !doc.opportunity"
+  },
+  {
+   "description": "Only for a change order on a job already under way; a new job's estimate links its opportunity instead. Picking one locks the other.",
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "label": "Project (Change Orders Only)",
+   "options": "Project",
+   "read_only_depends_on": "eval:doc.opportunity && !doc.project"
+  },
+  {
+   "fieldname": "column_break_kind",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The template an estimate made before value streams started from. Value streams replace it.",
+   "fieldname": "template",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "Template",
+   "options": "Estimate Template"
+  },
+  {
+   "description": "Set from the value streams on every save: kept for lists, the head band's stripe and the quotation's tax rule.",
+   "fieldname": "job_kind",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "in_standard_filter": 1,
+   "label": "Job Kind",
+   "options": "\nDesign-Build\nBuild\nDesign\nEvent\nRental\nCustom Panel\nProduct\nOther",
+   "read_only": 1
+  },
+  {
+   "fieldname": "accuracy_class",
+   "fieldtype": "Select",
+   "label": "Accuracy",
+   "options": "\nClass 5 (rough order, -50% to +100%)\nClass 4 (study, -30% to +50%)\nClass 3 (budget, -20% to +30%)\nClass 2 (control, -15% to +20%)\nClass 1 (bid, -10% to +15%)"
+  },
+  {
+   "default": "Today",
+   "fieldname": "transaction_date",
+   "fieldtype": "Date",
+   "label": "Date"
+  },
+  {
+   "fieldname": "valid_till",
+   "fieldtype": "Date",
+   "label": "Valid Until"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "Company",
+   "options": "Company",
+   "remember_last_selected_value": 1
+  },
+  {
+   "fieldname": "section_lines",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "lines_editor",
+   "fieldtype": "HTML",
+   "label": "Lines Editor"
+  },
+  {
+   "fieldname": "section_tables",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "phases",
+   "fieldtype": "Table",
+   "label": "Phase totals",
+   "options": "Estimate Phase"
+  },
+  {
+   "description": "Edited in the lines editor above; hidden so the same rows are not shown twice.",
+   "fieldname": "lines",
+   "fieldtype": "Table",
+   "hidden": 1,
+   "label": "Lines",
+   "options": "Estimate Line"
+  },
+  {
+   "description": "Hidden on the form: the editor's Totals panel shows the same figures. The fields stay stored for lists, reports and the Quotation.",
+   "fieldname": "section_totals",
+   "fieldtype": "Section Break",
+   "hidden": 1,
+   "label": "Totals"
+  },
+  {
+   "bold": 1,
+   "fieldname": "total_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Price, All Lines",
+   "read_only": 1
+  },
+  {
+   "fieldname": "line_count",
+   "fieldtype": "Int",
+   "label": "Lines",
+   "read_only": 1
+  },
+  {
+   "fieldname": "missing_cost_count",
+   "fieldtype": "Int",
+   "label": "Lines Without a Cost",
+   "read_only": 1
+  },
+  {
+   "fieldname": "missing_code_count",
+   "fieldtype": "Int",
+   "label": "Lines Without a Cost Code",
+   "read_only": 1
+  },
+  {
+   "fieldname": "allowance_count",
+   "fieldtype": "Int",
+   "label": "Allowances",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_totals",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "total_cost",
+   "fieldtype": "Currency",
+   "label": "Cost, Priced Lines",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "margin_amount",
+   "fieldtype": "Currency",
+   "label": "Margin, Priced Lines",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "margin_pct",
+   "fieldtype": "Percent",
+   "label": "Margin %",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "commission_amount",
+   "fieldtype": "Currency",
+   "label": "Commission (Internal)",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "net_margin_amount",
+   "fieldtype": "Currency",
+   "label": "Margin After Commission",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "net_margin_pct",
+   "fieldtype": "Percent",
+   "label": "Margin After Commission %",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "collapsible_depends_on": "eval:!frappe.is_mobile()",
+   "description": "Set once for the whole estimate, copied from the Standard rate card when it is made, so a later change to the card never reprices it. Percents, except the labor cost per hour and the two multipliers (1.50 = 50% added). A line can still override its markup (not on labor), contingency, insurance, fee and commission under its MORE, and a phase the last four in Phase totals.",
+   "fieldname": "section_rates",
+   "fieldtype": "Section Break",
+   "label": "Rates",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "column_break_labor",
+   "fieldtype": "Column Break",
+   "label": "Labor and Tax"
+  },
+  {
+   "description": "Set to the default rate card (Standard) on every new estimate, which copies its rates once. Hidden: the rates below are the estimate's own and stay editable.",
+   "fieldname": "rate_card",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "Rate Card",
+   "options": "Estimate Rate Card",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "labor_rate",
+   "fieldtype": "Currency",
+   "label": "Labor Cost per Hour",
+   "permlevel": 1
+  },
+  {
+   "description": "No longer used: entered as a multiplier in Labor Burden Multiplier since v1.895.0, which the patch estimate_rate_multipliers filled from this.",
+   "fieldname": "labor_burden_pct",
+   "fieldtype": "Percent",
+   "hidden": 1,
+   "label": "Labor Burden % (not used)",
+   "permlevel": 1
+  },
+  {
+   "description": "Payroll taxes, insurance and benefits, as a multiplier on the labor cost per hour: 1.50 means an hour costs 1.50 times it. It counts as cost, so the margin shown is after it, and labor takes no markup. Blank or 1 means none.",
+   "fieldname": "labor_burden_factor",
+   "fieldtype": "Float",
+   "label": "Labor Burden Multiplier",
+   "permlevel": 1,
+   "precision": "4"
+  },
+  {
+   "description": "On material and equipment cost.",
+   "fieldname": "tax_pct",
+   "fieldtype": "Percent",
+   "label": "Use Tax %",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "column_break_markup",
+   "fieldtype": "Column Break",
+   "label": "Markup by Cost Type"
+  },
+  {
+   "fieldname": "markup_material",
+   "fieldtype": "Percent",
+   "label": "Material %",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "markup_equipment",
+   "fieldtype": "Percent",
+   "label": "Equipment %",
+   "permlevel": 1
+  },
+  {
+   "description": "No longer used: labor takes no markup (v1.891.0). Its value moved to Labor Burden %.",
+   "fieldname": "markup_labor",
+   "fieldtype": "Percent",
+   "hidden": 1,
+   "label": "Markup: Labor % (not used)",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "markup_subcontract",
+   "fieldtype": "Percent",
+   "label": "Subcontractor %",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "markup_expense",
+   "fieldtype": "Percent",
+   "label": "Expense %",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "column_break_overheads",
+   "fieldtype": "Column Break",
+   "label": "Added to the Price"
+  },
+  {
+   "fieldname": "contingency_pct",
+   "fieldtype": "Percent",
+   "label": "Contingency %",
+   "permlevel": 1
+  },
+  {
+   "description": "No longer used: entered as a multiplier in Insurance Multiplier since v1.895.0, which the patch estimate_rate_multipliers filled from this.",
+   "fieldname": "insurance_pct",
+   "fieldtype": "Percent",
+   "hidden": 1,
+   "label": "Insurance % (not used)",
+   "permlevel": 1
+  },
+  {
+   "description": "A multiplier on the cost of work: 1.02 adds 2% of the cost of work to the price. Blank or 1 means none.",
+   "fieldname": "insurance_factor",
+   "fieldtype": "Float",
+   "label": "Insurance Multiplier",
+   "permlevel": 1,
+   "precision": "4"
+  },
+  {
+   "fieldname": "fee_pct",
+   "fieldtype": "Percent",
+   "label": "Fee (Overhead and Profit) %",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "commission_pct",
+   "fieldtype": "Percent",
+   "label": "Commission (Internal) %",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "section_proposal",
+   "fieldtype": "Section Break",
+   "label": "Quotation"
+  },
+  {
+   "description": "Copied to the quotation's terms when it is issued.",
+   "fieldname": "terms",
+   "fieldtype": "Text Editor",
+   "label": "Exclusions and Terms"
+  },
+  {
+   "fieldname": "column_break_proposal",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "quotation",
+   "fieldtype": "Link",
+   "label": "Quotation",
+   "no_copy": 1,
+   "options": "Quotation",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.project",
+   "description": "Made when this change order request is marked Approved.",
+   "fieldname": "change_order",
+   "fieldtype": "Link",
+   "label": "Change Order",
+   "no_copy": 1,
+   "options": "Change Order",
+   "read_only": 1
+  },
+  {
+   "fieldname": "previous_revision",
+   "fieldtype": "Link",
+   "label": "Previous Revision",
+   "no_copy": 1,
+   "options": "Estimate",
+   "read_only": 1
+  },
+  {
+   "default": "__user",
+   "fieldname": "prepared_by",
+   "fieldtype": "Link",
+   "label": "Prepared By",
+   "options": "User"
+  },
+  {
+   "description": "Tick every value stream this job covers, as many as apply. Each adds its phases; the lines are added under each phase.",
+   "fieldname": "section_streams",
+   "fieldtype": "Section Break",
+   "label": "Value streams"
+  },
+  {
+   "fieldname": "stream_design",
+   "fieldtype": "Check",
+   "label": "Design"
+  },
+  {
+   "fieldname": "stream_build",
+   "fieldtype": "Check",
+   "label": "Build"
+  },
+  {
+   "fieldname": "column_break_streams",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "stream_event",
+   "fieldtype": "Check",
+   "label": "Event"
+  },
+  {
+   "description": "Hidden since v1.895.0 (the 2026-12-09 meeting): Rental is not one of an estimate's value streams. Kept, never deleted, so an older estimate keeps what it was given.",
+   "fieldname": "stream_rental",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Rental"
+  },
+  {
+   "fieldname": "column_break_streams_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "stream_custom_panel",
+   "fieldtype": "Check",
+   "label": "Custom Panel"
+  },
+  {
+   "fieldname": "stream_product",
+   "fieldtype": "Check",
+   "label": "Product"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-10 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Estimating",
+ "name": "Estimate",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Estimator",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Executive Team",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Finance Team",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Estimator",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Executive Team",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Finance Team",
+   "write": 1
+  }
+ ],
+ "search_fields": "title,customer,opportunity,status",
+ "show_title_field_in_link": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "title",
+ "track_changes": 1
+}
