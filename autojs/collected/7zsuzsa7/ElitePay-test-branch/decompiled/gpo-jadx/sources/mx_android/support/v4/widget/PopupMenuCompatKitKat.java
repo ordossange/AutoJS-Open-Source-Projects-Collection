@@ -1,0 +1,14 @@
+package mx_android.support.v4.widget;
+
+import android.view.View;
+import android.widget.PopupMenu;
+
+/* JADX INFO: loaded from: classes4.dex */
+class PopupMenuCompatKitKat {
+    PopupMenuCompatKitKat() {
+    }
+
+    public static View.OnTouchListener getDragToOpenListener(Object obj) {
+        return ((PopupMenu) obj).getDragToOpenListener();
+    }
+}

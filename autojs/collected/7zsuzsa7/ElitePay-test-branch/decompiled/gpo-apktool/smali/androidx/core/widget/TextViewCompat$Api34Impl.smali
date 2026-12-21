@@ -1,0 +1,54 @@
+.class Landroidx/core/widget/TextViewCompat$Api34Impl;
+.super Ljava/lang/Object;
+.source "TextViewCompat.java"
+
+
+# annotations
+.annotation system Ldalvik/annotation/EnclosingClass;
+    value = Landroidx/core/widget/TextViewCompat;
+.end annotation
+
+.annotation system Ldalvik/annotation/InnerClass;
+    accessFlags = 0x8
+    name = "Api34Impl"
+.end annotation
+
+
+# direct methods
+.method private constructor <init>()V
+    .locals 1
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    .line 1142
+    :goto_0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    return-void
+.end method
+
+.method public static setLineHeight(Landroid/widget/TextView;IF)V
+    .locals 1
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    .line 1152
+    :goto_0
+    invoke-virtual {p0, p1, p2}, Landroid/widget/TextView;->setLineHeight(IF)V
+
+    return-void
+.end method

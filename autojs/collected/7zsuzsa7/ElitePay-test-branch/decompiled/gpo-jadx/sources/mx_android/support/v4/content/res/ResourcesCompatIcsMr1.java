@@ -1,0 +1,14 @@
+package mx_android.support.v4.content.res;
+
+import android.content.res.Resources;
+import android.graphics.drawable.Drawable;
+
+/* JADX INFO: loaded from: classes4.dex */
+class ResourcesCompatIcsMr1 {
+    ResourcesCompatIcsMr1() {
+    }
+
+    public static Drawable getDrawableForDensity(Resources resources, int i, int i2) throws Resources.NotFoundException {
+        return resources.getDrawableForDensity(i, i2);
+    }
+}

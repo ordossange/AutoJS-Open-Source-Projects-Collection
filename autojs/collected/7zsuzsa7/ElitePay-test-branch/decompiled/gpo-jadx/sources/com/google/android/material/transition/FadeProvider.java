@@ -1,0 +1,192 @@
+package com.google.android.material.transition;
+
+/* JADX INFO: loaded from: classes.dex */
+public final class FadeProvider implements VisibilityAnimatorProvider {
+    private float incomingEndThreshold;
+
+    /*  JADX ERROR: JadxRuntimeException in pass: BlockProcessor
+        jadx.core.utils.exceptions.JadxRuntimeException: Found unreachable blocks
+        	at jadx.core.dex.visitors.blocks.DominatorTree.sortBlocks(DominatorTree.java:34)
+        	at jadx.core.dex.visitors.blocks.DominatorTree.compute(DominatorTree.java:24)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.computeDominators(BlockProcessor.java:253)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.processBlocksTree(BlockProcessor.java:56)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.visit(BlockProcessor.java:50)
+        */
+    public FadeProvider() {
+        /*
+            r1 = this;
+            goto L5
+        L1:
+            r0 = 1
+            if (r0 == 0) goto L1
+            goto L5
+        L5:
+            r1.<init>()
+            r0 = 1065353216(0x3f800000, float:1.0)
+            r1.incomingEndThreshold = r0
+            return
+        */
+        throw new UnsupportedOperationException("Method not decompiled: com.google.android.material.transition.FadeProvider.<init>():void");
+    }
+
+    /*  JADX ERROR: JadxRuntimeException in pass: BlockProcessor
+        jadx.core.utils.exceptions.JadxRuntimeException: Found unreachable blocks
+        	at jadx.core.dex.visitors.blocks.DominatorTree.sortBlocks(DominatorTree.java:34)
+        	at jadx.core.dex.visitors.blocks.DominatorTree.compute(DominatorTree.java:24)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.computeDominators(BlockProcessor.java:253)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.processBlocksTree(BlockProcessor.java:56)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.visit(BlockProcessor.java:50)
+        */
+    public float getIncomingEndThreshold() {
+        /*
+            r1 = this;
+            goto L5
+        L1:
+            r0 = 1
+            if (r0 == 0) goto L1
+            goto L5
+        L5:
+            float r0 = r1.incomingEndThreshold
+            return r0
+        */
+        throw new UnsupportedOperationException("Method not decompiled: com.google.android.material.transition.FadeProvider.getIncomingEndThreshold():float");
+    }
+
+    /*  JADX ERROR: JadxRuntimeException in pass: BlockProcessor
+        jadx.core.utils.exceptions.JadxRuntimeException: Found unreachable blocks
+        	at jadx.core.dex.visitors.blocks.DominatorTree.sortBlocks(DominatorTree.java:34)
+        	at jadx.core.dex.visitors.blocks.DominatorTree.compute(DominatorTree.java:24)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.computeDominators(BlockProcessor.java:253)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.processBlocksTree(BlockProcessor.java:56)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.visit(BlockProcessor.java:50)
+        */
+    public void setIncomingEndThreshold(float r2) {
+        /*
+            r1 = this;
+            goto L5
+        L1:
+            r0 = 1
+            if (r0 == 0) goto L1
+            goto L5
+        L5:
+            r1.incomingEndThreshold = r2
+            return
+        */
+        throw new UnsupportedOperationException("Method not decompiled: com.google.android.material.transition.FadeProvider.setIncomingEndThreshold(float):void");
+    }
+
+    /*  JADX ERROR: JadxRuntimeException in pass: BlockProcessor
+        jadx.core.utils.exceptions.JadxRuntimeException: Found unreachable blocks
+        	at jadx.core.dex.visitors.blocks.DominatorTree.sortBlocks(DominatorTree.java:34)
+        	at jadx.core.dex.visitors.blocks.DominatorTree.compute(DominatorTree.java:24)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.computeDominators(BlockProcessor.java:253)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.processBlocksTree(BlockProcessor.java:56)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.visit(BlockProcessor.java:50)
+        */
+    @Override // com.google.android.material.transition.VisibilityAnimatorProvider
+    public android.animation.Animator createAppear(android.view.ViewGroup r7, android.view.View r8) {
+        /*
+            r6 = this;
+            goto L5
+        L1:
+            r0 = 1
+            if (r0 == 0) goto L1
+            goto L5
+        L5:
+            float r7 = r8.getAlpha()
+            r0 = 0
+            int r7 = (r7 > r0 ? 1 : (r7 == r0 ? 0 : -1))
+            if (r7 != 0) goto L11
+            r7 = 1065353216(0x3f800000, float:1.0)
+            goto L15
+        L11:
+            float r7 = r8.getAlpha()
+        L15:
+            r5 = r7
+            r3 = 0
+            float r4 = r6.incomingEndThreshold
+            r1 = 0
+            r0 = r8
+            r2 = r5
+            android.animation.Animator r7 = createFadeAnimator(r0, r1, r2, r3, r4, r5)
+            return r7
+        */
+        throw new UnsupportedOperationException("Method not decompiled: com.google.android.material.transition.FadeProvider.createAppear(android.view.ViewGroup, android.view.View):android.animation.Animator");
+    }
+
+    /*  JADX ERROR: JadxRuntimeException in pass: BlockProcessor
+        jadx.core.utils.exceptions.JadxRuntimeException: Found unreachable blocks
+        	at jadx.core.dex.visitors.blocks.DominatorTree.sortBlocks(DominatorTree.java:34)
+        	at jadx.core.dex.visitors.blocks.DominatorTree.compute(DominatorTree.java:24)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.computeDominators(BlockProcessor.java:253)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.processBlocksTree(BlockProcessor.java:56)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.visit(BlockProcessor.java:50)
+        */
+    @Override // com.google.android.material.transition.VisibilityAnimatorProvider
+    public android.animation.Animator createDisappear(android.view.ViewGroup r7, android.view.View r8) {
+        /*
+            r6 = this;
+            goto L5
+        L1:
+            r0 = 1
+            if (r0 == 0) goto L1
+            goto L5
+        L5:
+            float r7 = r8.getAlpha()
+            r0 = 0
+            int r7 = (r7 > r0 ? 1 : (r7 == r0 ? 0 : -1))
+            if (r7 != 0) goto L11
+            r7 = 1065353216(0x3f800000, float:1.0)
+            goto L15
+        L11:
+            float r7 = r8.getAlpha()
+        L15:
+            r5 = r7
+            r3 = 0
+            r4 = 1065353216(0x3f800000, float:1.0)
+            r2 = 0
+            r0 = r8
+            r1 = r5
+            android.animation.Animator r7 = createFadeAnimator(r0, r1, r2, r3, r4, r5)
+            return r7
+        */
+        throw new UnsupportedOperationException("Method not decompiled: com.google.android.material.transition.FadeProvider.createDisappear(android.view.ViewGroup, android.view.View):android.animation.Animator");
+    }
+
+    /*  JADX ERROR: JadxRuntimeException in pass: BlockProcessor
+        jadx.core.utils.exceptions.JadxRuntimeException: Found unreachable blocks
+        	at jadx.core.dex.visitors.blocks.DominatorTree.sortBlocks(DominatorTree.java:34)
+        	at jadx.core.dex.visitors.blocks.DominatorTree.compute(DominatorTree.java:24)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.computeDominators(BlockProcessor.java:253)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.processBlocksTree(BlockProcessor.java:56)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.visit(BlockProcessor.java:50)
+        */
+    private static android.animation.Animator createFadeAnimator(android.view.View r8, float r9, float r10, float r11, float r12, float r13) {
+        /*
+            goto L5
+        L1:
+            r0 = 1
+            if (r0 == 0) goto L1
+            goto L5
+        L5:
+            r0 = 2
+            float[] r0 = new float[r0]
+            r0 = {x0026: FILL_ARRAY_DATA , data: [0, 1065353216} // fill-array
+            android.animation.ValueAnimator r0 = android.animation.ValueAnimator.ofFloat(r0)
+            com.google.android.material.transition.FadeProvider$1 r7 = new com.google.android.material.transition.FadeProvider$1
+            r1 = r7
+            r2 = r8
+            r3 = r9
+            r4 = r10
+            r5 = r11
+            r6 = r12
+            r1.<init>(r2, r3, r4, r5, r6)
+            r0.addUpdateListener(r7)
+            com.google.android.material.transition.FadeProvider$2 r9 = new com.google.android.material.transition.FadeProvider$2
+            r9.<init>(r8, r13)
+            r0.addListener(r9)
+            return r0
+        */
+        throw new UnsupportedOperationException("Method not decompiled: com.google.android.material.transition.FadeProvider.createFadeAnimator(android.view.View, float, float, float, float, float):android.animation.Animator");
+    }
+}

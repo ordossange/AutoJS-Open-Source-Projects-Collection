@@ -1,0 +1,196 @@
+.class public final Lkotlin/time/TimeSource$Monotonic;
+.super Ljava/lang/Object;
+.source "TimeSource.kt"
+
+# interfaces
+.implements Lkotlin/time/TimeSource$WithComparableMarks;
+
+
+# annotations
+.annotation system Ldalvik/annotation/EnclosingClass;
+    value = Lkotlin/time/TimeSource;
+.end annotation
+
+.annotation system Ldalvik/annotation/InnerClass;
+    accessFlags = 0x19
+    name = "Monotonic"
+.end annotation
+
+.annotation system Ldalvik/annotation/MemberClasses;
+    value = {
+        Lkotlin/time/TimeSource$Monotonic$ValueTimeMark;
+    }
+.end annotation
+
+.annotation runtime Lkotlin/Metadata;
+    d1 = {
+        "\u0000\u001c\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0008\u0002\n\u0002\u0018\u0002\n\u0002\u0008\u0003\n\u0002\u0010\u000e\n\u0002\u0008\u0004\u0008\u00c6\u0002\u0018\u00002\u00020\u0001:\u0001\u000bB\t\u0008\u0002\u00a2\u0006\u0004\u0008\u0002\u0010\u0003J\u0015\u0010\u0007\u001a\u00020\u0004H\u0016\u00f8\u0001\u0000\u00f8\u0001\u0001\u00a2\u0006\u0004\u0008\u0005\u0010\u0006J\u000f\u0010\t\u001a\u00020\u0008H\u0016\u00a2\u0006\u0004\u0008\t\u0010\n\u0082\u0002\u0008\n\u0002\u0008!\n\u0002\u0008\u0019\u00a8\u0006\u000c"
+    }
+    d2 = {
+        "Lkotlin/time/TimeSource$Monotonic;",
+        "Lkotlin/time/TimeSource$WithComparableMarks;",
+        "<init>",
+        "()V",
+        "Lkotlin/time/TimeSource$Monotonic$ValueTimeMark;",
+        "markNow-z9LOYto",
+        "()J",
+        "markNow",
+        "",
+        "toString",
+        "()Ljava/lang/String;",
+        "ValueTimeMark",
+        "kotlin-stdlib"
+    }
+    k = 0x1
+    mv = {
+        0x1,
+        0x8,
+        0x0
+    }
+    xi = 0x30
+.end annotation
+
+
+# static fields
+.field public static final INSTANCE:Lkotlin/time/TimeSource$Monotonic;
+
+
+# direct methods
+.method static constructor <clinit>()V
+    .locals 1
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    :goto_0
+    new-instance v0, Lkotlin/time/TimeSource$Monotonic;
+
+    invoke-direct {v0}, Lkotlin/time/TimeSource$Monotonic;-><init>()V
+
+    sput-object v0, Lkotlin/time/TimeSource$Monotonic;->INSTANCE:Lkotlin/time/TimeSource$Monotonic;
+
+    return-void
+.end method
+
+.method private constructor <init>()V
+    .locals 1
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    .line 47
+    :goto_0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public bridge synthetic markNow()Lkotlin/time/ComparableTimeMark;
+    .locals 2
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    .line 47
+    :goto_0
+    invoke-virtual {p0}, Lkotlin/time/TimeSource$Monotonic;->markNow-z9LOYto()J
+
+    move-result-wide v0
+
+    invoke-static {v0, v1}, Lkotlin/time/TimeSource$Monotonic$ValueTimeMark;->box-impl(J)Lkotlin/time/TimeSource$Monotonic$ValueTimeMark;
+
+    move-result-object v0
+
+    return-object v0
+.end method
+
+.method public bridge synthetic markNow()Lkotlin/time/TimeMark;
+    .locals 2
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    .line 47
+    :goto_0
+    invoke-virtual {p0}, Lkotlin/time/TimeSource$Monotonic;->markNow-z9LOYto()J
+
+    move-result-wide v0
+
+    invoke-static {v0, v1}, Lkotlin/time/TimeSource$Monotonic$ValueTimeMark;->box-impl(J)Lkotlin/time/TimeSource$Monotonic$ValueTimeMark;
+
+    move-result-object v0
+
+    return-object v0
+.end method
+
+.method public markNow-z9LOYto()J
+    .locals 2
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    .line 48
+    :goto_0
+    sget-object v0, Lkotlin/time/MonotonicTimeSource;->INSTANCE:Lkotlin/time/MonotonicTimeSource;
+
+    invoke-virtual {v0}, Lkotlin/time/MonotonicTimeSource;->markNow-z9LOYto()J
+
+    move-result-wide v0
+
+    return-wide v0
+.end method
+
+.method public toString()Ljava/lang/String;
+    .locals 1
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    .line 49
+    :goto_0
+    sget-object v0, Lkotlin/time/MonotonicTimeSource;->INSTANCE:Lkotlin/time/MonotonicTimeSource;
+
+    invoke-virtual {v0}, Lkotlin/time/MonotonicTimeSource;->toString()Ljava/lang/String;
+
+    move-result-object v0
+
+    return-object v0
+.end method

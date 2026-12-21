@@ -1,0 +1,14 @@
+.class synthetic Lasg_com/android/apksig/internal/apk/AndroidBinXmlParser$1;
+.super Ljava/lang/Object;
+.source "AndroidBinXmlParser.java"
+
+
+# annotations
+.annotation system Ldalvik/annotation/EnclosingClass;
+    value = Lasg_com/android/apksig/internal/apk/AndroidBinXmlParser;
+.end annotation
+
+.annotation system Ldalvik/annotation/InnerClass;
+    accessFlags = 0x1008
+    name = null
+.end annotation

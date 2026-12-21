@@ -1,0 +1,252 @@
+name: Deploy PayGPO – test machine
+
+# 为什么是一份**独立的** workflow,而不是往 deploy-paygpo.yml 里加一个 job:
+# 生产那份有 verify / migrate / deploy / report 四个 job、观察期、失败自动回滚。
+# 把测试部署塞进去,意味着以后每次调测试流程都在动生产的上线路径 —— 而上线路径是
+# 出问题时最不该有额外变量的地方。两份文件各自演进,互不牵连。
+on:
+  push:
+    branches: [test]      # 只有 test 分支。**绝不能**加 main:那等于把测试机的流程接到生产提交上
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 并发组命名约定(2026-09-06 撞过一次车,写下来免得再撞):
+#   生产 paygpo-production-*   测试 paygpo-test-*   PR 验证 paygpo-pr-<ref>
+# 那次是 PR 验证和生产部署共用一个组:9 个 PR 里 5 个 CI 被取消、2 个从来没跑过,
+# 而 PR 页面显示的是灰色不是红色 —— 看起来像"没跑完",不像"出问题"。
+#
+# cancel-in-progress 这里是 true、生产那边是 false:测试分支是草稿本,连推三次就以最后一次为准;
+# 生产部署跑一半被取消 = 服务器停在中间状态(代码换了、进程没重启)。
+concurrency:
+  group: paygpo-test-deploy
+  cancel-in-progress: true
+
+jobs:
+  # 推坏代码到 test 也该先知道,别浪费一次部署。这一段和生产那份是同样的门禁。
+  verify:
+    name: Verify – build, syntax & tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci
+          MARIADB_DATABASE: gpo_payout_gateway
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Guard – no unresolved merge conflict markers
+        run: |
+          if git grep -nE '^(<<<<<<< |>>>>>>> )' -- backend/src frontend/src '*.yml' '*.json' ':!frontend/dist' ':!*package-lock.json'; then
+            echo "!! Conflict markers found"
+            exit 1
+          fi
+
+      - name: Backend – install & syntax check
+        working-directory: backend
+        run: |
+          npm ci --ignore-scripts
+          find src -name '*.js' -print0 | xargs -0 -n1 node --check
+
+      - name: Backend – write CI .env
+        working-directory: backend
+        run: |
+          cat > .env <<'ENVEOF'
+          NODE_ENV=test
+          PORT=3900
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          DB_USER=root
+          DB_PASSWORD=ci
+          DB_NAME=gpo_payout_gateway
+          JWT_SECRET=ci_only_not_a_real_secret_0123456789
+          JWT_SECRET_ADMIN=ci_only_not_a_real_secret_9876543210
+          CREDENTIAL_VAULT_KEY=00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff
+          CORS_ORIGIN=http://localhost:5173
+          ENVEOF
+
+      - name: Backend – load CI baseline schema
+        working-directory: backend
+        run: npm run db:ci-baseline
+
+      - name: Backend – run pending migrations
+        working-directory: backend
+        run: npm run migrate
+
+      - name: Backend – tests
+        working-directory: backend
+        run: npm test
+
+      - name: Frontend – build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      # 产物留给 deploy 用。测试机只有 1.6GB(docs/test-machine.md:46),
+      # 在它上面跑 vite build 会把内存耗光 —— 2026-09-09 那次就卡在 transforming...
+      # 二十分钟撞 command_timeout,部署死在半路:代码已 reset、迁移已跑,
+      # 但 pm2 从没重载,登录直接 502。runner 上反正已经构建过一次,拿来用就是了。
+      - name: Upload frontend bundle for deploy
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy_test:
+    name: Deploy – test machine
+    needs: [verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # 不回落到生产的 DEPLOY_HOST。回落一次就是把 test 分支发到生产上,
+      # 而这种错误只会犯一次 —— 一次就够了。没配就明确失败。
+      - name: Guard – test host secret must be set
+        run: |
+          if [ -z "${{ secrets.DEPLOY_HOST_TEST }}" ]; then
+            echo "!! secrets.DEPLOY_HOST_TEST 没配 —— 不知道测试机在哪,拒绝部署。"
+            echo "   这里故意不回落到 secrets.DEPLOY_HOST:回落等于把 test 分支发到生产。"
+            exit 1
+          fi
+
+      # verify 里构建好的前端产物。测试机不再自己跑 vite —— 见 verify 那一步的注释。
+      - name: Download frontend bundle built in verify
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: dist
+
+      - name: Deploy to the test machine via SSH
+        uses: appleboy/ssh-action@v1.2.5
+        env:
+          DEPLOY_SHA: ${{ github.sha }}
+          DEPLOY_REF: ${{ github.ref_name }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST_TEST }}
+          username: ${{ secrets.DEPLOY_USER_TEST }}
+          port: ${{ secrets.DEPLOY_PORT_TEST }}
+          key: ${{ secrets.DEPLOY_SSH_KEY_TEST }}
+          envs: DEPLOY_SHA,DEPLOY_REF
+          command_timeout: 20m
+          script: |
+            set -Eeuo pipefail
+
+            # ── 环境标记:在任何 git / npm / pm2 之前 ────────────────────────────────
+            # 光靠"填对 secret"不够 —— 填错一个字符就可能把测试流程打到生产机上。
+            # 标记文件放 /etc/ 而不是仓库里:git reset --hard 冲不掉它
+            # (.deploy_role 在仓库目录下,就必须靠 .gitignore 保护,那是个更脆弱的位置)。
+            # 读不到时(missing)一律拒绝,不猜 —— 未知状态一律不动。
+            # 它拦的是"目标机器不是我以为的那台"这一整类错误,不管原因是 secret 填错、
+            # 复制粘贴串行、还是以后换机器忘了改。
+            ENV_TAG="$(cat /etc/paygpo-environment 2>/dev/null || echo missing)"
+            if [ "$ENV_TAG" != "test" ]; then
+              echo "!! 目标机器的环境标记是 '$ENV_TAG',不是 test —— 拒绝部署,什么都没动。"
+              echo "   如果这台确实是测试机:echo test > /etc/paygpo-environment"
+              exit 1
+            fi
+            echo "==> environment tag OK: $ENV_TAG"
+
+            cd /root/paygpo
+            echo "==> test machine: $(git rev-parse HEAD) → $DEPLOY_SHA (ref=$DEPLOY_REF)"
+            # fetch 全部分支:test 允许 force push,只按 ref 名取可能取不到这次的 commit
+            # 阿里云 → github.com:22 会偶发超时;fetch 幂等,重试三次比让整次部署报废划算。
+            for i in 1 2 3; do
+              if git fetch origin; then break; fi
+              if [ "$i" = 3 ]; then
+                echo "!! git fetch origin 连续 3 次失败 —— 网络问题,不是代码问题,重跑即可"
+                exit 1
+              fi
+              echo "==> git fetch 第 $i 次失败,5s 后重试"
+              sleep 5
+            done
+            git reset --hard "$DEPLOY_SHA"
+
+            # 测试机不做"依赖没变就跳过"那套优化:这台机器的价值在于结果可信,
+            # 省下的那一两分钟换来"到底装没装新依赖"的不确定,不划算。
+            (cd backend && npm ci)
+            (cd backend && find src -name '*.js' -print0 | xargs -0 -n1 node --check)
+
+            # 生产的迁移在独立的 migrate job 里跑(单写手);测试机只有它自己,就地跑。
+            (cd backend && npm run migrate)
+
+            # 前端产物由下一步从 runner 推过来,这台机器不再装前端依赖、不再跑 vite。
+            echo "==> code & migrations done; waiting for frontend bundle"
+
+      # 把 runner 上构建好的 dist 推到测试机的仓库目录。
+      # 用裸 ssh/rsync 而不是再引一个 action:生产那份 report job 已经是这个写法,
+      # 一套模式两处用,少一个需要各自维护的依赖。
+      - name: Ship frontend bundle to the test machine
+        env:
+          SSH_KEY:  ${{ secrets.DEPLOY_SSH_KEY_TEST }}
+          SSH_USER: ${{ secrets.DEPLOY_USER_TEST }}
+          SSH_PORT: ${{ secrets.DEPLOY_PORT_TEST }}
+          SSH_HOST: ${{ secrets.DEPLOY_HOST_TEST }}
+        run: |
+          set -Eeuo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          trap 'rm -f ~/.ssh/deploy_key' EXIT
+          test -f dist/index.html || { echo "!! dist/index.html 不存在,产物没下下来"; exit 1; }
+          rsync -az --delete \
+            -e "ssh -i ~/.ssh/deploy_key -p ${SSH_PORT:-22} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=15 -o BatchMode=yes" \
+            dist/ "$SSH_USER@$SSH_HOST:/root/paygpo/frontend/dist/"
+          echo "==> frontend bundle shipped"
+
+      - name: Publish frontend, restart, health check
+        uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ secrets.DEPLOY_HOST_TEST }}
+          username: ${{ secrets.DEPLOY_USER_TEST }}
+          port: ${{ secrets.DEPLOY_PORT_TEST }}
+          key: ${{ secrets.DEPLOY_SSH_KEY_TEST }}
+          command_timeout: 10m
+          script: |
+            set -Eeuo pipefail
+
+            # 这一步也要查环境标记:每个会动这台机器的 step 都自己查一遍,
+            # 不靠"前面那步查过了" —— 那种依赖在有人调换 step 顺序时会静默失效。
+            ENV_TAG="$(cat /etc/paygpo-environment 2>/dev/null || echo missing)"
+            if [ "$ENV_TAG" != "test" ]; then
+              echo "!! 目标机器的环境标记是 '$ENV_TAG',不是 test —— 拒绝,什么都没动。"
+              exit 1
+            fi
+
+            cd /root/paygpo
+            if [ -d /var/www/paygpo ]; then
+              rsync -av --delete frontend/dist/ /var/www/paygpo/
+            else
+              echo "==> /var/www/paygpo not present on this host — skipping frontend publish"
+            fi
+
+            # 和生产同构的两进程(worker + api),这样部署流程本身才有被测的价值
+            printf '%s\n' "primary" > .deploy_role
+            pm2 delete paygpo-backend 2>/dev/null || true
+            DEPLOY_ROLE=primary pm2 startOrReload "$(pwd)/backend/ecosystem.config.js" --update-env
+            pm2 save || true
+
+            # 这里**没有**观察期和自动回滚,是有意的:测试机的目的就是让它坏。
+            # 坏了要能看见日志、能停在坏的状态上排查,而不是被脚本悄悄换回上一个版本。
+            sleep 10
+            echo "==> health:"
+            curl --silent --max-time 5 http://127.0.0.1:3900/api/health || true
+            echo
+            curl --silent --max-time 5 http://127.0.0.1:3900/api/health/ready || true
+            echo
+            pm2 ls || true
+            free -h || true

@@ -1,0 +1,125 @@
+.class LvUK9P3/vj/teUXU7/ui/xL32i4/ckoad9$1;
+.super Ljava/lang/Object;
+
+# interfaces
+.implements Landroid/widget/AdapterView$OnItemSelectedListener;
+
+
+# annotations
+.annotation system Ldalvik/annotation/EnclosingMethod;
+    value = LvUK9P3/vj/teUXU7/ui/xL32i4/ckoad9;->vU1t54()V
+.end annotation
+
+.annotation system Ldalvik/annotation/InnerClass;
+    accessFlags = 0x0
+    name = null
+.end annotation
+
+
+# instance fields
+.field final synthetic this$0:LvUK9P3/vj/teUXU7/ui/xL32i4/ckoad9;
+
+
+# direct methods
+.method constructor <init>(LvUK9P3/vj/teUXU7/ui/xL32i4/ckoad9;)V
+    .locals 1
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    :goto_0
+    iput-object p1, p0, LvUK9P3/vj/teUXU7/ui/xL32i4/ckoad9$1;->this$0:LvUK9P3/vj/teUXU7/ui/xL32i4/ckoad9;
+
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public onItemSelected(Landroid/widget/AdapterView;Landroid/view/View;IJ)V
+    .locals 1
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "(",
+            "Landroid/widget/AdapterView<",
+            "*>;",
+            "Landroid/view/View;",
+            "IJ)V"
+        }
+    .end annotation
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    :goto_0
+    if-eqz p3, :cond_1
+
+    iget-object p1, p0, LvUK9P3/vj/teUXU7/ui/xL32i4/ckoad9$1;->this$0:LvUK9P3/vj/teUXU7/ui/xL32i4/ckoad9;
+
+    sget-object p2, LvUK9P3/vj/teUXU7/ui/xL32i4/ckoad9$qCNPp4;->PeProvince:LvUK9P3/vj/teUXU7/ui/xL32i4/ckoad9$qCNPp4;
+
+    invoke-static {p1, p2}, LvUK9P3/vj/teUXU7/ui/xL32i4/ckoad9;->access$000(LvUK9P3/vj/teUXU7/ui/xL32i4/ckoad9;LvUK9P3/vj/teUXU7/ui/xL32i4/ckoad9$qCNPp4;)V
+
+    iget-object p1, p0, LvUK9P3/vj/teUXU7/ui/xL32i4/ckoad9$1;->this$0:LvUK9P3/vj/teUXU7/ui/xL32i4/ckoad9;
+
+    invoke-static {p1}, LvUK9P3/vj/teUXU7/ui/xL32i4/ckoad9;->access$100(LvUK9P3/vj/teUXU7/ui/xL32i4/ckoad9;)LvUK9P3/vj/teUXU7/sglHE9/cNqDx3/gUFLu9;
+
+    move-result-object p1
+
+    iget-object p2, p0, LvUK9P3/vj/teUXU7/ui/xL32i4/ckoad9$1;->this$0:LvUK9P3/vj/teUXU7/ui/xL32i4/ckoad9;
+
+    iget-object p2, p2, LvUK9P3/vj/teUXU7/ui/xL32i4/ckoad9;->peRegionList:Ljava/util/List;
+
+    invoke-interface {p2, p3}, Ljava/util/List;->get(I)Ljava/lang/Object;
+
+    move-result-object p2
+
+    check-cast p2, LvUK9P3/vj/teUXU7/uGmoy8/lIQEp4;
+
+    invoke-virtual {p2}, LvUK9P3/vj/teUXU7/uGmoy8/lIQEp4;->getRegion()Ljava/lang/String;
+
+    move-result-object p2
+
+    const/4 p3, 0x0
+
+    invoke-virtual {p1, p3, p2}, LvUK9P3/vj/teUXU7/sglHE9/cNqDx3/gUFLu9;->getProvince(ZLjava/lang/String;)V
+
+    :cond_1
+    return-void
+.end method
+
+.method public onNothingSelected(Landroid/widget/AdapterView;)V
+    .locals 1
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "(",
+            "Landroid/widget/AdapterView<",
+            "*>;)V"
+        }
+    .end annotation
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    :goto_0
+    return-void
+.end method

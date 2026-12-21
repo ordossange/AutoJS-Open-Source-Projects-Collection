@@ -1,0 +1,319 @@
+name: Deploy PayGPO Gateway
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# PR 验证和生产部署**不能共用并发组**:同组内 GitHub 只留一个 pending run,
+# 后来的把先来的挤掉 —— 2026-09-05 一次开九个 PR,5 个的 CI 被 cancelled、2 个从来没跑过,
+# 而 PR 页面显示的是灰色不是红色,看起来像"没跑完"而不像"出问题"。
+#   pull_request → 每个 ref 一组,同一 PR 连推两次只跑最后一次(可互相取消)
+#   push/dispatch → 仍然全局唯一、串行、绝不取消(部署跑一半被取消 = 服务器停在中间状态)
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('paygpo-pr-{0}', github.ref) || 'paygpo-production-deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # ── 门禁: 先在 runner 上验一遍, 不通过就根本不碰服务器 ──────────────────
+  verify:
+    name: Verify – build, syntax & tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    # 测试要真数据库:这批回归测试全是"删掉修复就变红"的,拿 mock 跑没有意义。
+    # 版本对齐生产(10.11.x),免得 CI 绿、线上炸在方言差异上。
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci
+          MARIADB_DATABASE: gpo_payout_gateway
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # 2026-08-28 事故: 合并残留 <<<<<<< 直接部署, 后端启动即崩全站502。
+      # 服务器端那道 guard 保留着, 这里再提前一步——坏代码连服务器都进不去。
+      - name: Guard – no unresolved merge conflict markers
+        run: |
+          if git grep -nE '^(<<<<<<< |>>>>>>> )' -- backend/src frontend/src '*.yml' '*.json' ':!frontend/dist' ':!*package-lock.json'; then
+            echo "!! Conflict markers found"
+            exit 1
+          fi
+
+      # npm ci 而不是 install: 锁文件和 package.json 对不上时会大声失败,
+      # 而不是悄悄装一棵没人钉过的依赖树。
+      - name: Backend – install & syntax check
+        working-directory: backend
+        run: |
+          npm ci --ignore-scripts
+          find src -name '*.js' -print0 | xargs -0 -n1 node --check
+
+      # 测试用的最小 .env —— 只在 runner 上生成,不进仓库。
+      # DB_HOST=127.0.0.1 同时满足测试里那道"拒绝跑在非本机库上"的守卫(那道守卫是对的,不要删)。
+      - name: Backend – write CI .env
+        working-directory: backend
+        run: |
+          cat > .env <<'ENVEOF'
+          NODE_ENV=test
+          PORT=3900
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          DB_USER=root
+          DB_PASSWORD=ci
+          DB_NAME=gpo_payout_gateway
+          JWT_SECRET=ci_only_not_a_real_secret_0123456789
+          JWT_SECRET_ADMIN=ci_only_not_a_real_secret_9876543210
+          CREDENTIAL_VAULT_KEY=00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff
+          CORS_ORIGIN=http://localhost:5173
+          ENVEOF
+
+      # 为什么要基线:migrations/ 是在一个已存在的库上逐步加出来的,从空库跑不通
+      # (按文件名排序,ALTER gpo_protocol_accounts 排在创建该表的迁移之前)。
+      # 历史迁移不能改,所以先灌 main 的结构快照,再让迁移跑增量 —— 需要被验证的正是"本次 PR 新增的迁移"。
+      - name: Backend – load CI baseline schema
+        working-directory: backend
+        run: npm run db:ci-baseline
+
+      - name: Backend – run pending migrations
+        working-directory: backend
+        run: npm run migrate
+
+      # 门禁的核心:九个回归测试都带对照组,没有它们守着,这批静默失败的 bug 会回来。
+      - name: Backend – tests
+        working-directory: backend
+        run: npm test
+
+      - name: Frontend – build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+  # ── 迁移:排在任何一台机器重启之前,而且只有这一个 job 会写库 ─────────────────
+  # 原来的顺序是 "B 先拿到新代码 → A 那步才跑迁移":只要某个 PR 同时带迁移和用新列的代码,
+  # B 起来就是坏的。现在 B 零流量所以没人碰到,灰度把真实流量打到 B 之后就会变成线上报错。
+  # 这个 job 只把主机的工作树更新到本次 commit 并执行迁移,**不重启任何进程** ——
+  # A 上跑着的仍是旧代码(所以迁移必须只增不减,这条纪律写在 docs/api-worker-split.md 里)。
+  migrate:
+    name: Migrate – database (single writer)
+    needs: [verify]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Run migrations on the primary host
+        uses: appleboy/ssh-action@v1.2.5
+        env:
+          DEPLOY_SHA: ${{ github.sha }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          port: ${{ secrets.DEPLOY_PORT }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          envs: DEPLOY_SHA
+          command_timeout: 15m
+          script: |
+            set -Eeuo pipefail
+            # ── 环境标记:在任何 git / npm / pm2 之前 ────────────────────────────────
+            # 反向的那一半(测试机那份查 == test,这里查 == production)。挡的是同一类错误:
+            # DEPLOY_HOST 被改错、复制粘贴串行、以后换机器忘了改 —— 结果是把生产代码
+            # 连同生产迁移打到一台不是生产的机器上。迁移是**写库**的,打错机器就是在别人的库上跑 DDL。
+            # 读不到时(missing)一律拒绝,不猜:未知机器不是可以将就部署的机器。
+            # 标记放 /etc/ 而不是仓库里 —— git reset --hard 冲不掉它。
+            ENV_TAG="$(cat /etc/paygpo-environment 2>/dev/null || echo missing)"
+            if [ "$ENV_TAG" != "production" ]; then
+              echo "!! 目标机器的环境标记是 '$ENV_TAG',不是 production —— 拒绝部署,什么都没动。"
+              echo "   如果这台确实是生产机:echo production > /etc/paygpo-environment"
+              exit 1
+            fi
+            cd /root/paygpo
+            PREV_SHA="$(git rev-parse HEAD)"
+            # 落盘给 deploy_primary 用:它也跑在 A 上,而这一步之后 A 的工作树已经是新 SHA。
+            # 文件在 .gitignore 里,所以 git reset --hard 不会把它删掉。
+            printf '%s\n' "$PREV_SHA" > /root/paygpo/.deploy_prev_sha
+            # 阿里云 → github.com:22 实测约一成的概率超时,而这一步没取到就等于整次部署白跑。
+            # 重试三次是因为它是**幂等**的:fetch 不改工作树,失败和成功都不留中间状态。
+            for i in 1 2 3; do
+              if git fetch origin main; then break; fi
+              if [ "$i" = 3 ]; then
+                echo "!! git fetch origin main 连续 3 次失败 —— 网络问题,不是代码问题,重跑本次部署即可"
+                exit 1
+              fi
+              echo "==> git fetch 第 $i 次失败,5s 后重试"
+              sleep 5
+            done
+            git reset --hard "$DEPLOY_SHA"
+            cd backend
+            # 依赖变了才装(迁移脚本本身也可能依赖新包)
+            if [ -n "$PREV_SHA" ] && [ -d node_modules ] && git diff --quiet "$PREV_SHA" "$DEPLOY_SHA" -- package.json package-lock.json; then
+              echo "==> deps unchanged, skipping npm ci"
+            else
+              npm ci
+            fi
+            npm run migrate
+
+  # ── 部署:只打主机 A ──────────────────────────────────────────────────────
+  # 2026-09-06 复盘后砍掉了部署备机的那个 job、以及它开头那道"备机地址没配就中止"的守卫:
+  # 备机 B 不再作为生产备机(它跑了 23 小时,零流量、不跑作业、没有库、没有备份)。
+  # 守卫本身没写错,但 B 一退订,它会让**每一次**部署都停在第一步,而修复这件事本身又要靠部署 ——
+  # 那是把自己锁在门外。所以退 B 之前必须先合这个改动并跑通一次部署。
+  #
+  # 和 B 无关、A 自己在用的东西一律保留(别看名字像备机就删):
+  #   ecosystem 的 worker/api 两进程拆分 —— 那是 A 内部的隔离,GPO 单次调用能挂 55 秒
+  #   deployRole() 读不到角色默认 standby —— 以后再加机器时,不知道自己是谁的机器不该起 worker 抢单
+  #   .deploy_role 及其 .gitignore 条目、worker 心跳与 split_brain、回滚路径里的 pm2 delete
+  deploy_primary:
+    name: Deploy – primary (A)
+    # migrate 已经 needs verify,这里把两个都写上:让"测试没过就绝不碰服务器"在本 job 上自明,
+    # 而不是要顺着 migrate 的依赖链去推。
+    needs: [verify, migrate]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40              # 观察期(15+60s)+ 失败时还要回滚再观察一轮
+    steps:
+      - name: Deploy to primary via SSH
+        uses: appleboy/ssh-action@v1.2.5
+        env:
+          DEPLOY_SHA: ${{ github.sha }}
+          # 观察期三个旋钮:留空就用脚本里的默认(15/60/5)。以前写在 script 里的
+          # "${DEPLOY_SETTLE_S:-15}" 是在**远端**展开的,而远端没有这个变量,所以永远调不动。
+          DEPLOY_SETTLE_S: ${{ vars.DEPLOY_SETTLE_S }}
+          DEPLOY_SOAK_S: ${{ vars.DEPLOY_SOAK_S }}
+          DEPLOY_POLL_S: ${{ vars.DEPLOY_POLL_S }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          port: ${{ secrets.DEPLOY_PORT }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          envs: DEPLOY_SHA,DEPLOY_SETTLE_S,DEPLOY_SOAK_S,DEPLOY_POLL_S
+          command_timeout: 20m
+          script: |
+            set -Eeuo pipefail
+            # ── 环境标记:在任何 git / npm / pm2 之前 ────────────────────────────────
+            # 反向的那一半(测试机那份查 == test,这里查 == production)。挡的是同一类错误:
+            # DEPLOY_HOST 被改错、复制粘贴串行、以后换机器忘了改 —— 结果是把生产代码
+            # 连同生产迁移打到一台不是生产的机器上。迁移是**写库**的,打错机器就是在别人的库上跑 DDL。
+            # 读不到时(missing)一律拒绝,不猜:未知机器不是可以将就部署的机器。
+            # 标记放 /etc/ 而不是仓库里 —— git reset --hard 冲不掉它。
+            ENV_TAG="$(cat /etc/paygpo-environment 2>/dev/null || echo missing)"
+            if [ "$ENV_TAG" != "production" ]; then
+              echo "!! 目标机器的环境标记是 '$ENV_TAG',不是 production —— 拒绝部署,什么都没动。"
+              echo "   如果这台确实是生产机:echo production > /etc/paygpo-environment"
+              exit 1
+            fi
+            cd /root/paygpo
+            # 读 migrate job 落盘的"迁移之前的 SHA"。migrate 也跑在 A 上,它已经把工作树推到新 SHA,
+            # 这里再 git rev-parse HEAD 读到的就是新 SHA → PREV==NOW → 观察期失败时只会打
+            # "no previous commit to roll back to",永远走不到回滚。备机不受影响(它的工作树只在自己那步动过)。
+            PREV_SHA="$(cat /root/paygpo/.deploy_prev_sha 2>/dev/null || git rev-parse HEAD)"
+            echo "==> primary: $PREV_SHA → $DEPLOY_SHA"
+            # 同 migrate:fetch 是幂等的,网络抖动不该让一次部署报废。
+            for i in 1 2 3; do
+              if git fetch origin main; then break; fi
+              if [ "$i" = 3 ]; then
+                echo "!! git fetch origin main 连续 3 次失败 —— 网络问题,不是代码问题,重跑本次部署即可"
+                exit 1
+              fi
+              echo "==> git fetch 第 $i 次失败,5s 后重试"
+              sleep 5
+            done
+            git reset --hard "$DEPLOY_SHA"
+            DEPLOY_ROLE=primary PREV_SHA="$PREV_SHA" DEPLOY_SHA="$DEPLOY_SHA" bash scripts/deploy-remote.sh
+
+  # 部署完之后不只是把状态打出来,而是直接断言。能自动断言的事情不该留给人记得去看:
+  # 2026-09-06 那天 pm2 显示 online、部署也是绿的,而 worker 已经停摆 8 分钟 —— 只有心跳发现了。
+  # 单机之后这一步比两台时更重要:没有第二台可以对照,A 自己说的话就是全部证据。
+  report:
+    name: Report – primary host (assert commit, role & jobs)
+    needs: [deploy_primary]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Collect and assert
+        env:
+          SSH_KEY:  ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_USER: ${{ secrets.DEPLOY_USER }}
+          SSH_PORT: ${{ secrets.DEPLOY_PORT }}
+          HOST_A:   ${{ secrets.DEPLOY_HOST }}
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          set -Eeuo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          trap 'rm -f ~/.ssh/deploy_key' EXIT
+
+          # 直接用 ssh 而不是 ssh-action:这一步要把远端的输出**拿回来比对**,
+          # 而 action 的输出只进日志、拿不到变量里。
+          remote() {
+            ssh -i ~/.ssh/deploy_key -p "${SSH_PORT:-22}" \
+                -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+                -o ConnectTimeout=15 -o BatchMode=yes "$SSH_USER@$1" "$2"
+          }
+
+          A_SHA="$(remote "$HOST_A" 'cd /root/paygpo && git rev-parse HEAD')"
+          A_HEALTH="$(remote "$HOST_A" 'curl --silent --max-time 5 http://127.0.0.1:3900/api/health')"
+          # T27(#34)把 worker 心跳和跨进程的 jobs_ok 挪到了 /api/health/ready —— liveness 不碰库,
+          # 读不到心跳表。两个端点都取、谁带 workers 就拿谁当判据:否则"这条断言还有没有效"
+          # 取决于 T27 和本 PR 的合并顺序,而合并顺序决定监控是否生效,是最不该靠运气的那类事。
+          A_READY="$(remote "$HOST_A" 'curl --silent --max-time 5 http://127.0.0.1:3900/api/health/ready || true')"
+          case "$A_READY" in
+            *'"workers"'*) JOBS_VIEW="$A_READY"; JOBS_SRC="/api/health/ready" ;;
+            *)             JOBS_VIEW="$A_HEALTH"; JOBS_SRC="/api/health" ;;
+          esac
+
+          echo "== A (primary) =="
+          echo "commit:  $A_SHA"
+          echo "health:  $A_HEALTH"
+          echo "ready:   ${A_READY:-<not served on this commit>}"
+          echo "jobs 判据取自: $JOBS_SRC"
+          echo
+
+          fail=0
+
+          # ① A 必须停在本次部署的那个 commit(没更新成功 = 线上还是旧代码,但流水线是绿的)
+          if [ "$A_SHA" != "$EXPECTED_SHA" ]; then
+            echo "!! A 不在本次部署的 commit 上:期望 $EXPECTED_SHA,实际 $A_SHA"
+            fail=1
+          fi
+
+          # ② 对外那个进程报的是 api(拆分后)或 primary(未拆分时);报 standby 说明角色文件丢了,
+          #    那台机器不会跑作业 —— 单机上就是没人派单。
+          if ! printf '%s' "$A_HEALTH" | grep -Eq '"role":"(primary|api)"'; then
+            echo "!! A 的角色不对(期望 primary 或 api)"
+            fail=1
+          fi
+
+          # ③ 作业真的起来了。单机之后 worker 是唯一的派单方,它没起来 = 订单全部堆在待派。
+          if ! printf '%s' "$JOBS_VIEW" | grep -q '"jobs_ok":true'; then
+            echo "!! jobs_ok 不为 true($JOBS_SRC)—— 有作业没起来"
+            fail=1
+          fi
+
+          # ④ 心跳监控本身不能是坏的:workers 走 {error} 分支时 jobs_ok 仍是 true,
+          #    "看不见 worker 死"会变成"看不见监控死",两者一样绿。
+          if printf '%s' "$JOBS_VIEW" | grep -q '"workers":{"error"'; then
+            echo "!! 读不到 worker 心跳(workers.error)—— 监控本身坏了"
+            fail=1
+          fi
+
+          [ "$fail" -eq 0 ] || exit 1
+          echo "A 已在 $A_SHA,角色 primary/api,作业正常"

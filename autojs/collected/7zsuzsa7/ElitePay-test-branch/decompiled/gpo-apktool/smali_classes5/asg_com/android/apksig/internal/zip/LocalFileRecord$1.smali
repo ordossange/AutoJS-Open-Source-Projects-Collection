@@ -1,0 +1,14 @@
+.class synthetic Lasg_com/android/apksig/internal/zip/LocalFileRecord$1;
+.super Ljava/lang/Object;
+.source "LocalFileRecord.java"
+
+
+# annotations
+.annotation system Ldalvik/annotation/EnclosingClass;
+    value = Lasg_com/android/apksig/internal/zip/LocalFileRecord;
+.end annotation
+
+.annotation system Ldalvik/annotation/InnerClass;
+    accessFlags = 0x1008
+    name = null
+.end annotation

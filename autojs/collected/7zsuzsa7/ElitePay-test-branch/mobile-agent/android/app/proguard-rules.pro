@@ -1,0 +1,3 @@
+-keep class com.gpo.payoutagent.** { *; }
+-dontwarn okhttp3.**
+-dontwarn okio.**

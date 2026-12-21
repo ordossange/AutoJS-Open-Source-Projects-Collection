@@ -1,0 +1,82 @@
+.class Landroidx/transition/ViewOverlayApi18;
+.super Ljava/lang/Object;
+.source "ViewOverlayApi18.java"
+
+# interfaces
+.implements Landroidx/transition/ViewOverlayImpl;
+
+
+# instance fields
+.field private final mViewOverlay:Landroid/view/ViewOverlay;
+
+
+# direct methods
+.method constructor <init>(Landroid/view/View;)V
+    .locals 1
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    .line 31
+    :goto_0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    .line 32
+    invoke-virtual {p1}, Landroid/view/View;->getOverlay()Landroid/view/ViewOverlay;
+
+    move-result-object p1
+
+    iput-object p1, p0, Landroidx/transition/ViewOverlayApi18;->mViewOverlay:Landroid/view/ViewOverlay;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public add(Landroid/graphics/drawable/Drawable;)V
+    .locals 1
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    .line 37
+    :goto_0
+    iget-object v0, p0, Landroidx/transition/ViewOverlayApi18;->mViewOverlay:Landroid/view/ViewOverlay;
+
+    invoke-virtual {v0, p1}, Landroid/view/ViewOverlay;->add(Landroid/graphics/drawable/Drawable;)V
+
+    return-void
+.end method
+
+.method public remove(Landroid/graphics/drawable/Drawable;)V
+    .locals 1
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    .line 42
+    :goto_0
+    iget-object v0, p0, Landroidx/transition/ViewOverlayApi18;->mViewOverlay:Landroid/view/ViewOverlay;
+
+    invoke-virtual {v0, p1}, Landroid/view/ViewOverlay;->remove(Landroid/graphics/drawable/Drawable;)V
+
+    return-void
+.end method

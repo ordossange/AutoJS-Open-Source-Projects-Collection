@@ -1,0 +1,257 @@
+.class public final LvUK9P3/rjO3K1/qHTYW2/g85cF7;
+.super Ljava/lang/Object;
+
+
+# instance fields
+.field private bitOffset:I
+
+.field private byteOffset:I
+
+.field private final bytes:[B
+
+
+# direct methods
+.method public constructor <init>([B)V
+    .locals 1
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    :goto_0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, LvUK9P3/rjO3K1/qHTYW2/g85cF7;->bytes:[B
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public available()I
+    .locals 2
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    :goto_0
+    iget-object v0, p0, LvUK9P3/rjO3K1/qHTYW2/g85cF7;->bytes:[B
+
+    array-length v0, v0
+
+    iget v1, p0, LvUK9P3/rjO3K1/qHTYW2/g85cF7;->byteOffset:I
+
+    sub-int/2addr v0, v1
+
+    mul-int/lit8 v0, v0, 0x8
+
+    iget v1, p0, LvUK9P3/rjO3K1/qHTYW2/g85cF7;->bitOffset:I
+
+    sub-int/2addr v0, v1
+
+    return v0
+.end method
+
+.method public getBitOffset()I
+    .locals 1
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    :goto_0
+    iget v0, p0, LvUK9P3/rjO3K1/qHTYW2/g85cF7;->bitOffset:I
+
+    return v0
+.end method
+
+.method public getByteOffset()I
+    .locals 1
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    :goto_0
+    iget v0, p0, LvUK9P3/rjO3K1/qHTYW2/g85cF7;->byteOffset:I
+
+    return v0
+.end method
+
+.method public readBits(I)I
+    .locals 10
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    :goto_0
+    const/4 v0, 0x1
+
+    if-lt p1, v0, :cond_6
+
+    const/16 v1, 0x20
+
+    if-gt p1, v1, :cond_6
+
+    invoke-virtual {p0}, LvUK9P3/rjO3K1/qHTYW2/g85cF7;->available()I
+
+    move-result v1
+
+    if-gt p1, v1, :cond_6
+
+    iget v1, p0, LvUK9P3/rjO3K1/qHTYW2/g85cF7;->bitOffset:I
+
+    const/4 v2, 0x0
+
+    const/16 v3, 0xff
+
+    const/16 v4, 0x8
+
+    if-lez v1, :cond_3
+
+    rsub-int/lit8 v5, v1, 0x8
+
+    if-ge p1, v5, :cond_1
+
+    move v6, p1
+
+    goto :goto_1
+
+    :cond_1
+    move v6, v5
+
+    :goto_1
+    sub-int/2addr v5, v6
+
+    rsub-int/lit8 v7, v6, 0x8
+
+    shr-int v7, v3, v7
+
+    shl-int/2addr v7, v5
+
+    iget-object v8, p0, LvUK9P3/rjO3K1/qHTYW2/g85cF7;->bytes:[B
+
+    iget v9, p0, LvUK9P3/rjO3K1/qHTYW2/g85cF7;->byteOffset:I
+
+    aget-byte v8, v8, v9
+
+    and-int/2addr v7, v8
+
+    shr-int v5, v7, v5
+
+    sub-int/2addr p1, v6
+
+    add-int/2addr v1, v6
+
+    iput v1, p0, LvUK9P3/rjO3K1/qHTYW2/g85cF7;->bitOffset:I
+
+    if-ne v1, v4, :cond_2
+
+    iput v2, p0, LvUK9P3/rjO3K1/qHTYW2/g85cF7;->bitOffset:I
+
+    add-int/2addr v9, v0
+
+    iput v9, p0, LvUK9P3/rjO3K1/qHTYW2/g85cF7;->byteOffset:I
+
+    :cond_2
+    move v2, v5
+
+    :cond_3
+    if-lez p1, :cond_5
+
+    :goto_2
+    if-ge p1, v4, :cond_4
+
+    if-lez p1, :cond_5
+
+    rsub-int/lit8 v0, p1, 0x8
+
+    shr-int v1, v3, v0
+
+    shl-int/2addr v1, v0
+
+    shl-int/2addr v2, p1
+
+    iget-object v3, p0, LvUK9P3/rjO3K1/qHTYW2/g85cF7;->bytes:[B
+
+    iget v4, p0, LvUK9P3/rjO3K1/qHTYW2/g85cF7;->byteOffset:I
+
+    aget-byte v3, v3, v4
+
+    and-int/2addr v1, v3
+
+    shr-int v0, v1, v0
+
+    or-int/2addr v2, v0
+
+    iget v0, p0, LvUK9P3/rjO3K1/qHTYW2/g85cF7;->bitOffset:I
+
+    add-int/2addr v0, p1
+
+    iput v0, p0, LvUK9P3/rjO3K1/qHTYW2/g85cF7;->bitOffset:I
+
+    goto :goto_3
+
+    :cond_4
+    shl-int/lit8 v1, v2, 0x8
+
+    iget-object v2, p0, LvUK9P3/rjO3K1/qHTYW2/g85cF7;->bytes:[B
+
+    iget v5, p0, LvUK9P3/rjO3K1/qHTYW2/g85cF7;->byteOffset:I
+
+    aget-byte v2, v2, v5
+
+    and-int/2addr v2, v3
+
+    or-int/2addr v2, v1
+
+    add-int/2addr v5, v0
+
+    iput v5, p0, LvUK9P3/rjO3K1/qHTYW2/g85cF7;->byteOffset:I
+
+    add-int/lit8 p1, p1, -0x8
+
+    goto :goto_2
+
+    :cond_5
+    :goto_3
+    return v2
+
+    :cond_6
+    new-instance v0, Ljava/lang/IllegalArgumentException;
+
+    invoke-static {p1}, Ljava/lang/String;->valueOf(I)Ljava/lang/String;
+
+    move-result-object p1
+
+    invoke-direct {v0, p1}, Ljava/lang/IllegalArgumentException;-><init>(Ljava/lang/String;)V
+
+    throw v0
+.end method

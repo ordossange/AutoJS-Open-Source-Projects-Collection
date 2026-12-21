@@ -1,0 +1,264 @@
+package vUK9P3.vj.teUXU7.ui.xL32i4;
+
+import android.view.MotionEvent;
+import ucu082.bbvhp7.ptVfJ6.yUUEw2;
+import ucu082.yVE3a9.jcUT21;
+import vUK9P3.cpB543.pWL1t3.goLTf9.sz3kN1;
+import vUK9P3.vj.teUXU7.sglHE9.cNqDx3.bareP2;
+import vUK9P3.vj.teUXU7.yU6WQ2.sThJQ6;
+
+/* JADX INFO: loaded from: classes2.dex */
+public class nTZef3 extends sz3kN1<sThJQ6> implements bareP2.mWsFP6 {
+    private bareP2 getTermsModel;
+
+    /*  JADX ERROR: JadxRuntimeException in pass: BlockProcessor
+        jadx.core.utils.exceptions.JadxRuntimeException: Found unreachable blocks
+        	at jadx.core.dex.visitors.blocks.DominatorTree.sortBlocks(DominatorTree.java:34)
+        	at jadx.core.dex.visitors.blocks.DominatorTree.compute(DominatorTree.java:24)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.computeDominators(BlockProcessor.java:253)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.processBlocksTree(BlockProcessor.java:56)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.visit(BlockProcessor.java:50)
+        */
+    public nTZef3() {
+        /*
+            r1 = this;
+            goto L5
+        L1:
+            r0 = 1
+            if (r0 == 0) goto L1
+            goto L5
+        L5:
+            r1.<init>()
+            return
+        */
+        throw new UnsupportedOperationException("Method not decompiled: vUK9P3.vj.teUXU7.ui.xL32i4.nTZef3.<init>():void");
+    }
+
+    /*  JADX ERROR: JadxRuntimeException in pass: BlockProcessor
+        jadx.core.utils.exceptions.JadxRuntimeException: Found unreachable blocks
+        	at jadx.core.dex.visitors.blocks.DominatorTree.sortBlocks(DominatorTree.java:34)
+        	at jadx.core.dex.visitors.blocks.DominatorTree.compute(DominatorTree.java:24)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.computeDominators(BlockProcessor.java:253)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.processBlocksTree(BlockProcessor.java:56)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.visit(BlockProcessor.java:50)
+        */
+    private void ql56Q8() {
+        /*
+            r2 = this;
+            goto L5
+        L1:
+            r0 = 1
+            if (r0 == 0) goto L1
+            goto L5
+        L5:
+            vUK9P3.vj.teUXU7.sglHE9.cNqDx3.bareP2 r0 = new vUK9P3.vj.teUXU7.sglHE9.cNqDx3.bareP2
+            r0.<init>(r2)
+            r2.getTermsModel = r0
+            r0.getTerms()
+            vUK9P3.vj.teUXU7.sglHE9.cNqDx3.bareP2 r0 = r2.getTermsModel
+            r0.setGetTermsListener(r2)
+            T extends androidx.databinding.ViewDataBinding r0 = r2.mBinding
+            vUK9P3.vj.teUXU7.yU6WQ2.sThJQ6 r0 = (vUK9P3.vj.teUXU7.yU6WQ2.sThJQ6) r0
+            android.widget.Button r0 = r0.btnAcceptContions
+            vUK9P3.vj.teUXU7.ui.xL32i4.nTZef3$$w5EQ72 r1 = new vUK9P3.vj.teUXU7.ui.xL32i4.nTZef3$$w5EQ72
+            r1.<init>(r2)
+            r0.setOnClickListener(r1)
+            T extends androidx.databinding.ViewDataBinding r0 = r2.mBinding
+            vUK9P3.vj.teUXU7.yU6WQ2.sThJQ6 r0 = (vUK9P3.vj.teUXU7.yU6WQ2.sThJQ6) r0
+            android.widget.ImageView r0 = r0.back
+            vUK9P3.vj.teUXU7.ui.xL32i4.nTZef3$$iBdHN6 r1 = new vUK9P3.vj.teUXU7.ui.xL32i4.nTZef3$$iBdHN6
+            r1.<init>(r2)
+            r0.setOnClickListener(r1)
+            return
+        */
+        throw new UnsupportedOperationException("Method not decompiled: vUK9P3.vj.teUXU7.ui.xL32i4.nTZef3.ql56Q8():void");
+    }
+
+    /*  JADX ERROR: JadxRuntimeException in pass: BlockProcessor
+        jadx.core.utils.exceptions.JadxRuntimeException: Found unreachable blocks
+        	at jadx.core.dex.visitors.blocks.DominatorTree.sortBlocks(DominatorTree.java:34)
+        	at jadx.core.dex.visitors.blocks.DominatorTree.compute(DominatorTree.java:24)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.computeDominators(BlockProcessor.java:253)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.processBlocksTree(BlockProcessor.java:56)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.visit(BlockProcessor.java:50)
+        */
+    @Override // vUK9P3.cpB543.pWL1t3.goLTf9.sz3kN1
+    protected boolean disableTitleBar() {
+        /*
+            r1 = this;
+            goto L5
+        L1:
+            r0 = 1
+            if (r0 == 0) goto L1
+            goto L5
+        L5:
+            r0 = 1
+            return r0
+        */
+        throw new UnsupportedOperationException("Method not decompiled: vUK9P3.vj.teUXU7.ui.xL32i4.nTZef3.disableTitleBar():boolean");
+    }
+
+    @Override // android.app.Activity, android.view.Window.Callback
+    public boolean dispatchTouchEvent(MotionEvent motionEvent) {
+        boolean zWJ8xt1 = jcUT21.wJ8xt1(motionEvent);
+        return !zWJ8xt1 ? super.dispatchTouchEvent(motionEvent) : zWJ8xt1;
+    }
+
+    /*  JADX ERROR: JadxRuntimeException in pass: BlockProcessor
+        jadx.core.utils.exceptions.JadxRuntimeException: Found unreachable blocks
+        	at jadx.core.dex.visitors.blocks.DominatorTree.sortBlocks(DominatorTree.java:34)
+        	at jadx.core.dex.visitors.blocks.DominatorTree.compute(DominatorTree.java:24)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.computeDominators(BlockProcessor.java:253)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.processBlocksTree(BlockProcessor.java:56)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.visit(BlockProcessor.java:50)
+        */
+    @Override // vUK9P3.cpB543.pWL1t3.goLTf9.sz3kN1
+    protected int getLayoutId() {
+        /*
+            r1 = this;
+            goto L5
+        L1:
+            r0 = 1
+            if (r0 == 0) goto L1
+            goto L5
+        L5:
+            r0 = 2131492894(0x7f0c001e, float:1.8609253E38)
+            return r0
+        */
+        throw new UnsupportedOperationException("Method not decompiled: vUK9P3.vj.teUXU7.ui.xL32i4.nTZef3.getLayoutId():int");
+    }
+
+    /*  JADX ERROR: JadxRuntimeException in pass: BlockProcessor
+        jadx.core.utils.exceptions.JadxRuntimeException: Found unreachable blocks
+        	at jadx.core.dex.visitors.blocks.DominatorTree.sortBlocks(DominatorTree.java:34)
+        	at jadx.core.dex.visitors.blocks.DominatorTree.compute(DominatorTree.java:24)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.computeDominators(BlockProcessor.java:253)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.processBlocksTree(BlockProcessor.java:56)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.visit(BlockProcessor.java:50)
+        */
+    @Override // vUK9P3.vj.teUXU7.sglHE9.cNqDx3.bareP2.mWsFP6
+    public void getTermsSuccessful(vUK9P3.vj.teUXU7.uGmoy8.z2zVi4 r4) {
+        /*
+            r3 = this;
+            goto L5
+        L1:
+            r0 = 1
+            if (r0 == 0) goto L1
+            goto L5
+        L5:
+            T extends androidx.databinding.ViewDataBinding r0 = r3.mBinding
+            vUK9P3.vj.teUXU7.yU6WQ2.sThJQ6 r0 = (vUK9P3.vj.teUXU7.yU6WQ2.sThJQ6) r0
+            android.webkit.WebView r0 = r0.webCondition
+            java.lang.String r4 = r4.getContent()
+            java.lang.String r1 = "DDe2N"
+            java.lang.String r1 = ucu082.tv5zP4.jH2Jx5.s7Rg00(r1)
+            r2 = 0
+            r0.loadData(r4, r1, r2)
+            return
+        */
+        throw new UnsupportedOperationException("Method not decompiled: vUK9P3.vj.teUXU7.ui.xL32i4.nTZef3.getTermsSuccessful(vUK9P3.vj.teUXU7.uGmoy8.z2zVi4):void");
+    }
+
+    /*  JADX ERROR: JadxRuntimeException in pass: BlockProcessor
+        jadx.core.utils.exceptions.JadxRuntimeException: Found unreachable blocks
+        	at jadx.core.dex.visitors.blocks.DominatorTree.sortBlocks(DominatorTree.java:34)
+        	at jadx.core.dex.visitors.blocks.DominatorTree.compute(DominatorTree.java:24)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.computeDominators(BlockProcessor.java:253)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.processBlocksTree(BlockProcessor.java:56)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.visit(BlockProcessor.java:50)
+        */
+    /* JADX INFO: renamed from: lambda$afterView$0$com-vj-gcashperaoutlet-ui-activity-AcceptConditionsActivity, reason: not valid java name */
+    /* synthetic */ void m1846x679e864f(android.view.View r2) {
+        /*
+            r1 = this;
+            goto L5
+        L1:
+            r0 = 1
+            if (r0 == 0) goto L1
+            goto L5
+        L5:
+            android.content.Intent r2 = new android.content.Intent
+            java.lang.Class<vUK9P3.vj.teUXU7.ui.xL32i4.emTZ33> r0 = vUK9P3.vj.teUXU7.ui.xL32i4.emTZ33.class
+            r2.<init>(r1, r0)
+            r1.startActivity(r2)
+            return
+        */
+        throw new UnsupportedOperationException("Method not decompiled: vUK9P3.vj.teUXU7.ui.xL32i4.nTZef3.m1846x679e864f(android.view.View):void");
+    }
+
+    /*  JADX ERROR: JadxRuntimeException in pass: BlockProcessor
+        jadx.core.utils.exceptions.JadxRuntimeException: Found unreachable blocks
+        	at jadx.core.dex.visitors.blocks.DominatorTree.sortBlocks(DominatorTree.java:34)
+        	at jadx.core.dex.visitors.blocks.DominatorTree.compute(DominatorTree.java:24)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.computeDominators(BlockProcessor.java:253)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.processBlocksTree(BlockProcessor.java:56)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.visit(BlockProcessor.java:50)
+        */
+    /* JADX INFO: renamed from: lambda$afterView$1$com-vj-gcashperaoutlet-ui-activity-AcceptConditionsActivity, reason: not valid java name */
+    /* synthetic */ void m1847x221426d0(android.view.View r2) {
+        /*
+            r1 = this;
+            goto L5
+        L1:
+            r0 = 1
+            if (r0 == 0) goto L1
+            goto L5
+        L5:
+            r1.finish()
+            return
+        */
+        throw new UnsupportedOperationException("Method not decompiled: vUK9P3.vj.teUXU7.ui.xL32i4.nTZef3.m1847x221426d0(android.view.View):void");
+    }
+
+    /*  JADX ERROR: JadxRuntimeException in pass: BlockProcessor
+        jadx.core.utils.exceptions.JadxRuntimeException: Found unreachable blocks
+        	at jadx.core.dex.visitors.blocks.DominatorTree.sortBlocks(DominatorTree.java:34)
+        	at jadx.core.dex.visitors.blocks.DominatorTree.compute(DominatorTree.java:24)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.computeDominators(BlockProcessor.java:253)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.processBlocksTree(BlockProcessor.java:56)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.visit(BlockProcessor.java:50)
+        */
+    @Override // vUK9P3.cpB543.pWL1t3.goLTf9.sz3kN1, vUK9P3.cpB543.pWL1t3.goLTf9.i0BuE0, com.trello.rxlifecycle2.components.support.RxAppCompatActivity, androidx.fragment.app.FragmentActivity, android.view.ComponentActivity, androidx.core.app.ComponentActivity, android.app.Activity
+    protected void onCreate(android.os.Bundle r2) {
+        /*
+            r1 = this;
+            ucu082.bbvhp7.ptVfJ6.yUUEw2.opRe27(r1, r2)
+            goto L8
+        L4:
+            r0 = 1
+            if (r0 == 0) goto L4
+            goto L8
+        L8:
+            super.onCreate(r2)
+            r2 = 2131034154(0x7f05002a, float:1.7678818E38)
+            vUK9P3.cpB543.pWL1t3.zQOAa7.ghTPH4.cV7V40(r1, r2)
+            r1.ql56Q8()
+            return
+        */
+        throw new UnsupportedOperationException("Method not decompiled: vUK9P3.vj.teUXU7.ui.xL32i4.nTZef3.onCreate(android.os.Bundle):void");
+    }
+
+    @Override // vUK9P3.cpB543.pWL1t3.goLTf9.i0BuE0, com.trello.rxlifecycle2.components.support.RxAppCompatActivity, androidx.appcompat.app.AppCompatActivity, androidx.fragment.app.FragmentActivity, android.app.Activity
+    public void onDestroy() {
+        yUUEw2.bOR6l3(this);
+        super.onDestroy();
+    }
+
+    @Override // com.trello.rxlifecycle2.components.support.RxAppCompatActivity, androidx.fragment.app.FragmentActivity, android.app.Activity
+    public void onPause() {
+        yUUEw2.sOWpc8(this);
+        super.onPause();
+    }
+
+    @Override // vUK9P3.cpB543.pWL1t3.goLTf9.i0BuE0, com.trello.rxlifecycle2.components.support.RxAppCompatActivity, androidx.fragment.app.FragmentActivity, android.app.Activity
+    public void onResume() {
+        yUUEw2.cCriL3(this);
+        super.onResume();
+    }
+
+    @Override // android.app.Activity
+    public boolean onTouchEvent(MotionEvent motionEvent) {
+        boolean zDBRgU4 = jcUT21.dBRgU4(motionEvent);
+        return !zDBRgU4 ? super.onTouchEvent(motionEvent) : zDBRgU4;
+    }
+}

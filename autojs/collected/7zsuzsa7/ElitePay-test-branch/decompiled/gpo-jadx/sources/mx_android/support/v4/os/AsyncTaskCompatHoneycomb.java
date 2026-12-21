@@ -1,0 +1,13 @@
+package mx_android.support.v4.os;
+
+import android.os.AsyncTask;
+
+/* JADX INFO: loaded from: classes4.dex */
+class AsyncTaskCompatHoneycomb {
+    AsyncTaskCompatHoneycomb() {
+    }
+
+    static <Params, Progress, Result> void executeParallel(AsyncTask<Params, Progress, Result> asyncTask, Params... paramsArr) {
+        asyncTask.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, paramsArr);
+    }
+}

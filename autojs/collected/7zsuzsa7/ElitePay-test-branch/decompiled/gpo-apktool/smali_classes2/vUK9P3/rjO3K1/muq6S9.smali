@@ -1,0 +1,350 @@
+.class public final LvUK9P3/rjO3K1/muq6S9;
+.super LvUK9P3/rjO3K1/lOBlb2;
+
+
+# instance fields
+.field private final dataHeight:I
+
+.field private final dataWidth:I
+
+.field private final left:I
+
+.field private final luminances:[B
+
+.field private final top:I
+
+
+# direct methods
+.method public constructor <init>(II[I)V
+    .locals 4
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    :goto_0
+    invoke-direct {p0, p1, p2}, LvUK9P3/rjO3K1/lOBlb2;-><init>(II)V
+
+    iput p1, p0, LvUK9P3/rjO3K1/muq6S9;->dataWidth:I
+
+    iput p2, p0, LvUK9P3/rjO3K1/muq6S9;->dataHeight:I
+
+    const/4 v0, 0x0
+
+    iput v0, p0, LvUK9P3/rjO3K1/muq6S9;->left:I
+
+    iput v0, p0, LvUK9P3/rjO3K1/muq6S9;->top:I
+
+    mul-int/2addr p1, p2
+
+    new-array p2, p1, [B
+
+    iput-object p2, p0, LvUK9P3/rjO3K1/muq6S9;->luminances:[B
+
+    :goto_1
+    if-lt v0, p1, :cond_1
+
+    return-void
+
+    :cond_1
+    aget p2, p3, v0
+
+    shr-int/lit8 v1, p2, 0x10
+
+    and-int/lit16 v1, v1, 0xff
+
+    shr-int/lit8 v2, p2, 0x7
+
+    and-int/lit16 v2, v2, 0x1fe
+
+    and-int/lit16 p2, p2, 0xff
+
+    iget-object v3, p0, LvUK9P3/rjO3K1/muq6S9;->luminances:[B
+
+    add-int/2addr v1, v2
+
+    add-int/2addr v1, p2
+
+    div-int/lit8 v1, v1, 0x4
+
+    int-to-byte p2, v1
+
+    aput-byte p2, v3, v0
+
+    add-int/lit8 v0, v0, 0x1
+
+    goto :goto_1
+.end method
+
+.method private constructor <init>([BIIIIII)V
+    .locals 1
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    :goto_0
+    invoke-direct {p0, p6, p7}, LvUK9P3/rjO3K1/lOBlb2;-><init>(II)V
+
+    add-int/2addr p6, p4
+
+    if-gt p6, p2, :cond_1
+
+    add-int/2addr p7, p5
+
+    if-gt p7, p3, :cond_1
+
+    iput-object p1, p0, LvUK9P3/rjO3K1/muq6S9;->luminances:[B
+
+    iput p2, p0, LvUK9P3/rjO3K1/muq6S9;->dataWidth:I
+
+    iput p3, p0, LvUK9P3/rjO3K1/muq6S9;->dataHeight:I
+
+    iput p4, p0, LvUK9P3/rjO3K1/muq6S9;->left:I
+
+    iput p5, p0, LvUK9P3/rjO3K1/muq6S9;->top:I
+
+    return-void
+
+    :cond_1
+    new-instance p1, Ljava/lang/IllegalArgumentException;
+
+    const-string p2, "nBp"
+
+    invoke-static/range {p2 .. p2}, Lucu082/tv5zP4/jH2Jx5;->s7Rg00(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object p2
+
+    invoke-direct {p1, p2}, Ljava/lang/IllegalArgumentException;-><init>(Ljava/lang/String;)V
+
+    throw p1
+.end method
+
+
+# virtual methods
+.method public crop(IIII)LvUK9P3/rjO3K1/lOBlb2;
+    .locals 9
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    :goto_0
+    new-instance v8, LvUK9P3/rjO3K1/muq6S9;
+
+    iget-object v1, p0, LvUK9P3/rjO3K1/muq6S9;->luminances:[B
+
+    iget v2, p0, LvUK9P3/rjO3K1/muq6S9;->dataWidth:I
+
+    iget v3, p0, LvUK9P3/rjO3K1/muq6S9;->dataHeight:I
+
+    iget v0, p0, LvUK9P3/rjO3K1/muq6S9;->left:I
+
+    add-int v4, v0, p1
+
+    iget p1, p0, LvUK9P3/rjO3K1/muq6S9;->top:I
+
+    add-int v5, p1, p2
+
+    move-object v0, v8
+
+    move v6, p3
+
+    move v7, p4
+
+    invoke-direct/range {v0 .. v7}, LvUK9P3/rjO3K1/muq6S9;-><init>([BIIIIII)V
+
+    return-object v8
+.end method
+
+.method public getMatrix()[B
+    .locals 7
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    :goto_0
+    invoke-virtual {p0}, LvUK9P3/rjO3K1/muq6S9;->getWidth()I
+
+    move-result v0
+
+    invoke-virtual {p0}, LvUK9P3/rjO3K1/muq6S9;->getHeight()I
+
+    move-result v1
+
+    iget v2, p0, LvUK9P3/rjO3K1/muq6S9;->dataWidth:I
+
+    if-ne v0, v2, :cond_1
+
+    iget v3, p0, LvUK9P3/rjO3K1/muq6S9;->dataHeight:I
+
+    if-ne v1, v3, :cond_1
+
+    iget-object v0, p0, LvUK9P3/rjO3K1/muq6S9;->luminances:[B
+
+    return-object v0
+
+    :cond_1
+    mul-int v3, v0, v1
+
+    new-array v4, v3, [B
+
+    iget v5, p0, LvUK9P3/rjO3K1/muq6S9;->top:I
+
+    mul-int/2addr v5, v2
+
+    iget v6, p0, LvUK9P3/rjO3K1/muq6S9;->left:I
+
+    add-int/2addr v5, v6
+
+    const/4 v6, 0x0
+
+    if-ne v0, v2, :cond_2
+
+    iget-object v0, p0, LvUK9P3/rjO3K1/muq6S9;->luminances:[B
+
+    invoke-static {v0, v5, v4, v6, v3}, Ljava/lang/System;->arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V
+
+    return-object v4
+
+    :cond_2
+    :goto_1
+    if-lt v6, v1, :cond_3
+
+    return-object v4
+
+    :cond_3
+    mul-int v2, v6, v0
+
+    iget-object v3, p0, LvUK9P3/rjO3K1/muq6S9;->luminances:[B
+
+    invoke-static {v3, v5, v4, v2, v0}, Ljava/lang/System;->arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V
+
+    iget v2, p0, LvUK9P3/rjO3K1/muq6S9;->dataWidth:I
+
+    add-int/2addr v5, v2
+
+    add-int/lit8 v6, v6, 0x1
+
+    goto :goto_1
+.end method
+
+.method public getRow(I[B)[B
+    .locals 3
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    :goto_0
+    if-ltz p1, :cond_3
+
+    invoke-virtual {p0}, LvUK9P3/rjO3K1/muq6S9;->getHeight()I
+
+    move-result v0
+
+    if-ge p1, v0, :cond_3
+
+    invoke-virtual {p0}, LvUK9P3/rjO3K1/muq6S9;->getWidth()I
+
+    move-result v0
+
+    if-eqz p2, :cond_1
+
+    array-length v1, p2
+
+    if-ge v1, v0, :cond_2
+
+    :cond_1
+    new-array p2, v0, [B
+
+    :cond_2
+    iget v1, p0, LvUK9P3/rjO3K1/muq6S9;->top:I
+
+    add-int/2addr p1, v1
+
+    iget v1, p0, LvUK9P3/rjO3K1/muq6S9;->dataWidth:I
+
+    mul-int/2addr p1, v1
+
+    iget v1, p0, LvUK9P3/rjO3K1/muq6S9;->left:I
+
+    add-int/2addr p1, v1
+
+    iget-object v1, p0, LvUK9P3/rjO3K1/muq6S9;->luminances:[B
+
+    const/4 v2, 0x0
+
+    invoke-static {v1, p1, p2, v2, v0}, Ljava/lang/System;->arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V
+
+    return-object p2
+
+    :cond_3
+    new-instance p2, Ljava/lang/IllegalArgumentException;
+
+    new-instance v0, Ljava/lang/StringBuilder;
+
+    const-string v1, "nBy"
+
+    invoke-static/range {v1 .. v1}, Lucu082/tv5zP4/jH2Jx5;->s7Rg00(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-direct {v0, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    move-result-object p1
+
+    invoke-virtual {p1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p1
+
+    invoke-direct {p2, p1}, Ljava/lang/IllegalArgumentException;-><init>(Ljava/lang/String;)V
+
+    throw p2
+.end method
+
+.method public isCropSupported()Z
+    .locals 1
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    :goto_0
+    const/4 v0, 0x1
+
+    return v0
+.end method

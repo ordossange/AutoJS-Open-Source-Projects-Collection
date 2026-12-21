@@ -1,0 +1,102 @@
+package com.google.zxing.oned.rss.expanded.decoders;
+
+/* JADX INFO: loaded from: classes2.dex */
+final class BlockParsedResult {
+    private final DecodedInformation decodedInformation;
+    private final boolean finished;
+
+    /*  JADX ERROR: JadxRuntimeException in pass: BlockProcessor
+        jadx.core.utils.exceptions.JadxRuntimeException: Found unreachable blocks
+        	at jadx.core.dex.visitors.blocks.DominatorTree.sortBlocks(DominatorTree.java:34)
+        	at jadx.core.dex.visitors.blocks.DominatorTree.compute(DominatorTree.java:24)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.computeDominators(BlockProcessor.java:253)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.processBlocksTree(BlockProcessor.java:56)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.visit(BlockProcessor.java:50)
+        */
+    BlockParsedResult(boolean r2) {
+        /*
+            r1 = this;
+            goto L5
+        L1:
+            r0 = 1
+            if (r0 == 0) goto L1
+            goto L5
+        L5:
+            r0 = 0
+            r1.<init>(r0, r2)
+            return
+        */
+        throw new UnsupportedOperationException("Method not decompiled: com.google.zxing.oned.rss.expanded.decoders.BlockParsedResult.<init>(boolean):void");
+    }
+
+    /*  JADX ERROR: JadxRuntimeException in pass: BlockProcessor
+        jadx.core.utils.exceptions.JadxRuntimeException: Found unreachable blocks
+        	at jadx.core.dex.visitors.blocks.DominatorTree.sortBlocks(DominatorTree.java:34)
+        	at jadx.core.dex.visitors.blocks.DominatorTree.compute(DominatorTree.java:24)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.computeDominators(BlockProcessor.java:253)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.processBlocksTree(BlockProcessor.java:56)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.visit(BlockProcessor.java:50)
+        */
+    BlockParsedResult(com.google.zxing.oned.rss.expanded.decoders.DecodedInformation r2, boolean r3) {
+        /*
+            r1 = this;
+            goto L5
+        L1:
+            r0 = 1
+            if (r0 == 0) goto L1
+            goto L5
+        L5:
+            r1.<init>()
+            r1.finished = r3
+            r1.decodedInformation = r2
+            return
+        */
+        throw new UnsupportedOperationException("Method not decompiled: com.google.zxing.oned.rss.expanded.decoders.BlockParsedResult.<init>(com.google.zxing.oned.rss.expanded.decoders.DecodedInformation, boolean):void");
+    }
+
+    /*  JADX ERROR: JadxRuntimeException in pass: BlockProcessor
+        jadx.core.utils.exceptions.JadxRuntimeException: Found unreachable blocks
+        	at jadx.core.dex.visitors.blocks.DominatorTree.sortBlocks(DominatorTree.java:34)
+        	at jadx.core.dex.visitors.blocks.DominatorTree.compute(DominatorTree.java:24)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.computeDominators(BlockProcessor.java:253)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.processBlocksTree(BlockProcessor.java:56)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.visit(BlockProcessor.java:50)
+        */
+    com.google.zxing.oned.rss.expanded.decoders.DecodedInformation getDecodedInformation() {
+        /*
+            r1 = this;
+            goto L5
+        L1:
+            r0 = 1
+            if (r0 == 0) goto L1
+            goto L5
+        L5:
+            com.google.zxing.oned.rss.expanded.decoders.DecodedInformation r0 = r1.decodedInformation
+            return r0
+        */
+        throw new UnsupportedOperationException("Method not decompiled: com.google.zxing.oned.rss.expanded.decoders.BlockParsedResult.getDecodedInformation():com.google.zxing.oned.rss.expanded.decoders.DecodedInformation");
+    }
+
+    /*  JADX ERROR: JadxRuntimeException in pass: BlockProcessor
+        jadx.core.utils.exceptions.JadxRuntimeException: Found unreachable blocks
+        	at jadx.core.dex.visitors.blocks.DominatorTree.sortBlocks(DominatorTree.java:34)
+        	at jadx.core.dex.visitors.blocks.DominatorTree.compute(DominatorTree.java:24)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.computeDominators(BlockProcessor.java:253)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.processBlocksTree(BlockProcessor.java:56)
+        	at jadx.core.dex.visitors.blocks.BlockProcessor.visit(BlockProcessor.java:50)
+        */
+    boolean isFinished() {
+        /*
+            r1 = this;
+            goto L5
+        L1:
+            r0 = 1
+            if (r0 == 0) goto L1
+            goto L5
+        L5:
+            boolean r0 = r1.finished
+            return r0
+        */
+        throw new UnsupportedOperationException("Method not decompiled: com.google.zxing.oned.rss.expanded.decoders.BlockParsedResult.isFinished():boolean");
+    }
+}

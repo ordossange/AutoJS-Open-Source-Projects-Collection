@@ -1,0 +1,92 @@
+.class Landroidx/core/location/LocationCompat$Api33Impl;
+.super Ljava/lang/Object;
+.source "LocationCompat.java"
+
+
+# annotations
+.annotation system Ldalvik/annotation/EnclosingClass;
+    value = Landroidx/core/location/LocationCompat;
+.end annotation
+
+.annotation system Ldalvik/annotation/InnerClass;
+    accessFlags = 0xa
+    name = "Api33Impl"
+.end annotation
+
+
+# direct methods
+.method private constructor <init>()V
+    .locals 1
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    .line 575
+    :goto_0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    return-void
+.end method
+
+.method static removeBearingAccuracy(Landroid/location/Location;)V
+    .locals 1
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    .line 589
+    :goto_0
+    invoke-virtual {p0}, Landroid/location/Location;->removeBearingAccuracy()V
+
+    return-void
+.end method
+
+.method static removeSpeedAccuracy(Landroid/location/Location;)V
+    .locals 1
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    .line 584
+    :goto_0
+    invoke-virtual {p0}, Landroid/location/Location;->removeSpeedAccuracy()V
+
+    return-void
+.end method
+
+.method static removeVerticalAccuracy(Landroid/location/Location;)V
+    .locals 1
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x1
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    .line 579
+    :goto_0
+    invoke-virtual {p0}, Landroid/location/Location;->removeVerticalAccuracy()V
+
+    return-void
+.end method
