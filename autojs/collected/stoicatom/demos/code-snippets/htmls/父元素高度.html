@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Document</title>
+  <style>
+    /* 无padding和border, 父元素的高度取子元素的上边框到下边框的距离, 子元素无边框则取上下内边距之间的距离 不会包含子元素的外边距 */
+    ul {
+      margin: 0;
+      list-style: none;
+      background-color: rgb(235, 235, 235);
+    }
+
+    /* 设置padding和border, 父元素的高度将是从子元素的上外边距到下外边距 */
+    /* 或者设置padding也行 */
+    /* ul {
+      border: 1px solid blue;
+      padding: 1px 40px;
+    } */
+
+    ul li {
+      margin: 5px 0;
+      padding: 10px 0;
+      height: 50px;
+      width: 50px;
+      background-color: grey;
+      text-align: center;
+      vertical-align: middle;
+      /* 给子元素设置border */
+      /* border: 10px solid green; */
+    }
+  </style>
+</head>
+
+<body>
+  <h1>父元素的默认高度</h1>
+  <div class="container">
+    <div class="text">
+      <style>
+        .container .text {
+          padding: 10px;
+          font-size: 14px;
+          background-color: #ddd;
+        }
+      </style>
+      <p>
+        - 包含块有`padding`或`border`, 包含块的高度将是从子元素的上外边距到下外边距(`margin`)
+      </p>
+      <p>
+        - 包含块无`padding`或`border`, 且子元素有边框, 包含块的高度取子元素的上边框到下边框的距离(`border`), 不包含外边距(`margin`)
+      </p>
+      <p>
+        - 包含块无`padding`或`border`, 且子元素无边框, 则取上下内边距之间的距离, 不会包含子元素的外边距(`margin`)
+      </p>
+    </div>
+
+    <div class="control">
+      <style>
+        .control {
+          padding: 10px;
+        }
+      </style>
+      <h2>控件区域</h2>
+      <form action="">
+        <p>
+          <input type="checkbox" id="p-border" />
+          <label for="p-border">父元素设置border</label>
+        </p>
+        <p>
+          <input type="checkbox" id="p-padding" />
+          <label for="p-padding">父元素设置padding</label>
+        </p>
+        <p>
+          <input type="checkbox" id="c-border" />
+          <label for="c-border">子元素设置border</label>
+        </p>
+      </form>
+    </div>
+
+    <div class="display">
+      <style>
+        .display {
+          padding: 10px;
+        }
+      </style>
+      <h2>展示区域</h2>
+      <ul class="parent">
+        <li>1</li>
+        <li>2</li>
+        <li>3</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    const parent = document.querySelector('.parent')
+    const children = document.querySelectorAll('.parent li')
+    const pBor = document.querySelector('#p-border')
+    const pPad = document.querySelector('#p-padding')
+    const cBor = document.querySelector('#c-border')
+
+    pBor.onchange = function (e) {
+      parent.style.setProperty(
+        'border',
+        e.target.checked ? '1px solid blue' : ''
+      )
+    }
+
+    pPad.onchange = function (e) {
+      parent.style.setProperty('padding', e.target.checked ? '1px 40px' : '')
+    }
+    cBor.onchange = function (e) {
+      const v = e.target.checked ? '10px solid green' : 'none'
+      children.forEach((c) => c.style.setProperty('border', v))
+    }
+  </script>
+</body>
+
+</html>
