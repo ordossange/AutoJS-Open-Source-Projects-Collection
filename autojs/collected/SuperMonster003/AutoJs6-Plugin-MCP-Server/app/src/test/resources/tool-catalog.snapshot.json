@@ -1,0 +1,3563 @@
+[
+  {
+    "name": "device_ping",
+    "title": "Device ping",
+    "description": "Confirms that the AutoJs6 MCP Server plugin is reachable and returns its version, the device model, the Android API level, and the device time.",
+    "group": "device",
+    "defaultEnabled": true,
+    "bridge": "local",
+    "permissions": [],
+    "timeoutMs": 5000,
+    "maxTimeoutMs": 5000,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "device_info",
+    "title": "Device info",
+    "description": "Returns the device build, screen, battery, memory, AutoJs6 host version and process, accessibility service state, screen state, locale, and time zone as AutoJs6 reports them (schema autojs6-bridge-device-info-v1). No hardware identifiers. With AutoJs6 6.8.0 or later, plugins lists the plugin families (OCR, barcode, OpenCV, Pinyin, Pinyin4j, MediaInfo, offline docs) as available, not_installed, disabled or incompatible, the tools each brings and what to do in the AutoJs6 plugin center, so you can tell the user which plugin to install.",
+    "group": "device",
+    "defaultEnabled": true,
+    "bridge": "device.info",
+    "permissions": [
+      "device"
+    ],
+    "timeoutMs": 10000,
+    "maxTimeoutMs": 10000,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "type": "string",
+          "description": "Result schema id, autojs6-bridge-device-info-v1"
+        },
+        "build": {
+          "type": "object",
+          "description": "Android build: brand, manufacturer, model, sdkInt, release, abis and more"
+        },
+        "screen": {
+          "type": "object",
+          "description": "Screen size in pixels (following rotation), density, rotation, brightness"
+        },
+        "battery": {
+          "type": "object",
+          "description": "Battery percent, charging state and temperature, when available"
+        },
+        "memory": {
+          "type": "object",
+          "description": "Total and available memory in bytes"
+        },
+        "host": {
+          "type": "object",
+          "description": "AutoJs6 package, version and process"
+        },
+        "accessibility": {
+          "type": "object",
+          "description": "Whether the AutoJs6 accessibility service is running and operational"
+        },
+        "screenOn": {
+          "type": "boolean",
+          "description": "Whether the screen is on"
+        },
+        "locale": {
+          "type": "string",
+          "description": "Device locale tag"
+        },
+        "timeZone": {
+          "type": "string",
+          "description": "Device time zone id"
+        },
+        "uptimeMs": {
+          "type": "integer",
+          "description": "Milliseconds since boot"
+        },
+        "now": {
+          "type": "integer",
+          "description": "Device time, milliseconds since the epoch"
+        },
+        "plugins": {
+          "type": "object",
+          "description": "Plugin families behind the plugin-family tools (roadmap P11): families[] with id, status (available, not_installed, disabled, incompatible), the tools each brings, its tool group switch, the plugins and a hint; absent when AutoJs6 cannot report them"
+        },
+        "pluginTools": {
+          "type": "object",
+          "description": "Plugins that describe their own tools (roadmap P12): plugins[] with shortName, packageName, trust, status, the group switches, tools[] with name, risk and whether it is listed, and a hint; absent when AutoJs6 offers no plugin tools"
+        }
+      }
+    }
+  },
+  {
+    "name": "script_run",
+    "title": "Run script",
+    "description": "Runs JavaScript source in AutoJs6 (its Rhino engine with the full AutoJs6 API) and by default waits for it to finish. Use it for automation steps: toasts, UI actions, file work, app launches. The result carries executionId, status (finished, error, running), durationMs, the exception with its line when the script threw, and the newest console lines. A script still running after the wait keeps running: script_stop stops it, script_list shows it, console_tail follows its output.",
+    "group": "script",
+    "defaultEnabled": true,
+    "bridge": "engines.execScript",
+    "permissions": [
+      "engines",
+      "engines.exec"
+    ],
+    "timeoutMs": 60000,
+    "maxTimeoutMs": 300000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "JavaScript source to execute",
+          "maxLength": 524288
+        },
+        "name": {
+          "type": "string",
+          "description": "Script name shown in the AutoJs6 task list; AutoJs6 appends .js itself, a given .js suffix is dropped",
+          "maxLength": 128,
+          "default": "mcp_script"
+        },
+        "workingDirectory": {
+          "type": "string",
+          "description": "POSIX-style path relative to the AutoJs6 working directory; the script cannot escape it",
+          "maxLength": 512,
+          "default": "."
+        },
+        "arguments": {
+          "type": "object",
+          "description": "Values exposed to the script through engines.myEngine().execArgv",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "description": "How long to wait for the script to finish, in milliseconds; a script still running afterwards is not killed",
+          "minimum": 1000,
+          "maximum": 300000,
+          "default": 60000
+        },
+        "waitForCompletion": {
+          "type": "boolean",
+          "description": "Wait for the script to finish before answering; false returns the executionId at once",
+          "default": true
+        },
+        "captureConsole": {
+          "type": "boolean",
+          "description": "Include the console lines printed while the script ran",
+          "default": true
+        },
+        "maxConsoleLines": {
+          "type": "integer",
+          "description": "Keep at most this many of the newest console lines",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 200
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "executionId": {
+          "type": "integer",
+          "description": "Id for script_stop, script_list and console_tail"
+        },
+        "name": {
+          "type": "string",
+          "description": "Script name in the AutoJs6 task list"
+        },
+        "engine": {
+          "type": "string",
+          "description": "Engine that runs the script"
+        },
+        "workingDirectory": {
+          "type": "string",
+          "description": "Working directory of the script"
+        },
+        "status": {
+          "type": "string",
+          "description": "finished, error (the script threw; see exception) or running (still running after the wait, or not waited for)",
+          "enum": [
+            "finished",
+            "error",
+            "running"
+          ]
+        },
+        "waited": {
+          "type": "boolean",
+          "description": "Whether the call waited for the script"
+        },
+        "waitMs": {
+          "type": "integer",
+          "description": "How long the call was willing to wait"
+        },
+        "durationMs": {
+          "type": "integer",
+          "description": "How long the call waited"
+        },
+        "exception": {
+          "type": "object",
+          "description": "For status error: message and, when known, line"
+        },
+        "console": {
+          "type": "array",
+          "description": "Newest console lines of the script",
+          "items": {
+            "type": "object",
+            "description": "id, level, levelName, time and text"
+          }
+        },
+        "consoleCount": {
+          "type": "integer",
+          "description": "Console lines the script printed"
+        },
+        "consoleTruncated": {
+          "type": "boolean",
+          "description": "Whether older console lines were left out"
+        },
+        "hint": {
+          "type": "string",
+          "description": "For status running: how to stop or follow the script"
+        }
+      },
+      "required": [
+        "status"
+      ]
+    }
+  },
+  {
+    "name": "script_run_file",
+    "title": "Run script file",
+    "description": "Runs a script file that already exists on the device (AutoJs6 picks the engine from the suffix) and by default waits for it to finish. The result carries executionId, status (finished, error, running), durationMs, the exception with its line when the script threw, and the newest console lines. A script still running after the wait keeps running: script_stop stops it, script_list shows it, console_tail follows its output.",
+    "group": "script",
+    "defaultEnabled": true,
+    "bridge": "engines.execScriptFile",
+    "permissions": [
+      "engines",
+      "engines.exec"
+    ],
+    "timeoutMs": 60000,
+    "maxTimeoutMs": 300000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "POSIX-style path of the script file, relative to the working directory; it cannot escape it",
+          "maxLength": 512
+        },
+        "workingDirectory": {
+          "type": "string",
+          "description": "POSIX-style path relative to the AutoJs6 working directory; the script cannot escape it",
+          "maxLength": 512,
+          "default": "."
+        },
+        "arguments": {
+          "type": "object",
+          "description": "Values exposed to the script through engines.myEngine().execArgv",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "description": "How long to wait for the script to finish, in milliseconds; a script still running afterwards is not killed",
+          "minimum": 1000,
+          "maximum": 300000,
+          "default": 60000
+        },
+        "waitForCompletion": {
+          "type": "boolean",
+          "description": "Wait for the script to finish before answering; false returns the executionId at once",
+          "default": true
+        },
+        "captureConsole": {
+          "type": "boolean",
+          "description": "Include the console lines printed while the script ran",
+          "default": true
+        },
+        "maxConsoleLines": {
+          "type": "integer",
+          "description": "Keep at most this many of the newest console lines",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 200
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "executionId": {
+          "type": "integer",
+          "description": "Id for script_stop, script_list and console_tail"
+        },
+        "name": {
+          "type": "string",
+          "description": "Script name in the AutoJs6 task list"
+        },
+        "engine": {
+          "type": "string",
+          "description": "Engine that runs the script"
+        },
+        "workingDirectory": {
+          "type": "string",
+          "description": "Working directory of the script"
+        },
+        "status": {
+          "type": "string",
+          "description": "finished, error (the script threw; see exception) or running (still running after the wait, or not waited for)",
+          "enum": [
+            "finished",
+            "error",
+            "running"
+          ]
+        },
+        "waited": {
+          "type": "boolean",
+          "description": "Whether the call waited for the script"
+        },
+        "waitMs": {
+          "type": "integer",
+          "description": "How long the call was willing to wait"
+        },
+        "durationMs": {
+          "type": "integer",
+          "description": "How long the call waited"
+        },
+        "exception": {
+          "type": "object",
+          "description": "For status error: message and, when known, line"
+        },
+        "console": {
+          "type": "array",
+          "description": "Newest console lines of the script",
+          "items": {
+            "type": "object",
+            "description": "id, level, levelName, time and text"
+          }
+        },
+        "consoleCount": {
+          "type": "integer",
+          "description": "Console lines the script printed"
+        },
+        "consoleTruncated": {
+          "type": "boolean",
+          "description": "Whether older console lines were left out"
+        },
+        "hint": {
+          "type": "string",
+          "description": "For status running: how to stop or follow the script"
+        }
+      },
+      "required": [
+        "status"
+      ]
+    }
+  },
+  {
+    "name": "script_stop",
+    "title": "Stop script",
+    "description": "Stops one running AutoJs6 script by the executionId that script_run, script_run_file, or script_list reported.",
+    "group": "script",
+    "defaultEnabled": true,
+    "bridge": "engines.stop",
+    "permissions": [
+      "engines"
+    ],
+    "timeoutMs": 10000,
+    "maxTimeoutMs": 10000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "executionId": {
+          "type": "integer",
+          "description": "Execution id of the script to stop",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "executionId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "script_stop_all",
+    "title": "Stop all scripts",
+    "description": "Stops every script AutoJs6 is running, including ones started on the phone, and returns how many were stopped.",
+    "group": "script",
+    "defaultEnabled": true,
+    "bridge": "engines.stopAll",
+    "permissions": [
+      "engines"
+    ],
+    "timeoutMs": 10000,
+    "maxTimeoutMs": 10000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "script_list",
+    "title": "List scripts",
+    "description": "Lists the scripts AutoJs6 is running or starting, with executionId, name, path, working directory, state, and uptime.",
+    "group": "script",
+    "defaultEnabled": true,
+    "bridge": "engines.list",
+    "permissions": [
+      "engines"
+    ],
+    "timeoutMs": 10000,
+    "maxTimeoutMs": 10000,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "console_tail",
+    "title": "Console tail",
+    "description": "Returns the newest lines of the AutoJs6 console, which every script shares; optionally only entries after sinceId or at least a level. nextSinceId in the result continues from where this call ended.",
+    "group": "script",
+    "defaultEnabled": true,
+    "bridge": "console.tail",
+    "permissions": [
+      "console"
+    ],
+    "timeoutMs": 10000,
+    "maxTimeoutMs": 10000,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "lines": {
+          "type": "integer",
+          "description": "How many of the newest lines to return",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 100
+        },
+        "sinceId": {
+          "type": "integer",
+          "description": "Only entries with an id above this one (the nextSinceId of a previous call)",
+          "minimum": 0
+        },
+        "level": {
+          "type": "string",
+          "description": "Lowest level to include",
+          "enum": [
+            "verbose",
+            "debug",
+            "info",
+            "warn",
+            "error",
+            "assert"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "script_catalog",
+    "title": "List registered scripts",
+    "description": "Lists the scripts the user registered for models in the AutoJs6 working directory (a script with an @agent JSDoc header, or a project with an agent object in project.json): id, path, description, parameter schema, the result it reports, risk (readonly, normal, sensitive), confirm (never, before-run) and timeout. query filters by id, description, tags and examples. Run one with script_registered_run; before running a script whose confirm is before-run or whose risk is sensitive, ask the user. Needs AutoJs6 6.8.0 or later.",
+    "group": "script",
+    "defaultEnabled": true,
+    "bridge": "agent.listScripts",
+    "permissions": [
+      "agent"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 30000,
+    "gatedByGrant": true,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Case-insensitive text to look for in ids, descriptions, tags and examples",
+          "maxLength": 256
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Return at most this many scripts",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 100
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "script_registered_run",
+    "title": "Run a registered script",
+    "description": "Runs a script from script_catalog with arguments that AutoJs6 checks against the script's registered parameters (defaults filled in, unknown names refused), waits for it and stops it after its registered timeout (timeoutMs may only shorten it). Give id, or path when several scripts share an id. Returns the status (finished, error, stopped, timeout), the value the script reported with ai.agent.result, and the newest console lines. A registered script can act on the phone like script_run; ask the user first when its catalog entry says confirm before-run or risk sensitive. Needs AutoJs6 6.8.0 or later.",
+    "group": "script",
+    "defaultEnabled": true,
+    "bridge": "agent.execRegistered",
+    "permissions": [
+      "agent",
+      "agent.exec",
+      "engines",
+      "engines.exec"
+    ],
+    "timeoutMs": 60000,
+    "maxTimeoutMs": 300000,
+    "hostMethods": [
+      "agent.listScripts",
+      "agent.readManifest",
+      "agent.execRegistered"
+    ],
+    "gatedByGrant": true,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Registered id from script_catalog; give id or path, not both",
+          "maxLength": 128
+        },
+        "path": {
+          "type": "string",
+          "description": "Path from script_catalog; needed when several scripts share an id",
+          "maxLength": 4096
+        },
+        "arguments": {
+          "type": "object",
+          "description": "Values for the script's parameters as script_catalog describes them; strings, numbers and booleans only",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "description": "Stop the script earlier than its registered timeout, in milliseconds",
+          "minimum": 1000,
+          "maximum": 300000
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ui_dump",
+    "title": "Dump UI tree",
+    "description": "Dumps the accessibility node tree of the active window as compact text: one node per line with a #n reference, an indent per depth, the short class name, the state markers that apply (clickable, long_clickable, checkable, checked, scrollable, editable, focused, selected, !enabled, hidden), the text in quotes, desc=, id= (the full resource id), and the position (bounds [l,t][r,b] for a node with children, c=(x,y) for a leaf). Pass a #n reference as nodeRef to ui_click, ui_long_click, ui_set_text, or ui_scroll: AutoJs6 keeps the newest 8 dumps (snapshotId) and finds the node again when acting, so a reference works until the window changes or the node moves or changes. Call it before acting and again after the screen changed. format json returns the nodes as objects with every flag and format xml the uiautomator-style export; neither has references.",
+    "group": "ui",
+    "defaultEnabled": true,
+    "bridge": "accessibility.dump",
+    "permissions": [
+      "accessibility"
+    ],
+    "timeoutMs": 20000,
+    "maxTimeoutMs": 20000,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "description": "Output form",
+          "default": "text",
+          "enum": [
+            "text",
+            "json",
+            "xml"
+          ]
+        },
+        "maxDepth": {
+          "type": "integer",
+          "description": "Deepest level below the window root to include",
+          "minimum": 0,
+          "maximum": 32,
+          "default": 32
+        },
+        "maxNodes": {
+          "type": "integer",
+          "description": "Most nodes to include, in pre-order",
+          "minimum": 1,
+          "maximum": 400,
+          "default": 200
+        },
+        "visibleOnly": {
+          "type": "boolean",
+          "description": "Skip nodes that are not visible to the user, with their subtrees",
+          "default": true
+        },
+        "window": {
+          "type": "string",
+          "description": "The active window only, or every accessibility window (all)",
+          "default": "active",
+          "enum": [
+            "active",
+            "all"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ui_find",
+    "title": "Find UI nodes",
+    "description": "Finds the nodes of the active window that match every condition of the selector, optionally waiting up to timeoutMs for the first match, and returns up to limit of them with bounds, center, and a selector that pins each node (pass it as selector to the action tools). An empty count is not an error; ui_explain_selector tells which condition fails.",
+    "group": "ui",
+    "defaultEnabled": true,
+    "bridge": "accessibility.findAll",
+    "permissions": [
+      "accessibility"
+    ],
+    "timeoutMs": 15000,
+    "maxTimeoutMs": 75000,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "selector": {
+          "type": "object",
+          "description": "The conditions a node must meet (all of them)",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "The node text equals this"
+            },
+            "textContains": {
+              "type": "string",
+              "description": "The node text contains this"
+            },
+            "textMatches": {
+              "type": "string",
+              "description": "The whole node text matches this Java regular expression; (?i) makes it case-insensitive"
+            },
+            "desc": {
+              "type": "string",
+              "description": "The content description equals this"
+            },
+            "descContains": {
+              "type": "string",
+              "description": "The content description contains this"
+            },
+            "descMatches": {
+              "type": "string",
+              "description": "The whole content description matches this Java regular expression"
+            },
+            "id": {
+              "type": "string",
+              "description": "The view id: either the full resource name (package:id/name) or just the name part shown by ui_dump"
+            },
+            "idMatches": {
+              "type": "string",
+              "description": "The whole view id resource name matches this Java regular expression"
+            },
+            "className": {
+              "type": "string",
+              "description": "The class name: either fully qualified (android.widget.Button) or the short name shown by ui_dump (Button)"
+            },
+            "classNameMatches": {
+              "type": "string",
+              "description": "The whole class name matches this Java regular expression"
+            },
+            "clickable": {
+              "type": "boolean",
+              "description": "Whether the node is clickable"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "Whether the node is enabled"
+            },
+            "scrollable": {
+              "type": "boolean",
+              "description": "Whether the node is scrollable"
+            },
+            "depth": {
+              "type": "integer",
+              "description": "Depth below the window root; the root is 0",
+              "minimum": 0
+            },
+            "boundsInside": {
+              "type": "object",
+              "description": "Only nodes whose bounds lie inside this rectangle",
+              "properties": {
+                "left": {
+                  "type": "integer",
+                  "description": "Left edge in device pixels"
+                },
+                "top": {
+                  "type": "integer",
+                  "description": "Top edge in device pixels"
+                },
+                "right": {
+                  "type": "integer",
+                  "description": "Right edge in device pixels"
+                },
+                "bottom": {
+                  "type": "integer",
+                  "description": "Bottom edge in device pixels"
+                }
+              },
+              "required": [
+                "left",
+                "top",
+                "right",
+                "bottom"
+              ],
+              "additionalProperties": false
+            },
+            "boundsContains": {
+              "type": "object",
+              "description": "Only nodes whose bounds contain this rectangle",
+              "properties": {
+                "left": {
+                  "type": "integer",
+                  "description": "Left edge in device pixels"
+                },
+                "top": {
+                  "type": "integer",
+                  "description": "Top edge in device pixels"
+                },
+                "right": {
+                  "type": "integer",
+                  "description": "Right edge in device pixels"
+                },
+                "bottom": {
+                  "type": "integer",
+                  "description": "Bottom edge in device pixels"
+                }
+              },
+              "required": [
+                "left",
+                "top",
+                "right",
+                "bottom"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Most nodes to return, in pre-order",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 10
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "description": "How long to keep looking for a first match, in milliseconds; 0 looks once",
+          "minimum": 0,
+          "maximum": 60000,
+          "default": 0
+        }
+      },
+      "required": [
+        "selector"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ui_current_window",
+    "title": "Current window",
+    "description": "Returns the package and activity in the foreground, whether the AutoJs6 accessibility service is available, and the accessibility windows with their type, title, bounds, and focus.",
+    "group": "ui",
+    "defaultEnabled": true,
+    "bridge": "app.currentWindow",
+    "permissions": [
+      "app.query",
+      "accessibility"
+    ],
+    "timeoutMs": 10000,
+    "maxTimeoutMs": 10000,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ui_explain_selector",
+    "title": "Explain selector",
+    "description": "Explains why a selector matches or not: evaluates its conditions one by one over the active window and reports how many nodes pass each step cumulatively, the first failing condition, the matches, and the near misses. Use it when ui_find returns nothing.",
+    "group": "ui",
+    "defaultEnabled": true,
+    "bridge": "accessibility.explain",
+    "permissions": [
+      "accessibility"
+    ],
+    "timeoutMs": 20000,
+    "maxTimeoutMs": 20000,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "selector": {
+          "type": "object",
+          "description": "The selector to explain",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "The node text equals this"
+            },
+            "textContains": {
+              "type": "string",
+              "description": "The node text contains this"
+            },
+            "textMatches": {
+              "type": "string",
+              "description": "The whole node text matches this Java regular expression; (?i) makes it case-insensitive"
+            },
+            "desc": {
+              "type": "string",
+              "description": "The content description equals this"
+            },
+            "descContains": {
+              "type": "string",
+              "description": "The content description contains this"
+            },
+            "descMatches": {
+              "type": "string",
+              "description": "The whole content description matches this Java regular expression"
+            },
+            "id": {
+              "type": "string",
+              "description": "The view id: either the full resource name (package:id/name) or just the name part shown by ui_dump"
+            },
+            "idMatches": {
+              "type": "string",
+              "description": "The whole view id resource name matches this Java regular expression"
+            },
+            "className": {
+              "type": "string",
+              "description": "The class name: either fully qualified (android.widget.Button) or the short name shown by ui_dump (Button)"
+            },
+            "classNameMatches": {
+              "type": "string",
+              "description": "The whole class name matches this Java regular expression"
+            },
+            "clickable": {
+              "type": "boolean",
+              "description": "Whether the node is clickable"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "Whether the node is enabled"
+            },
+            "scrollable": {
+              "type": "boolean",
+              "description": "Whether the node is scrollable"
+            },
+            "depth": {
+              "type": "integer",
+              "description": "Depth below the window root; the root is 0",
+              "minimum": 0
+            },
+            "boundsInside": {
+              "type": "object",
+              "description": "Only nodes whose bounds lie inside this rectangle",
+              "properties": {
+                "left": {
+                  "type": "integer",
+                  "description": "Left edge in device pixels"
+                },
+                "top": {
+                  "type": "integer",
+                  "description": "Top edge in device pixels"
+                },
+                "right": {
+                  "type": "integer",
+                  "description": "Right edge in device pixels"
+                },
+                "bottom": {
+                  "type": "integer",
+                  "description": "Bottom edge in device pixels"
+                }
+              },
+              "required": [
+                "left",
+                "top",
+                "right",
+                "bottom"
+              ],
+              "additionalProperties": false
+            },
+            "boundsContains": {
+              "type": "object",
+              "description": "Only nodes whose bounds contain this rectangle",
+              "properties": {
+                "left": {
+                  "type": "integer",
+                  "description": "Left edge in device pixels"
+                },
+                "top": {
+                  "type": "integer",
+                  "description": "Top edge in device pixels"
+                },
+                "right": {
+                  "type": "integer",
+                  "description": "Right edge in device pixels"
+                },
+                "bottom": {
+                  "type": "integer",
+                  "description": "Bottom edge in device pixels"
+                }
+              },
+              "required": [
+                "left",
+                "top",
+                "right",
+                "bottom"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "selector"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ui_wait_for",
+    "title": "Wait for UI node",
+    "description": "Waits until a node matching the selector appears (default) or disappears, polling the active window every 0.5 s for up to timeoutMs, and answers TIMEOUT when the state is not reached; an appeared node comes with a selector that pins it. Use it after an action that opens a screen or dismisses a dialog.",
+    "group": "ui",
+    "defaultEnabled": true,
+    "bridge": "accessibility.findOne",
+    "permissions": [
+      "accessibility"
+    ],
+    "timeoutMs": 20000,
+    "maxTimeoutMs": 135000,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "selector": {
+          "type": "object",
+          "description": "The conditions of the node to wait for",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "The node text equals this"
+            },
+            "textContains": {
+              "type": "string",
+              "description": "The node text contains this"
+            },
+            "textMatches": {
+              "type": "string",
+              "description": "The whole node text matches this Java regular expression; (?i) makes it case-insensitive"
+            },
+            "desc": {
+              "type": "string",
+              "description": "The content description equals this"
+            },
+            "descContains": {
+              "type": "string",
+              "description": "The content description contains this"
+            },
+            "descMatches": {
+              "type": "string",
+              "description": "The whole content description matches this Java regular expression"
+            },
+            "id": {
+              "type": "string",
+              "description": "The view id: either the full resource name (package:id/name) or just the name part shown by ui_dump"
+            },
+            "idMatches": {
+              "type": "string",
+              "description": "The whole view id resource name matches this Java regular expression"
+            },
+            "className": {
+              "type": "string",
+              "description": "The class name: either fully qualified (android.widget.Button) or the short name shown by ui_dump (Button)"
+            },
+            "classNameMatches": {
+              "type": "string",
+              "description": "The whole class name matches this Java regular expression"
+            },
+            "clickable": {
+              "type": "boolean",
+              "description": "Whether the node is clickable"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "Whether the node is enabled"
+            },
+            "scrollable": {
+              "type": "boolean",
+              "description": "Whether the node is scrollable"
+            },
+            "depth": {
+              "type": "integer",
+              "description": "Depth below the window root; the root is 0",
+              "minimum": 0
+            },
+            "boundsInside": {
+              "type": "object",
+              "description": "Only nodes whose bounds lie inside this rectangle",
+              "properties": {
+                "left": {
+                  "type": "integer",
+                  "description": "Left edge in device pixels"
+                },
+                "top": {
+                  "type": "integer",
+                  "description": "Top edge in device pixels"
+                },
+                "right": {
+                  "type": "integer",
+                  "description": "Right edge in device pixels"
+                },
+                "bottom": {
+                  "type": "integer",
+                  "description": "Bottom edge in device pixels"
+                }
+              },
+              "required": [
+                "left",
+                "top",
+                "right",
+                "bottom"
+              ],
+              "additionalProperties": false
+            },
+            "boundsContains": {
+              "type": "object",
+              "description": "Only nodes whose bounds contain this rectangle",
+              "properties": {
+                "left": {
+                  "type": "integer",
+                  "description": "Left edge in device pixels"
+                },
+                "top": {
+                  "type": "integer",
+                  "description": "Top edge in device pixels"
+                },
+                "right": {
+                  "type": "integer",
+                  "description": "Right edge in device pixels"
+                },
+                "bottom": {
+                  "type": "integer",
+                  "description": "Bottom edge in device pixels"
+                }
+              },
+              "required": [
+                "left",
+                "top",
+                "right",
+                "bottom"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "state": {
+          "type": "string",
+          "description": "Wait for a match to appear or for every match to disappear",
+          "default": "appear",
+          "enum": [
+            "appear",
+            "disappear"
+          ]
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "description": "How long to wait, in milliseconds",
+          "minimum": 100,
+          "maximum": 120000,
+          "default": 10000
+        }
+      },
+      "required": [
+        "selector"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ui_click",
+    "title": "Click",
+    "description": "Clicks a node given by nodeRef (a #n reference from the last ui_dump), by selector (the first match in pre-order), or by x and y (a coordinate tap, allowed only while the ui_gesture group is enabled). The accessibility click climbs to the nearest clickable ancestor when the node itself is not clickable. Returns the node it acted on. Give nodeRef or selector, not both.",
+    "group": "ui",
+    "defaultEnabled": true,
+    "bridge": "accessibility.click",
+    "permissions": [
+      "accessibility"
+    ],
+    "timeoutMs": 20000,
+    "maxTimeoutMs": 20000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "nodeRef": {
+          "type": "string",
+          "description": "A #n reference from ui_dump; AutoJs6 finds the node again in the current window before acting, and NODE_REF_STALE asks for a new ui_dump when the window changed or the node moved, changed, or is gone",
+          "maxLength": 32
+        },
+        "snapshotId": {
+          "type": "string",
+          "description": "The snapshotId of the ui_dump the nodeRef comes from; defaults to the newest dump. AutoJs6 keeps the newest 8 dumps",
+          "maxLength": 80
+        },
+        "selector": {
+          "type": "object",
+          "description": "Conditions that identify the node; the first match in pre-order is used",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "The node text equals this"
+            },
+            "textContains": {
+              "type": "string",
+              "description": "The node text contains this"
+            },
+            "textMatches": {
+              "type": "string",
+              "description": "The whole node text matches this Java regular expression; (?i) makes it case-insensitive"
+            },
+            "desc": {
+              "type": "string",
+              "description": "The content description equals this"
+            },
+            "descContains": {
+              "type": "string",
+              "description": "The content description contains this"
+            },
+            "descMatches": {
+              "type": "string",
+              "description": "The whole content description matches this Java regular expression"
+            },
+            "id": {
+              "type": "string",
+              "description": "The view id: either the full resource name (package:id/name) or just the name part shown by ui_dump"
+            },
+            "idMatches": {
+              "type": "string",
+              "description": "The whole view id resource name matches this Java regular expression"
+            },
+            "className": {
+              "type": "string",
+              "description": "The class name: either fully qualified (android.widget.Button) or the short name shown by ui_dump (Button)"
+            },
+            "classNameMatches": {
+              "type": "string",
+              "description": "The whole class name matches this Java regular expression"
+            },
+            "clickable": {
+              "type": "boolean",
+              "description": "Whether the node is clickable"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "Whether the node is enabled"
+            },
+            "scrollable": {
+              "type": "boolean",
+              "description": "Whether the node is scrollable"
+            },
+            "depth": {
+              "type": "integer",
+              "description": "Depth below the window root; the root is 0",
+              "minimum": 0
+            },
+            "boundsInside": {
+              "type": "object",
+              "description": "Only nodes whose bounds lie inside this rectangle",
+              "properties": {
+                "left": {
+                  "type": "integer",
+                  "description": "Left edge in device pixels"
+                },
+                "top": {
+                  "type": "integer",
+                  "description": "Top edge in device pixels"
+                },
+                "right": {
+                  "type": "integer",
+                  "description": "Right edge in device pixels"
+                },
+                "bottom": {
+                  "type": "integer",
+                  "description": "Bottom edge in device pixels"
+                }
+              },
+              "required": [
+                "left",
+                "top",
+                "right",
+                "bottom"
+              ],
+              "additionalProperties": false
+            },
+            "boundsContains": {
+              "type": "object",
+              "description": "Only nodes whose bounds contain this rectangle",
+              "properties": {
+                "left": {
+                  "type": "integer",
+                  "description": "Left edge in device pixels"
+                },
+                "top": {
+                  "type": "integer",
+                  "description": "Top edge in device pixels"
+                },
+                "right": {
+                  "type": "integer",
+                  "description": "Right edge in device pixels"
+                },
+                "bottom": {
+                  "type": "integer",
+                  "description": "Bottom edge in device pixels"
+                }
+              },
+              "required": [
+                "left",
+                "top",
+                "right",
+                "bottom"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "x": {
+          "type": "integer",
+          "description": "x of a coordinate tap in device pixels (ui_gesture group)",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "y": {
+          "type": "integer",
+          "description": "y of a coordinate tap in device pixels (ui_gesture group)",
+          "minimum": 0,
+          "maximum": 65535
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ui_long_click",
+    "title": "Long click",
+    "description": "Long-presses a node given by nodeRef or selector (the accessibility long click climbs to the nearest node that accepts it), or by x and y as a 700 ms press at that point (allowed only while the ui_gesture group is enabled). Give nodeRef or selector, not both.",
+    "group": "ui",
+    "defaultEnabled": true,
+    "bridge": "accessibility.longClick",
+    "permissions": [
+      "accessibility"
+    ],
+    "timeoutMs": 20000,
+    "maxTimeoutMs": 20000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "nodeRef": {
+          "type": "string",
+          "description": "A #n reference from ui_dump; AutoJs6 finds the node again in the current window before acting, and NODE_REF_STALE asks for a new ui_dump when the window changed or the node moved, changed, or is gone",
+          "maxLength": 32
+        },
+        "snapshotId": {
+          "type": "string",
+          "description": "The snapshotId of the ui_dump the nodeRef comes from; defaults to the newest dump. AutoJs6 keeps the newest 8 dumps",
+          "maxLength": 80
+        },
+        "selector": {
+          "type": "object",
+          "description": "Conditions that identify the node; the first match in pre-order is used",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "The node text equals this"
+            },
+            "textContains": {
+              "type": "string",
+              "description": "The node text contains this"
+            },
+            "textMatches": {
+              "type": "string",
+              "description": "The whole node text matches this Java regular expression; (?i) makes it case-insensitive"
+            },
+            "desc": {
+              "type": "string",
+              "description": "The content description equals this"
+            },
+            "descContains": {
+              "type": "string",
+              "description": "The content description contains this"
+            },
+            "descMatches": {
+              "type": "string",
+              "description": "The whole content description matches this Java regular expression"
+            },
+            "id": {
+              "type": "string",
+              "description": "The view id: either the full resource name (package:id/name) or just the name part shown by ui_dump"
+            },
+            "idMatches": {
+              "type": "string",
+              "description": "The whole view id resource name matches this Java regular expression"
+            },
+            "className": {
+              "type": "string",
+              "description": "The class name: either fully qualified (android.widget.Button) or the short name shown by ui_dump (Button)"
+            },
+            "classNameMatches": {
+              "type": "string",
+              "description": "The whole class name matches this Java regular expression"
+            },
+            "clickable": {
+              "type": "boolean",
+              "description": "Whether the node is clickable"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "Whether the node is enabled"
+            },
+            "scrollable": {
+              "type": "boolean",
+              "description": "Whether the node is scrollable"
+            },
+            "depth": {
+              "type": "integer",
+              "description": "Depth below the window root; the root is 0",
+              "minimum": 0
+            },
+            "boundsInside": {
+              "type": "object",
+              "description": "Only nodes whose bounds lie inside this rectangle",
+              "properties": {
+                "left": {
+                  "type": "integer",
+                  "description": "Left edge in device pixels"
+                },
+                "top": {
+                  "type": "integer",
+                  "description": "Top edge in device pixels"
+                },
+                "right": {
+                  "type": "integer",
+                  "description": "Right edge in device pixels"
+                },
+                "bottom": {
+                  "type": "integer",
+                  "description": "Bottom edge in device pixels"
+                }
+              },
+              "required": [
+                "left",
+                "top",
+                "right",
+                "bottom"
+              ],
+              "additionalProperties": false
+            },
+            "boundsContains": {
+              "type": "object",
+              "description": "Only nodes whose bounds contain this rectangle",
+              "properties": {
+                "left": {
+                  "type": "integer",
+                  "description": "Left edge in device pixels"
+                },
+                "top": {
+                  "type": "integer",
+                  "description": "Top edge in device pixels"
+                },
+                "right": {
+                  "type": "integer",
+                  "description": "Right edge in device pixels"
+                },
+                "bottom": {
+                  "type": "integer",
+                  "description": "Bottom edge in device pixels"
+                }
+              },
+              "required": [
+                "left",
+                "top",
+                "right",
+                "bottom"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "x": {
+          "type": "integer",
+          "description": "x of a coordinate tap in device pixels (ui_gesture group)",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "y": {
+          "type": "integer",
+          "description": "y of a coordinate tap in device pixels (ui_gesture group)",
+          "minimum": 0,
+          "maximum": 65535
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ui_set_text",
+    "title": "Set text",
+    "description": "Sets the text of an editable node (an EditText, marked editable by ui_dump) given by nodeRef or selector; append adds to the current text instead of replacing it and needs a selector. Works without focus or the keyboard; ACTION_FAILED means the node is not editable or not enabled. Give nodeRef or selector, not both.",
+    "group": "ui",
+    "defaultEnabled": true,
+    "bridge": "accessibility.setText",
+    "permissions": [
+      "accessibility"
+    ],
+    "timeoutMs": 20000,
+    "maxTimeoutMs": 20000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "nodeRef": {
+          "type": "string",
+          "description": "A #n reference from ui_dump; AutoJs6 finds the node again in the current window before acting, and NODE_REF_STALE asks for a new ui_dump when the window changed or the node moved, changed, or is gone",
+          "maxLength": 32
+        },
+        "snapshotId": {
+          "type": "string",
+          "description": "The snapshotId of the ui_dump the nodeRef comes from; defaults to the newest dump. AutoJs6 keeps the newest 8 dumps",
+          "maxLength": 80
+        },
+        "selector": {
+          "type": "object",
+          "description": "Conditions that identify the node; the first match in pre-order is used",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "The node text equals this"
+            },
+            "textContains": {
+              "type": "string",
+              "description": "The node text contains this"
+            },
+            "textMatches": {
+              "type": "string",
+              "description": "The whole node text matches this Java regular expression; (?i) makes it case-insensitive"
+            },
+            "desc": {
+              "type": "string",
+              "description": "The content description equals this"
+            },
+            "descContains": {
+              "type": "string",
+              "description": "The content description contains this"
+            },
+            "descMatches": {
+              "type": "string",
+              "description": "The whole content description matches this Java regular expression"
+            },
+            "id": {
+              "type": "string",
+              "description": "The view id: either the full resource name (package:id/name) or just the name part shown by ui_dump"
+            },
+            "idMatches": {
+              "type": "string",
+              "description": "The whole view id resource name matches this Java regular expression"
+            },
+            "className": {
+              "type": "string",
+              "description": "The class name: either fully qualified (android.widget.Button) or the short name shown by ui_dump (Button)"
+            },
+            "classNameMatches": {
+              "type": "string",
+              "description": "The whole class name matches this Java regular expression"
+            },
+            "clickable": {
+              "type": "boolean",
+              "description": "Whether the node is clickable"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "Whether the node is enabled"
+            },
+            "scrollable": {
+              "type": "boolean",
+              "description": "Whether the node is scrollable"
+            },
+            "depth": {
+              "type": "integer",
+              "description": "Depth below the window root; the root is 0",
+              "minimum": 0
+            },
+            "boundsInside": {
+              "type": "object",
+              "description": "Only nodes whose bounds lie inside this rectangle",
+              "properties": {
+                "left": {
+                  "type": "integer",
+                  "description": "Left edge in device pixels"
+                },
+                "top": {
+                  "type": "integer",
+                  "description": "Top edge in device pixels"
+                },
+                "right": {
+                  "type": "integer",
+                  "description": "Right edge in device pixels"
+                },
+                "bottom": {
+                  "type": "integer",
+                  "description": "Bottom edge in device pixels"
+                }
+              },
+              "required": [
+                "left",
+                "top",
+                "right",
+                "bottom"
+              ],
+              "additionalProperties": false
+            },
+            "boundsContains": {
+              "type": "object",
+              "description": "Only nodes whose bounds contain this rectangle",
+              "properties": {
+                "left": {
+                  "type": "integer",
+                  "description": "Left edge in device pixels"
+                },
+                "top": {
+                  "type": "integer",
+                  "description": "Top edge in device pixels"
+                },
+                "right": {
+                  "type": "integer",
+                  "description": "Right edge in device pixels"
+                },
+                "bottom": {
+                  "type": "integer",
+                  "description": "Bottom edge in device pixels"
+                }
+              },
+              "required": [
+                "left",
+                "top",
+                "right",
+                "bottom"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "text": {
+          "type": "string",
+          "description": "The text to set (or to append)",
+          "maxLength": 16384
+        },
+        "append": {
+          "type": "boolean",
+          "description": "Append to the current text instead of replacing it",
+          "default": false
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ui_scroll",
+    "title": "Scroll",
+    "description": "Scrolls a node given by nodeRef or selector, or the first scrollable node of the window when neither is given: forward, down, and right move towards the end, backward, up, and left towards the start; times repeats the step. performed counts the steps the node accepted, fewer than requested means it reached the end. Give nodeRef or selector, not both.",
+    "group": "ui",
+    "defaultEnabled": true,
+    "bridge": "accessibility.scrollForward",
+    "permissions": [
+      "accessibility"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 30000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "nodeRef": {
+          "type": "string",
+          "description": "A #n reference from ui_dump; AutoJs6 finds the node again in the current window before acting, and NODE_REF_STALE asks for a new ui_dump when the window changed or the node moved, changed, or is gone",
+          "maxLength": 32
+        },
+        "snapshotId": {
+          "type": "string",
+          "description": "The snapshotId of the ui_dump the nodeRef comes from; defaults to the newest dump. AutoJs6 keeps the newest 8 dumps",
+          "maxLength": 80
+        },
+        "selector": {
+          "type": "object",
+          "description": "Conditions that identify the node; the first match in pre-order is used",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "The node text equals this"
+            },
+            "textContains": {
+              "type": "string",
+              "description": "The node text contains this"
+            },
+            "textMatches": {
+              "type": "string",
+              "description": "The whole node text matches this Java regular expression; (?i) makes it case-insensitive"
+            },
+            "desc": {
+              "type": "string",
+              "description": "The content description equals this"
+            },
+            "descContains": {
+              "type": "string",
+              "description": "The content description contains this"
+            },
+            "descMatches": {
+              "type": "string",
+              "description": "The whole content description matches this Java regular expression"
+            },
+            "id": {
+              "type": "string",
+              "description": "The view id: either the full resource name (package:id/name) or just the name part shown by ui_dump"
+            },
+            "idMatches": {
+              "type": "string",
+              "description": "The whole view id resource name matches this Java regular expression"
+            },
+            "className": {
+              "type": "string",
+              "description": "The class name: either fully qualified (android.widget.Button) or the short name shown by ui_dump (Button)"
+            },
+            "classNameMatches": {
+              "type": "string",
+              "description": "The whole class name matches this Java regular expression"
+            },
+            "clickable": {
+              "type": "boolean",
+              "description": "Whether the node is clickable"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "Whether the node is enabled"
+            },
+            "scrollable": {
+              "type": "boolean",
+              "description": "Whether the node is scrollable"
+            },
+            "depth": {
+              "type": "integer",
+              "description": "Depth below the window root; the root is 0",
+              "minimum": 0
+            },
+            "boundsInside": {
+              "type": "object",
+              "description": "Only nodes whose bounds lie inside this rectangle",
+              "properties": {
+                "left": {
+                  "type": "integer",
+                  "description": "Left edge in device pixels"
+                },
+                "top": {
+                  "type": "integer",
+                  "description": "Top edge in device pixels"
+                },
+                "right": {
+                  "type": "integer",
+                  "description": "Right edge in device pixels"
+                },
+                "bottom": {
+                  "type": "integer",
+                  "description": "Bottom edge in device pixels"
+                }
+              },
+              "required": [
+                "left",
+                "top",
+                "right",
+                "bottom"
+              ],
+              "additionalProperties": false
+            },
+            "boundsContains": {
+              "type": "object",
+              "description": "Only nodes whose bounds contain this rectangle",
+              "properties": {
+                "left": {
+                  "type": "integer",
+                  "description": "Left edge in device pixels"
+                },
+                "top": {
+                  "type": "integer",
+                  "description": "Top edge in device pixels"
+                },
+                "right": {
+                  "type": "integer",
+                  "description": "Right edge in device pixels"
+                },
+                "bottom": {
+                  "type": "integer",
+                  "description": "Bottom edge in device pixels"
+                }
+              },
+              "required": [
+                "left",
+                "top",
+                "right",
+                "bottom"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "direction": {
+          "type": "string",
+          "description": "Scroll direction",
+          "default": "forward",
+          "enum": [
+            "forward",
+            "backward",
+            "down",
+            "up",
+            "right",
+            "left"
+          ]
+        },
+        "times": {
+          "type": "integer",
+          "description": "How many scroll steps to perform",
+          "minimum": 1,
+          "maximum": 20,
+          "default": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ui_press_key",
+    "title": "Press key",
+    "description": "Presses a global key through the accessibility service: back, home, recents, notifications (opens the notification shade), quick_settings, power_dialog, or lock_screen (Android 9 or later).",
+    "group": "ui",
+    "defaultEnabled": true,
+    "bridge": "accessibility.back",
+    "permissions": [
+      "accessibility"
+    ],
+    "timeoutMs": 10000,
+    "maxTimeoutMs": 10000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "The key to press",
+          "enum": [
+            "back",
+            "home",
+            "recents",
+            "notifications",
+            "quick_settings",
+            "power_dialog",
+            "lock_screen"
+          ]
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ui_swipe",
+    "title": "Swipe",
+    "description": "Swipes one finger from (x1, y1) to (x2, y2) in device pixels over durationMs; take the coordinates from ui_dump bounds or a screenshot. Part of the ui_gesture group, which is off by default.",
+    "group": "ui_gesture",
+    "defaultEnabled": false,
+    "bridge": "accessibility.swipe",
+    "permissions": [
+      "accessibility",
+      "accessibility.gesture"
+    ],
+    "timeoutMs": 15000,
+    "maxTimeoutMs": 20000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x1": {
+          "type": "integer",
+          "description": "Start x in device pixels",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "y1": {
+          "type": "integer",
+          "description": "Start y in device pixels",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "x2": {
+          "type": "integer",
+          "description": "End x in device pixels",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "y2": {
+          "type": "integer",
+          "description": "End y in device pixels",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "durationMs": {
+          "type": "integer",
+          "description": "Duration of the swipe in milliseconds",
+          "minimum": 1,
+          "maximum": 10000,
+          "default": 300
+        }
+      },
+      "required": [
+        "x1",
+        "y1",
+        "x2",
+        "y2"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ui_gesture",
+    "title": "Gesture",
+    "description": "Performs a free-path one-finger gesture through the given points over durationMs (at most 10 s): the first point is the touch down, the last the lift. Part of the ui_gesture group, which is off by default.",
+    "group": "ui_gesture",
+    "defaultEnabled": false,
+    "bridge": "accessibility.gesture",
+    "permissions": [
+      "accessibility",
+      "accessibility.gesture"
+    ],
+    "timeoutMs": 15000,
+    "maxTimeoutMs": 20000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "durationMs": {
+          "type": "integer",
+          "description": "Duration of the whole gesture in milliseconds",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "points": {
+          "type": "array",
+          "description": "The path as [x, y] pairs in device pixels, at least two",
+          "items": {
+            "type": "array",
+            "description": "One [x, y] point",
+            "items": {
+              "type": "integer",
+              "description": "Coordinate in device pixels",
+              "minimum": 0,
+              "maximum": 65535
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "minItems": 2,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "durationMs",
+        "points"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "screen_capture",
+    "title": "Capture the screen",
+    "description": "Capture the phone screen as an MCP image with dimensions, size, duration and capture source. Uses accessibility on Android 11+ and falls back to MediaProjection, which requires consent on the phone the first time; the projection then stays on without further prompts until the MCP Server switch in the AutoJs6 drawer is turned off or Stop is tapped on the screen capture notification (AutoJs6 6.8.1+), so disconnecting does not end it. After a denied or unanswered consent this MCP session gets an error at once for 60 s instead of another dialog. Defaults to JPEG quality 70 and a longest edge of 1280 pixels. Choose scale or maxWidth to override the size. Images above the 4 MiB base64 limit are retried at lower quality or smaller dimensions; metadata reports adjustments. With annotate the #n references of the newest ui_dump are drawn on the image. At most 30 captures per minute per client; a RATE_LIMITED result names the wait in retryAfterMs.",
+    "group": "screen",
+    "defaultEnabled": true,
+    "bridge": "accessibility.screenshot",
+    "permissions": [
+      "accessibility",
+      "screen_capture",
+      "image",
+      "device"
+    ],
+    "timeoutMs": 120000,
+    "maxTimeoutMs": 120000,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "scale": {
+          "type": "number",
+          "description": "Scale after cropping, from 0.0001 to 1; mutually exclusive with maxWidth",
+          "minimum": 1.0E-4,
+          "maximum": 1
+        },
+        "maxWidth": {
+          "type": "integer",
+          "description": "Maximum output width, preserving aspect ratio; mutually exclusive with scale",
+          "minimum": 1,
+          "maximum": 8192
+        },
+        "format": {
+          "type": "string",
+          "description": "Image encoding",
+          "default": "jpeg",
+          "enum": [
+            "jpeg",
+            "png",
+            "webp"
+          ]
+        },
+        "quality": {
+          "type": "integer",
+          "description": "JPEG or WebP quality; PNG ignores quality",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 70
+        },
+        "region": {
+          "type": "object",
+          "description": "Crop in current screen pixels before scaling; right and bottom are exclusive",
+          "properties": {
+            "left": {
+              "type": "integer",
+              "description": "Left edge in device pixels"
+            },
+            "top": {
+              "type": "integer",
+              "description": "Top edge in device pixels"
+            },
+            "right": {
+              "type": "integer",
+              "description": "Right edge in device pixels"
+            },
+            "bottom": {
+              "type": "integer",
+              "description": "Bottom edge in device pixels"
+            }
+          },
+          "required": [
+            "left",
+            "top",
+            "right",
+            "bottom"
+          ],
+          "additionalProperties": false
+        },
+        "annotate": {
+          "type": "boolean",
+          "description": "Draw the #n references of the newest ui_dump on the image (a box and a label per node, a small square at the centre of a leaf) so they can be matched to what is visible; the result's annotation field reports what was drawn",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "screen_state",
+    "title": "Read screen state",
+    "description": "Read whether the screen is on, its current width and height, orientation, rotation, and density. Does not request screen capture consent.",
+    "group": "screen",
+    "defaultEnabled": true,
+    "bridge": "device.isScreenOn",
+    "permissions": [
+      "device"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 30000,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "screenOn": {
+          "type": "boolean",
+          "description": "Whether the screen is on"
+        },
+        "width": {
+          "type": "integer",
+          "description": "Current width in pixels, following rotation"
+        },
+        "height": {
+          "type": "integer",
+          "description": "Current height in pixels, following rotation"
+        },
+        "orientation": {
+          "type": "string",
+          "description": "Derived from width and height",
+          "enum": [
+            "portrait",
+            "landscape"
+          ]
+        },
+        "rotation": {
+          "type": "integer",
+          "description": "Display rotation constant (0 to 3)"
+        },
+        "rotationDegrees": {
+          "type": "integer",
+          "description": "Display rotation in degrees"
+        },
+        "density": {
+          "type": "number",
+          "description": "Logical density factor"
+        },
+        "densityDpi": {
+          "type": "integer",
+          "description": "Density in dots per inch"
+        }
+      },
+      "required": [
+        "screenOn",
+        "width",
+        "height",
+        "orientation"
+      ]
+    }
+  },
+  {
+    "name": "files_list",
+    "title": "List files",
+    "description": "Lists workspace files with metadata. Results are bounded and report truncation. While \"Allow reading shared storage\" is switched on in the MCP Server settings on the phone, absolute paths in shared storage (such as /storage/emulated/0/DCIM/...) are accepted too, read-only; Android/data and Android/obb never are. A shared storage listing answers absolute paths and its root.",
+    "group": "files",
+    "defaultEnabled": true,
+    "bridge": "files.list",
+    "permissions": [
+      "files"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 30000,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "POSIX path relative to the AutoJs6 working directory, or an absolute shared storage path while reading shared storage is switched on; no traversal",
+          "maxLength": 4096
+        },
+        "recursive": {
+          "type": "boolean",
+          "description": "Include subdirectories",
+          "default": false
+        },
+        "maxEntries": {
+          "type": "integer",
+          "description": "Maximum entries",
+          "minimum": 1,
+          "maximum": 2000,
+          "default": 500
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "files_stat",
+    "title": "File metadata",
+    "description": "Returns existence, type, size, and modification time of a workspace path. While \"Allow reading shared storage\" is switched on in the MCP Server settings on the phone, absolute paths in shared storage (such as /storage/emulated/0/DCIM/...) are accepted too, read-only; Android/data and Android/obb never are.",
+    "group": "files",
+    "defaultEnabled": true,
+    "bridge": "files.stat",
+    "permissions": [
+      "files"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 30000,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "POSIX path relative to the AutoJs6 working directory, or an absolute shared storage path while reading shared storage is switched on; no traversal",
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "files_read",
+    "title": "Read file",
+    "description": "Reads up to 1 MiB. Use encoding base64 for binary data; encoding, bytes, totalBytes, and truncated identify the representation and limit.",
+    "group": "files",
+    "defaultEnabled": true,
+    "bridge": "files.read",
+    "permissions": [
+      "files"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 30000,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "POSIX path relative to the AutoJs6 working directory; no absolute paths or traversal",
+          "maxLength": 4096
+        },
+        "encoding": {
+          "type": "string",
+          "description": "Content encoding",
+          "default": "utf-8",
+          "enum": [
+            "utf-8",
+            "base64"
+          ]
+        },
+        "maxBytes": {
+          "type": "integer",
+          "description": "Maximum raw file bytes",
+          "minimum": 1,
+          "maximum": 1048576,
+          "default": 1048576
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "files_write",
+    "title": "Write file",
+    "description": "Writes UTF-8 text and refreshes the host explorer. Content is limited to 1 MiB and the negotiated Binder request budget (normally 96 KiB including JSON escaping); oversized calls fail before writing.",
+    "group": "files",
+    "defaultEnabled": true,
+    "bridge": "files.write",
+    "permissions": [
+      "files",
+      "files.write"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 30000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "POSIX path relative to the AutoJs6 working directory; no absolute paths or traversal",
+          "maxLength": 4096
+        },
+        "content": {
+          "type": "string",
+          "description": "UTF-8 text",
+          "maxLength": 1048576
+        },
+        "createDirs": {
+          "type": "boolean",
+          "description": "Create missing parents",
+          "default": true
+        },
+        "overwrite": {
+          "type": "boolean",
+          "description": "Replace an existing file",
+          "default": true
+        }
+      },
+      "required": [
+        "path",
+        "content"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "files_mkdir",
+    "title": "Create directory",
+    "description": "Creates a workspace directory and missing parents, then refreshes the host explorer.",
+    "group": "files",
+    "defaultEnabled": true,
+    "bridge": "files.mkdir",
+    "permissions": [
+      "files",
+      "files.write"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 30000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "POSIX path relative to the AutoJs6 working directory; no absolute paths or traversal",
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "files_rename",
+    "title": "Rename file",
+    "description": "Moves a workspace file or directory to another workspace path and refreshes the host explorer.",
+    "group": "files",
+    "defaultEnabled": true,
+    "bridge": "files.rename",
+    "permissions": [
+      "files",
+      "files.write"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 30000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "POSIX path relative to the AutoJs6 working directory; no absolute paths or traversal",
+          "maxLength": 4096
+        },
+        "to": {
+          "type": "string",
+          "description": "POSIX path relative to the AutoJs6 working directory; no absolute paths or traversal",
+          "maxLength": 4096
+        },
+        "overwrite": {
+          "type": "boolean",
+          "description": "Replace an existing destination",
+          "default": false
+        }
+      },
+      "required": [
+        "path",
+        "to"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "files_delete",
+    "title": "Delete file",
+    "description": "Deletes a workspace entry. The separate files_delete group is off by default. The workspace root cannot be deleted.",
+    "group": "files_delete",
+    "defaultEnabled": false,
+    "bridge": "files.delete",
+    "permissions": [
+      "files",
+      "files.delete"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 30000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "POSIX path relative to the AutoJs6 working directory; no absolute paths or traversal",
+          "maxLength": 4096
+        },
+        "recursive": {
+          "type": "boolean",
+          "description": "Delete a directory and its contents",
+          "default": false
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "editor_open",
+    "title": "Open editor",
+    "description": "Opens a workspace file in the AutoJs6 editor at a one-based line and column. Lines outside the file are ignored by the editor.",
+    "group": "files",
+    "defaultEnabled": true,
+    "bridge": "app.editFile",
+    "permissions": [
+      "app.activity"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 30000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "POSIX path relative to the AutoJs6 working directory; no absolute paths or traversal",
+          "maxLength": 4096
+        },
+        "line": {
+          "type": "integer",
+          "description": "One-based line",
+          "minimum": 1,
+          "maximum": 1000000,
+          "default": 1
+        },
+        "column": {
+          "type": "integer",
+          "description": "One-based column",
+          "minimum": 1,
+          "maximum": 1000000,
+          "default": 1
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "app_launch",
+    "title": "Launch application",
+    "description": "Opens an installed Android application. Provide exactly one of packageName or appName.",
+    "group": "device",
+    "defaultEnabled": true,
+    "bridge": "app.launchPackage",
+    "permissions": [
+      "app.launch"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 30000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "packageName": {
+          "type": "string",
+          "description": "Android package name",
+          "maxLength": 512
+        },
+        "appName": {
+          "type": "string",
+          "description": "Application label",
+          "maxLength": 512
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "app_list",
+    "title": "List applications",
+    "description": "Lists up to 1000 Android applications visible to AutoJs6, optionally matching a package name or label. Android package visibility restrictions apply.",
+    "group": "device",
+    "defaultEnabled": true,
+    "bridge": "package_manager.listApps",
+    "permissions": [
+      "package_manager"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 30000,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Case-insensitive package or label substring",
+          "maxLength": 512,
+          "default": ""
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "clipboard_get",
+    "title": "Read clipboard",
+    "description": "Reads clipboard text (up to 64 KiB). Android may restrict clipboard access while AutoJs6 is in the background.",
+    "group": "device",
+    "defaultEnabled": true,
+    "bridge": "clipboard.getText",
+    "permissions": [
+      "clipboard"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 30000,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "clipboard_set",
+    "title": "Write clipboard",
+    "description": "Replaces clipboard text, including an empty string to clear it.",
+    "group": "device",
+    "defaultEnabled": true,
+    "bridge": "clipboard.setText",
+    "permissions": [
+      "clipboard"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 30000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "Clipboard text",
+          "maxLength": 65536
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "device_ensure_accessibility",
+    "title": "Enable accessibility",
+    "description": "Asks AutoJs6 to enable its accessibility service using its configured secure-settings, root, or Shizuku strategy. Waits up to 10 s for an operational service; failure includes manual activation guidance.",
+    "group": "device",
+    "defaultEnabled": true,
+    "bridge": "accessibility.ensureEnabled",
+    "permissions": [
+      "accessibility"
+    ],
+    "timeoutMs": 15000,
+    "maxTimeoutMs": 15000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "device_start_remote_server",
+    "title": "Start AutoJs6 remote server",
+    "description": "Starts AutoJs6 server mode on the phone (TCP port 7347) for the AutoJs6 VS Code extension to connect over LAN or adb forward. This opens the remote script and file-control listener, separate from the MCP endpoint. Returns only after the listening socket opens; an already running server and its clients are kept. No accessibility or root permission is needed. On Android 17+ grant local network / nearby devices access to AutoJs6 on the phone first; the MCP plugin's permission is separate. The server stays on after this call or MCP disconnects; stop it with AutoJs6's Server mode drawer switch. Available only with a host that grants app.startRemoteServer.",
+    "group": "device",
+    "defaultEnabled": true,
+    "bridge": "app.startRemoteServer",
+    "permissions": [
+      "app.remote_server"
+    ],
+    "timeoutMs": 12000,
+    "maxTimeoutMs": 12000,
+    "gatedByGrant": true,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether server mode is listening"
+        },
+        "alreadyRunning": {
+          "type": "boolean",
+          "description": "Whether it was already listening before this call"
+        },
+        "port": {
+          "type": "integer",
+          "description": "TCP listening port",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "connectedClients": {
+          "type": "integer",
+          "description": "Current server-side client count",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "enabled",
+        "alreadyRunning",
+        "port",
+        "connectedClients"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "toast",
+    "title": "Show toast",
+    "description": "Shows a short Android toast on the phone.",
+    "group": "device",
+    "defaultEnabled": true,
+    "bridge": "toast.toast",
+    "permissions": [
+      "toast"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 30000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "Toast text",
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "shell_exec",
+    "title": "Execute shell command",
+    "description": "Runs an Android shell command in the host workspace. The shell group is off by default; root also requires the separate allow root switch and a shell.root host grant. Reports exit code, timeout, stdout, stderr, and truncation. maxOutputBytes bounds stdout and stderr together.",
+    "group": "shell",
+    "defaultEnabled": false,
+    "bridge": "shell.exec",
+    "permissions": [
+      "shell"
+    ],
+    "timeoutMs": 17000,
+    "maxTimeoutMs": 122000,
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "cmd": {
+          "type": "string",
+          "description": "Shell command",
+          "maxLength": 16384
+        },
+        "root": {
+          "type": "boolean",
+          "description": "Request root privileges",
+          "default": false
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "description": "Process timeout in milliseconds",
+          "minimum": 1,
+          "maximum": 120000,
+          "default": 15000
+        },
+        "maxOutputBytes": {
+          "type": "integer",
+          "description": "Combined UTF-8 output byte limit",
+          "minimum": 1,
+          "maximum": 262144,
+          "default": 65536
+        }
+      },
+      "required": [
+        "cmd"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ocr_recognize",
+    "title": "Recognize text (OCR)",
+    "description": "Recognize text on the phone screen or in an image file on the phone with an installed AutoJs6 OCR plugin (ML Kit, Paddle OCR or Rapid OCR). image is \"screen\" for the current screen, or a POSIX path relative to the AutoJs6 working directory for an image file. region crops before recognition, in screen pixels or file pixels. engine picks the OCR plugin; auto takes the first enabled one in ML Kit, Paddle, Rapid order. Returns the recognized lines as text and, as structured content, items with text, confidence and bounds (file bounds are in the file's own pixels even when AutoJs6 downscaled the image to read it). The screenshot is taken and recognized inside AutoJs6; no image leaves the phone. A first Paddle call loads its model and can take tens of seconds; timeoutMs defaults to 60 s. This tool exists only while an OCR plugin is installed and enabled in AutoJs6. While \"Allow reading shared storage\" is switched on in the MCP Server settings on the phone, absolute paths in shared storage (such as /storage/emulated/0/DCIM/...) are accepted too, read-only; Android/data and Android/obb never are. Reading the screen counts against the limit of 30 screenshots per minute per client that screen_capture also uses.",
+    "group": "ocr",
+    "defaultEnabled": true,
+    "bridge": "ocr.recognize",
+    "permissions": [
+      "ocr",
+      "image",
+      "accessibility",
+      "screen_capture"
+    ],
+    "timeoutMs": 60000,
+    "maxTimeoutMs": 300000,
+    "hostMethods": [
+      "accessibility.readScreenText",
+      "media_projection.requestScreenCapture",
+      "image.readImage",
+      "ocr.recognize",
+      "image.recycle"
+    ],
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "description": "\"screen\" for the current screen, a POSIX path relative to the AutoJs6 working directory, or an absolute shared storage path while reading shared storage is switched on; no traversal",
+          "maxLength": 4096
+        },
+        "region": {
+          "type": "object",
+          "description": "Crop before recognition, in screen pixels for the screen or file pixels for a file; right and bottom are exclusive",
+          "properties": {
+            "left": {
+              "type": "integer",
+              "description": "Left edge in device pixels"
+            },
+            "top": {
+              "type": "integer",
+              "description": "Top edge in device pixels"
+            },
+            "right": {
+              "type": "integer",
+              "description": "Right edge in device pixels"
+            },
+            "bottom": {
+              "type": "integer",
+              "description": "Bottom edge in device pixels"
+            }
+          },
+          "required": [
+            "left",
+            "top",
+            "right",
+            "bottom"
+          ],
+          "additionalProperties": false
+        },
+        "engine": {
+          "type": "string",
+          "description": "OCR plugin to use; auto picks the first enabled one in ML Kit, Paddle, Rapid order",
+          "default": "auto",
+          "enum": [
+            "auto",
+            "mlkit",
+            "paddle",
+            "rapid"
+          ]
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "description": "How long to wait for the recognition, in milliseconds",
+          "minimum": 1000,
+          "maximum": 300000,
+          "default": 60000
+        }
+      },
+      "required": [
+        "image"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "barcode_detect",
+    "title": "Detect barcodes and QR codes",
+    "description": "Detect barcodes and QR codes on the phone screen or in an image file on the phone with the AutoJs6 ML Kit Barcode plugin. image is \"screen\" for the current screen, or a POSIX path relative to the AutoJs6 working directory for an image file. formats limits the symbologies (all by default); region crops before detection, in screen pixels or file pixels. Returns one line per code (format and raw value) and, as structured content, items with rawValue, displayValue, format, valueType, bounds and cornerPoints (file coordinates are in the file's own pixels even when AutoJs6 downscaled the image to read it). The screenshot stays inside AutoJs6; no image leaves the phone. This tool exists only while the barcode plugin is installed and enabled in AutoJs6. While \"Allow reading shared storage\" is switched on in the MCP Server settings on the phone, absolute paths in shared storage (such as /storage/emulated/0/DCIM/...) are accepted too, read-only; Android/data and Android/obb never are. Reading the screen counts against the limit of 30 screenshots per minute per client that screen_capture also uses.",
+    "group": "barcode",
+    "defaultEnabled": true,
+    "bridge": "barcode.detectAll",
+    "permissions": [
+      "barcode",
+      "image",
+      "accessibility",
+      "screen_capture"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 300000,
+    "hostMethods": [
+      "accessibility.captureScreenImage",
+      "media_projection.requestScreenCapture",
+      "image.readImage",
+      "barcode.detectAll",
+      "image.recycle"
+    ],
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "description": "\"screen\" for the current screen, a POSIX path relative to the AutoJs6 working directory, or an absolute shared storage path while reading shared storage is switched on; no traversal",
+          "maxLength": 4096
+        },
+        "formats": {
+          "type": "array",
+          "description": "Only detect these symbologies; omit for all",
+          "items": {
+            "type": "string",
+            "description": "Barcode symbology",
+            "enum": [
+              "AZTEC",
+              "CODABAR",
+              "CODE_39",
+              "CODE_93",
+              "CODE_128",
+              "DATA_MATRIX",
+              "EAN_8",
+              "EAN_13",
+              "ITF",
+              "PDF_417",
+              "QR_CODE",
+              "UPC_A",
+              "UPC_E"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 13
+        },
+        "region": {
+          "type": "object",
+          "description": "Crop before detection, in screen pixels for the screen or file pixels for a file; right and bottom are exclusive",
+          "properties": {
+            "left": {
+              "type": "integer",
+              "description": "Left edge in device pixels"
+            },
+            "top": {
+              "type": "integer",
+              "description": "Top edge in device pixels"
+            },
+            "right": {
+              "type": "integer",
+              "description": "Right edge in device pixels"
+            },
+            "bottom": {
+              "type": "integer",
+              "description": "Bottom edge in device pixels"
+            }
+          },
+          "required": [
+            "left",
+            "top",
+            "right",
+            "bottom"
+          ],
+          "additionalProperties": false
+        },
+        "maxResults": {
+          "type": "integer",
+          "description": "Report at most this many codes",
+          "minimum": 1,
+          "maximum": 128,
+          "default": 10
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "description": "How long to wait for the detection, in milliseconds",
+          "minimum": 1000,
+          "maximum": 300000,
+          "default": 30000
+        }
+      },
+      "required": [
+        "image"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "opencv_find_image",
+    "title": "Find an image (template matching)",
+    "description": "Find where a smaller template image appears on the phone screen or in an image file on the phone (OpenCV template matching through the AutoJs6 OpenCV plugin). image is \"screen\" for the current screen, or a POSIX path relative to the AutoJs6 working directory; template is the path of the image to look for, at the same pixel scale as image (for the screen, cut from a full-resolution screenshot). threshold is the lowest similarity accepted (0..1); region limits the search, in screen pixels or file pixels; maxResults caps the matches, best first and without overlaps. Returns bounds, center and score of each match; screen coordinates are device pixels. This tool exists only while the OpenCV plugin is installed and enabled in AutoJs6. While \"Allow reading shared storage\" is switched on in the MCP Server settings on the phone, absolute paths in shared storage (such as /storage/emulated/0/DCIM/...) are accepted too, read-only; Android/data and Android/obb never are. Reading the screen counts against the limit of 30 screenshots per minute per client that screen_capture also uses.",
+    "group": "opencv",
+    "defaultEnabled": true,
+    "bridge": "image.matchTemplate",
+    "permissions": [
+      "image",
+      "accessibility",
+      "screen_capture"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 300000,
+    "hostMethods": [
+      "accessibility.captureScreenImage",
+      "media_projection.requestScreenCapture",
+      "image.readImage",
+      "image.matchTemplate",
+      "image.recycle"
+    ],
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "description": "\"screen\" for the current screen, a POSIX path relative to the AutoJs6 working directory, or an absolute shared storage path while reading shared storage is switched on; no traversal",
+          "maxLength": 4096
+        },
+        "template": {
+          "type": "string",
+          "description": "The template image: POSIX path relative to the AutoJs6 working directory, or an absolute shared storage path while reading shared storage is switched on; no traversal",
+          "maxLength": 4096
+        },
+        "threshold": {
+          "type": "number",
+          "description": "Lowest similarity a match needs, from 0 to 1",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "default": 0.9
+        },
+        "region": {
+          "type": "object",
+          "description": "Search only inside this rectangle, in screen pixels or file pixels; right and bottom are exclusive",
+          "properties": {
+            "left": {
+              "type": "integer",
+              "description": "Left edge in device pixels"
+            },
+            "top": {
+              "type": "integer",
+              "description": "Top edge in device pixels"
+            },
+            "right": {
+              "type": "integer",
+              "description": "Right edge in device pixels"
+            },
+            "bottom": {
+              "type": "integer",
+              "description": "Bottom edge in device pixels"
+            }
+          },
+          "required": [
+            "left",
+            "top",
+            "right",
+            "bottom"
+          ],
+          "additionalProperties": false
+        },
+        "maxResults": {
+          "type": "integer",
+          "description": "Report at most this many matches, best first",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 5
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "description": "How long to wait for the search, in milliseconds",
+          "minimum": 1000,
+          "maximum": 300000,
+          "default": 30000
+        }
+      },
+      "required": [
+        "image",
+        "template"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "opencv_find_color",
+    "title": "Find a color",
+    "description": "Find the first pixel of a color on the phone screen or in an image file on the phone (AutoJs6 OpenCV plugin). image is \"screen\" for the current screen, or a POSIX path relative to the AutoJs6 working directory. color is #RRGGBB or #RGB; threshold is the difference allowed in each of the red, green and blue channels; region limits the search, in screen pixels or file pixels. Pixels are searched row by row from the top left. Returns found and the point; screen coordinates are device pixels. This tool exists only while the OpenCV plugin is installed and enabled in AutoJs6. While \"Allow reading shared storage\" is switched on in the MCP Server settings on the phone, absolute paths in shared storage (such as /storage/emulated/0/DCIM/...) are accepted too, read-only; Android/data and Android/obb never are. Reading the screen counts against the limit of 30 screenshots per minute per client that screen_capture also uses.",
+    "group": "opencv",
+    "defaultEnabled": true,
+    "bridge": "image.findColor",
+    "permissions": [
+      "image",
+      "accessibility",
+      "screen_capture"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 300000,
+    "hostMethods": [
+      "accessibility.captureScreenImage",
+      "media_projection.requestScreenCapture",
+      "image.readImage",
+      "image.findColor",
+      "image.recycle"
+    ],
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "description": "\"screen\" for the current screen, a POSIX path relative to the AutoJs6 working directory, or an absolute shared storage path while reading shared storage is switched on; no traversal",
+          "maxLength": 4096
+        },
+        "color": {
+          "type": "string",
+          "description": "The color to find, #RRGGBB or #RGB",
+          "maxLength": 7
+        },
+        "threshold": {
+          "type": "integer",
+          "description": "Difference allowed in each RGB channel, from 0 (exact) to 255",
+          "minimum": 0,
+          "maximum": 255,
+          "default": 4
+        },
+        "region": {
+          "type": "object",
+          "description": "Search only inside this rectangle, in screen pixels or file pixels; right and bottom are exclusive",
+          "properties": {
+            "left": {
+              "type": "integer",
+              "description": "Left edge in device pixels"
+            },
+            "top": {
+              "type": "integer",
+              "description": "Top edge in device pixels"
+            },
+            "right": {
+              "type": "integer",
+              "description": "Right edge in device pixels"
+            },
+            "bottom": {
+              "type": "integer",
+              "description": "Bottom edge in device pixels"
+            }
+          },
+          "required": [
+            "left",
+            "top",
+            "right",
+            "bottom"
+          ],
+          "additionalProperties": false
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "description": "How long to wait for the search, in milliseconds",
+          "minimum": 1000,
+          "maximum": 300000,
+          "default": 30000
+        }
+      },
+      "required": [
+        "image",
+        "color"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "opencv_find_multi_colors",
+    "title": "Find a multi-point color pattern",
+    "description": "Find the first point whose color matches and whose neighbors at given offsets match their colors too (multi-point color search, AutoJs6 OpenCV plugin), on the phone screen or in an image file on the phone. image is \"screen\" for the current screen, or a POSIX path relative to the AutoJs6 working directory. color is the color of the point itself (#RRGGBB or #RGB); points lists the neighbors as {x, y, color}, with x and y relative to that point in the pixels of image. threshold is the difference allowed in each RGB channel for color and the average difference allowed for the neighbors; region limits where the point may lie. Returns found and the point; screen coordinates are device pixels. This tool exists only while the OpenCV plugin is installed and enabled in AutoJs6. While \"Allow reading shared storage\" is switched on in the MCP Server settings on the phone, absolute paths in shared storage (such as /storage/emulated/0/DCIM/...) are accepted too, read-only; Android/data and Android/obb never are. Reading the screen counts against the limit of 30 screenshots per minute per client that screen_capture also uses.",
+    "group": "opencv",
+    "defaultEnabled": true,
+    "bridge": "image.findMultiColors",
+    "permissions": [
+      "image",
+      "accessibility",
+      "screen_capture"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 300000,
+    "hostMethods": [
+      "accessibility.captureScreenImage",
+      "media_projection.requestScreenCapture",
+      "image.readImage",
+      "image.findMultiColors",
+      "image.recycle"
+    ],
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "description": "\"screen\" for the current screen, a POSIX path relative to the AutoJs6 working directory, or an absolute shared storage path while reading shared storage is switched on; no traversal",
+          "maxLength": 4096
+        },
+        "color": {
+          "type": "string",
+          "description": "Color of the point itself, #RRGGBB or #RGB",
+          "maxLength": 7
+        },
+        "points": {
+          "type": "array",
+          "description": "Neighbors that must match too, relative to the point",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "integer",
+                "description": "Horizontal offset from the point; negative is to the left",
+                "minimum": -65535,
+                "maximum": 65535
+              },
+              "y": {
+                "type": "integer",
+                "description": "Vertical offset from the point; negative is above",
+                "minimum": -65535,
+                "maximum": 65535
+              },
+              "color": {
+                "type": "string",
+                "description": "Color at that offset, #RRGGBB or #RGB",
+                "maxLength": 7
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "color"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 64
+        },
+        "threshold": {
+          "type": "integer",
+          "description": "Allowed color difference, from 0 (exact) to 255",
+          "minimum": 0,
+          "maximum": 255,
+          "default": 4
+        },
+        "region": {
+          "type": "object",
+          "description": "Only points inside this rectangle, in screen pixels or file pixels; right and bottom are exclusive",
+          "properties": {
+            "left": {
+              "type": "integer",
+              "description": "Left edge in device pixels"
+            },
+            "top": {
+              "type": "integer",
+              "description": "Top edge in device pixels"
+            },
+            "right": {
+              "type": "integer",
+              "description": "Right edge in device pixels"
+            },
+            "bottom": {
+              "type": "integer",
+              "description": "Bottom edge in device pixels"
+            }
+          },
+          "required": [
+            "left",
+            "top",
+            "right",
+            "bottom"
+          ],
+          "additionalProperties": false
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "description": "How long to wait for the search, in milliseconds",
+          "minimum": 1000,
+          "maximum": 300000,
+          "default": 30000
+        }
+      },
+      "required": [
+        "image",
+        "color",
+        "points"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "pinyin_convert",
+    "title": "Convert Chinese to pinyin (Pinyin plugin)",
+    "description": "Convert Chinese text to Hanyu Pinyin with the AutoJs6 Pinyin plugin, which reads whole words from a phrase dictionary, so a character with several readings usually gets the one its word needs (\"银行\" -> yín háng); segment (on by default) splits longer text into words before the lookup. Readings come from the dictionary, so names and rare words can differ from usage. style picks the output (tone marks by default, tone2 / to3ne with digits, normal without tones, initials, first_letter); mode surname or place_name uses the readings of names; heteronym lists every reading of each character. Returns the pinyin as text, readings joined by spaces and alternatives by |, and the rows as structured content. For other romanizations (Wade-Giles, Yale, ...) or the readings of single characters use pinyin4j_convert. This tool exists only while the Pinyin plugin is installed and enabled in AutoJs6.",
+    "group": "pinyin",
+    "defaultEnabled": true,
+    "bridge": "pinyin.convert",
+    "permissions": [
+      "pinyin"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 30000,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "Text to convert; characters that are not Chinese stay as they are",
+          "maxLength": 8192
+        },
+        "style": {
+          "type": "string",
+          "description": "Output style: tone (zhōng), tone2 (zho1ng), to3ne (zhong1), normal (zhong), initials (zh), first_letter (z)",
+          "default": "tone",
+          "enum": [
+            "tone",
+            "tone2",
+            "to3ne",
+            "normal",
+            "initials",
+            "first_letter"
+          ]
+        },
+        "mode": {
+          "type": "string",
+          "description": "normal, surname for personal names, or place_name for place names",
+          "default": "normal",
+          "enum": [
+            "normal",
+            "surname",
+            "place_name"
+          ]
+        },
+        "segment": {
+          "type": "boolean",
+          "description": "Split the text into words before the dictionary lookup; helps longer sentences",
+          "default": true
+        },
+        "heteronym": {
+          "type": "boolean",
+          "description": "List every reading of each character instead of the most likely one",
+          "default": false
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "pinyin4j_convert",
+    "title": "Romanize Chinese characters (Pinyin4j plugin)",
+    "description": "Romanize Chinese text character by character with the AutoJs6 Pinyin4j plugin. Unlike pinyin_convert it looks at each character alone, without word context, so a character with several readings gets its first dictionary reading; in return it offers other romanizations (romanization: hanyu, tongyong, wade_giles, mps2, yale, gwoyeu) and, with allReadings, every reading of each character. For hanyu, tone chooses tone marks (default), tone numbers or none, and case lower or upper; other romanizations do not take tone or case. Returns the readings joined by separator (a space by default) as text, and one row per character as structured content. This tool exists only while the Pinyin4j plugin is installed and enabled in AutoJs6.",
+    "group": "pinyin4j",
+    "defaultEnabled": true,
+    "bridge": "pinyin4j.readings",
+    "permissions": [
+      "pinyin4j"
+    ],
+    "timeoutMs": 30000,
+    "maxTimeoutMs": 30000,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "Text to romanize; characters that are not Chinese stay as they are",
+          "maxLength": 8192
+        },
+        "romanization": {
+          "type": "string",
+          "description": "Romanization system",
+          "default": "hanyu",
+          "enum": [
+            "hanyu",
+            "tongyong",
+            "wade_giles",
+            "mps2",
+            "yale",
+            "gwoyeu"
+          ]
+        },
+        "tone": {
+          "type": "string",
+          "description": "Hanyu only: tone marks (zhōng), tone numbers (zhong1) or none (zhong)",
+          "default": "mark",
+          "enum": [
+            "mark",
+            "number",
+            "none"
+          ]
+        },
+        "case": {
+          "type": "string",
+          "description": "Hanyu only: lower or upper case",
+          "default": "lower",
+          "enum": [
+            "lower",
+            "upper"
+          ]
+        },
+        "separator": {
+          "type": "string",
+          "description": "Placed between the characters of the text result",
+          "maxLength": 16,
+          "default": " "
+        },
+        "allReadings": {
+          "type": "boolean",
+          "description": "List every reading of each character (joined by | in the text) instead of the first one",
+          "default": false
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "mediainfo_read",
+    "title": "Read media file information (MediaInfo)",
+    "description": "Read the technical details and tags of an audio, video or image file on the phone with the AutoJs6 MediaInfo plugin: container format, duration, bit rates, codecs, resolution, frame rate, channels, sampling rate, title, artist and more. path is a POSIX path relative to the AutoJs6 working directory. Returns one summary line per track as text and every field of every track (general, video, audio, text, image, menu, other) as structured content; report adds the full MediaInfo text report. Values are MediaInfo's display strings (\"5 min 3 s\", \"1 920 pixels\"). This tool exists only while the MediaInfo plugin is installed and enabled in AutoJs6. While \"Allow reading shared storage\" is switched on in the MCP Server settings on the phone, absolute paths in shared storage (such as /storage/emulated/0/DCIM/...) are accepted too, read-only; Android/data and Android/obb never are.",
+    "group": "mediainfo",
+    "defaultEnabled": true,
+    "bridge": "mediainfo.read",
+    "permissions": [
+      "media",
+      "media.metadata"
+    ],
+    "timeoutMs": 60000,
+    "maxTimeoutMs": 300000,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "POSIX path relative to the AutoJs6 working directory, or an absolute shared storage path while reading shared storage is switched on; no traversal",
+          "maxLength": 4096
+        },
+        "report": {
+          "type": "boolean",
+          "description": "Also return MediaInfo's full text report (up to 64 Ki characters)",
+          "default": false
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "description": "How long to wait for the analysis, in milliseconds",
+          "minimum": 1000,
+          "maximum": 300000,
+          "default": 60000
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  }
+]
