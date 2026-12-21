@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="org.autojs.permission.PLUGIN" />
+    <!-- Photo access for the standalone gallery only (ROADMAP D1 / T5); host entries and ACTION_VIEW never request it. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+    <!-- Optional "All files access" (ROADMAP D5): only the user turns it on from the storage settings page; without
+         this declaration the system page keeps its switch disabled. Special app access, never requested at runtime. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
+    <!-- Optional "Media management" (Android 12+, ROADMAP 7.1): with it the system grants trash / delete / write
+         requests without showing them. Special app access, only switched on by the user from the system page. -->
+    <uses-permission android:name="android.permission.MANAGE_MEDIA" tools:ignore="ProtectedPermissions" />
+    <queries>
+        <package android:name="org.autojs.autojs6" />
+    </queries>
+    <application android:allowBackup="false" android:requestLegacyExternalStorage="true" android:dataExtractionRules="@xml/data_extraction_rules" android:fullBackupContent="false" android:enableOnBackInvokedCallback="true" android:hardwareAccelerated="true" android:icon="@mipmap/ic_icon_studio_application" android:label="@string/app_name" android:localeConfig="@xml/locales_config" android:supportsRtl="true" android:theme="@style/AppTheme" android:usesCleartextTraffic="false" tools:targetApi="33" android:roundIcon="@mipmap/ic_icon_studio_application">
+        <meta-data android:name="org.autojs.plugin.contract.NATIVE_PAGE_ALIGNMENT" android:value="16384" />
+        <meta-data android:name="org.autojs.plugin.WAKE_ACTIVITY" android:value=".WakeActivity" />
+        <meta-data android:name="org.autojs.plugin.info.AUTHOR" android:value="@string/plugin_author" />
+        <service android:name=".PluginInfoService" android:exported="true" android:permission="org.autojs.permission.PLUGIN">
+            <intent-filter>
+                <action android:name="org.autojs.plugin.INFO" />
+                <category android:name="three-maple-image" />
+            </intent-filter>
+        </service>
+        <provider android:name=".HostSessionImageProvider" android:authorities="io.github.supermonster003.autojs6.plugin.three.maple.image.host-images" android:exported="false" android:grantUriPermissions="false" />
+        <activity android:name=".WakeActivity" android:excludeFromRecents="true" android:exported="true" android:finishOnTaskLaunch="true" android:permission="org.autojs.permission.PLUGIN" android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="org.autojs.plugin.action.WAKE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".ExplorerActionActivity" android:excludeFromRecents="true" android:exported="true" android:noHistory="true" android:permission="org.autojs.permission.PLUGIN" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="org.autojs.plugin.EXPLORER_ACTION_EXECUTE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".ExplorerDirectoryActivity" android:excludeFromRecents="true" android:exported="true" android:permission="org.autojs.permission.PLUGIN" android:theme="@style/AppTheme">
+            <intent-filter>
+                <action android:name="org.autojs.plugin.EXPLORER_ACTION_EXECUTE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".HostBatchConverterActivity" android:excludeFromRecents="true" android:exported="true" android:permission="org.autojs.permission.PLUGIN" android:theme="@style/Theme.Standalone">
+            <intent-filter>
+                <action android:name="org.autojs.plugin.EXPLORER_ACTION_EXECUTE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".ExternalViewActivity" android:excludeFromRecents="true" android:exported="true" android:noHistory="true" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".ImageViewerActivity" android:exported="false" android:theme="@style/AppTheme.Viewer" />
+        <activity android:name=".WallpaperActivity" android:exported="false" android:theme="@style/Theme.Standalone" />
+        <service android:name=".ExplorerActionService" android:exported="true" android:permission="org.autojs.permission.PLUGIN">
+            <meta-data android:name="requiresHostVersion" android:value="@string/plugin_requires_host_version" />
+            <intent-filter>
+                <action android:name="org.autojs.plugin.EXPLORER_ACTION" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+        <!-- Script object "gallery" of AutoJs6 (ROADMAP 10.2): the service, the session Activity the host starts with a token, the picker and the viewer's images. -->
+        <service android:name=".scriptapi.GalleryPluginService" android:exported="true" android:permission="org.autojs.permission.PLUGIN">
+            <!-- The gallery contract this service speaks and the host build that brought it, readable without binding (ROADMAP 10.3). -->
+            <meta-data android:name="org.autojs.plugin.gallery.CONTRACT_VERSION" android:value="1" />
+            <meta-data android:name="org.autojs.plugin.gallery.REQUIRES_HOST_VERSION" android:value="5439" />
+            <intent-filter>
+                <action android:name="org.autojs.plugin.GALLERY" />
+                <category android:name="gallery" />
+            </intent-filter>
+        </service>
+        <activity android:name=".scriptapi.GallerySessionActivity" android:excludeFromRecents="true" android:exported="true" android:permission="org.autojs.permission.PLUGIN" android:taskAffinity="" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="org.autojs.plugin.GALLERY_SESSION_OPEN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".scriptapi.GalleryPickerActivity" android:exported="false" android:theme="@style/Theme.Standalone" />
+        <provider android:name=".scriptapi.GallerySessionImageProvider" android:authorities="io.github.supermonster003.autojs6.plugin.three.maple.image.gallery-images" android:exported="false" android:grantUriPermissions="false" />
+        <activity android:name=".HomeActivity" android:exported="false" android:theme="@style/Theme.Standalone" />
+        <activity android:name=".AppSettingsActivity" android:exported="false" android:theme="@style/Theme.Standalone" android:parentActivityName=".HomeActivity" />
+        <activity android:name=".StoragePermissionActivity" android:exported="false" android:theme="@style/Theme.Standalone" android:parentActivityName=".AppSettingsActivity" />
+        <activity android:name=".ExcludedFoldersActivity" android:exported="false" android:theme="@style/Theme.Standalone" android:parentActivityName=".AppSettingsActivity" />
+        <activity android:name=".HiddenFoldersActivity" android:exported="false" android:theme="@style/Theme.Standalone" android:parentActivityName=".AppSettingsActivity" />
+        <activity android:name=".AboutActivity" android:exported="false" android:theme="@style/Theme.Standalone" android:parentActivityName=".AppSettingsActivity" />
+        <activity android:name=".ReleaseHistoryActivity" android:exported="false" android:theme="@style/Theme.Standalone" android:parentActivityName=".AppSettingsActivity" />
+        <activity-alias android:name=".launcher.AdaptiveLightIconAlias" android:targetActivity=".HomeActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_system_light" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.AdaptiveDarkIconAlias" android:targetActivity=".HomeActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_system" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.AdaptiveAutoIconAlias" android:targetActivity=".HomeActivity" android:enabled="true" android:exported="true" android:icon="@mipmap/ic_launcher_system_auto" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.TransparentIconAlias" android:targetActivity=".HomeActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <receiver android:name=".LauncherIconUpdateReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <activity android:name=".ImageEditorActivity" android:exported="true" android:permission="org.autojs.permission.PLUGIN" android:theme="@style/Theme.Standalone">
+            <intent-filter>
+                <action android:name="org.autojs.plugin.EXPLORER_ACTION_EXECUTE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".ImageConverterActivity" android:exported="true" android:permission="org.autojs.permission.PLUGIN" android:theme="@style/Theme.Standalone">
+            <intent-filter>
+                <action android:name="org.autojs.plugin.EXPLORER_ACTION_EXECUTE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".StandaloneImageEditorActivity" android:exported="false" android:theme="@style/Theme.Standalone" />
+        <activity android:name=".StandaloneImageConverterActivity" android:exported="false" android:theme="@style/Theme.Standalone" />
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="io.github.supermonster003.autojs6.plugin.three.maple.image.standalone-images" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/standalone_image_paths" />
+        </provider>
+        <provider android:name=".HiddenImageProvider" android:authorities="io.github.supermonster003.autojs6.plugin.three.maple.image.hidden-images" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/hidden_image_paths" />
+        </provider>
+    </application>
+</manifest>
