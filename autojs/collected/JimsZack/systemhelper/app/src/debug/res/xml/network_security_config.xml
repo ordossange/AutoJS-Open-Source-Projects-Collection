@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Scripts choose their own HTTP endpoints. Keep this policy in sync with main. -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/isrg_root_x1" />
+        </trust-anchors>
+    </domain-config>
+
+    <!-- The SystemHelper documentation and release service. -->
+    <!-- Android 7.0 lacks ISRG Root X1 (the chain ends there). Cleartext stays as in base-config. -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">systemhelper.010124.xyz</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/isrg_root_x1" />
+        </trust-anchors>
+    </domain-config>
+
+    <!-- Reserved test names only. Never add this CA to base-config or debug-overrides. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">trusted.sdk37.test</domain>
+        <domain includeSubdomains="false">mismatch.sdk37.test</domain>
+        <trust-anchors>
+            <certificates src="@raw/sdk37_test_ca" />
+        </trust-anchors>
+    </domain-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">ct.sdk37.test</domain>
+        <trust-anchors>
+            <certificates src="@raw/sdk37_test_ca" />
+        </trust-anchors>
+        <certificateTransparency enabled="true" />
+    </domain-config>
+</network-security-config>

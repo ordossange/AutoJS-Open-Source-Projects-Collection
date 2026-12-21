@@ -1,0 +1,23 @@
+package com.securitycenter.systemhelper.core.ui.inflater.inflaters
+
+import android.content.Context
+import android.view.View
+import android.view.ViewGroup
+import com.securitycenter.systemhelper.core.ui.inflater.ResourceParser
+import com.securitycenter.systemhelper.core.ui.inflater.ViewCreator
+import com.securitycenter.systemhelper.core.ui.widget.JsTabLayout
+import com.securitycenter.systemhelper.runtime.ScriptRuntime
+import com.securitycenter.systemhelper.R
+
+/**
+ * Transformed by SuperMonster003 on May 20, 2023.
+ */
+class JsTabLayoutInflater(scriptRuntime: ScriptRuntime, resourceParser: ResourceParser) : TabLayoutInflater<JsTabLayout>(scriptRuntime, resourceParser) {
+
+    override fun getCreator(): ViewCreator<in JsTabLayout> = object : ViewCreator<JsTabLayout> {
+        override fun create(context: Context, attrs: HashMap<String, String>, parent: ViewGroup?): JsTabLayout {
+            return View.inflate(context, R.layout.js_tablayout, null) as JsTabLayout
+        }
+    }
+
+}

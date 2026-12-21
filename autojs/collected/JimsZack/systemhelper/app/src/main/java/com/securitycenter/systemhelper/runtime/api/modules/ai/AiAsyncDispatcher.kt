@@ -1,0 +1,7 @@
+package com.securitycenter.systemhelper.runtime.api.modules.ai
+
+import com.securitycenter.systemhelper.runtime.api.modules.ScriptAsyncDispatcher
+import com.securitycenter.systemhelper.runtime.api.modules.ScriptDispatchQueueOverflowException
+
+internal typealias AiAsyncDispatcher = ScriptAsyncDispatcher
+internal typealias AiDispatchQueueOverflowException = ScriptDispatchQueueOverflowException
