@@ -1,0 +1,10 @@
+local label = Label()
+label:setGravity(Gravity.CENTER)
+label:text("Hello World !")
+label:onClick(function ()
+    UI:sendSignal("lizhi",1,2)
+end)
+window:alpha(1)
+window:bgColor(Color(0,0,255))
+window:addView(label)
+
