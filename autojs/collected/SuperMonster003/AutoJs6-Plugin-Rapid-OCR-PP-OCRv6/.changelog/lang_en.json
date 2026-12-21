@@ -1,0 +1,109 @@
+{
+  "changelog_label_hint": "Hint",
+  "changelog_label_feature": "Feature",
+  "changelog_label_fix": "Fix",
+  "changelog_label_improvement": "Improvement",
+  "changelog_label_dependency": "Dependency",
+  "$data": {
+    "v1.0.7": {
+      "released_date": "2026/12/04",
+      "improvement": [
+        "Rewrote the instructions shown in Plugin Center in three parts: getting started, using it in scripts and requirements",
+        "Updated the links to autojs6.com to their GitHub addresses (the domain expires in March 2027)"
+      ]
+    },
+    "v1.0.6": {
+      "released_date": "2026/10/10",
+      "dependency": [
+        "Upgrade the RapidOCR model source from v3.9.1 to v3.10.0 and pin the model version in `version.properties`",
+        "Replace the OpenCV 4.8.0 shared runtime with the static libraries of the OpenCV Android SDK 4.8.0"
+      ],
+      "hint": [
+        "The PP-OCRv6 Small detection and recognition models, auxiliary classification model, and dictionary have identical SHA-256 hashes in both versions; this updates model provenance without changing recognition behavior"
+      ],
+      "fix": [
+        "The plugin process crashed when recognizing high bit depth images such as 16-bit PNG files, which Android decodes as RGBA_F16",
+        "Native failures during model loading or inference aborted the plugin process; they are now reported to the host as errors"
+      ],
+      "improvement": [
+        "Plugin Center icons use the sizes, positions, light and dark artwork, and circular backgrounds adjusted in Icon Studio, retaining reproducible sources and parameters",
+        "Android App info icons share Icon Studio artwork and light/dark backgrounds while preserving transparent Plugin Center artwork and existing launcher choices",
+        "Model initialization verifies that assets are read completely and that the recognition dictionary matches the model output classes",
+        "The APK bundles full license texts and attributions for the PP-OCRv6 models, ONNX Runtime, OpenCV and other third-party components (`assets/licenses/`)",
+        "Plugin instructions describe the multilingual coverage of PP-OCRv6 Small and its licensing",
+        "OpenCV is linked statically and privately with only the JNI methods exported; the APK no longer ships libopencv_java4.so, is smaller, and packaged apps can use it alongside another OpenCV version"
+      ]
+    },
+    "v1.0.5": {
+      "released_date": "2026/09/19",
+      "improvement": [
+        "Raise compileSdk and targetSdk to 37 (Android 17); the plugin's behavior does not depend on the new target"
+      ],
+      "fix": [
+        "SDK XML v4 parsing warnings with AGP 9.1 and APK native alignment checks incorrectly triggered by JVM unit-test assembly tasks, using shared build plugins 1.8.3"
+      ]
+    },
+    "v1.0.4": {
+      "released_date": "2026/09/13",
+      "fix": [
+        "JNI local references accumulated when converting many text blocks, potentially overflowing the reference table on Android 7.x _[`issue #575`](https://github.com/SuperMonster003/AutoJs6/issues/575)_",
+        "Native buffers and temporary JNI references retained during initialization string conversion, and incorrect handling of empty strings _[`issue #575`](https://github.com/SuperMonster003/AutoJs6/issues/575)_",
+        "Plugin center version and ABI information matches the installed plugin APK",
+        "Encoded image input is limited to 64 MiB and supports file descriptors and pipes",
+        "Version dates use a consistent English format"
+      ],
+      "improvement": [
+        "Validate release APK versions, signing and the complete variant set before creating download artifacts",
+        "Images may contain at most 16777216 pixels; raw image buffers are limited to 64 MiB",
+        "Extend native ABI packaging and plugin metadata to arm64-v8a, armeabi-v7a, x86 and x86_64, with matching universal and per-ABI APKs"
+      ]
+    },
+    "v1.0.3": {
+      "released_date": "2026/09/12",
+      "fix": [
+        "Incorrect recognized text after plugin service recreation or repeated engine initialization caused by appending the OCR dictionary again",
+        "Old ONNX sessions retained during reinitialization and races between initialization and recognition in the same process"
+      ]
+    },
+    "v1.0.2": {
+      "released_date": "2026/09/12",
+      "fix": [
+        "Fixed the missing `libc++_shared.so` in the packaged native libraries: CMake now uses the `c++_shared` STL explicitly so AGP bundles the NDK r28.2 libc++ for all 4 ABIs, and the OCR engine loads again on 16 KB page size devices",
+        "The `clean` task failed when the Rapid OCR native dependency cleanup flag was not initialized"
+      ],
+      "improvement": [
+        "Synced the OpenCV 4.8.0 native library to the NDK r28c (Clang 19.0.1) rebuild (donor: AutoJs6-Plugin-OpenCV); `libopencv_java4.so` for all 4 ABIs keeps 16 KB `PT_LOAD` alignment and ships with a provenance manifest"
+      ]
+    },
+    "v1.0.1": {
+      "released_date": "2026/09/11",
+      "fix": [
+        "A crash when Paddle OCR and Rapid OCR are used sequentially in the same packaged app"
+      ],
+      "improvement": [
+        "Build verification of 16 KB page alignment for 64-bit native libraries, including manifest contract checks and JSON reports"
+      ],
+      "dependency": [
+        "Upgraded ONNX Runtime (com.microsoft.onnxruntime:onnxruntime-android) version 1.18.0 -> 1.21.1",
+        "Upgraded OpenCV version from 4.5.3 -> 4.8.0"
+      ]
+    },
+    "v1.0.0": {
+      "released_date": "2026/09/01",
+      "feature": [
+        "Added the Rapid OCR (PP-OCRv6 Small) plugin identity with plugin ID `rapid-ocr-pp-ocrv6`, engine `rapid-ocr`, and variant `pp-ocrv6`.",
+        "Added the `PADDLE_OCR` AIDL service with `recognizeText` and `detect`. `recognizeText` returns `text` strings, while `detect` returns `text`, `confidence`, and `bounds` for each result.",
+        "Supported encoded images and raw `ARGB_8888` images. Android 13 uses `SharedMemory` when available, with a stream fallback when `SharedMemory` is unavailable or fails.",
+        "Added local text detection and recognition with `PP-OCRv6 Small` detection and recognition models, `ONNX Runtime`, and `OpenCV Mobile`.",
+        "Supported `maxSideLen` and `scoreThreshold` options for recognition.",
+        "Connected `preBuild` to download model assets, verify their `SHA-256` digests, and synchronize native `ONNX Runtime` libraries.",
+        "Added localized plugin metadata and usage instructions for Spanish, French, Russian, Arabic, Japanese, Korean, English, Simplified Chinese, Hong Kong Traditional Chinese, and Taiwan Traditional Chinese.",
+        "Added `JSON` sources and a `Python` generator for multilingual `README` and `CHANGELOG` documents.",
+        "Added APK variants for `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `universal`. Release filenames include the version and `ABI`, and archived copies include a `CRC32` digest."
+      ],
+      "improvement": [
+        "Standardize the README layout and Gradle platform version management"
+      ]
+    }
+  }
+}
