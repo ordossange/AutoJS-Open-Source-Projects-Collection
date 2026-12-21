@@ -1,0 +1,70 @@
+# 项目状态（上下文入口）
+
+- 当前阶段：**阶段 6 完成**（最终回归验收、交付文档与最终 zip 打包完成）。
+- 文档：
+  - `docs/01_audit_and_plan.md`（阶段 0 审计/分步计划）
+  - `docs/02_golden_baseline.md`（阶段 1 golden baseline + 动态 N 参考）
+  - `docs/03_android_smoke.md`（阶段 2 工具链/最小 APK 实测）
+  - `docs/04_parity_step3.md`（阶段 3 完整引擎移植与逐步骤对照报告）
+  - `docs/05_autojs6_ipc_interface.md`（阶段 4 文件 IPC 接口与 Auto.js 6 实测）
+  - `docs/06_performance_robustness.md`（阶段 5 性能优化与鲁棒性实测）
+  - `docs/07_final_regression.md`（阶段 6 最终回归验收报告）
+  - `docs/08_install_and_template_update.md`（安装、MuMu 配置与模板更新说明）
+  - `docs/09_delivery_manifest.md`（交付清单与校验）
+- 新 GitHub 仓库：https://github.com/habppygh/shuzhi-android-recognizer （public）
+- Python 基准：`C:\Users\946955300\Doubao\chats\2026-12-16\new-chat\shuzhi-hint-recognition-v2` @ `f03ffb4`（保持冻结，未修改；`git status` 干净）
+- 便携工具链：`C:\Users\946955300\shuzhi-android-toolchain`（JDK 17.0.21.1 / Gradle 8.7 / Android SDK platform-tools + android-34 + build-tools 34.0.0 / OpenCV Android 5.1.0）
+- MuMu ADB 固定设备：`emulator-5554`；ADB 路径 `C:\Program Files\Netease\MuMu\nx_main\adb.exe`
+- MuMu 环境：Android 12 API 32，x86_64，720×1280@320dpi，约 4GB 内存；Auto.js 6 实测版本 6.8.1；MCP 端点 401，采用 ADB 启动 Auto.js 脚本（`RunIntentActivity`）。
+- Android 工程：`android-recognizer/`，包名 `com.habppygh.shuzhi.recognizer`，compileSdk 34 / minSdk 24 / targetSdk 32，`abiFilters=x86_64`；debug APK 73.66MB（77,243,102 字节），SHA256 `5900c80ec158876a50e196ee3d2b404592435e01bfbb36ba723568475a11c6ce`；算法版本 `android-0.5.0`；模板版本 `digits-117-f03ffb4`。
+- 阶段 3 实测结果（2026-12-17）：
+  - 移植动态 N 布局/掩膜/字符切分/模板 1-NN/advance 分组；与阶段 1 golden 逐字段对照 17/17 PASS；
+  - 关键参数保持：BGR 阈值、INSET=2、INK_THRESHOLD=12、N1_h24_center（32 画布/目标高 24/INTER_LINEAR/阈值 128）、Hamming 1024、并列按 (distance,digit,index)、ADV_MERGE_MAX=16.0；10~15 整块模板不拆；关键链路无硬编码 15。
+- 阶段 4 实测结果（2026-12-17）：
+  - APK 新增 `request_path` JSON 文件请求入口（保留 Intent extras 兼容；extras 优先）；结果 `.tmp` + 原子重命名写入；
+  - `autojs6/recognize_client.js`：Auto.js 6 写请求 → 启动识别 Activity → 轮询读取结果 → 校验 `request_id` → 解析线索；使用 `let`，无 `const`；
+  - 真机端到端 Auto.js 6：10×10 / 15×15 均 `status=success warnings=[]`，线索与 golden 完全一致。
+- 阶段 5 实测结果（2026-12-17）：
+  - 模板缓存：`TemplateLoader.getOrLoad` 进程内只解码一次 117 模板；热启动 `template_cache_hit=true`、`template_load_ms=0`、`template_decode_ms=0`、`template_load_count=1`；
+  - 10×10：冷启动 wall 1662ms / APK 964ms / 模板解码 190ms（首次冷启动含 OpenCV 初始化）；热启动 wall 400–594ms / APK 195–286ms；
+  - 15×15：冷启动 wall 1601ms / APK 802ms / 模板解码 54ms；热启动 wall 532–620ms / APK 313–380ms；
+  - 内存：VmHWM 约 179–184MB（183148–187964kB），热态 TOTAL PSS 约 79–87MB，冷态约 103–107MB；
+  - Auto.js 6 直接截屏探针：`requestScreenCapture(false)=true`、`captureScreen()` 720×1280、`images.save` 成功（874596 字节）；截屏→IPC 桌面非棋盘返回结构化 error `board-not-plausible`；
+  - `android-0.5.0` 17/17 回归 PASS；Auto.js 0.5.0 端到端 10×10/15×15 线索与 golden 完全一致。
+- 阶段 6 最终验收（2026-12-17）：
+  - 17 张截图（4 张 10×10 + 13 张 15×15）逐步骤对照 **17/17 PASS, fail=0**，模板 `expected=117 loaded=117 bad=0`；
+  - 负例实测：非棋盘图 `board-not-plausible`；缺失图片、缺失请求文件、坏请求 JSON 均结构化 `status=error`；
+  - 最终 APK 已复制到交付 zip 的 `dist/shuzhi-recognizer-0.5.0-x86_64-debug.apk`；
+  - 证据：`android_results/compare_report.json`、`case_01..17.json`、`perf_benchmark.json`、`autojs6_ipc_10x10.json`、`autojs6_ipc_15x15.json`、`autojs6_request_sample.json`、`autojs6_capture_screen_launcher_error.json`、`neg_*.json`。
+- 已知边界：同源测试集（非独立盲测）；未在实际游戏关卡画面做 Auto.js 实时截屏正例；仅 x86_64 debug APK；未做 release 压缩/多 ABI/长时间泄漏测试；未测并发请求。
+- S1 完成：开源算法选型与源码审计报告 `docs/S1_SOLVER_ALGORITHM_AUDIT.md`（提交 `24e0c1e`）。
+- S2/S3 完成：纯 Kotlin Solver 与 19/19 JVM 测试，报告 `docs/S2_S3_IMPLEMENTATION_TEST_REPORT.md`（提交 `27aa835`）。
+- S4 完成（2026-12-17）：识别与求解集成，报告 `docs/S4_SOLVER_INTEGRATION.md`。
+  - 请求新增可选 `solve`（默认 `false`）；仅 `solve=true` 且识别 `status=success` 时调用 `NonogramSolveFacade.solve`，响应新增独立 `solver` 字段；旧请求/`solve=false` 无 `solver` 字段，兼容旧行为。
+  - JVM 单元测试 **30/30 PASS**（原 19 + 新增 `SolverIntegrationTest` 11），日志 `reports/S4/`。
+  - 17 张 golden 识别回归 **17/17 PASS, fail=0**，原识别字段不变。
+  - MuMu 真机：文件 IPC 与 Auto.js 6 实测 10×10、15×15 第 35 关均 `solver.status=UNIQUE` 且答案校验通过；Auto.js 实时截屏当前第 35 关正例成功（`android_results/s4/live_autojs_screen.png`，SHA256 `f235854fdb9c1b32528007cd25e411258a905077110be74dfaaf48fbaa9779ab`）；旧请求/`solve=false`/Auto.js `-NoSolve` 兼容通过；识别失败时 `solver.status=ERROR` 且不覆盖顶层 `status`。
+  - 新 APK：`dist/shuzhi-recognizer-0.6.0-s4-x86_64-debug.apk`（SHA256 `9d43b023103de68b9694dd1846031626e04fca91d6bac6e8c2e8252add974ea2`）。
+  - 边界：S4 不实现坐标转换或点击（S5/S6 待开始）；真机未构造多解/无解截图，相关场景由 JVM 集成单测覆盖。
+- S5 完成（2026-12-17）：坐标计算 + `coordinates` JSON + 系统悬浮验证层，报告 `docs/S5_COORDINATE_OVERLAY.md`。
+  - 请求新增可选 `coordinates`（需 `solve=true` 且求解 `UNIQUE` + validation 全部通过）和 `overlay`（调试悬浮层）；旧请求默认不输出新字段，17/17 golden 回归通过。
+  - 坐标优先使用识别 `grid.xs/ys`，缺失/非法时回退 `board_bbox` 均匀切分并带 warning；`cells` 为全部格子中心（0 基 row/col、左上原点像素坐标），`separator_lines` 为每 5 格边界及末边界。
+  - JVM 单测 **42/42 PASS**（原 30 + `CoordinateCalculatorTest` 12），日志 `reports/S5/`。
+  - MuMu 真机实测 10×10（100 格/62 填黑）与 15×15 第35关（225 格/115 填黑）均 `coordinates.status=OK, source=detected_grid`，坐标与 solution 完全一致（`reports/S5/coordinate_checks.json`）。
+  - 悬浮验证层改为 `TYPE_APPLICATION_OVERLAY` Service（不暂停游戏、不发送点击；点击/返回只关闭）；需要用户授予 `SYSTEM_ALERT_WINDOW`（MuMu 已授权）。截图证据 `android_results/s5/s5_overlay_15x15_over_game.png`、`s5_overlay_15x15_service_autojs.png`、`s5_overlay_10x10_service_autojs.png`。
+  - 新 APK：`dist/shuzhi-recognizer-0.7.0-s5-x86_64-debug.apk`；Auto.js 脚本更新 `COORDINATES_ENABLED/OVERLAY_ENABLED` 与坐标日志，已部署到设备两处路径。
+- S6 进行中（2026-12-17）：Auto.js 点击脚本配置与离线测试完成，真机点击待用户验证，报告 `docs/S6_CLICK_EXECUTION.md`。
+  - 脚本顶部配置：`CLICK_ENABLED=true`、`CLICK_JITTER_PX=3`（x/y 独立随机 ±3px）、`CLICK_INTERVAL_MS=300`、`CLICK_START_DELAY_MS=1500`、`CLICK_PRESS_MS=30`；`CLICK_ENABLED=true` 时自动不请求悬浮层。
+  - 点击前强制校验识别 success / solver UNIQUE / validation 全 true / coordinates OK / cells 与 solution+filled_cells 一致 / 屏幕内；`press` 失败或异常立即中止不重试。
+  - Node 模拟测试全部通过（15×15 115 击、10×10 62 击、20000 次偏移范围 ±3、14 种非法输入 0 点击），日志 `reports/S6/logs/s6_click_logic_node.log`；**未在游戏关卡内执行真实点击**（等待用户实测）。
+- 修复（2026-12-17）：10×10 第37关识别 warning `grid-unconfirmed`。根因是 Auto.js 在截屏前弹 `toast("AutoJs6 识别调用开始")`，气泡盖住棋盘底部横线，导致 grid 检测 `nx=11, ny=10`；已在 `autojs6/recognize_client.js` 中把截屏前 toast 改为 `log`（不改识别算法/APK），重新部署两处设备脚本，SHA256 `598d537c2eac767a9a55993e90d99bc3b704db727979aa956c3398d4d26b646f`。无遮挡合成图复测：`status=success, grid.ok=true n=10, solver=UNIQUE, coordinates=OK cells=100`；详见 `docs/S6_10X10_TOAST_FIX.md`。
+- S7 悬浮控制台（2026-12-17）：新增 `autojs6/control_panel.js`（设备 `/sdcard/脚本/数织控制台.js`、`/sdcard/autojs6/control_panel.js`），游戏画面上可悬浮调参并启动识别/点击，报告 `docs/S7_CONTROL_PANEL.md`。
+  - 面板默认即用户常用参数：执行点击开、偏移 ±3px、间隔 100ms、点击前等待 100ms、按住 30ms（按钮步进调参，避免 Auto.js 悬浮窗弹不出软键盘的问题）；保存到 `/sdcard/Download/shuzhi/config/click_config.json`。
+  - 点“开始”后面板先彻底关闭并延迟 450ms，再 `engines.execScriptFile("/sdcard/autojs6/recognize_client.js")`；识别脚本读取配置覆盖参数、看到 `from_panel.flag` 跳过 3 秒切屏等待、面板模式下不弹截屏前后 toast，结束后自动重开控制台显示上次结果。`LOAD_CONFIG_FILE=false` 供固定图回归测试禁用配置。
+  - 验证：`node --check` 双脚本通过；`scripts/test_panel_config.js` 6 组配置逻辑全 PASS（日志 `reports/S7_PANEL/logs/panel_config_node.log`）；S6 点击逻辑全 PASS；固定 15×15 图 Auto.js 回归 `status=success N=15 solver=UNIQUE`；MuMu 真机悬浮窗渲染/步进/收起展开/拖动及“开始→隐藏面板→截屏无面板→配置生效→自动重开”链路全部实测通过（`click_enabled=false`，不点击；证据 `reports/S7_PANEL/`）。**未在真实游戏关卡内点“开始”执行真机点击**，等用户实测。
+  - 最终版控制台已部署设备两处路径并在 MuMu 的 Auto.js 上打开（默认参数、干净状态）；设备控制台 SHA256 `75b09ac2fea4108c63c2c157a33058573e2d332b45ab3755255c645efae54f79`，识别客户端 SHA256 `e375ff7bf7cf3e63b5070933e146b8ac2a419561c092f5919df7656a8d507a6f`。
+- S7 识别修复（2026-12-18）：提示牌被背景装饰粘连拉大导致列线索误读（10:53 15×15 关卡）。
+  - 根因：`InkMask` 把粘连 bbox 边缘整行/整列背景算成墨迹，竖直切字把整列数字并成 `band_count=1` 大块并误判为 `1`；倒数第三列 C13 的 8 个 `1` 识别正常，不是问题来源。
+  - 修复：`InkMask.kt` 新增 `EDGE_TRIM_RATIO=0.96` 与 `trimEdgeInk()`；`cleanPlate()` 先执行原有残渣清理，若仍有满墨边缘则裁边并二次清理，返回偏移后的绝对左上角；正常牌输出保持原样。报告 `reports/S7_EDGE_TRIM/README.md`。
+  - 验证：17 张 Golden 真机回归 **17/17 PASS, fail=0**（`android_results/s7_edge_trim/compare_report.json`）；10:53 失败截图新 APK 直测 `status=success N=15 solver=UNIQUE validation=true/true coordinates=OK cells=225`，行列线索与唯一解矩阵恢复正确（`android_results/s7_edge_trim/case_1053_fail.json`）；旧请求不传 `solve` 无新增字段；JVM 单测 42/42 PASS。
+  - 新 APK：`dist/shuzhi-recognizer-0.7.1-s7-edge-trim-x86_64-debug.apk`（SHA256 `f0298fe5041477029fef53cdc82a7347dd6dab53ad0d66a02a7b858c52d4dfe4`）已安装到 MuMu `emulator-5554`（设备内 base.apk 哈希与 dist 一致）；Auto.js 两处脚本 SHA256 保持 `e375ff...` / `75b09a...` 未改动。真实关卡内 Auto.js 实时截屏待用户复测。
