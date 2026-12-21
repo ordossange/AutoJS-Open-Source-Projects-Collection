@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- ResidentRecorderActivity records in the test APK's own process; device_resident_check.py grants it there only. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- ResidentRecognizerActivity binds 3-Macaw Speech's recognition service (roadmap P6-6). -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+
+    <application>
+        <!--
+            Fake recognizer for the speech device tests (roadmap 10.5, P5-2). The shell may not toggle components
+            of other packages (API 31+), so it stays enabled and .python/device_speech_check.py uninstalls the
+            test APK after each run; it never stays in another app's chooser. It lives in the test APK process,
+            which has no Kotlin runtime, hence Java.
+        -->
+        <activity
+            android:name="io.github.supermonster003.autojs6.plugin.threestoneai.speech.FakeRecognizerActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <!-- The window of a recognizer sheet, started by the fake recognizer or by a test; no filter, so no chooser lists it. -->
+        <activity
+            android:name="io.github.supermonster003.autojs6.plugin.threestoneai.speech.FakeRecognizerSheetActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!--
+            Another app's resident listener (roadmap P6-4, D31), off until ResidentListenerDeviceTest turns it on
+            through the switch below; java, because the test APK's own process has no Kotlin runtime.
+        -->
+        <service
+            android:name="io.github.supermonster003.autojs6.plugin.threestoneai.speech.ResidentRivalService"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.autojs.plugin.speech.action.RESIDENT_LISTENER" />
+            </intent-filter>
+            <meta-data
+                android:name="org.autojs.plugin.speech.RESIDENT_LISTENER_SETTINGS"
+                android:value="io.github.supermonster003.autojs6.plugin.threestoneai.speech.ResidentRivalSettingsActivity" />
+        </service>
+        <receiver
+            android:name="io.github.supermonster003.autojs6.plugin.threestoneai.speech.ResidentRivalService$Switch"
+            android:exported="true" />
+        <activity
+            android:name="io.github.supermonster003.autojs6.plugin.threestoneai.speech.ResidentRivalSettingsActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <!-- Another app that records in front of the listener, started and stopped by ResidentListenerRealDeviceTest. -->
+        <activity
+            android:name="io.github.supermonster003.autojs6.plugin.threestoneai.speech.ResidentRecorderActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <receiver
+            android:name="io.github.supermonster003.autojs6.plugin.threestoneai.speech.ResidentRecorderActivity$Stop"
+            android:exported="true" />
+        <!-- Another app that recognizes through 3-Macaw Speech's recognition service, started by ResidentConversationRealDeviceTest. -->
+        <activity
+            android:name="io.github.supermonster003.autojs6.plugin.threestoneai.speech.ResidentRecognizerActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <receiver
+            android:name="io.github.supermonster003.autojs6.plugin.threestoneai.speech.ResidentRecognizerActivity$Stop"
+            android:exported="true" />
+        <!-- Plays a wake word without instrumentation (roadmap P6-5), sent by device_resident_check.py. -->
+        <receiver
+            android:name="io.github.supermonster003.autojs6.plugin.threestoneai.speech.ResidentPlayerReceiver"
+            android:exported="true" />
+    </application>
+
+</manifest>

@@ -1,0 +1,162 @@
+{
+  "$name": "简体中文",
+  "text_current_lowercase": "当前",
+  "text_plugin_synopsis": "用于读取媒体文件信息的 MediaInfo 插件",
+  "h3_languages_with_ascii": "语言 (Languages)",
+  "p_languages_all_supported_for_readme": "当前 README.md 支持以下语言",
+  "h3_introduction": "简介",
+  "p_introduction_what": "MediaInfo 插件 (MediaInfo Plugin) 为 AutoJs6 提供媒体文件信息读取能力. 安装后, 脚本只需一行代码即可获取视频, 音频, 图片等文件的容器格式, 编码, 时长, 分辨率, 码率, 声道等上百项技术参数, AutoJs6 文件列表中的媒体信息对话框也将由本插件提供完整解析报告. 解析能力来自与桌面端 MediaInfo 同源的开源库 MediaInfoLib.",
+  "p_introduction_how": "插件运行在独立进程中, 由 AutoJs6 自动发现, 无需任何手动配置. 读取文件时, 宿主将媒体内容以只读文件描述符交给插件; 对可随机访问的常规文件描述符, 插件通过 `/proc/self/fd` 交由 MediaInfoLib 直接读取, 遇到管道等不可随机访问描述符或直读解析失败时, 才回退到私有缓存临时副本并在调用结束立即删除. 全程无需网络, 也不申请任何敏感系统权限.",
+  "h3_features": "功能亮点",
+  "features": [
+    "开箱即用: 安装后无需任何配置, AutoJs6 自动发现插件, 脚本与文件列表的媒体信息对话框即可直接使用.",
+    "信息全面: 容器格式, 编码, 时长, 分辨率, 帧率, 码率, 声道, 采样率等技术参数一次调用全部获取.",
+    "三种读取方式: 完整文本报告 (`inform`), 单项参数查询 (`get`), 结构化 JSON 快照 (`read`/`snapshot`), 按需选用.",
+    "双引擎支持: Node 环境通过 `require(\"mediainfo\")` 异步调用; Rhino 环境通过全局模块 `mediainfo(path)` 同步返回可属性访问的解析对象.",
+    "格式覆盖广: 解析能力来自与桌面端 MediaInfo 同源的 MediaInfoLib, 支持视频, 音频, 图片等大量常见与小众格式.",
+    "五种安装包: 提供 `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64` 四种单架构包与包含全部架构的 `universal` 包, 按设备按需选择.",
+    "隐私友好: 插件在独立进程中解析, 仅接收宿主传入的只读文件描述符, 不申请网络与任何敏感系统权限.",
+    "多语言: 插件信息, 使用说明, README 与更新日志覆盖 10 种语言."
+  ],
+  "h3_usage": "使用方法",
+  "usage_steps": [
+    "从 [Releases]({{ repo_url }}/releases) 页面下载与设备匹配的插件 APK 并安装到运行 AutoJs6 的设备上; 拿不准选哪个时, 可直接选 `universal` 包, 或参考下方 `如何选择安装包`.",
+    "打开 AutoJs6 的插件中心, 确认 `MediaInfo` 插件已被识别并处于启用状态.",
+    "在脚本中按下方 `脚本 API` 的示例调用 `mediainfo` 模块; 也可以在 AutoJs6 文件列表中打开媒体文件的媒体信息对话框直接查看完整报告."
+  ],
+  "p_usage_note": "若插件中心未显示该插件, 请先将 AutoJs6 升级到较新版本 (内部版本号 {{ required_host_version_code }} 及以上). 插件自身支持 Android {{ min_android_version }} (API {{ android_min_sdk }}) 及以上的设备.",
+  "h3_choose_apk": "如何选择安装包",
+  "p_choose_apk_intro": "每个发行版本包含 5 个 APK, 差别仅在于内置了哪些架构的原生库",
+  "th_apk_variant": "安装包",
+  "th_apk_target": "适用对象",
+  "td_abi_arm64": "绝大多数现代 Android 手机与平板 (64 位 ARM), 优先选择",
+  "td_abi_arm32": "较早期的 32 位 ARM 设备",
+  "td_abi_x86_64": "64 位 x86 模拟器与少数 x86 设备",
+  "td_abi_x86": "32 位 x86 模拟器与少数 x86 设备",
+  "td_abi_universal": "内置全部 4 种架构, 体积最大; 适用于任何设备, 也是拿不准架构时的稳妥选择",
+  "p_choose_apk_note": "插件在自身进程中加载原生库. 若误装了与设备架构不匹配的单架构包, 调用时会提示 MediaInfo 库不可用 (`MediaInfo library is not available`), 换装 `universal` 包即可解决.",
+  "h3_script_api": "脚本 API",
+  "p_script_api_node": "Node 环境 (脚本首行声明 `\"nodejs\"`) 中通过 `require(\"mediainfo\")` 获取模块, 全部方法返回 Promise",
+  "p_script_api_node_note": "`read(path, options?)` 返回结构化快照 (见下文); `get(path, streamKind, parameter, options?)` 返回参数原始文本. 相对路径基于工作目录解析, 绝对路径及父目录也可使用, 文件须处于 Android 允许宿主读取的范围内. 请传入文件路径, 而非 content URI.",
+  "p_script_api_rhino": "Rhino 环境 (AutoJs6 默认脚本引擎) 中 `mediainfo` 为全局模块, `mediainfo(path)` 与 `mediainfo.read(path)` 等价, 同步返回解析对象",
+  "p_script_api_rhino_note": "返回对象上, `path` 与 `inform` 分别为解析后的路径与完整文本报告; 各流类型 (如 `general`, `video`, `audio`) 既可作为属性读取已解析字段 (如 `mi.video.width`, 字段名为 camelCase), 也可作为函数实时查询原始参数 (如 `mi.audio(\"BitRate\")`). Rhino 脚本可访问宿主有权读取的任意路径.",
+  "h3_snapshot": "快照结构与选项",
+  "p_snapshot_intro": "Node 环境 `read()` 返回的快照结构如下 (插件 AIDL `snapshot` 方法返回的 JSON 与之一致, 但 `schema` 为 `{{ snapshot_schema_plugin }}` 且不含 `path` 字段)",
+  "snapshot_options": [
+    "`includeInform`: 是否包含 `inform` 文本报告, 默认 `true`; 置为 `false` 时 `inform` 为空字符串, 可减小返回体积.",
+    "`includeSections`: 是否解析报告并生成 `sections`, 默认 `true`; 置为 `false` 时 `sections` 为空对象."
+  ],
+  "p_snapshot_sections_note": "`sections` 以报告小节名的小写形式作为键 (存在多条同类流时, 小节名可能带编号, 如 `audio #1`), 值一律为对象数组; 字段名转换为 camelCase, 字段值保留 MediaInfo 原始文本 (含单位与千位分隔空格, 如 `1 920 pixels`).",
+  "h3_stream_kinds": "流类型",
+  "p_stream_kinds": "`get()` 的 `streamKind` 参数支持以下流类型",
+  "p_stream_kinds_note": "`streamKind` 不区分大小写, 会映射到 MediaInfo 原生流类型; 查询不存在的流或无值参数时返回空字符串.",
+  "h3_faq": "常见问题",
+  "faq": [
+    {
+      "q": "如何确认插件已经生效?",
+      "a": "打开 AutoJs6 的插件中心, 能看到 `MediaInfo` 插件即表示宿主已识别. 随后运行任意 `mediainfo` 脚本示例, 能正常返回结果即说明插件工作正常."
+    },
+    {
+      "q": "为什么应用列表里没有插件的图标?",
+      "a": "这是正常现象. 插件没有独立界面, 也不在桌面创建启动图标, 安装后由 AutoJs6 在后台自动发现和调用, 全部交互都在 AutoJs6 内完成."
+    },
+    {
+      "q": "Node 脚本提示路径必须位于工作目录内 (path must stay inside the scoped working directory)?",
+      "a": "请同时更新 AutoJs6 与 Node Runtime 插件. 当前版本支持工程目录外的普通文件路径, 读取权限由 Android 决定; 旧版宿主或运行时可能仍保留原有的工程目录限制."
+    },
+    {
+      "q": "`get()` 返回了空字符串?",
+      "a": "参数名需使用 MediaInfo 原生参数 (如 `Format`, `Duration`, `Width`, `BitRate`, `FileSize`), 且目标流需实际存在. 可先用 `read()` 查看 `sections` 中实际可用的字段, 或直接查看 `inform` 完整报告."
+    },
+    {
+      "q": "读取大文件时比较慢?",
+      "a": "常规文件现已免整文件复制直接解析, 大文件可避开与文件大小线性相关的复制开销. 管道等不可随机访问描述符或直读失败的格式仍会使用临时副本, 此回退路径耗时仍与传入字节数相关; MediaInfoLib 自身解析耗时则取决于格式与内容."
+    },
+    {
+      "q": "解析结果会缓存吗, 超时如何处理?",
+      "a": "会. 在 Android 8.1 (API 27) 及以上系统中, 对身份稳定且未变化的常规文件, 插件在当前进程内缓存报告, 查询与快照: 最多 32 个文件, 每个文件 64 个查询, 10 分钟滑动有效期, 文本总量约 2 MiB. API 24-26 因无法取得纳秒级文件时间戳而保守禁用缓存; 低内存或进程结束时也会清空. 每次 AIDL 调用上限为 30 秒; 超时会协作取消原生解析或中断回退复制, 删除临时文件, 并返回包含 `MEDIAINFO_TIMEOUT` 的异常."
+    },
+    {
+      "q": "文件有多条音轨或字幕, 如何读取第二条及之后的流?",
+      "a": "升级宿主和 Node 运行时后, 使用 get(path, \"audio\", \"Format\", {streamNumber: 1}) 查询第 2 条音轨, 使用 countGet(path, \"audio\") 取得流数量, 使用 infoKind: \"MEASURE\" 查询单位. 扩展查询前可检查 capabilities(). 详见 [查询契约]({{ repo_url }}/blob/master/MEDIAINFO_QUERY.md)."
+    },
+    {
+      "q": "插件会联网或申请敏感权限吗?",
+      "a": "不会. 插件清单不含网络, 存储, 相机等任何敏感系统权限, 仅声明与 AutoJs6 通信所需的插件权限. 媒体内容由宿主以只读描述符传入, 解析产生的临时副本随即删除."
+    }
+  ],
+  "h3_security": "权限与安全",
+  "p_security_intro": "媒体文件可能来自不可信来源, 插件在设计上为解析过程设置了多道防线:",
+  "security_points": [
+    "进程隔离: 解析在插件自身进程中完成, 原生库不注入宿主进程, 即使解析异常也不影响 AutoJs6 稳定运行.",
+    "最小数据面: 插件自身无法读取设备存储, 仅接收宿主打开的只读文件描述符与文件显示名.",
+    "能直读则直读, 回退即用即清: 可随机访问的常规描述符不产生媒体副本; 仅兼容回退写入私有缓存, 调用结束立即删除.",
+    "最小权限: 不申请网络, 存储, 相机等任何敏感系统权限; 服务与唤醒入口均受 AutoJs6 插件权限 (`org.autojs.permission.PLUGIN`) 保护, 第三方应用无法直接调用.",
+    "开源可审计: 插件代码, 构建脚本与文档生成链路全部开源, 原生库来源与 JNI 封装出处在许可章节明确标注."
+  ],
+  "p_security_permission": "请仅从官方 [Releases]({{ repo_url }}/releases) 页面或其他可信渠道获取插件安装包; 来源不明的安装包即使名称与版本号相同, 也可能被篡改.",
+  "h3_plugin_interface": "插件接口",
+  "p_plugin_interface": "以下信息面向 AutoJs6 宿主与插件开发者, 宿主通过这些标识发现插件并完成能力协商",
+  "p_contract_service": "`MediainfoPluginService` 通过 AIDL 接口 `IMediainfoPlugin` 暴露 `getInfo`/`inform`/`get`/`snapshot`/`getDetail`/`countGet` 六个方法; 媒体内容以只读 `ParcelFileDescriptor` 加显示名传参, `snapshot` 另接受包含 `includeInform`/`includeSections` 的 `Bundle` 选项. 服务与 `WakeActivity` 均受 `org.autojs.permission.PLUGIN` 权限保护.",
+  "p_abi_reporting": "媒体解析由内置的 MediaInfoLib 原生库提供.",
+  "h3_roadmap": "开发路线图",
+  "p_roadmap": "插件的能力规划与完成情况以可勾选清单维护在 ROADMAP.md 中, 按里程碑组织并附验收条件, 涵盖跨流查询, 免拷贝解析, 动态 ABI 上报, 原生库演进与持续集成等方向. 未勾选条目没有实施.",
+  "text_link_roadmap": "查看 ROADMAP.md",
+  "h3_release_history": "发行历史",
+  "h5_for_more_release_history": "更多发行历史可参阅",
+  "h3_build": "构建",
+  "p_build_intro": "本节面向希望从源码构建插件的开发者.",
+  "p_build_checkout": "构建前递归检出仓库及两个固定提交的官方子模块",
+  "p_build_debug": "构建 debug APK",
+  "p_build_release": "构建 release APK",
+  "p_build_artifacts": "发布归档可运行 `:app:appendDigestToReleasedFiles` 任务, 将 `app/release` 下的 APK 复制到 `app/releases` 并重命名为 `autojs6-plugin-mediainfo-v{{ version_name }}-<abi>-<crc32>.apk` 形式.",
+  "p_build_params": "构建参数集中于 `version.properties`: 最低 SDK {{ android_min_sdk }} (Android {{ min_android_version }}), 目标 SDK {{ android_target_sdk }}, 当前版本 {{ version_name }}.",
+  "h3_resource_layout": "本地化与文档生成",
+  "p_resource_layout": "`strings.xml` 提供本地化插件描述与错误信息, `plugin_instruction.md` 提供宿主插件中心展示的使用说明. README, 更新日志与使用说明均由 JSON 源生成: 修改 `.readme/` 与 `.changelog/` 下的源文件后运行 `py .python/generate_markdown.py` 重新生成全部产物, 生成产物不手工编辑; 运行 `py .python/generate_markdown.py --check` 可校验源文件与产物是否同步 (CI 亦会自动校验).",
+  "h3_license": "许可",
+  "p_license": "项目代码使用 [Mozilla Public License 2.0]({{ license_url }}). v2 官方源码构建线的 `libmediainfo.so` 来自 [MediaInfoLib]({{ mediainfolib_url }}) (BSD 2-Clause) 与 [ZenLib]({{ zenlib_url }}) (zlib 许可), 兼容 JNI 桥由本仓库维护. 已冻结的 v1.1.0 二进制来源另行记录.",
+  "h3_links": "相关链接",
+  "text_link_autojs6_docs_mediainfo": "AutoJs6 MediaInfo 文档",
+  "text_link_mediainfo_official": "MediaInfo 官方网站",
+  "text_link_mediainfolib_official": "MediaInfoLib 项目",
+  "text_link_mediainfo_android": "MediaInfoLib Android 封装",
+  "p_query_options": "MediaInfo 查询支持从 0 开始的 streamNumber, countGet 流计数以及用于单位, 说明和可读名称的 infoKind; Rhino 和 Node 保持默认第 1 条流的 TEXT 查询, 并协商插件扩展能力",
+  "h3_demo": "运行演示",
+  "p_demo_intro": "AutoJs6 深浅色界面. Rhino 示例读取 8 kHz 与 16 kHz 两条 PCM 音轨; 点击 MediaInfo 按钮后, 完整报告显示媒体文件的原始路径.",
+  "th_demo_script": "Rhino 脚本输出",
+  "th_demo_dialog": "媒体文件详细信息",
+  "th_demo_details": "MediaInfo 详情",
+  "p_demo_reproduce": "可使用 [双音轨样本]({{ repo_url }}/blob/master/app/src/androidTest/assets/mediainfo-two-audio.mka) 运行 [演示脚本]({{ repo_url }}/blob/master/demo/mediainfo.js), 或将脚本路径改为自己的媒体文件. 样本为合成静音. 原始路径显示与扩展查询需同时更新配套宿主及插件.",
+  "instruction_p_what": "MediaInfo 插件为 AutoJs6 读取视频, 音频与图片文件的技术信息, 例如容器格式, 编码, 时长, 分辨率, 码率与声道. 脚本通过 `mediainfo` 模块获取这些信息, AutoJs6 文件管理器中的媒体信息对话框也由本插件提供完整报告. 解析能力来自开源库 MediaInfoLib.",
+  "instruction_h3_start": "开始使用",
+  "instruction_start_steps": [
+    "确认 AutoJs6 插件中心里本插件已启用.",
+    "在 AutoJs6 的文件管理器中点按一个视频或音频文件, 在弹出的对话框中点按 \"MediaInfo\", 即可查看完整报告.",
+    "在脚本中调用 `mediainfo(\"文件路径\")` 读取同样的信息, 示例见下文."
+  ],
+  "instruction_h3_script": "在脚本中使用",
+  "instruction_p_script": "Rhino 脚本中, `mediainfo(path)` 同步返回解析后的对象. 流类型 (`general`, `video`, `audio` 等) 可以作为属性读取已解析的字段, 也可以作为函数查询 MediaInfo 的原生参数:",
+  "instruction_p_script_node": "Node.js 脚本中通过 `require(\"mediainfo\")` 加载, 方法均返回 Promise:",
+  "instruction_script_notes": [
+    "`mediainfo.get(path, streamKind, parameter)` 返回单个参数的原始文本, `streamKind` 可为 `general`, `video`, `audio`, `text` 等; 不存在的流或参数返回空字符串.",
+    "传入文件路径而不是 content URI, 相对路径按脚本的工作目录解析; 文件需位于 AutoJs6 有权读取的位置.",
+    "Bun 中通过 `host.mediainfo` 使用, 需先在 Bun Runtime 插件的设置页开启 `mediainfo.control`."
+  ],
+  "instruction_h3_requirements": "运行要求",
+  "instruction_requirements": [
+    "Android {{ min_android_version }} 或更高版本, AutoJs6 6.8.0 或更高版本.",
+    "读取的文件由 AutoJs6 打开, 因此 AutoJs6 需要存储权限; 插件本身不需要额外权限."
+  ],
+  "instruction_h3_faq": "常见问题",
+  "instruction_faq": [
+    {
+      "q": "媒体信息对话框中 \"MediaInfo\" 按钮不可用的原因",
+      "a": "本插件未启用或无法解析该文件时, 该按钮不可用, 对话框只显示基本信息. 在插件中心启用本插件后重新打开对话框即可."
+    },
+    {
+      "q": "调用 `mediainfo` 时抛出异常的原因",
+      "a": "AutoJs6 找不到可用的 MediaInfo 插件时调用会抛出异常, 通常是本插件在插件中心被关闭, 或版本与 AutoJs6 不兼容. 文件不存在时同样会抛出异常."
+    }
+  ],
+  "instruction_p_more": "完整的方法与字段说明见 [AutoJs6 文档 > 媒体信息]({{ docs_mediainfo_url }}), 其他信息见 [项目主页]({{ repo_url }})."
+}
