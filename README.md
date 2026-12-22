@@ -67,3 +67,5 @@ Auto.js 4、Auto.js Pro、AutoJs6 及 AutoX 系列是内容互不相同的多套
 - 10MB 以内但与 AutoJS 无关的误命中：855 个
 
 详见 [autojs/README.md](./autojs/README.md)。
+
+> 如果觉得本项目（本仓库）对你有帮助，欢迎给本仓库点个 Star 支持一下，感谢！
