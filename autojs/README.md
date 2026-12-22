@@ -14,6 +14,7 @@
 ```
 autojs/
 ├── README.md            # 本索引（精选 31 个）
+├── docs/                # 官方文档离线镜像与 14 项核心项目一键直达索引
 ├── engines/             # 核心引擎 / IDE / 客户端
 │   └── <原作者>/<项目>/  # 原仓库源码
 ├── tools/               # 开发工具 / 框架 / 文档 / 扩展
@@ -47,12 +48,14 @@ autojs/
 | `tools/kangour/autojs_sdk/` | [kangour/autojs_sdk](https://github.com/kangour/autojs_sdk) | 基于 Autojs 的 APP、小程序自动化测试 SDK，支持：判断存在、等待出现、文本或颜色点击、循环点击、坐标拾取、语音播报等数十项能力。 | 243 | JavaScript | MIT | `9ee0c693de` (2019-11-30) | [github.com/kangour/autojs_sdk](https://github.com/kangour/autojs_sdk) |
 | `tools/SuperMonster003/AutoJs6-Documentation/` | [SuperMonster003/AutoJs6-Documentation](https://github.com/SuperMonster003/AutoJs6-Documentation) | Documentation (with generator) for AutoJs6 [AutoJs6 文档 (带生成器)] (已停止维护 / no longer maintained) | 157 | JavaScript | Apache-2.0 | `8845419e38` (2026-12-05) | [github.com/SuperMonster003/AutoJs6-Documentation](https://github.com/SuperMonster003/AutoJs6-Documentation) |
 
-> **文档离线镜像**（Auto.js 4、Auto.js Pro、AutoJs6 是三套不同的文档，内容互不相同，分别存放在各自项目的位置；三份均为原站完整镜像，保留原排版与目录顺序，不依赖原站）：
-> - **Auto.js 4 文档**（docsify 原站）：`collected/SuperMonster003/AutoJs4-Documentation/api/`
-> - **Auto.js Pro 文档**（<http://autojs.cc/> 全站镜像，VuePress 2，213 个页面）：`tools/Auto.js-Pro-Documentation/`
-> - **AutoJs6 文档**（docsify 原站，209 篇，与 <https://supermonster003.github.io/AutoJs6-Documentation/> 逐字节一致）：`tools/SuperMonster003/AutoJs6-Documentation/api/`
+> **文档离线镜像**（全部保存在本仓库，均为原站完整镜像，保留原排版与目录顺序，不依赖外部文档站；详细的一键直达索引与 14 项核心项目对应关系见 [docs/README.md](./docs/README.md)）：
+> - **Auto.js 4 文档**（docsify 原站克隆维护版）：`collected/SuperMonster003/AutoJs4-Documentation/api/`，集中副本 `docs/AutoJs4/`
+> - **Auto.js Pro 文档**（autojs.cc 全站镜像，VuePress 2，213 个页面）：`tools/Auto.js-Pro-Documentation/`，集中副本 `docs/Auto.js-Pro/`
+> - **AutoJs6 文档**（docsify 原站，209 篇）：`tools/SuperMonster003/AutoJs6-Documentation/api/`，集中副本 `docs/AutoJs6/`
+> - **AutoX 系列文档**（Autox.js v7 / Autoxjs v6 ozobi / AutoX v6 社区版 / AutoXJs-Docs）：`docs/Autox.js-v7/`、`docs/Autoxjs-v6-ozobi/`、`docs/AutoX-v6-community/`、`docs/AutoX-kkevsekk1/`
+> - **项目根目录 README 副本**：`docs/project-readmes/`
 >
-> 本地阅读：进入对应目录执行 `python -m http.server 8000`，浏览器打开 <http://localhost:8000> 即可。其中 `tools/Auto.js-Pro-Documentation/` 为文档镜像（非 GitHub 仓库快照），不计入 3578 个仓库统计。
+> 本地阅读：进入对应目录执行 `python -m http.server 8000`，浏览器打开 <http://localhost:8000> 即可。以上文档镜像与 README 副本不计入 3578 个仓库统计。
 
 ## 脚本与脚本合集
 
