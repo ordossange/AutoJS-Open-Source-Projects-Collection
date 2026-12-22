@@ -47,7 +47,7 @@ autojs/
 | `tools/kangour/autojs_sdk/` | [kangour/autojs_sdk](https://github.com/kangour/autojs_sdk) | 基于 Autojs 的 APP、小程序自动化测试 SDK，支持：判断存在、等待出现、文本或颜色点击、循环点击、坐标拾取、语音播报等数十项能力。 | 243 | JavaScript | MIT | `9ee0c693de` (2019-11-30) | [github.com/kangour/autojs_sdk](https://github.com/kangour/autojs_sdk) |
 | `tools/SuperMonster003/AutoJs6-Documentation/` | [SuperMonster003/AutoJs6-Documentation](https://github.com/SuperMonster003/AutoJs6-Documentation) | Documentation (with generator) for AutoJs6 [AutoJs6 文档 (带生成器)] (已停止维护 / no longer maintained) | 157 | JavaScript | Apache-2.0 | `8845419e38` (2026-12-05) | [github.com/SuperMonster003/AutoJs6-Documentation](https://github.com/SuperMonster003/AutoJs6-Documentation) |
 
-> **AutoJs6 官方文档站离线镜像**：`tools/SuperMonster003/AutoJs6-Documentation/api/` 就是原文档站 <https://supermonster003.github.io/AutoJs6-Documentation/> 的完整部署产物，与线上逐字节一致（共 298 个文件：`index.html`、`sidebar.md`、209 篇 `.md`、`static/`、`images/`），保留原 docsify 排版与侧边栏目录顺序。原站已停止维护，镜像随本仓库长期保存，不依赖原站。
+> **AutoJs6 官方文档站离线镜像**：`tools/SuperMonster003/AutoJs6-Documentation/api/` 就是原文档站 <https://supermonster003.github.io/AutoJs6-Documentation/> 的完整部署产物，与线上逐字节一致（共 298 个文件：index.html、sidebar.md、209 篇 .md、static/、images/），保留原 docsify 排版与侧边栏目录顺序。原站已停止维护，镜像随本仓库长期保存，不依赖原站。
 >
 > 本地阅读：进入该 `api/` 目录执行 `python -m http.server 8000`，浏览器打开 <http://localhost:8000> 即可（页面内搜索、侧边栏、复制代码等与原站一致）。
 
