@@ -1,4 +1,4 @@
-# AutoJS 开源项目合集
+# AutoJS 开源项目合集（2026-12-22）
 
 本仓库收集 GitHub 上各作者的 AutoJS 相关开源项目，全部放在 [`autojs/`](./autojs/) 文件夹中。
 
